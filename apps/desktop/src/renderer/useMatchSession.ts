@@ -6,7 +6,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { fromSimEventLog, type Replay } from '@pv/replay-engine';
 import { bridge } from './platform.ts';
-import { ASCENT_TRANSFORM } from '../shared/ascent-transform.ts';
+import { mapDisplayName, mapTransform } from '../shared/maps.ts';
 import { mergeMatch, type RawMatch } from '../shared/match-merge.ts';
 import type {
   MatchOptions, MatchSummary, SessionState, SessionStartRequest, TeamOrder, TeamSlot, TimeoutLogEntry,
@@ -53,15 +53,16 @@ export function useMatchSession(): MatchSessionHook {
   const [talkReactions, setTalkReactions] = useState<TalkReaction[] | null>(null); // [manager]
   const teamsRef = useRef<RawMatch['teams'] | null>(null);
   const roundsRef = useRef<RawRound[]>([]);
-  const setupRef = useRef<{ seed: number; options?: MatchOptions }>({ seed: 0 });
+  const setupRef = useRef<{ seed: number; options?: MatchOptions; mapId: string }>({ seed: 0, mapId: 'ascent' });
 
   const rebuild = useCallback((finished: boolean, winner: TeamSlot | null) => {
     const teams = teamsRef.current!;
     const rounds = roundsRef.current;
     const last = rounds[rounds.length - 1];
     const score = last ? last.score : { A: 0, B: 0 };
+    const mapId = setupRef.current.mapId;
     const raw: RawMatch = {
-      teams, map: 'ascent', seed: setupRef.current.seed,
+      teams, map: mapId, seed: setupRef.current.seed,
       winner: (winner ?? (score.A >= score.B ? 'A' : 'B')),
       score, wentToOvertime: rounds.some((r) => r.phase === 'overtime'), rounds,
       ...(setupRef.current.options ? { options: setupRef.current.options } : {}),
@@ -70,7 +71,7 @@ export function useMatchSession(): MatchSessionHook {
     setMatch(summary);
     if (events.length > 0) {
       setReplay(fromSimEventLog(events, {
-        mapId: 'ascent', mapDisplayName: 'Ascent', seed: 0, coordinateTransform: ASCENT_TRANSFORM,
+        mapId, mapDisplayName: mapDisplayName(mapId), seed: 0, coordinateTransform: mapTransform(mapId),
         matchId: `${teams.A.name} vs ${teams.B.name}`, perception,
       }));
     }
@@ -81,7 +82,7 @@ export function useMatchSession(): MatchSessionHook {
     try {
       teamsRef.current = { A: req.teamA, B: req.teamB };
       roundsRef.current = [];
-      setupRef.current = { seed: req.seed, options: req.options };
+      setupRef.current = { seed: req.seed, options: req.options, mapId: req.mapId ?? 'ascent' };
       setReplay(null); setMatch(null); setFeed([]); setTimeoutLog([]); setManagerResult(null); setTalkReactions(null);
       const s = await bridge.sessionStart(req);
       setState(s);

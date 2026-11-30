@@ -4,7 +4,7 @@
 // and serves the bundled trace fixtures — so the renderer is testable either way.
 import { fromSimEventLog, type SimEvent } from '@pv/replay-engine';
 import { StubRunner } from '../shared/sim.ts';
-import { ASCENT_TRANSFORM } from '../shared/ascent-transform.ts';
+import { mapDisplayName, mapTransform } from '../shared/maps.ts';
 import type { PvBridge, SimProgress, SimResult, SimRunRequest } from '../shared/ipc.ts';
 import { SAVE_SLOTS, type SaveSlot, type SaveSlotInfo } from '../shared/career.ts';
 import traceScenario01 from '../../test/fixtures/traces/trace-scenario-01.json';
@@ -30,7 +30,7 @@ const browserBridge: PvBridge = {
     const runId = 'browser-' + Date.now();
     const events = await new StubRunner().run(req, (x) => onProgress({ ...x, runId }));
     const replay = fromSimEventLog(events as SimEvent[], {
-      mapId: req.mapId, mapDisplayName: 'Ascent', seed: req.seed, coordinateTransform: ASCENT_TRANSFORM,
+      mapId: req.mapId, mapDisplayName: mapDisplayName(req.mapId), seed: req.seed, coordinateTransform: mapTransform(req.mapId),
     });
     return { runId, source: 'stub', replay };
   },

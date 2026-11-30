@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { fromSimEventLog, type SimEvent } from '@pv/replay-engine';
-import { ASCENT_TRANSFORM } from '../shared/ascent-transform.ts';
+import { mapDisplayName, mapTransform } from '../shared/maps.ts';
 import { mergeMatch, type RawMatch } from '../shared/match-merge.ts';
 import {
   IPC, type SessionCommand, type SessionReply, type SessionStartRequest, type SessionState,
@@ -131,7 +131,7 @@ async function runMatchRunner(req: SimRunRequest, runId: string, sender: Electro
   send({ runId, phase: 'round', pct: 0.99, message: `match: ${raw.winner} wins ${raw.score.A}-${raw.score.B} (${raw.rounds.length} rounds, OT=${raw.wentToOvertime})` });
   const { events, summary, perception } = mergeMatch(raw);
   const replay = fromSimEventLog(events, {
-    mapId: req.mapId, mapDisplayName: 'Ascent', seed: req.seed, coordinateTransform: ASCENT_TRANSFORM,
+    mapId: req.mapId, mapDisplayName: mapDisplayName(req.mapId), seed: req.seed, coordinateTransform: mapTransform(req.mapId),
     matchId: `${summary.teams.A.name} vs ${summary.teams.B.name}`,
     perception, // match-level fog-of-war / belief track (undefined if not recorded)
   });
@@ -162,7 +162,7 @@ function runRoundSimFallback(req: SimRunRequest, runId: string, sender: Electron
       else if (m.type === 'result') {
         clearTimeout(timeout);
         const replay = fromSimEventLog((m.events ?? []) as SimEvent[], {
-          mapId: req.mapId, mapDisplayName: 'Ascent', seed: req.seed, coordinateTransform: ASCENT_TRANSFORM,
+          mapId: req.mapId, mapDisplayName: mapDisplayName(req.mapId), seed: req.seed, coordinateTransform: mapTransform(req.mapId),
         });
         child.kill();
         resolve({ runId, source: 'round-simulator', replay });
@@ -206,7 +206,7 @@ async function runSeriesGame(req: SimRunRequest, runId: string, sender: Electron
   const r = await seriesHost.send({ cmd: 'playGame' }, 180000);
   const { events, summary, perception } = mergeMatch(r.match as RawMatch);
   const replay = fromSimEventLog(events, {
-    mapId: req.mapId, mapDisplayName: 'Ascent', seed: req.seed, coordinateTransform: ASCENT_TRANSFORM,
+    mapId: req.mapId, mapDisplayName: mapDisplayName(req.mapId), seed: req.seed, coordinateTransform: mapTransform(req.mapId),
     matchId: `${summary.teams.A.name} vs ${summary.teams.B.name}`, perception,
   });
   sender.send(IPC.simProgress, { runId, phase: 'done', pct: 1 } satisfies SimProgress);

@@ -10,6 +10,7 @@ import { createManagedSession, type ManagedSession, type MatchPlan, type Shouts,
 import type { StrategyOrder, TeamOrder } from '../../../../packages/match-runner/src/orders.ts';
 import { compactBuy, compactEconomy, engagementOf, sightOf } from './compact-round.ts';
 import { managerResultView, managerView } from './manager-view.ts';
+import { geometryForMap } from '../shared/maps.ts';
 
 export interface MatchSessionCfg {
   teamA?: { id: string; name: string }; teamB?: { id: string; name: string };
@@ -52,6 +53,8 @@ export function createMatchSessionHost(cfg: MatchSessionCfg): CommandHost {
       teamA: cfg.teamA ?? { id: 'A', name: 'Team A' },
       teamB: cfg.teamB ?? { id: 'B', name: 'Team B' },
       map: cfg.map ?? 'ascent',
+      // Non-Ascent maps play on their own geometry; Ascent keeps the byte-identical default.
+      ...(geometryForMap(cfg.map ?? 'ascent') ? { geometry: 'own' as const } : {}),
       seed: cfg.seed ?? 1,
       recordPerception: true,
       recordTracks: true, // player positions + the navigation trace (see run-match.ts)

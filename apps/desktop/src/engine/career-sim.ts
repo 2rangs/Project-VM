@@ -18,6 +18,7 @@ export function playCareerSeries(req: CareerSimRequest): CareerSimOutcome {
     teamB: { id: req.away.teamId, name: req.away.name, scouting: false, staff: { analyst: req.away.analyst }, roster: req.away.roster as RosterPlayer[], ...records(req.away) },
     format: req.format,
     seed: req.seed,
+    ownGeometry: true, // career AI games play on each map's own geometry (Ascent byte-identical)
   });
   return {
     fixtureId: req.fixtureId,
