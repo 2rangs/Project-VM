@@ -64,6 +64,41 @@ See `docs/LICENSE_AUDIT.md` §2.0c.
 4. **Optimiser deps** are not in package.json (native builds risk the low-spec/CI gate). Document-only
    install; CI runs the pipeline's graceful-degradation path.
 
+## User model packs (local-only) + in-match swap
+
+FM face-pack-style moddability: the app ships/downloads/commits NO models; a user drops their own glTF
+files + `pack.json` into `assets/user-models/` (dev) or the installed app's `userData/mods/models/`.
+Loaded at runtime into generic slots; every unfilled slot falls back to the original procedural model.
+User guide: `docs/MODEL_PACKS.md`. Licence stance: `docs/LICENSE_AUDIT.md` §2.0c.
+
+- `model-packs.ts` (pure): `pack.json` schema + defensive validator (Korean issues per slot/field; one
+  broken slot never breaks others). `model-pack-loader.ts`: PackCharacter (clip cross-fade from
+  AnimState, weapon socket, missing clip/bone report), PackWeapon (tp/fp sockets, muzzle, fire/reload
+  synced to engine events), PackFirstPerson, PackProp; all null-on-fail. `model-pack-source.ts`:
+  renderer loading via the `pv:asset:pack-manifest` / `pack-file` IPC, budget summary + runtime texture
+  downscale for "medium". Dev **model-pack viewer** (DevScreen): per-slot 3D preview, clip playback,
+  socket markers, missing-map/budget warnings, reload button.
+- **In-match swap** (`CamStage3D.setModelPack` / `loadUserModelPack`, called from LiveMatch): per pooled
+  figure, resolve the character (agent id → role), async-load and swap it in (stale loads ignored via a
+  token); weapons load lazily per class (pack weapon, else our procedural weapon on the socket).
+  `animate` routes to the pack character's clips (missing → procedural fallback) and syncs the weapon.
+  Guards "low" quality (3D off → no pack load).
+- **Verified with synthetic rigged glTF fixtures** (`test/fixtures/pack/`, original generic boxes): 3
+  real-parse unit tests (GLTFLoader path, clips/socket/muzzle), and a synthetic-pack e2e
+  (`PV_USER_MODELS_DIR`) runs a full match with **0 page errors**. Everything also passes with no pack /
+  a broken pack (→ all procedural).
+- **Perf** (10 pack characters + weapons, synthetic fixture): ~30 draw calls (char + socket weapon +
+  muzzle-flash mesh each) vs ~40 for ten procedural operators+weapons; geometry ~0.01 MB (synthetic has
+  no textures). Real counts scale with the user's models — "medium" auto-downscales textures to 1024px
+  and the viewer warns past the budget (medium 40k tris/1024px, high 90k/2048px).
+
+### Not yet done (next)
+- **First-person PackFirstPerson arms/weapon** in the FP cam are loaded by the loader and unit-tested,
+  but CamStage3D's FP rig still uses the procedural `FirstPersonRig`; wiring the FP slot into the FP cam
+  is the remaining step. Third-person pack characters (what other players see) are fully wired.
+- A `SkeletonUtils.clone`-based share would avoid loading one PackCharacter instance per figure (today
+  each of the 10 figures parses its own copy — fine for a handful of distinct files, heavier for many).
+
 ## IconProvider (for the valorant-api integration)
 
 The FM-readability overlays and ability badges draw icons through a content-neutral `IconProvider`
