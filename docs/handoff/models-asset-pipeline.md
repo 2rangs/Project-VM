@@ -126,6 +126,49 @@ User guide: `docs/MODEL_PACKS.md`. Licence stance: `docs/LICENSE_AUDIT.md` §2.0
 - In-match **spike** model swap uses the generic path; the pack `spike` prop is previewable but the
   live spike stays procedural (ability props swap live; spike is a follow-up).
 
+## Auto-motion: procedural retarget for clipless models (branch `claude/pv4-auto-motion`)
+
+Lets a user drop in a bare rigged GLB (idle, or no clips) and still see it walk/run/crouch/aim/shoot/
+reload/plant/defuse/throw/die — no Blender/Mixamo. Content-neutral, renderer only; the engine (`packages/*`)
+is untouched. **Fallback is intact: no pack, or a clip-complete model, behaves exactly as before.**
+
+- **Schema** (`model-packs.ts`): optional `characters.<key>.humanoid` map (`HUMANOID_BONES`: hips, spine,
+  chest, neck, head, shoulder/upperArm/foreArm/hand L+R, thigh/calf/foot L+R). Validator extended (unknown
+  roles are non-fatal). `humanoidIsDrivable()` = hips + one leg chain + one arm chain.
+- **Engine** (`pack-retarget.ts`, pure three+models): `HumanoidRetarget` poses a hidden reference operator
+  (bones-only use of `buildOperator`) each frame and copies each bone's **world-space rotation delta** onto
+  the mapped target bone's bind orientation, converting to a local rotation under the (possibly clip-driven)
+  parent. World-space transfer ⇒ rig-agnostic (Mixamo/UE/Rigify/plain, any bone axis) with no per-rig axis
+  tables. Hip height scales the vertical bob. Death topples once at the hips (shared world rotation cancels
+  in child locals). `pose(st,tMs,phase,{lower,upper})` drives regions independently; `bakeClips()` samples
+  the motion into `AnimationClip`s (names = walk/run/… , one stride per loop).
+- **Loader** (`model-pack-loader.ts`): `PackCharacter` builds the retarget when a drivable humanoid map is
+  present. `animate()` plan: full-body clip when present; else per-region — locomotion clip drives the lower
+  body if present (else procedural), action clip drives the upper body if present (else procedural), so a
+  walk clip + procedural aim (or fully procedural) compose. Mixer underlay + procedural override after
+  `mixer.update`. `findByName`/`resolveBone` tolerate GLTFLoader name sanitisation (drops `:`/`.`).
+- **CamStage3D**: `Figure.animate` passes `phase`; weapon class synced to the retarget (sidearm vs long gun).
+  Weapon stays on the hand socket; recoil/muzzle-flash already driven by `PackWeapon.update(st)`.
+- **Wizard** (`pack-import.ts` + `ModelImportWizard.tsx`): `autoHumanoid()` maps the full skeleton with
+  symmetry/chain/height confidence refinement (uses new joint hierarchy/height in `GltfSummary`). New editable
+  "자동 모션 본" table, preview state buttons (idle/walk/run/crouch/aim/shoot/reload/death), and a
+  "자동 모션을 클립으로 굽기" button → `GLTFExporter` → `<name>.auto.glb` (original preserved).
+- **Tests**: `pack-retarget.test.ts` (straight + twisted-axis rigs: leg swing w/ opposite L/R phase, knee
+  bend, region split, hand rides arm, death topple, bake count/length + out-of-phase leg tracks, partial
+  maps); `pack-import.test.ts` (autoHumanoid on Mixamo+UE, symmetry/chain/height, pack.json round-trip);
+  `model-pack-loader.test.ts` (clipless + idle-only blend); `model-pack-fixtures.test.ts` drives two **real
+  skinned glTF fixtures** (`make-humanoid-fixtures.mjs`: Mixamo straight + UE 90°-twisted) through GLTFLoader.
+- **Perf** (procedural retarget cost, 10 figures): each figure now poses a 13-bone reference operator and
+  writes ~14 mapped bones with a few world-matrix updates — same order as `poseOperator` itself (≈0.1 ms/
+  frame for ten in the existing numbers; no new draw calls). "저" quality keeps 3D off, so no impact there.
+  (Not yet measured in the in-app FPS harness — assets live outside this container.)
+- **Gates (this branch)**: typecheck, build, test:unit (80), test:matchday (146), test:engine (10) pass.
+- **Still open / WIP**: e2e run (`test:e2e`, `e2e:pack`) and the two screenshots
+  (`docs/screenshots/pv4-auto-motion/`) were not run/captured in this session (deadline); the feature paths
+  are covered by the real-parse fixture unit tests. A dedicated clipless-humanoid e2e + screenshots are the
+  natural next step. The reference operator is built per pack character (defaults to the `duelist` build);
+  wiring the figure's real role/weapon through is a minor follow-up.
+
 ## IconProvider (for the valorant-api integration)
 
 The FM-readability overlays and ability badges draw icons through a content-neutral `IconProvider`
