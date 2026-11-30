@@ -101,11 +101,30 @@ User guide: `docs/MODEL_PACKS.md`. Licence stance: `docs/LICENSE_AUDIT.md` §2.0
   (independent skeleton + mixer) instead of re-parsing a separate glTF for each of the ten figures.
 - Verified by a synthetic-pack FP-cam e2e (0 page errors) + clone/FP unit tests. 111/111 matchday.
 
+### Done since (branch claude/pv4-pack-import) — import wizard
+- **Import wizard** (dev tools, `ModelImportWizard.tsx`): drag-drop / pick GLB/glTF (multiple) → copy
+  into the pack folder via new write IPC (`pv:asset:pack-write-file` / `pack-write-manifest` /
+  `pack-optimize`, sanitised like the read path, writes stay inside the pack dir) → auto-detect kind,
+  auto-map bones/clips, estimate scale/axis/muzzle → 3D preview + editable mapping (confidence badges) →
+  pick a slot target → write `pack.json` (validator-checked) applied without a restart (cache-bust).
+- **`pack-import.ts`** (pure, three.js-free, unit-tested): `summarizeGltf` (glb/gltf → bones, clips,
+  bbox from accessor min/max, tris), `guessKind`, bone/clip auto-map across Mixamo/UE/Rigify/plain rigs
+  with scoring + synonym dicts, geometry estimates, `buildPackJson`. 10 unit tests with synthetic rigs.
+- **Per-agent cs/fp** via the target selector (agent id key) and **per-agent skill models**: pack `props`
+  now take `agentSlug:kind` keys (`parsePropKey`/`propFor`); `CamStage3D` pre-loads pack props and
+  clones the caster's per-agent (then bare-kind) prop in `updateAbilities`, falling back to procedural.
+- Verified by a dedicated e2e (`test/e2e.pack-import.test.mjs`, `PV_USER_MODELS_DIR`): wizard imports a
+  synthetic glTF, writes a valid `pack.json`, and a real medium-quality match loads it with 0 page errors.
+
 ### Still open (next)
-- **Per-agent first-person arms**: the FP cam uses the `default` (or first) FP slot for every followed
-  player; switching FP arms when the followed player's agent changes is not wired yet.
+- **Per-agent first-person arms IN-MATCH**: the wizard SAVES per-agent fp slots, but the FP cam still
+  uses the `default` (or first) FP slot for every followed player; switching FP arms when the followed
+  player's agent changes is not wired yet. (Per-agent 3rd-person characters and per-agent skill props
+  DO swap live; the fixed demo comp means only those 5 agents' slots show in the current match.)
 - The `inspect` / `ability` FP clips and the `equip` transition on a weapon swap are loaded but not yet
   triggered from match events.
+- In-match **spike** model swap uses the generic path; the pack `spike` prop is previewable but the
+  live spike stays procedural (ability props swap live; spike is a follow-up).
 
 ## IconProvider (for the valorant-api integration)
 
