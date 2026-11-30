@@ -243,6 +243,14 @@ export interface MatchConfig {
    */
   readonly ecoDefenseStack?: boolean;
   /**
+   * Saver hunt (docs/handoff/maps-own-geometry.md, HANDOFF §5 P0-4): after the plant, when the
+   * attack reads that the defence has given up the retake (no contact + a sub-threshold retake by
+   * its own mirror of the give-up line), 1–2 spare guns leave the spike to dig out the hidden saver
+   * — turning a save-round detonation into an elimination. Keeps spike-sightline watchers. Default
+   * false until gated.
+   */
+  readonly saverHunt?: boolean;
+  /**
    * Minimum throw rates (throws per second of holding a post-plant posture). A player's floor is
    * the larger of their team's and their own entry; nobody throws less often than their floor,
    * however disciplined their ratings. Keys are game-data team ids / player ids.
@@ -519,7 +527,7 @@ export class MatchEngine {
     this.abilitiesOn = config.enableAbilities ?? false;
     this.abilities = this.abilitiesOn ? loadAbilityCatalog() : NO_ABILITIES;
     const abilityEffect = this.abilitiesOn ? (id: string): string | undefined => this.abilities[id]?.effectType : undefined;
-    this.policies = makeSimPolicies(this.sq, abilityEffect, this.spatial, this.tactics, config.plantTactics === true, config.midControl === true, config.informationLayer === true, config.ecoDefenseStack === true);
+    this.policies = makeSimPolicies(this.sq, abilityEffect, this.spatial, this.tactics, config.plantTactics === true, config.midControl === true, config.informationLayer === true, config.ecoDefenseStack === true, config.saverHunt === true);
     this.playerIdsBySlot = { A: rosterPlayerIds(config.teamA.id, 5, ro.A), B: rosterPlayerIds(config.teamB.id, 5, ro.B) };
     this.matchId = `${config.teamA.id}-vs-${config.teamB.id}`;
     const { crossfireMsPerBit, infoHalfLifeMs, formSigmaMax, damageCarryover, movingStopScale, peekerAdvantageMs, defuseHalfwayMs, ...policyTuning } = config.tuning ?? {};

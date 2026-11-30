@@ -128,6 +128,16 @@ export interface TeamPolicyOptions {
    * 1v1s. Eco rounds only; a full buy holds its spread angles. Default OFF until gated.
    */
   readonly ecoDefenseStack?: boolean;
+  /**
+   * Saver hunt (docs/handoff/maps-own-geometry.md, HANDOFF §5 P0-4): after the plant, when the
+   * attack reads that the defence has given up the retake (no contact and its own mirror of the
+   * defence give-up line puts a retake sub-threshold), 1–2 spare guns leave the spike to dig out
+   * the hidden saver instead of booking a detonation — turning a save-round detonation into an
+   * elimination and paying the saver's held-angle duels, which pulls the planted-round mix and
+   * attack over-performance back toward VCT on the big maps. Keeps spike-sightline watchers.
+   * Default OFF until it clears the real-roster Ascent gate.
+   */
+  readonly saverHunt?: boolean;
 }
 
 /** Footstep audio range when none is injected (mirrors game-rules SPIKE_RULES.blastRadiusM = 50 m, a manual approximation). */
@@ -238,6 +248,14 @@ const EXECUTE_TIME_MARGIN_MS = 8000;
 const SLOW_SIDE_PREFERENCE = 2;
 /** Latest round clock (ms remaining) at which a slow plan must have picked its site (earlier when the map needs it: slowCommitClockMs). */
 const SLOW_COMMIT_CLOCK_MS = 40_000;
+
+/** Distinct zones, first occurrence kept (order-preserving). */
+function dedupeZones(zones: readonly ZoneId[]): ZoneId[] {
+  const seen = new Set<string>();
+  const out: ZoneId[] = [];
+  for (const z of zones) { const k = String(z); if (!seen.has(k)) { seen.add(k); out.push(z); } }
+  return out;
+}
 
 /** Site letter of a zone: from its metadata, else from the callout id ("a-site" → A). */
 function siteLetter(spatial: SpatialQuery, z: ZoneId): string | null {
@@ -465,6 +483,10 @@ export class TeamDecisionPolicy implements DecisionPolicy {
   private readonly throwers = new Set<string>();
   /** Post-plant: the staging zone of each defender's retake approach (assigned once per plant). */
   private readonly retakeStages = new Map<string, ZoneId>();
+  /** Post-plant ATTACK: guns that have left the spike to hunt the hidden saver this round (sticky). */
+  private readonly saverHunters = new Set<string>();
+  /** Candidate saver hides per plant zone (zones that watch the spike on the defenders' side), cached. */
+  private readonly saverZoneCache = new Map<string, readonly ZoneId[]>();
   /** Zones with a direct edge onto a zone (its entries), cached per zone. */
   private readonly entryCache = new Map<string, readonly ZoneId[]>();
   /** Attack routes by "from>to" (the map graph is static), see planRoute. */
@@ -1074,7 +1096,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
       }
     }
     const holdZone = pp.retreatedAtMs !== null || pp.hold === "offSpike" ? pp.offZone : pp.hold === "onSpike" ? String(plantZone) : null;
-    return out.map((c) => {
+    const held = out.map((c): ActionCommand => {
       if (c.kind === "useAbility" || c.kind === "defuse") return c; // keep util / (n/a on attack)
       const tm = holders.find((p) => String(p.id) === String(c.playerId));
       if (!tm) return c; // far — let them rotate in / lurk
@@ -1095,6 +1117,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
       // fallen back), or from where the post geometry puts it (auto).
       return { playerId: c.playerId, kind: "hold", aimZone: plantZone, ...(holdZone ? { targetZone: holdZone as ZoneId } : {}), executeAtMs: 0, sourceActionId: pp.retreatedAtMs !== null ? "attack-postplant-retreat" : "attack-postplant-hold" };
     });
+    return this.applySaverHunt(view, held, plantZone, pos);
   }
 
   /** The post-plant contest without plant tactics (TeamPolicyOptions.plantTactics off): the calibrated rule. */
@@ -1108,7 +1131,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     const plantZone = this.spatial.nearestZone({ x: pos.x, y: pos.y });
     // Where a thrower over-peeks to: one zone out of the site, toward the retake.
     const pushOut = this.spatial.findPath(plantZone, SAVE_FALLBACK_ZONE as ZoneId, "run")?.path[1];
-    return out.map((c) => {
+    const held = out.map((c): ActionCommand => {
       if (c.kind === "useAbility" || c.kind === "defuse") return c; // keep util / (n/a on attack)
       const tm = view.teammates.find((p) => String(p.id) === String(c.playerId) && p.alive);
       if (!tm) return c;
@@ -1123,6 +1146,104 @@ export class TeamDecisionPolicy implements DecisionPolicy {
       }
       return { playerId: c.playerId, kind: "hold", aimZone: plantZone, executeAtMs: 0, sourceActionId: "attack-postplant-hold" };
     });
+    return this.applySaverHunt(view, held, plantZone, pos);
+  }
+
+  /**
+   * ATTACK post-plant saver hunt (HANDOFF §5 P0-4, docs/handoff/maps-own-geometry.md). The big-map
+   * detonation over-shoot is entirely in defence SAVE rounds: once the defence is man-down enough
+   * that it cannot win a retake it hides a saver and lets the spike detonate. Standing on the spike
+   * books a detonation the attack would, in real play, convert into an ELIMINATION by digging the
+   * saver out — and pays for it with the duels the hidden holder wins, pulling the planted-round
+   * mix and the attack over-performance back toward VCT. This hunts.
+   *
+   * Trigger reads observation + belief only (DECISION-004): with no defender currently visible, a
+   * man-advantage whose own mirror of the defence give-up line puts a retake sub-threshold —
+   *   lanchesterWinChance(enemiesBelievedAlive, attackersAlive, holderEdge) < retakeMinWinChance
+   * — means "they are saving, not retaking", the exact read commitDefenseChase makes from the other
+   * chair. Sticky for the round. No constant sets the count or the target: 1–2 guns go (keeping
+   * max(1, believed enemies) on the spike sightline), onto the belief — the last-seen zone of a
+   * still-unaccounted defender, else the nearest cached saver hide. Deterministic (no RNG).
+   */
+  private applySaverHunt(view: PolicyView, commands: ActionCommand[], plantZone: ZoneId, pos: Vector3): ActionCommand[] {
+    if (!this.options.saverHunt || view.side !== "attack") return commands;
+    const phase = view.spike.phase;
+    if (phase !== "planted" && phase !== "defusing") return commands;
+    const alive = view.teammates.filter((p) => p.alive);
+    const enemy = view.knownEnemyAliveCount;
+    if (enemy == null || enemy < 1 || alive.length === 0) return commands; // nobody to dig out
+    const contact = view.observation.visibleEnemies.some((e) => e.currentlyVisible);
+    const retakeChance = lanchesterWinChance(enemy, alive.length, this.tuning.postPlantHolderEdge);
+    // Mirror of the defence give-up line: a retake the defence itself would not play → they save.
+    const read = !contact && alive.length > enemy && retakeChance < this.tuning.retakeMinWinChance;
+    if (!read && this.saverHunters.size === 0) return commands;
+
+    // Keep the spike covered; spare the rest to hunt, 1–2, never stripping the watchers.
+    const watchers = Math.max(1, enemy);
+    const maxHunters = Math.min(2, enemy, alive.length - watchers);
+    if (maxHunters < 1 && this.saverHunters.size === 0) return commands;
+
+    const zoneOf = (p: (typeof alive)[number]) => this.spatial.nearestZone({ x: p.position.x, y: p.position.y });
+    // Candidate guns: the ones holding the spike (near it), least needed on the angle first
+    // (most aggressive / best game sense leave to hunt — the mirror of the flank watcher pick).
+    const near = (p: (typeof alive)[number]) => { const z = zoneOf(p); return z === plantZone || (this.spatial.shortestTravelTimeMs(z, plantZone, "run") ?? Infinity) <= 3000; };
+    const holders = alive.filter(near);
+    // Where the saver is believed to be: last-seen zones of defenders no longer in sight, else the
+    // cached hides that watch the spike from the defenders' side of the site.
+    const seenZones = view.observation.visibleEnemies
+      .filter((e) => !e.currentlyVisible)
+      .map((e) => this.spatial.nearestZone({ x: e.lastSeenPosition.x, y: e.lastSeenPosition.y }))
+      .filter((z) => z !== plantZone && this.spatial.isReachable(plantZone, z));
+    const targets = (seenZones.length > 0 ? dedupeZones(seenZones) : this.saverZonesFor(plantZone)).slice(0, Math.max(1, maxHunters));
+    if (targets.length === 0) return commands; // nothing to hunt toward — hold
+
+    // Pick (and keep) the hunters: aggression · game sense first, nearer the target breaks ties.
+    const want = Math.max(this.saverHunters.size, read ? Math.min(maxHunters, targets.length) : 0);
+    const ranked = [...holders].sort((a, b) => {
+      const pa = profileFor(a.id, this.profiles), pb = profileFor(b.id, this.profiles);
+      const fa = pa.aggression + pa.decisionMaking, fb = pb.aggression + pb.decisionMaking;
+      return fb - fa || (String(a.id) < String(b.id) ? -1 : 1);
+    });
+    for (const p of ranked) {
+      if (this.saverHunters.size >= want) break;
+      if (!this.saverHunters.has(String(p.id))) this.saverHunters.add(String(p.id));
+    }
+    if (this.saverHunters.size === 0) return commands;
+
+    // Assign each hunter the nearest target and send it; it keeps the spike behind it if already there.
+    const hunterList = alive.filter((p) => this.saverHunters.has(String(p.id)));
+    return commands.map((c) => {
+      const p = hunterList.find((h) => String(h.id) === String(c.playerId));
+      if (!p || c.kind === "useAbility" || c.kind === "defuse") return c;
+      const pz = zoneOf(p);
+      const target = [...targets].sort((x, y) => this.legMs(pz, x) - this.legMs(pz, y))[0]!;
+      return pz === target
+        ? { playerId: c.playerId, kind: "hold", aimZone: target, executeAtMs: 0, sourceActionId: "attack-postplant-hunt:hold" }
+        : { playerId: c.playerId, kind: "move", targetZone: target, aimZone: target, moveMode: "run", executeAtMs: 0, sourceActionId: "attack-postplant-hunt:move" };
+    });
+  }
+
+  /**
+   * Cached saver hides for a plant zone: zones that can see the spike (whole-zone sight onto the
+   * plant zone) and sit on the defenders' side of the site (nearer the defender spawn than the plant
+   * zone is), nearest the spike first — where a saver lurks to deny the defuse or catch a late push.
+   * Computed once per plant zone (O(zones)); the map's sightlines decide the hides, no map-specific data.
+   */
+  private saverZonesFor(plantZone: ZoneId): readonly ZoneId[] {
+    const key = String(plantZone);
+    let zs = this.saverZoneCache.get(key);
+    if (!zs) {
+      const spawn = SAVE_FALLBACK_ZONE as ZoneId;
+      const plantToSpawn = this.legMs(plantZone, spawn);
+      zs = this.spatial.allZones()
+        .filter((z) => z !== plantZone
+          && this.spatial.hasLineOfSight(z, plantZone)
+          && this.spatial.isReachable(plantZone, z)
+          && this.legMs(z, spawn) < plantToSpawn) // between the site and the defenders' ground
+        .sort((a, b) => this.legMs(plantZone, a) - this.legMs(plantZone, b));
+      this.saverZoneCache.set(key, zs);
+    }
+    return zs;
   }
   /**
    * The attack's post-plant plan for the spot the spike lies on (PostPlantPlan, manager first,
@@ -2128,6 +2249,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
       this.retakeCommitted = this.saveCommitted = false;
       this.throwers.clear();
       this.retakeStages.clear();
+      this.saverHunters.clear();
     }
     if (view.side !== "defense" || (phase !== "planted" && phase !== "defusing")) return out;
     const pos = view.spike.position;
