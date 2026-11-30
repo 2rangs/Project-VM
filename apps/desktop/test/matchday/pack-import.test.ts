@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  autoHumanoid,
   normalizeBoneName, sideOf, matchBone, autoBones, autoWeaponBone,
   matchClipFrom, autoCharClips, autoWeaponClips, autoFpClips,
   guessKind, estimateScale, estimateForwardAxis, estimateMuzzle,
@@ -171,4 +172,84 @@ test('proposeImport → buildPackJson produces a pack.json the real validator ac
   assert.equal(pack.firstPerson.jett!.weaponBone, 'Hand_R');
   assert.equal(pack.weapons.rifle!.file, 'imported/vandal.glb');
   assert.ok(pack.props['jett:smoke'], 'per-agent prop key accepted');
+});
+
+// ── full humanoid auto-mapping (for the procedural motion retarget) ──────────────────────────────
+
+// Fuller humanoid skeletons incl. arms (upper/fore) and both leg segments, per convention.
+const MIXAMO_FULL = [
+  'mixamorig:Hips', 'mixamorig:Spine', 'mixamorig:Spine1', 'mixamorig:Spine2', 'mixamorig:Neck', 'mixamorig:Head',
+  'mixamorig:LeftShoulder', 'mixamorig:LeftArm', 'mixamorig:LeftForeArm', 'mixamorig:LeftHand',
+  'mixamorig:RightShoulder', 'mixamorig:RightArm', 'mixamorig:RightForeArm', 'mixamorig:RightHand',
+  'mixamorig:LeftUpLeg', 'mixamorig:LeftLeg', 'mixamorig:LeftFoot',
+  'mixamorig:RightUpLeg', 'mixamorig:RightLeg', 'mixamorig:RightFoot',
+];
+const UE_FULL = [
+  'pelvis', 'spine_01', 'spine_03', 'neck_01', 'head',
+  'clavicle_l', 'upperarm_l', 'lowerarm_l', 'hand_l',
+  'clavicle_r', 'upperarm_r', 'lowerarm_r', 'hand_r',
+  'thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r',
+];
+
+test('autoHumanoid maps the full skeleton on Mixamo naming (upper≠fore arm, thigh≠calf, sides right)', () => {
+  const { bones } = autoHumanoid(MIXAMO_FULL);
+  assert.equal(sideOf(bones.upperArmR!), 'R'); assert.equal(sideOf(bones.foreArmR!), 'R');
+  assert.notEqual(bones.upperArmR, bones.foreArmR, 'upper vs fore arm distinct');
+  assert.ok(/Arm$/.test(bones.upperArmR!) && /ForeArm$/.test(bones.foreArmR!), `${bones.upperArmR} / ${bones.foreArmR}`);
+  assert.notEqual(bones.thighR, bones.calfR, 'thigh vs calf distinct');
+  assert.ok(/UpLeg$/.test(bones.thighR!) && /:RightLeg$/.test(bones.calfR!), `${bones.thighR} / ${bones.calfR}`);
+  assert.ok(bones.hips && bones.spine && bones.chest && bones.neck && bones.head);
+  assert.notEqual(bones.spine, bones.chest, 'two spine joints');
+});
+
+test('autoHumanoid maps the full skeleton on UE mannequin naming (different bone axes in practice)', () => {
+  const { bones } = autoHumanoid(UE_FULL);
+  assert.equal(bones.hips, 'pelvis');
+  assert.equal(bones.upperArmR, 'upperarm_r'); assert.equal(bones.foreArmR, 'lowerarm_r');
+  assert.equal(bones.thighR, 'thigh_r'); assert.equal(bones.calfR, 'calf_r'); assert.equal(bones.footR, 'foot_r');
+  assert.equal(bones.spine, 'spine_01'); assert.equal(bones.chest, 'spine_03');
+  // enough to drive the procedural motion
+  assert.ok(bones.hips && bones.thighL && bones.calfL && bones.upperArmL && bones.foreArmL);
+});
+
+test('autoHumanoid symmetry boost: both sides found with mirror names raises confidence', () => {
+  const both = autoHumanoid(UE_FULL).conf;
+  const oneSide = autoHumanoid(UE_FULL.filter((b) => !b.endsWith('_l'))).conf; // drop all left bones
+  assert.ok((both.thighR ?? 0) > (oneSide.thighR ?? 0), 'thighR more confident when its mirror exists');
+});
+
+// a tiny hierarchical glTF so summarizeGltf computes joint parents + heights (Y-up)
+function hierGltf(chain: Array<{ name: string; parent: number; y: number }>) {
+  const nodes = chain.map((c) => ({ name: c.name, translation: [0, c.y, 0] as [number, number, number], children: [] as number[] }));
+  chain.forEach((c, i) => { if (c.parent >= 0) nodes[c.parent]!.children.push(i); });
+  const joints = chain.map((_, i) => i);
+  return { asset: { version: '2.0' }, nodes, skins: [{ joints }], meshes: [], accessors: [], animations: [] };
+}
+
+test('autoHumanoid chain + height refinement rewards a well-ordered skeleton', () => {
+  // hips → spine → chest → neck → head, and hips → thigh → calf → foot (local Y deltas)
+  const g = hierGltf([
+    { name: 'Hips', parent: -1, y: 0.95 }, { name: 'Spine', parent: 0, y: 0.15 }, { name: 'Chest', parent: 1, y: 0.2 },
+    { name: 'Neck', parent: 2, y: 0.18 }, { name: 'Head', parent: 3, y: 0.12 },
+    { name: 'UpLeg_R', parent: 0, y: -0.05 }, { name: 'Leg_R', parent: 5, y: -0.45 }, { name: 'Foot_R', parent: 6, y: -0.45 },
+  ]);
+  const s = summarizeGltf(g);
+  assert.ok(s.joints.length >= 8 && s.joints.find((j) => j.name === 'Leg_R')?.parent === 'UpLeg_R', 'joint parents computed');
+  const flat = autoHumanoid(['Hips', 'Spine', 'Chest', 'Neck', 'Head', 'UpLeg_R', 'Leg_R', 'Foot_R']); // no joint info
+  const rich = autoHumanoid(s.boneNames, s.joints);                                                      // with structure
+  assert.ok((rich.conf.head ?? 0) >= (flat.conf.head ?? 0), 'height order boosts head');
+  assert.ok((rich.conf.calfR ?? 0) > (flat.conf.calfR ?? 0), 'calf-under-thigh chain boosts calf');
+});
+
+test('proposeImport gives a character a drivable humanoid map + the auto-motion note', () => {
+  const summary = summarizeGltf(gltf({ bones: MIXAMO_FULL, clips: [], box: { min: [-0.3, 0, -0.2], max: [0.3, 1.8, 0.2] } }));
+  const p = proposeImport(summary);
+  assert.equal(p.kind, 'character');
+  assert.ok(p.humanoid.hips && p.humanoid.thighL && p.humanoid.calfL && p.humanoid.upperArmR && p.humanoid.foreArmR, 'drivable map');
+  assert.ok(p.warnings.some((w) => w.includes('자동 모션')), 'notes that clipless auto-motion applies');
+  // and it round-trips through buildPackJson → validatePack with the humanoid field intact
+  const entry: ImportEntry = { kind: 'character', key: 'jett', file: 'imported/j.glb', scale: p.scale, forwardAxis: p.forwardAxis, originY: p.originY, bones: p.bones, humanoid: p.humanoid, clips: p.clips };
+  const { pack, issues } = validatePack(buildPackJson({}, [entry]));
+  assert.equal(issues.filter((i) => i.fatal).length, 0, JSON.stringify(issues));
+  assert.ok(pack.characters.jett!.humanoid?.calfR, 'humanoid map survives validation');
 });
