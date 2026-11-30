@@ -1,0 +1,198 @@
+// User model packs (local-only, FM face-pack style): the app ships NO models and downloads/distributes
+// NOTHING. A player drops their own glTF files into a local folder with a pack.json manifest; the app
+// loads them at runtime into generic slots and falls back to the original procedural models for any
+// slot a pack does not fill. Nothing here is ever committed to the repo.
+//
+// This path is deliberately SEPARATE from the licensed-fetch manifest (models-registry.ts): local user
+// content is not downloaded or redistributed by us, so it is not licence-gated — it is simply marked as
+// "user-provided local content" (and shown that way in the credits). What a user installs locally is
+// their own responsibility, exactly like a game's mod / face-pack support.
+//
+// This module is PURE (no three.js, no fs/DOM): it validates and normalises a parsed pack.json and
+// reports problems in Korean, per slot and field. It NEVER throws — one broken slot or field drops
+// just that entry (the renderer then falls back), so a malformed pack can only reduce coverage, never
+// crash. The actual file loading / slot wiring lives in model-pack-loader.ts.
+
+import { WEAPON_CLASSES, type WeaponClass } from './models.ts';
+
+// ── slot keys and clip names ──────────────────────────────────────────────────────────────────
+
+/** Animation clip names a pack may map (per slot; a missing clip falls back to the procedural pose). */
+export const CHAR_CLIPS = ['idle', 'walk', 'run', 'crouch', 'aim', 'shoot', 'reload', 'plant', 'defuse', 'throw', 'death'] as const;
+export const FP_CLIPS = ['equip', 'idle', 'fire', 'reload', 'inspect', 'ability'] as const;
+export const WEAPON_CLIPS = ['fire', 'reload', 'equip', 'inspect'] as const;
+export type CharClip = typeof CHAR_CLIPS[number];
+export type FpClip = typeof FP_CLIPS[number];
+export type WeaponClip = typeof WEAPON_CLIPS[number];
+
+/** Skeleton bones a 3rd-person character maps (for retarget + weapon socket). Hands/head/spine + mount. */
+export const CHAR_BONES = ['hips', 'spine', 'head', 'handR', 'handL', 'weaponSocket'] as const;
+export type CharBone = typeof CHAR_BONES[number];
+
+const AXES = ['+x', '-x', '+y', '-y', '+z', '-z'] as const;
+export type Axis = typeof AXES[number];
+
+// ── normalised pack shapes ─────────────────────────────────────────────────────────────────────
+
+export interface Vec3Offset { readonly pos?: readonly [number, number, number]; readonly rot?: readonly [number, number, number] }
+
+export interface CharacterSlot {
+  readonly file: string;
+  readonly scale: number;
+  readonly forwardAxis: Axis;
+  readonly originY: number;
+  readonly bones: Readonly<Partial<Record<CharBone, string>>>;
+  readonly clips: Readonly<Partial<Record<CharClip, string>>>;
+  readonly tris?: number;
+}
+export interface FirstPersonSlot {
+  readonly file: string;
+  readonly camOffset: readonly [number, number, number];
+  readonly fov: number;
+  readonly weaponBone?: string;
+  readonly clips: Readonly<Partial<Record<FpClip, string>>>;
+}
+export interface WeaponSlot {
+  readonly file: string;
+  readonly tpSocket: Vec3Offset;   // 3rd-person hand socket offset
+  readonly fpSocket: Vec3Offset;   // 1st-person hand socket offset
+  readonly muzzle: Vec3Offset;     // muzzle flash / tracer origin
+  readonly clips: Readonly<Partial<Record<WeaponClip, string>>>;
+  readonly tris?: number;
+}
+export interface PropSlot { readonly file: string; readonly scale: number; readonly originY: number }
+
+export interface ModelPack {
+  readonly name: string;
+  readonly author?: string;
+  readonly version: number;
+  /** Always true for local packs — shown in credits as user-provided local content, never licence-gated. */
+  readonly local: true;
+  readonly characters: Readonly<Record<string, CharacterSlot>>;  // key: agent id or role
+  readonly firstPerson: Readonly<Record<string, FirstPersonSlot>>; // key: agent id or 'default'
+  readonly weapons: Readonly<Record<string, WeaponSlot>>;          // key: weapon id or class
+  readonly props: Readonly<Record<string, PropSlot>>;              // key: 'spike' or ability kind
+}
+
+export const PACK_VERSION = 1;
+export const PROP_SLOT_KEYS = ['spike', 'smoke', 'wall', 'area', 'flash', 'orb'] as const;
+
+/** A validation problem, in Korean, naming the slot and field. `fatal` drops the whole entry. */
+export interface PackIssue { readonly where: string; readonly message: string; readonly fatal: boolean }
+export interface PackResult { readonly pack: ModelPack; readonly issues: readonly PackIssue[] }
+
+// ── defensive validation / normalisation (never throws) ─────────────────────────────────────────
+
+const isStr = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isVec3 = (v: unknown): v is [number, number, number] => Array.isArray(v) && v.length === 3 && v.every(isNum);
+
+function offset(v: unknown, where: string, issues: PackIssue[]): Vec3Offset {
+  if (v == null) return {};
+  if (typeof v !== 'object') { issues.push({ where, message: `${where}: 오프셋은 { pos, rot } 객체여야 합니다`, fatal: false }); return {}; }
+  const o = v as Record<string, unknown>;
+  const out: { pos?: [number, number, number]; rot?: [number, number, number] } = {};
+  if (o.pos != null) { if (isVec3(o.pos)) out.pos = o.pos; else issues.push({ where: `${where}.pos`, message: `${where}.pos: [x, y, z] 숫자 3개여야 합니다`, fatal: false }); }
+  if (o.rot != null) { if (isVec3(o.rot)) out.rot = o.rot; else issues.push({ where: `${where}.rot`, message: `${where}.rot: [x, y, z] 라디안 3개여야 합니다`, fatal: false }); }
+  return out;
+}
+
+function clips<T extends string>(v: unknown, allowed: readonly T[], where: string, issues: PackIssue[]): Partial<Record<T, string>> {
+  const out: Partial<Record<T, string>> = {};
+  if (v == null) return out;
+  if (typeof v !== 'object') { issues.push({ where: `${where}.clips`, message: `${where}.clips: 클립 맵은 객체여야 합니다`, fatal: false }); return out; }
+  for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
+    if (!allowed.includes(k as T)) { issues.push({ where: `${where}.clips.${k}`, message: `${where}.clips.${k}: 알 수 없는 클립 이름입니다(허용: ${allowed.join(', ')})`, fatal: false }); continue; }
+    if (isStr(val)) out[k as T] = val; else issues.push({ where: `${where}.clips.${k}`, message: `${where}.clips.${k}: glTF 클립 이름(문자열)이어야 합니다`, fatal: false });
+  }
+  return out;
+}
+
+function character(v: unknown, key: string, issues: PackIssue[]): CharacterSlot | null {
+  const where = `characters.${key}`;
+  if (!v || typeof v !== 'object') { issues.push({ where, message: `${where}: 슬롯은 객체여야 합니다`, fatal: true }); return null; }
+  const o = v as Record<string, unknown>;
+  if (!isStr(o.file)) { issues.push({ where: `${where}.file`, message: `${where}.file: 모델 파일 경로(문자열)가 필요합니다 — 이 슬롯은 건너뜁니다`, fatal: true }); return null; }
+  const forwardAxis = AXES.includes(o.forwardAxis as Axis) ? (o.forwardAxis as Axis) : '+z';
+  if (o.forwardAxis != null && !AXES.includes(o.forwardAxis as Axis)) issues.push({ where: `${where}.forwardAxis`, message: `${where}.forwardAxis: ${AXES.join('/')} 중 하나여야 합니다(기본 +z)`, fatal: false });
+  const bones: Partial<Record<CharBone, string>> = {};
+  if (o.bones && typeof o.bones === 'object') for (const [k, val] of Object.entries(o.bones as Record<string, unknown>)) {
+    if (!CHAR_BONES.includes(k as CharBone)) { issues.push({ where: `${where}.bones.${k}`, message: `${where}.bones.${k}: 알 수 없는 본 슬롯입니다(허용: ${CHAR_BONES.join(', ')})`, fatal: false }); continue; }
+    if (isStr(val)) bones[k as CharBone] = val; else issues.push({ where: `${where}.bones.${k}`, message: `${where}.bones.${k}: 모델의 본 이름(문자열)이어야 합니다`, fatal: false });
+  }
+  return { file: o.file, scale: isNum(o.scale) ? o.scale : 1, forwardAxis, originY: isNum(o.originY) ? o.originY : 0, bones, clips: clips(o.clips, CHAR_CLIPS, where, issues), tris: isNum(o.tris) ? o.tris : undefined };
+}
+
+function firstPerson(v: unknown, key: string, issues: PackIssue[]): FirstPersonSlot | null {
+  const where = `firstPerson.${key}`;
+  if (!v || typeof v !== 'object') { issues.push({ where, message: `${where}: 슬롯은 객체여야 합니다`, fatal: true }); return null; }
+  const o = v as Record<string, unknown>;
+  if (!isStr(o.file)) { issues.push({ where: `${where}.file`, message: `${where}.file: 1인칭 팔 모델 경로가 필요합니다 — 이 슬롯은 건너뜁니다`, fatal: true }); return null; }
+  return { file: o.file, camOffset: isVec3(o.camOffset) ? o.camOffset : [0, 0, 0], fov: isNum(o.fov) ? o.fov : 70, weaponBone: isStr(o.weaponBone) ? o.weaponBone : undefined, clips: clips(o.clips, FP_CLIPS, where, issues) };
+}
+
+function weapon(v: unknown, key: string, issues: PackIssue[]): WeaponSlot | null {
+  const where = `weapons.${key}`;
+  if (!v || typeof v !== 'object') { issues.push({ where, message: `${where}: 슬롯은 객체여야 합니다`, fatal: true }); return null; }
+  const o = v as Record<string, unknown>;
+  if (!isStr(o.file)) { issues.push({ where: `${where}.file`, message: `${where}.file: 무기 모델 경로가 필요합니다 — 이 슬롯은 건너뜁니다`, fatal: true }); return null; }
+  return { file: o.file, tpSocket: offset(o.tpSocket, `${where}.tpSocket`, issues), fpSocket: offset(o.fpSocket, `${where}.fpSocket`, issues), muzzle: offset(o.muzzle, `${where}.muzzle`, issues), clips: clips(o.clips, WEAPON_CLIPS, where, issues), tris: isNum(o.tris) ? o.tris : undefined };
+}
+
+function prop(v: unknown, key: string, issues: PackIssue[]): PropSlot | null {
+  const where = `props.${key}`;
+  if (!v || typeof v !== 'object') { issues.push({ where, message: `${where}: 슬롯은 객체여야 합니다`, fatal: true }); return null; }
+  const o = v as Record<string, unknown>;
+  if (!isStr(o.file)) { issues.push({ where: `${where}.file`, message: `${where}.file: 모델 경로가 필요합니다 — 이 슬롯은 건너뜁니다`, fatal: true }); return null; }
+  return { file: o.file, scale: isNum(o.scale) ? o.scale : 1, originY: isNum(o.originY) ? o.originY : 0 };
+}
+
+function section<T>(v: unknown, name: string, keyOk: (k: string) => string | null, make: (val: unknown, key: string, issues: PackIssue[]) => T | null, issues: PackIssue[]): Record<string, T> {
+  const out: Record<string, T> = {};
+  if (v == null) return out;
+  if (typeof v !== 'object') { issues.push({ where: name, message: `${name}: 이 슬롯 묶음은 객체여야 합니다`, fatal: false }); return out; }
+  for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
+    const keyErr = keyOk(k);
+    if (keyErr) { issues.push({ where: `${name}.${k}`, message: keyErr, fatal: false }); continue; }
+    const e = make(val, k, issues);
+    if (e) out[k] = e;
+  }
+  return out;
+}
+
+/** Validate a parsed pack.json into a ModelPack + a list of Korean issues. Never throws. */
+export function validatePack(v: unknown): PackResult {
+  const issues: PackIssue[] = [];
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  if (!v || typeof v !== 'object') issues.push({ where: 'pack', message: 'pack.json: JSON 객체가 아닙니다', fatal: true });
+  const anyKey = (): string | null => null;
+  const propKey = (k: string): string | null => (PROP_SLOT_KEYS as readonly string[]).includes(k) ? null : `props.${k}: 알 수 없는 프롭 슬롯입니다(허용: ${PROP_SLOT_KEYS.join(', ')})`;
+  const pack: ModelPack = {
+    name: isStr(o.name) ? o.name : '(이름 없는 팩)',
+    author: isStr(o.author) ? o.author : undefined,
+    version: isNum(o.version) ? o.version : PACK_VERSION,
+    local: true,
+    characters: section(o.characters, 'characters', anyKey, character, issues),
+    firstPerson: section(o.firstPerson, 'firstPerson', anyKey, firstPerson, issues),
+    weapons: section(o.weapons, 'weapons', (k) => (WEAPON_CLASSES as readonly string[]).includes(k) || /^[a-z0-9_-]+$/i.test(k) ? null : `weapons.${k}: 무기 키는 무기 id 또는 클래스(${WEAPON_CLASSES.join(', ')})여야 합니다`, weapon, issues),
+    props: section(o.props, 'props', propKey, prop, issues),
+  };
+  if (isNum(o.version) && o.version !== PACK_VERSION) issues.push({ where: 'version', message: `version: 이 앱은 pack 버전 ${PACK_VERSION}을 지원합니다(파일은 ${o.version}). 호환되지 않는 필드는 무시됩니다`, fatal: false });
+  return { pack, issues };
+}
+
+/** True when a pack actually fills at least one slot (else the app stays fully procedural). */
+export function packHasContent(p: ModelPack): boolean {
+  return !!(Object.keys(p.characters).length || Object.keys(p.firstPerson).length || Object.keys(p.weapons).length || Object.keys(p.props).length);
+}
+
+/** Resolve the character slot for an agent id, else its role, else null (→ procedural operator). */
+export function characterFor(p: ModelPack, agentId: string | undefined, role: string): CharacterSlot | null {
+  if (agentId && p.characters[agentId]) return p.characters[agentId]!;
+  return p.characters[role] ?? null;
+}
+/** Resolve the weapon slot for a weapon id, else its class, else null (→ procedural weapon). */
+export function weaponFor(p: ModelPack, weaponId: string | undefined, cls: WeaponClass): WeaponSlot | null {
+  if (weaponId && p.weapons[weaponId]) return p.weapons[weaponId]!;
+  return p.weapons[cls] ?? null;
+}
