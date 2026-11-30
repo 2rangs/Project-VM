@@ -8,7 +8,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { loadCharacter, loadWeapon, PackCharacter, PackWeapon } from '../../src/renderer/screens/matchday/model-pack-loader.ts';
+import { loadCharacter, loadWeapon, loadFirstPerson, parseGltf, instanceCharacter, PackCharacter, PackWeapon, PackFirstPerson } from '../../src/renderer/screens/matchday/model-pack-loader.ts';
 import { validatePack } from '../../src/renderer/screens/matchday/model-packs.ts';
 import { selectAnimState, type AnimInput } from '../../src/renderer/screens/matchday/models.ts';
 
@@ -37,6 +37,37 @@ test('loadCharacter parses the real synthetic glTF: clips, weapon socket, clip-d
   ch!.animate(st({ shotsMs: [10_200] }), 10_200);
   assert.ok(finite(ch!.root));
   ch!.dispose();
+});
+
+test('instanceCharacter: one parse, SkeletonUtils-cloned per figure, independent instances', async () => {
+  const pack = validatePack(JSON.parse(Buffer.from(await readBuf('pack.json')).toString('utf8'))).pack;
+  const source = await parseGltf(await readBuf('synthetic-char.gltf'));
+  const a = instanceCharacter(source, pack.characters.duelist!);
+  const b = instanceCharacter(source, pack.characters.duelist!);
+  assert.notEqual(a.root, b.root, 'separate roots');
+  assert.ok(a.weaponSocket && b.weaponSocket && a.weaponSocket !== b.weaponSocket, 'separate cloned sockets');
+  // animating one does not throw / affect the other; both finite
+  a.animate(st({ moving: true, moveMode: 'run' }), 10_050);
+  b.animate(st({}), 10_050);
+  assert.ok(finite(a.root) && finite(b.root));
+  a.dispose(); b.dispose();
+});
+
+test('loadFirstPerson parses the real synthetic arms: clips, weapon bone, driveState + attachWeapon', async () => {
+  const pack = validatePack(JSON.parse(Buffer.from(await readBuf('pack.json')).toString('utf8'))).pack;
+  const fp = await loadFirstPerson(await readBuf('synthetic-fp.gltf'), pack.firstPerson.default!);
+  assert.ok(fp instanceof PackFirstPerson);
+  assert.equal(fp!.hasClips, true);
+  assert.ok(fp!.weaponBone && fp!.weaponBone.name === 'Hand_R');
+  fp!.driveState(st({}), 10_000);
+  fp!.driveState(st({ shotsMs: [10_050] }), 10_050);  // fire
+  const gun = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.4));
+  fp!.attachWeapon(gun);
+  assert.ok(fp!.weaponBone!.children.includes(gun), 'weapon hung on the bone');
+  fp!.attachWeapon(null);
+  assert.ok(!fp!.weaponBone!.children.includes(gun), 'weapon removed');
+  assert.ok(finite(fp!.root));
+  fp!.dispose();
 });
 
 test('loadWeapon parses the real synthetic glTF: muzzle point + fire/reload, mounts build', async () => {

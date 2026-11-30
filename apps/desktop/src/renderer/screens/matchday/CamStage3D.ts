@@ -23,8 +23,9 @@ import {
 import { ModelRegistry, proceduralDetailFor, type GraphicsQuality } from './models-registry.ts';
 import { IconAtlas, FigureOverlay, type IconProvider } from './overlays.ts';
 import { characterFor, weaponFor, type ModelPack } from './model-packs.ts';
-import { loadCharacter, loadWeapon, type PackCharacter, type PackWeapon } from './model-pack-loader.ts';
+import { instanceCharacter, loadWeapon, loadFirstPerson, parseGltf, type PackCharacter, type PackWeapon, type PackFirstPerson } from './model-pack-loader.ts';
 import { loadUserPack, fetchPackFile } from './model-pack-source.ts';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { COMP_SLUGS } from '../../matchday/roster.ts';
 import { loadValorantApiIcons } from './icons-valorant-api.ts';
 import { isIndoorZone, paletteFor, type MapPalette } from './map-visuals.ts';
@@ -280,6 +281,14 @@ export class CamStage3D {
   /** User model pack (local-only) currently in effect, and caches for its async loads. */
   private pack: ModelPack | null = null;
   private readonly packBytes = new Map<string, Promise<ArrayBuffer | null>>();
+  /** Parsed source glTFs per file: a character file is parsed once, then SkeletonUtils-cloned per figure. */
+  private readonly packGltf = new Map<string, Promise<GLTF | null>>();
+  /** First-person pack arms (null → procedural FirstPersonRig) and their own small scene/camera. */
+  private packFp: PackFirstPerson | null = null;
+  private readonly fpPackScene = new THREE.Scene();
+  private readonly fpPackCamera = new THREE.PerspectiveCamera(70, 1, 0.01, 10);
+  private fpPackLit = false;
+  private fpPackWeaponCls: WeaponClass | null = null;
   private readonly figWeaponLoaded = new Map<Figure, WeaponClass>();
   private packToken = 0; // bumped on each setModelPack so stale async loads are ignored
   readonly perf: CamPerf = { lastMs: 0, avgMs: 0, maxMs: 0, renders: 0, triangles: 0, calls: 0, map: 'blockout', views: 0 };
@@ -371,6 +380,12 @@ export class CamStage3D {
     if (!p) { p = fetchPackFile(file); this.packBytes.set(file, p); }
     return p;
   }
+  /** Parse a pack glTF once (cached); clones for each figure come from SkeletonUtils, not re-parsing. */
+  private packSourceGltf(file: string): Promise<GLTF | null> {
+    let p = this.packGltf.get(file);
+    if (!p) { p = this.packFileBytes(file).then((buf) => (buf ? parseGltf(buf).catch(() => null) : null)); this.packGltf.set(file, p); }
+    return p;
+  }
 
   /** Load the user's local pack (if any) and swap matching players to its models. Call on match start.
    *  Does nothing at "low" quality (3D is off). Safe to call repeatedly. */
@@ -386,19 +401,64 @@ export class CamStage3D {
     this.packToken += 1;
     const token = this.packToken;
     this.pack = this.quality === 'low' ? null : pack;
-    this.packBytes.clear(); this.figWeaponLoaded.clear();
+    this.packBytes.clear(); this.packGltf.clear(); this.figWeaponLoaded.clear();
     const figs: Array<{ fig: Figure; slot: number }> = [];
     this.allies.forEach((fig, i) => figs.push({ fig, slot: i + 1 }));
     this.enemies.forEach((fig, i) => figs.push({ fig, slot: i + 1 }));
     for (const { fig, slot } of figs) {
       const slotDef = this.pack ? characterFor(this.pack, this.agentSlugOfSlot(slot), roleForSlot(slot)) : null;
       if (!slotDef) { fig.setPackCharacter(null); continue; }
-      // own PackCharacter instance per figure (a loaded glTF scene has one parent)
-      this.packFileBytes(slotDef.file).then((buf) => {
-        if (token !== this.packToken || !buf) { if (token === this.packToken) fig.setPackCharacter(null); return; }
-        return loadCharacter(buf, slotDef).then((ch) => { if (token === this.packToken) fig.setPackCharacter(ch); else ch?.dispose(); });
+      // parse the file once (cached), then SkeletonUtils-clone an independent instance for this figure
+      this.packSourceGltf(slotDef.file).then((gltf) => {
+        if (token !== this.packToken) return;
+        if (!gltf) { fig.setPackCharacter(null); return; }
+        try { fig.setPackCharacter(instanceCharacter(gltf, slotDef)); } catch { fig.setPackCharacter(null); }
       }).catch(() => { if (token === this.packToken) fig.setPackCharacter(null); });
     }
+    this.loadPackFirstPerson(token);
+  }
+
+  /** Load the pack's first-person arms ('default', else the first entry) for the FP cam, if present. */
+  private loadPackFirstPerson(token: number): void {
+    this.setPackFp(null);
+    if (!this.pack) return;
+    const fpSlot = this.pack.firstPerson['default'] ?? Object.values(this.pack.firstPerson)[0];
+    if (!fpSlot) return;
+    this.packFileBytes(fpSlot.file).then((buf) => {
+      if (token !== this.packToken || !buf) return;
+      return loadFirstPerson(buf, fpSlot).then((fp) => { if (token === this.packToken) this.setPackFp(fp); else fp?.dispose(); });
+    }).catch(() => { /* keep the procedural first-person rig */ });
+  }
+
+  /** Swap the first-person arms (pack arms or null → procedural rig). Owns a small scene/camera. */
+  private setPackFp(fp: PackFirstPerson | null): void {
+    if (this.packFp) { this.fpPackScene.remove(this.packFp.root); this.packFp.dispose(); }
+    this.fpPackWeaponCls = null;
+    this.packFp = fp;
+    if (fp) {
+      if (!this.fpPackLit) { // light the FP pack scene once (same mood as the procedural FP rig)
+        this.fpPackScene.add(new THREE.HemisphereLight(0xe8f1ff, 0x3a3128, 1.4));
+        const key = new THREE.DirectionalLight(0xffe7cc, 1.6); key.position.set(-1, 2, 1); this.fpPackScene.add(key);
+        this.fpPackLit = true;
+      }
+      fp.root.position.set(fp.camOffset[0], fp.camOffset[1], fp.camOffset[2]);
+      this.fpPackCamera.fov = fp.fov; this.fpPackCamera.updateProjectionMatrix();
+      this.fpPackScene.add(fp.root);
+    }
+  }
+
+  /** Attach the first-person weapon for the followed player's class (once per class change): the pack
+   *  weapon's fp mount if the pack has one, else our procedural weapon on the arms' weapon bone. */
+  private ensureFpPackWeapon(cls: WeaponClass): void {
+    if (!this.packFp || !this.pack || this.fpPackWeaponCls === cls) return;
+    this.fpPackWeaponCls = cls;
+    const slotDef = weaponFor(this.pack, undefined, cls);
+    if (!slotDef) { this.packFp.attachWeapon(buildWeapon(cls, C.ally)); return; } // no pack weapon → procedural arms gun
+    const token = this.packToken;
+    this.packFileBytes(slotDef.file).then((buf) => {
+      if (token !== this.packToken || !buf || !this.packFp || this.fpPackWeaponCls !== cls) return;
+      return loadWeapon(buf, slotDef).then((w) => { if (token === this.packToken && this.packFp && this.fpPackWeaponCls === cls && w) this.packFp.attachWeapon(w.fpMount); else w?.dispose(); });
+    }).catch(() => { if (this.packFp && this.fpPackWeaponCls === cls) this.packFp.attachWeapon(buildWeapon(cls, C.ally)); });
   }
 
   /** Attach the pack's weapon for a figure's current class (once per class change); procedural otherwise. */
@@ -434,6 +494,7 @@ export class CamStage3D {
     });
     disposeScene(this.scene);
     disposeScene(this.fp.scene);
+    this.packFp?.dispose(); disposeScene(this.fpPackScene);
     this.renderer?.dispose();
     this.renderer?.domElement.remove();
     this.renderer = null;
@@ -761,13 +822,21 @@ export class CamStage3D {
       renderer.setClearColor(this.clear, 1);
       renderer.clear();
       renderer.render(this.scene, this.camera);
-      // first-person view model on top (own depth range)
+      // first-person view model on top (own depth range) — pack arms when the pack has them, else ours
       const mine = states.get(me.id);
-      this.fp.update(mine?.cls ?? 'rifle', mine?.st ?? selectAnimState({ tMs: t, alive: true, moving: me.pose.moving, moveMode: me.pose.moveMode }), t);
-      this.fp.camera.aspect = view.w / view.h;
-      this.fp.camera.updateProjectionMatrix();
+      const mineCls = mine?.cls ?? 'rifle';
+      const mineSt = mine?.st ?? selectAnimState({ tMs: t, alive: true, moving: me.pose.moving, moveMode: me.pose.moveMode });
       renderer.clearDepth();
-      renderer.render(this.fp.scene, this.fp.camera);
+      if (this.packFp) {
+        this.ensureFpPackWeapon(mineCls);
+        this.packFp.driveState(mineSt, t);
+        this.fpPackCamera.aspect = view.w / view.h; this.fpPackCamera.updateProjectionMatrix();
+        renderer.render(this.fpPackScene, this.fpPackCamera);
+      } else {
+        this.fp.update(mineCls, mineSt, t);
+        this.fp.camera.aspect = view.w / view.h; this.fp.camera.updateProjectionMatrix();
+        renderer.render(this.fp.scene, this.fp.camera);
+      }
       this.perf.views += 1;
     }
     this.sample(performance.now() - now, renderer);

@@ -17,6 +17,23 @@
       }
     }
   },
+  "firstPerson": {
+    "default": {
+      "file": "synthetic-fp.gltf",
+      "camOffset": [
+        0,
+        -0.1,
+        -0.3
+      ],
+      "fov": 70,
+      "weaponBone": "Hand_R",
+      "clips": {
+        "idle": "Idle",
+        "fire": "Fire",
+        "reload": "Reload"
+      }
+    }
+  },
   "weapons": {
     "rifle": {
       "file": "synthetic-weapon.gltf",
