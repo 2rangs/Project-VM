@@ -57,7 +57,16 @@ export const IPC = {
   packManifest: 'pv:asset:pack-manifest',
   /** renderer → main (invoke): one file of the local model pack (relative path); null when absent. */
   packFile: 'pv:asset:pack-file',
+  /** renderer → main (invoke): copy an imported model file into the writable pack folder (import wizard). */
+  packWriteFile: 'pv:asset:pack-write-file',
+  /** renderer → main (invoke): write/replace the local pack.json (import wizard save). */
+  packWriteManifest: 'pv:asset:pack-write-manifest',
+  /** renderer → main (invoke): make a "medium"-optimised copy of a pack file via the offline gltf pipeline. */
+  packOptimize: 'pv:asset:pack-optimize',
 } as const;
+
+/** Result of a pack write / optimise (import wizard). Korean error text; `dir` is where it was written. */
+export interface PackWriteResult { ok: boolean; error?: string; dir?: string; outFile?: string; message?: string }
 
 // ── Interactive match session (tactical timeouts; @pv/match-runner MatchSession) ──
 export type TeamSlot = 'A' | 'B';
@@ -343,6 +352,12 @@ export interface PvBridge {
   /** The user's local model pack (model packs, FM face-pack style): pack.json + one file. Never downloaded or shipped. */
   packManifest(): Promise<unknown | null>;
   packFile(file: string): Promise<Uint8Array | null>;
+  /** Import wizard: copy a user-chosen glTF/GLB into the writable pack folder (sanitised, local-only). */
+  packWriteFile(file: string, bytes: Uint8Array): Promise<PackWriteResult>;
+  /** Import wizard: write/replace the local pack.json (already validated by the renderer). */
+  packWriteManifest(json: unknown): Promise<PackWriteResult>;
+  /** Import wizard: offline "medium" optimise (texture resize) a pack file → cached copy; no-op if deps absent. */
+  packOptimize(file: string, maxTex?: number): Promise<PackWriteResult>;
   readonly platform: string;
   readonly isElectron: true;
 }

@@ -17,6 +17,12 @@ test('IPC channel names are the stable contract', () => {
   assert.equal(IPC.sessionStart, 'pv:session:start');
   assert.equal(IPC.sessionCmd, 'pv:session:cmd');
   assert.equal(IPC.sessionStop, 'pv:session:stop');
+  // model pack read + import-wizard write channels
+  assert.equal(IPC.packManifest, 'pv:asset:pack-manifest');
+  assert.equal(IPC.packFile, 'pv:asset:pack-file');
+  assert.equal(IPC.packWriteFile, 'pv:asset:pack-write-file');
+  assert.equal(IPC.packWriteManifest, 'pv:asset:pack-write-manifest');
+  assert.equal(IPC.packOptimize, 'pv:asset:pack-optimize');
 });
 
 test('StubRunner emits a deterministic, convertible event log + streams progress', async () => {

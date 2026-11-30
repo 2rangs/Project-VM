@@ -76,6 +76,18 @@ export interface ModelPack {
 
 export const PACK_VERSION = 1;
 export const PROP_SLOT_KEYS = ['spike', 'smoke', 'wall', 'area', 'flash', 'orb'] as const;
+export type PropKind = typeof PROP_SLOT_KEYS[number];
+
+/** A prop/ability key is either a bare ability kind ("smoke") or an agent-scoped one ("jett:smoke"),
+ *  so a user can give one agent its own skill model and still fall back to a generic kind. */
+export function parsePropKey(k: string): { agent?: string; kind: PropKind } | null {
+  const i = k.indexOf(':');
+  const agent = i >= 0 ? k.slice(0, i) : undefined;
+  const kind = (i >= 0 ? k.slice(i + 1) : k) as PropKind;
+  if (!(PROP_SLOT_KEYS as readonly string[]).includes(kind)) return null;
+  if (agent !== undefined && !/^[a-z0-9_-]{1,40}$/i.test(agent)) return null;
+  return { agent, kind };
+}
 
 /** A validation problem, in Korean, naming the slot and field. `fatal` drops the whole entry. */
 export interface PackIssue { readonly where: string; readonly message: string; readonly fatal: boolean }
@@ -168,7 +180,7 @@ export function validatePack(v: unknown): PackResult {
   // that is present but not a JSON object (e.g. an array or a primitive).
   if (v != null && (typeof v !== 'object' || Array.isArray(v))) issues.push({ where: 'pack', message: 'pack.json: JSON 객체가 아닙니다', fatal: true });
   const anyKey = (): string | null => null;
-  const propKey = (k: string): string | null => (PROP_SLOT_KEYS as readonly string[]).includes(k) ? null : `props.${k}: 알 수 없는 프롭 슬롯입니다(허용: ${PROP_SLOT_KEYS.join(', ')})`;
+  const propKey = (k: string): string | null => parsePropKey(k) ? null : `props.${k}: 알 수 없는 프롭 슬롯입니다(허용: ${PROP_SLOT_KEYS.join(', ')} — 요원별은 "요원id:종류", 예: jett:smoke)`;
   const pack: ModelPack = {
     name: isStr(o.name) ? o.name : '(이름 없는 팩)',
     author: isStr(o.author) ? o.author : undefined,
@@ -197,4 +209,10 @@ export function characterFor(p: ModelPack, agentId: string | undefined, role: st
 export function weaponFor(p: ModelPack, weaponId: string | undefined, cls: WeaponClass): WeaponSlot | null {
   if (weaponId && p.weapons[weaponId]) return p.weapons[weaponId]!;
   return p.weapons[cls] ?? null;
+}
+/** Resolve the prop/ability slot for an ability kind, per-agent first ("jett:smoke") then the bare
+ *  kind ("smoke"), else null (→ procedural ability prop). Spike ignores the agent. */
+export function propFor(p: ModelPack, kind: PropKind, agentId?: string): PropSlot | null {
+  if (agentId && p.props[`${agentId}:${kind}`]) return p.props[`${agentId}:${kind}`]!;
+  return p.props[kind] ?? null;
 }

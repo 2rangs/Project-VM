@@ -22,8 +22,8 @@ import {
 } from './models.ts';
 import { ModelRegistry, proceduralDetailFor, type GraphicsQuality } from './models-registry.ts';
 import { IconAtlas, FigureOverlay, type IconProvider } from './overlays.ts';
-import { characterFor, weaponFor, type ModelPack } from './model-packs.ts';
-import { instanceCharacter, loadWeapon, loadFirstPerson, parseGltf, type PackCharacter, type PackWeapon, type PackFirstPerson } from './model-pack-loader.ts';
+import { characterFor, weaponFor, propFor, PROP_SLOT_KEYS, type ModelPack, type PropKind } from './model-packs.ts';
+import { instanceCharacter, loadWeapon, loadFirstPerson, loadProp, parseGltf, type PackCharacter, type PackWeapon, type PackFirstPerson, type PackProp } from './model-pack-loader.ts';
 import { loadUserPack, fetchPackFile } from './model-pack-source.ts';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { COMP_SLUGS } from '../../matchday/roster.ts';
@@ -242,7 +242,7 @@ export class CamStage3D {
   private readonly spikeProp = buildSpike(C.enemy);
   private readonly spike: THREE.Group = this.spikeProp.group;
   private mapId = 'ascent';
-  private readonly abilityProps = new Map<string, { g: THREE.Group; seen: number }>();
+  private readonly abilityProps = new Map<string, { g: THREE.Group; seen: number; pack?: boolean }>();
   private abilitySweep = 0;
   private glb: THREE.Object3D | null = null;
   private readonly ray = new THREE.Raycaster();
@@ -290,6 +290,8 @@ export class CamStage3D {
   private fpPackLit = false;
   private fpPackWeaponCls: WeaponClass | null = null;
   private readonly figWeaponLoaded = new Map<Figure, WeaponClass>();
+  /** Pre-loaded pack ability/skill props by slot key ("smoke" or "jett:smoke"); cloned per use in-match. */
+  private readonly packProps = new Map<string, PackProp>();
   private packToken = 0; // bumped on each setModelPack so stale async loads are ignored
   readonly perf: CamPerf = { lastMs: 0, avgMs: 0, maxMs: 0, renders: 0, triangles: 0, calls: 0, map: 'blockout', views: 0 };
 
@@ -416,6 +418,29 @@ export class CamStage3D {
       }).catch(() => { if (token === this.packToken) fig.setPackCharacter(null); });
     }
     this.loadPackFirstPerson(token);
+    this.loadPackProps(token);
+  }
+
+  /** Pre-load the pack's ability/skill props (and spike) so updateAbilities can clone them per use.
+   *  Each loads async; a late load just starts getting used once ready. Fallback: procedural prop. */
+  private loadPackProps(token: number): void {
+    for (const p of this.packProps.values()) p.dispose();
+    this.packProps.clear();
+    if (!this.pack) return;
+    for (const [key, slot] of Object.entries(this.pack.props)) {
+      this.packFileBytes(slot.file).then((buf) => {
+        if (token !== this.packToken || !buf) return;
+        return loadProp(buf, slot).then((pr) => {
+          if (token === this.packToken && pr) this.packProps.set(key, pr); else pr?.dispose();
+        });
+      }).catch(() => { /* keep the procedural ability prop */ });
+    }
+  }
+
+  /** The loaded pack prop for a caster's ability: per-agent ("jett:smoke") first, then the bare kind. */
+  private packPropFor(agentSlug: string | undefined, kind: PropKind): PackProp | null {
+    if (agentSlug && this.packProps.has(`${agentSlug}:${kind}`)) return this.packProps.get(`${agentSlug}:${kind}`)!;
+    return this.packProps.get(kind) ?? null;
   }
 
   /** Load the pack's first-person arms ('default', else the first entry) for the FP cam, if present. */
@@ -495,6 +520,7 @@ export class CamStage3D {
     disposeScene(this.scene);
     disposeScene(this.fp.scene);
     this.packFp?.dispose(); disposeScene(this.fpPackScene);
+    for (const p of this.packProps.values()) p.dispose(); this.packProps.clear();
     this.renderer?.dispose();
     this.renderer?.domElement.remove();
     this.renderer = null;
@@ -861,8 +887,14 @@ export class CamStage3D {
       const key = `${frame.round.roundNum}:${i}`;
       let rec = this.abilityProps.get(key);
       if (!rec) {
-        const g = buildAbilityProp(kind, ours ? C.ally : C.enemy);
         const caster = frame.units.find((u) => u.id === a.playerId);
+        // per-agent skill model from the user's pack (caster's agent → kind), else the procedural prop
+        const casterSlot = caster?.slot ?? frame.seen.find((e) => e.id === a.playerId)?.slot;
+        const agentSlug = casterSlot != null ? this.agentSlugOfSlot(casterSlot) : undefined;
+        const packProp = (PROP_SLOT_KEYS as readonly string[]).includes(kind) ? this.packPropFor(agentSlug, kind as PropKind) : null;
+        let g: THREE.Group; let isPack = false;
+        if (packProp) { g = new THREE.Group(); g.add(packProp.root.clone(true)); g.userData.packProp = true; isPack = true; }
+        else g = buildAbilityProp(kind, ours ? C.ally : C.enemy);
         const s = toScene(a.pos);
         g.position.set(s.x, this.groundY(a.pos) + (kind === 'orb' || kind === 'flash' ? 1.2 : 0), s.z);
         g.userData.baseY = g.position.y;
@@ -873,15 +905,16 @@ export class CamStage3D {
           g.add(badge);
         }
         this.scene.add(g);
-        rec = { g, seen: sweep }; this.abilityProps.set(key, rec);
+        rec = { g, seen: sweep, pack: isPack }; this.abilityProps.set(key, rec);
       }
       rec.seen = sweep;
-      updateAbilityProp(rec.g, age);
+      if (!rec.pack) updateAbilityProp(rec.g, age); // procedural props pulse/fade; pack props sit (geometry shared with the source)
     });
     for (const [key, rec] of this.abilityProps) {
       if (rec.seen !== sweep) { // out of its lifetime or scrubbed away: drop it
         this.scene.remove(rec.g);
-        rec.g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).dispose(); });
+        // a pack prop's clone shares geometry/materials with the loaded source (disposed on pack swap) — don't dispose here
+        if (!rec.pack) rec.g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).dispose(); });
         this.abilityProps.delete(key);
       }
     }
