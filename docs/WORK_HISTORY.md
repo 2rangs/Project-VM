@@ -433,6 +433,7 @@
 - 합친 브랜치: `claude/pv4-models` @ `6aaed36`(모델 레지스트리·glTF 최적화 파이프라인·오퍼레이터 "고" 디테일, 요원 id 배관, 팀색 링·글리프 오버레이(아틀라스 1장)·IconProvider, 사용자 모델 팩 스키마·검증기(한국어 오류)·로더·IPC·검사 화면, **경기 중 3인칭 팩 캐릭터·무기 스왑**, 합성 glTF 픽스처, `docs/MODEL_PACKS.md`), `claude/pv4-map-visuals` @ `3ddd06c`(11개 맵 팔레트·조명 재튜닝·실내/실외 bake·그림자 해상도 티어(중 1024/고 4096)·2D 톤, `tools/map-mesh/web-glb/`).
 - 오케스트레이터: valorant-api IconProvider(`icons-valorant-api.ts` — 요원 아이콘·무기 킬피드 실루엣, 전부 로드 후 교체, 실패 시 글리프), 충돌 해결(K 브랜치가 29차 기반 — `CamStage3D` 생성자 `cfg`+`opts`, `createCamStage3D(…, cfg, opts)`, LiveMatch 지연 생성 경로에 `setSlotAgents`·`loadUserModelPack`·`useValorantApiIcons`, `.gitignore`).
 - 후속 머지 `claude/pv4-fp-pack`: 1인칭 팩 팔·무기를 FP 캠에 배선(사격·재장전 클립, 무기 fpMount), 팩 캐릭터 1회 파싱 + SkeletonUtils.clone 공유. desktop typecheck·build·unit 80·matchday 111·engine 10 통과.
+- 후속: 2D 시야 콘을 벽까지(`sightline.ts` — 미니맵 벽 마스크, 로드맵 폴백) `6e07ad6`. 모델 가져오기 마법사 `claude/pv4-pack-import`(개발 도구: GLB 드롭 → 종류 자동판별·본/클립 자동 매핑(Mixamo·UE·Rigify)·축/스케일/총구 추정 → 미리보기·수정 → pack.json 저장·즉시 적용, 요원별 전신·1인칭·스킬 프롭, e2e:pack). desktop unit 80·matchday 126·engine 10·e2e 통과.
 - 남은 것: 추적 선수 요원별 FP 팔 전환, inspect·스킬 FP 클립과 무기 교체 equip 트리거, 실제 맵 메시 경로의 중·고 FPS(사용자 Mac).
 - 검증: 시뮬 패키지 변경 없음(결과 불변). 데스크톱 typecheck·build·unit 80·matchday 109·engine 10·e2e 통과. 시크릿·자산 바이너리 검사 깨끗(픽스처는 합성 박스 glTF).
 
