@@ -1,0 +1,35 @@
+{
+  "_comment": "Copy this to sources.json and fill in models you have VERIFIED the rights to reuse. Every entry MUST name an allowed licence (CC0-1.0, CC-BY-4.0, CC-BY-3.0, CC-BY-SA-4.0, CC-BY-SA-3.0, MIT, Apache-2.0) and a source (the licence/download page). fetch-models.mjs refuses anything else. Do NOT list Riot/VALORANT or other copyrighted game assets here, whatever a datamining archive hosts. `key`: for kind=agent use the game-data agent id you want this model to stand in for; for kind=weapon use a weapon class (rifle, carbine, sniper, marksman, smg, shotgun, pump, sawnoff, lmg, pistol, autopistol, handcannon); for kind=prop use spike|smoke|wall|area|flash|orb.",
+  "models": [
+    {
+      "kind": "agent",
+      "key": "REPLACE_WITH_GAME_DATA_AGENT_ID",
+      "url": "https://example.com/your-verified-cc0-character.glb",
+      "licence": "CC0-1.0",
+      "source": "https://example.com/the-licence-page",
+      "author": "Creator name",
+      "title": "Sci-fi operator (original)",
+      "skeleton": "humanoid",
+      "retarget": {
+        "scale": 1.0,
+        "yawDeg": 0,
+        "bones": {
+          "hips": "Hips", "spine": "Spine", "head": "Head",
+          "thighL": "LeftUpLeg", "shinL": "LeftLeg", "thighR": "RightUpLeg", "shinR": "RightLeg",
+          "upperArmL": "LeftArm", "foreArmL": "LeftForeArm", "upperArmR": "RightArm", "foreArmR": "RightForeArm"
+        },
+        "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "aim": "Aim", "shoot": "Fire", "reload": "Reload", "death": "Death" }
+      }
+    },
+    {
+      "kind": "weapon",
+      "key": "rifle",
+      "url": "https://example.com/your-verified-cc-by-rifle.glb",
+      "licence": "CC-BY-4.0",
+      "source": "https://example.com/the-licence-page",
+      "author": "Creator name",
+      "attribution": "\"Rifle\" by Creator name, CC BY 4.0",
+      "skeleton": "static"
+    }
+  ]
+}

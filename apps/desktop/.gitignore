@@ -9,3 +9,7 @@ real-*.json
 assets/maps/
 # user-supplied loading banners (third-party media — never commit)
 assets/banners/
+# external 3D model binaries + generated manifest/sources (never commit); keep the docs + example
+assets/models/*
+!assets/models/README.md
+!assets/models/sources.example.json

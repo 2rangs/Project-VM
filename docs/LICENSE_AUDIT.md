@@ -100,6 +100,31 @@ git 밖에 둔다.
 
 상세: `docs/research/NAVIGATION_ENGINE.md` §3.
 
+### 2.0c 팀 캠 3D 모델 자산 파이프라인 (DECISION, 2026-11-30)
+
+**배경:** 사용자가 "모델링이 부족하다"며 kingdomarchives.com의 VALORANT 3D 자료 사용을 허락했으나,
+**요원·무기·스파이크 등은 Riot 저작권물이고, 아카이브 사이트가 호스팅해도 재배포 권리가 생기지 않으며,
+비수익/데모라도 복제·재배포 자체가 쟁점**이다. 따라서 **KA에서 Riot 원본 3D 자산을 받아 앱에 통합하지
+않는다**(오케스트레이터·세션 K 판단, 2026-11-30). 바이너리 미커밋은 용량 문제만 해결할 뿐 저작권 문제를
+해소하지 않는다.
+
+- **기본값은 오리지널 절차적 모델:** 팀 캠은 `apps/desktop/src/renderer/screens/matchday/models.ts`의
+  오리지널 모델(역할별 오퍼레이터, 12종 무기, 스파이크, 스킬 플레이스홀더)로 동작한다. 외부 자산이 없어도
+  완전히 동작한다(폴백). 이 모델들은 게임 캐릭터·무기·스킨을 본뜨지 않은 자체 실루엣이다.
+- **외부 자산은 선택적·라이선스 명시 자산만:** `apps/desktop/assets/models/`(gitignore)에
+  **사용자가 권리를 검증한 CC0/CC-BY 등** 모델만 둘 수 있다. `scripts/fetch-models.mjs`는 사용자가 작성한
+  `sources.json`(명시적 URL+라이선스)만 읽고, 허용 라이선스(`CC0-1.0, CC-BY-4.0/3.0, CC-BY-SA-4.0/3.0,
+  MIT, Apache-2.0`)가 아니거나 출처가 없는 항목은 **거부**한다. 사이트 스크래핑·크롤링은 하지 않는다.
+- **런타임 게이트:** `models-registry.ts`가 로드 시 라이선스 없는 항목을 폐기하므로, 앱은 권리가 확인된
+  자산만 참조한다. 라이선스·출처·저작자는 생성된 `manifest.json`에 기록되고 이 문서에 반영한다.
+- **커밋 대상:** 스크립트, 레지스트리, manifest 스키마, `assets/models/README.md`,
+  `sources.example.json`만 커밋한다. **모델 바이너리(.glb/.fbx), 텍스처, 생성된 manifest.json·sources.json은
+  커밋 금지**(gitignore).
+- **권리 상태:** 요원·무기·스파이크 3D 모델은 오리지널로 유지. 외부 CC 자산을 추가하면 그 항목의 라이선스·
+  저작자·CC-BY 고지를 여기와 manifest에 남긴다. **⚠ 출시·공개 배포 전 재검토 필수.**
+
+상세: `docs/handoff/models-asset-pipeline.md`.
+
 ### 2.1 VCT Reference / vctstats (PV-2 확정 예정)
 - **VCT Reference:** `/terms` 미열람 → 라이선스 **UNVERIFIED**. PV-2가 약관 원문 확인 후 확정.
 - **vctstats:** 저장소 LICENSE 미열람 → **UNVERIFIED**. PV-2 확인.
