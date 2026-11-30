@@ -18,6 +18,7 @@ import type { Frame, FrameEnemy, FrameUnit } from '../../matchday/frame.ts';
 import { findPlayer, formationOffset } from '../../matchday/timeline.ts';
 import { PERCEPTION } from '../../matchday/visibility.ts';
 import { C, FONT } from '../../matchday/theme.ts';
+import { paletteFor } from './map-visuals-data.ts';
 import type { NavDebugFrame, Roadmap } from '../../matchday/navdebug.ts';
 import { HeadingSmoother } from '../../matchday/heading.ts';
 
@@ -118,6 +119,10 @@ export class MatchStage {
     this.roadmap = roadmap;
     for (const n of this.nodes.values()) n.roadSig = '';
   }
+
+  private mapId = 'ascent';
+  /** Which map's palette tints the no-image schematic fallback; match CamStage3D.setMapId. */
+  setMapId(id: string): void { if (id && id.toLowerCase() !== this.mapId) { this.mapId = id.toLowerCase(); for (const n of this.nodes.values()) n.schematicSig = ''; } }
 
   constructor(private readonly nav: NavModel, private readonly transform: CoordinateTransform) {
     let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity;
@@ -459,7 +464,7 @@ export class MatchStage {
    * ~30 circles every frame (a large share of the 2D cost on weak graphics).
    */
   private drawSchematic(node: ViewNode, cam: Camera, on: boolean): void {
-    const sig = on ? `${cam.cx.toFixed(1)},${cam.cy.toFixed(1)},${cam.cu.toFixed(5)},${cam.cv.toFixed(5)},${cam.scale.toFixed(3)},${cam.rot.toFixed(4)}` : '';
+    const sig = on ? `${this.mapId},${cam.cx.toFixed(1)},${cam.cy.toFixed(1)},${cam.cu.toFixed(5)},${cam.cv.toFixed(5)},${cam.scale.toFixed(3)},${cam.rot.toFixed(4)}` : '';
     if (sig === node.schematicSig) return;
     node.schematicSig = sig;
     const g = node.schematic;
@@ -467,7 +472,13 @@ export class MatchStage {
     g.clear();
     g.visible = on;
     if (!on) return;
-    for (const z of this.nav.zones) { const p = this.toScreen(cam, z.position); g.circle(p.x, p.y, this.px(cam, 420)).fill({ color: C.line, alpha: 0.55 }); }
+    // No official minimap image: lay down the map's own palette so the fallback reads as this map,
+    // not a generic grey schematic. Plant sites take the site accent; other zones the floor tone.
+    const pal = paletteFor(this.mapId);
+    for (const z of this.nav.zones) {
+      const p = this.toScreen(cam, z.position);
+      g.circle(p.x, p.y, this.px(cam, 420)).fill({ color: z.plantable ? pal.site : pal.room, alpha: z.plantable ? 0.28 : 0.4 });
+    }
     g.cacheAsTexture(true);
   }
 
