@@ -3,7 +3,9 @@
 // through the preload whitelist (src/preload). Simulation runs in a separate
 // utilityProcess (DECISION-007), never on the UI thread.
 import { app, BrowserWindow, ipcMain, utilityProcess, type UtilityProcess } from 'electron';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { execFile } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -316,6 +318,67 @@ ipcMain.handle(IPC.packFile, async (_e, file: string): Promise<Uint8Array | null
     try { return new Uint8Array(await readFile(path.join(dir, f))); } catch { /* try the next location */ }
   }
   return null;
+});
+
+// ── Import wizard writes (local-only): copy a user-chosen glTF/GLB in, and write pack.json. The app
+//    still ships / downloads NOTHING — this only persists files the user themselves selected. Paths are
+//    sanitised exactly like the read path, and every write stays inside the writable pack folder. ──
+const MAX_IMPORT_BYTES = 256 * 1024 * 1024; // a safety cap; a real character GLB is far smaller
+/** The folder imports are written to: the env override, else a dir that already has a pack.json (update
+ *  in place), else userData/mods/models when packaged, else the dev assets/user-models. */
+function writablePackDir(): string {
+  if (process.env.PV_USER_MODELS_DIR) return process.env.PV_USER_MODELS_DIR;
+  for (const d of packDirs()) { try { if (existsSync(path.join(d, 'pack.json'))) return d; } catch { /* keep looking */ } }
+  try { if (app.isPackaged) return path.join(app.getPath('userData'), 'mods', 'models'); } catch { /* fall through */ }
+  return path.join(app.getAppPath(), 'assets', 'user-models');
+}
+/** True when `dest` is inside `dir` (no traversal out via .. or an absolute path). */
+function insideDir(dir: string, dest: string): boolean {
+  const rel = path.relative(dir, dest);
+  return !!rel && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
+ipcMain.handle(IPC.packWriteFile, async (_e, file: string, bytes: unknown): Promise<{ ok: boolean; error?: string; dir?: string }> => {
+  const f = String(file).replace(/\\/g, '/');
+  if (!PACK_FILE.test(f) || f.includes('..')) return { ok: false, error: '허용되지 않는 파일 경로입니다(확장자/하위폴더 규칙 확인)' };
+  let data: Uint8Array;
+  if (bytes instanceof Uint8Array) data = bytes;
+  else if (bytes instanceof ArrayBuffer) data = new Uint8Array(bytes);
+  else if (ArrayBuffer.isView(bytes)) data = new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  else return { ok: false, error: '잘못된 파일 데이터입니다' };
+  if (data.byteLength > MAX_IMPORT_BYTES) return { ok: false, error: `파일이 너무 큽니다(${Math.round(MAX_IMPORT_BYTES / 1048576)}MB 초과)` };
+  const dir = writablePackDir();
+  const dest = path.join(dir, f);
+  if (!insideDir(dir, dest)) return { ok: false, error: '경로가 모델 폴더를 벗어납니다' };
+  try { await mkdir(path.dirname(dest), { recursive: true }); await writeFile(dest, data); return { ok: true, dir }; }
+  catch (e) { return { ok: false, error: `파일을 쓰지 못했습니다: ${String((e as Error).message)}` }; }
+});
+ipcMain.handle(IPC.packWriteManifest, async (_e, json: unknown): Promise<{ ok: boolean; error?: string; dir?: string }> => {
+  let text: string;
+  try { text = typeof json === 'string' ? json : JSON.stringify(json, null, 2); JSON.parse(text); }
+  catch { return { ok: false, error: 'pack.json이 올바른 JSON이 아닙니다' }; }
+  const dir = writablePackDir();
+  try { await mkdir(dir, { recursive: true }); await writeFile(path.join(dir, 'pack.json'), text, 'utf8'); return { ok: true, dir }; }
+  catch (e) { return { ok: false, error: `pack.json을 쓰지 못했습니다: ${String((e as Error).message)}` }; }
+});
+ipcMain.handle(IPC.packOptimize, async (_e, file: string, maxTex: unknown): Promise<{ ok: boolean; error?: string; outFile?: string; message?: string }> => {
+  const f = String(file).replace(/\\/g, '/');
+  if (!PACK_FILE.test(f) || f.includes('..') || !/\.(glb|gltf)$/i.test(f)) return { ok: false, error: '최적화는 glb/gltf만 지원합니다' };
+  const dir = writablePackDir();
+  const inAbs = path.join(dir, f);
+  if (!insideDir(dir, inAbs) || !existsSync(inAbs)) return { ok: false, error: '원본 파일을 찾을 수 없습니다' };
+  const outRel = f.replace(/\.(glb|gltf)$/i, '.opt.glb');
+  const outAbs = path.join(dir, outRel);
+  const script = path.join(app.getAppPath(), 'scripts', 'gltf-optimize.mjs');
+  const tex = Number(maxTex) > 0 ? String(Math.floor(Number(maxTex))) : '1024';
+  return await new Promise((resolve) => {
+    execFile(process.execPath, [script, inAbs, outAbs, '--max-tex', tex], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, timeout: 120_000 }, (err, stdout, stderr) => {
+      const msg = `${stdout || ''}${stderr || ''}`.trim().split('\n').slice(-4).join(' ');
+      if (err || !existsSync(outAbs)) {
+        // the optimiser degrades gracefully when its optional deps are missing — surface that, not a crash
+        resolve({ ok: false, error: '최적화 도구(선택 의존성)가 설치되어 있지 않거나 실패했습니다. 원본을 그대로 사용합니다.', message: msg });
+      } else resolve({ ok: true, outFile: outRel, message: msg });
+    });
+  });
 });
 
 ipcMain.handle(IPC.traceList, async (): Promise<string[]> => {

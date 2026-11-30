@@ -58,6 +58,9 @@ const bridge: PvBridge = {
   mediaFile: (kind: string, file: string) => ipcRenderer.invoke(IPC.mediaFile, kind, file),
   packManifest: () => ipcRenderer.invoke(IPC.packManifest),
   packFile: (file: string) => ipcRenderer.invoke(IPC.packFile, file),
+  packWriteFile: (file: string, bytes: Uint8Array) => ipcRenderer.invoke(IPC.packWriteFile, file, bytes),
+  packWriteManifest: (json: unknown) => ipcRenderer.invoke(IPC.packWriteManifest, json),
+  packOptimize: (file: string, maxTex?: number) => ipcRenderer.invoke(IPC.packOptimize, file, maxTex),
   platform: process.platform,
   isElectron: true,
 };

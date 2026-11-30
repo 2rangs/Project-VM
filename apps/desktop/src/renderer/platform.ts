@@ -70,6 +70,9 @@ const browserBridge: PvBridge = {
   async mediaFile() { return null; },
   async packManifest() { return null; }, // browser fallback: no local model packs → procedural
   async packFile() { return null; },
+  async packWriteFile() { return { ok: false, error: '모델 가져오기는 데스크톱 앱에서만 됩니다' }; },
+  async packWriteManifest() { return { ok: false, error: '모델 가져오기는 데스크톱 앱에서만 됩니다' }; },
+  async packOptimize() { return { ok: false, error: '최적화는 데스크톱 앱에서만 됩니다' }; },
   platform: 'browser',
   isElectron: true, // satisfies the interface; `runtime` below is the honest flag
 };
