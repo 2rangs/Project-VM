@@ -1,0 +1,39 @@
+{
+  "_comment": "로컬 전용 사용자 모델 팩 예시입니다. 이 폴더(개발: apps/desktop/assets/user-models/, 배포: 앱 userData/mods/models/)에 pack.json과 glTF 파일을 직접 넣으세요. 앱은 아무 모델도 담거나 받지 않으며, 이 파일들은 저장소에 커밋되지 않습니다. 무엇을 넣을지는 사용자 책임입니다(권리가 있는/직접 만든/오리지널 모델을 권장). 자세한 내보내기·본 매핑은 docs/MODEL_PACKS.md 참고.",
+  "name": "예시 모델 팩",
+  "author": "사용자 이름",
+  "version": 1,
+  "characters": {
+    "duelist": {
+      "_note": "키는 game-data 요원 id(예: jett) 또는 역할(controller/initiator/sentinel/duelist). 요원 id가 우선, 없으면 역할, 없으면 오리지널 오퍼레이터로 폴백.",
+      "file": "chars/my-duelist.glb",
+      "scale": 1.0,
+      "forwardAxis": "+z",
+      "originY": 0,
+      "bones": { "hips": "Hips", "spine": "Spine", "head": "Head", "handR": "RightHand", "handL": "LeftHand", "weaponSocket": "WeaponSocket_R" },
+      "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "crouch": "Crouch", "aim": "Aim", "shoot": "Fire", "reload": "Reload", "plant": "Plant", "defuse": "Defuse", "throw": "Throw", "death": "Death" }
+    }
+  },
+  "firstPerson": {
+    "default": {
+      "file": "fp/my-arms.glb",
+      "camOffset": [0.0, -0.12, -0.3],
+      "fov": 70,
+      "weaponBone": "Hand_R",
+      "clips": { "equip": "Equip", "idle": "Idle", "fire": "Fire", "reload": "Reload", "inspect": "Inspect", "ability": "Ability_E" }
+    }
+  },
+  "weapons": {
+    "rifle": {
+      "_note": "키는 무기 id 또는 클래스(rifle, carbine, sniper, marksman, smg, shotgun, pump, sawnoff, lmg, pistol, autopistol, handcannon).",
+      "file": "weapons/my-rifle.glb",
+      "tpSocket": { "pos": [0, 0, 0], "rot": [0, 0, 0] },
+      "fpSocket": { "pos": [0.12, -0.1, -0.3], "rot": [0, 1.5708, 0] },
+      "muzzle": { "pos": [0.7, 0.04, 0] },
+      "clips": { "fire": "Fire", "reload": "Reload", "equip": "Equip", "inspect": "Inspect" }
+    }
+  },
+  "props": {
+    "spike": { "file": "props/my-spike.glb", "scale": 1.0, "originY": 0 }
+  }
+}

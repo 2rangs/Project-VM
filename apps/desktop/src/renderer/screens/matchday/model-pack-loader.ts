@@ -1,0 +1,222 @@
+// Turn a validated user model pack (model-packs.ts) into renderable slot objects for the team cams:
+// a 3rd-person character, first-person arms, and a weapon with sockets + a muzzle point. Each is driven
+// by the same AnimState the procedural models use (clips are cross-faded; a missing clip leaves the
+// procedural pose to cover it). Anything that fails to load returns null, so the renderer falls back to
+// the original procedural model — the app never hard-depends on a pack.
+//
+// Files are supplied as ArrayBuffers by the host (the renderer fetches from the local pack folder; the
+// dev viewer reads the same way), so this module stays free of fs/IPC and is unit-testable with
+// synthetic glTFs. It ships and renders NO content of its own — only what a user installs locally.
+
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { AnimState } from './models.ts';
+import { clipForState } from './models-external.ts';
+import type { CharacterSlot, WeaponSlot, FirstPersonSlot, PropSlot, CharClip, WeaponClip, Axis, Vec3Offset } from './model-packs.ts';
+
+const sharedLoader = new GLTFLoader();
+export function parseGltf(data: ArrayBuffer, loader: GLTFLoader = sharedLoader): Promise<GLTF> { return loader.parseAsync(data, ''); }
+
+const AXIS_VEC: Record<Axis, THREE.Vector3> = {
+  '+x': new THREE.Vector3(1, 0, 0), '-x': new THREE.Vector3(-1, 0, 0),
+  '+y': new THREE.Vector3(0, 1, 0), '-y': new THREE.Vector3(0, -1, 0),
+  '+z': new THREE.Vector3(0, 0, 1), '-z': new THREE.Vector3(0, 0, -1),
+};
+/** Quaternion rotating a model whose "forward" is `axis` so that forward points +X (our convention). */
+export function forwardQuat(axis: Axis): THREE.Quaternion {
+  return new THREE.Quaternion().setFromUnitVectors(AXIS_VEC[axis], AXIS_VEC['+x']);
+}
+
+/** Scale, face +X and drop the feet to y=0 (minus the slot's originY nudge). Mutates `scene`. */
+export function orientCharacter(scene: THREE.Object3D, scale: number, forwardAxis: Axis, originY: number): void {
+  scene.scale.multiplyScalar(scale || 1);
+  scene.quaternion.premultiply(forwardQuat(forwardAxis));
+  scene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(scene);
+  if (Number.isFinite(box.min.y)) scene.position.y -= box.min.y + (originY || 0);
+  scene.updateMatrixWorld(true);
+}
+
+/** Find a bone / object by exact name, then by case-insensitive suffix match (rig prefixes vary). */
+export function findByName(root: THREE.Object3D, name: string | undefined): THREE.Object3D | null {
+  if (!name) return null;
+  let hit = root.getObjectByName(name) ?? null;
+  if (hit) return hit;
+  const low = name.toLowerCase();
+  root.traverse((o) => { if (!hit && o.name && (o.name.toLowerCase() === low || o.name.toLowerCase().endsWith(`:${low}`) || o.name.toLowerCase().endsWith(low))) hit = o; });
+  return hit;
+}
+
+function offsetObject(o: Vec3Offset): THREE.Group {
+  const g = new THREE.Group();
+  if (o.pos) g.position.set(o.pos[0], o.pos[1], o.pos[2]);
+  if (o.rot) g.rotation.set(o.rot[0], o.rot[1], o.rot[2]);
+  return g;
+}
+
+const countTris = (root: THREE.Object3D): number => {
+  let n = 0; root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { const g = m.geometry; n += (g.index ? g.index.count : g.getAttribute('position')?.count ?? 0) / 3; } });
+  return Math.round(n);
+};
+
+// ── 3rd-person character ────────────────────────────────────────────────────────────────────────
+
+/** A pack character: a loaded skinned model driven by AnimState via its own clips, with a weapon
+ *  socket bone for attaching a pack/procedural weapon. Falls back (caller checks hasClips). */
+export class PackCharacter {
+  readonly root = new THREE.Group();
+  readonly tris: number;
+  readonly weaponSocket: THREE.Object3D | null;
+  /** Names of CHAR_CLIPS the pack mapped but the glTF did not contain (for the viewer's warnings). */
+  readonly missingClips: CharClip[] = [];
+  readonly missingBones: string[] = [];
+  private readonly mixer: THREE.AnimationMixer;
+  private readonly actions = new Map<CharClip, THREE.AnimationAction>();
+  private current: CharClip | null = null;
+  private lastMs = 0;
+
+  constructor(gltf: GLTF, slot: CharacterSlot) {
+    orientCharacter(gltf.scene, slot.scale, slot.forwardAxis, slot.originY);
+    this.root.add(gltf.scene);
+    this.tris = countTris(gltf.scene);
+    this.mixer = new THREE.AnimationMixer(gltf.scene);
+    const byName = new Map(gltf.animations.map((c) => [c.name, c] as const));
+    for (const [ourClip, glbName] of Object.entries(slot.clips) as [CharClip, string][]) {
+      const clip = byName.get(glbName);
+      if (clip) this.actions.set(ourClip, this.mixer.clipAction(clip)); else this.missingClips.push(ourClip);
+    }
+    this.weaponSocket = findByName(gltf.scene, slot.bones.weaponSocket);
+    for (const [slotName, boneName] of Object.entries(slot.bones)) if (!findByName(gltf.scene, boneName)) this.missingBones.push(`${slotName}=${boneName}`);
+  }
+
+  get hasClips(): boolean { return this.actions.size > 0; }
+
+  animate(st: AnimState, tMs: number): void {
+    let want = clipForState(st) as CharClip;
+    if (!this.actions.has(want)) want = this.actions.has('idle') ? 'idle' : ([...this.actions.keys()][0] as CharClip);
+    if (want && want !== this.current) {
+      const next = this.actions.get(want)!; next.reset().play();
+      if (this.current) next.crossFadeFrom(this.actions.get(this.current)!, 0.18, false);
+      this.current = want;
+    }
+    const dt = Math.max(0, Math.min(0.1, (tMs - this.lastMs) / 1000));
+    this.lastMs = tMs;
+    this.mixer.update(dt);
+  }
+
+  dispose(): void { this.mixer.stopAllAction(); disposeTree(this.root); }
+}
+
+// ── weapon ────────────────────────────────────────────────────────────────────────────────────
+
+/** A pack weapon: a loaded mesh with 3rd/1st-person socket offsets, a muzzle point (flash/tracer
+ *  origin) and optional fire/reload/equip clips synced to engine events. */
+export class PackWeapon {
+  readonly tpMount = new THREE.Group();  // parent at the 3rd-person hand socket
+  readonly fpMount = new THREE.Group();  // parent at the 1st-person hand socket
+  readonly muzzle = new THREE.Object3D();
+  readonly tris: number;
+  private readonly model: THREE.Object3D;
+  private readonly flashMesh: THREE.Mesh;
+  private readonly mixer: THREE.AnimationMixer | null;
+  private readonly actions = new Map<WeaponClip, THREE.AnimationAction>();
+  readonly missingClips: WeaponClip[] = [];
+  private lastMs = 0;
+
+  constructor(gltf: GLTF, slot: WeaponSlot) {
+    this.model = gltf.scene;
+    this.tris = countTris(gltf.scene);
+    const tpOff = offsetObject(slot.tpSocket), fpOff = offsetObject(slot.fpSocket);
+    tpOff.add(this.model);
+    this.tpMount.add(tpOff);
+    // fp uses a clone so the same weapon can show in both views at once
+    const fpClone = this.model.clone(true);
+    fpOff.add(fpClone); this.fpMount.add(fpOff);
+    if (slot.muzzle.pos) this.muzzle.position.set(slot.muzzle.pos[0], slot.muzzle.pos[1], slot.muzzle.pos[2]);
+    this.model.add(this.muzzle);
+    this.flashMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.05), new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true }));
+    this.flashMesh.visible = false; this.muzzle.add(this.flashMesh);
+    if (gltf.animations.length) {
+      this.mixer = new THREE.AnimationMixer(this.model);
+      const byName = new Map(gltf.animations.map((c) => [c.name, c] as const));
+      for (const [ourClip, glbName] of Object.entries(slot.clips) as [WeaponClip, string][]) {
+        const clip = byName.get(glbName);
+        if (clip) this.actions.set(ourClip, this.mixer.clipAction(clip)); else this.missingClips.push(ourClip);
+      }
+    } else { this.mixer = null; this.missingClips.push(...(Object.keys(slot.clips) as WeaponClip[])); }
+  }
+
+  /** Drive from AnimState: muzzle flash on a shot, a one-shot reload clip when reloading. */
+  update(st: AnimState, tMs: number): void {
+    this.flashMesh.visible = st.flash;
+    this.flashMesh.scale.setScalar(0.8 + ((tMs * 7) % 5) / 6);
+    if (this.mixer) {
+      if (st.action === 'reload') this.play('reload'); else if (st.action === 'shoot') this.play('fire');
+      const dt = Math.max(0, Math.min(0.1, (tMs - this.lastMs) / 1000)); this.mixer.update(dt);
+    }
+    this.lastMs = tMs;
+  }
+  private play(clip: WeaponClip): void { const a = this.actions.get(clip); if (a && !a.isRunning()) { a.reset().play(); } }
+
+  dispose(): void { this.mixer?.stopAllAction(); disposeTree(this.tpMount); disposeTree(this.fpMount); }
+}
+
+// ── first-person arms ───────────────────────────────────────────────────────────────────────────
+
+export class PackFirstPerson {
+  readonly root = new THREE.Group();
+  readonly camOffset: readonly [number, number, number];
+  readonly fov: number;
+  readonly weaponBone: THREE.Object3D | null;
+  readonly tris: number;
+  private readonly mixer: THREE.AnimationMixer;
+  private readonly actions = new Map<string, THREE.AnimationAction>();
+
+  constructor(gltf: GLTF, slot: FirstPersonSlot) {
+    this.root.add(gltf.scene);
+    this.camOffset = slot.camOffset; this.fov = slot.fov;
+    this.tris = countTris(gltf.scene);
+    this.weaponBone = findByName(gltf.scene, slot.weaponBone);
+    this.mixer = new THREE.AnimationMixer(gltf.scene);
+    const byName = new Map(gltf.animations.map((c) => [c.name, c] as const));
+    for (const [ourClip, glbName] of Object.entries(slot.clips)) { const clip = byName.get(glbName as string); if (clip) this.actions.set(ourClip, this.mixer.clipAction(clip)); }
+  }
+  get hasClips(): boolean { return this.actions.size > 0; }
+  play(clip: string): void { const a = this.actions.get(clip); if (a && !a.isRunning()) a.reset().play(); }
+  update(dtMs: number): void { this.mixer.update(Math.max(0, Math.min(0.1, dtMs / 1000))); }
+  dispose(): void { this.mixer.stopAllAction(); disposeTree(this.root); }
+}
+
+// ── prop ──────────────────────────────────────────────────────────────────────────────────────
+
+export class PackProp {
+  readonly root = new THREE.Group();
+  readonly tris: number;
+  constructor(gltf: GLTF, slot: PropSlot) {
+    gltf.scene.scale.multiplyScalar(slot.scale || 1);
+    gltf.scene.position.y += slot.originY || 0;
+    this.root.add(gltf.scene);
+    this.tris = countTris(gltf.scene);
+  }
+  dispose(): void { disposeTree(this.root); }
+}
+
+function disposeTree(root: THREE.Object3D): void {
+  root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry?.dispose(); const mat = m.material; Array.isArray(mat) ? mat.forEach((x) => x.dispose()) : mat?.dispose(); } });
+}
+
+// ── loaders (return null on any failure → procedural fallback) ──────────────────────────────────
+
+export async function loadCharacter(data: ArrayBuffer, slot: CharacterSlot, loader?: GLTFLoader): Promise<PackCharacter | null> {
+  try { return new PackCharacter(await parseGltf(data, loader), slot); } catch { return null; }
+}
+export async function loadWeapon(data: ArrayBuffer, slot: WeaponSlot, loader?: GLTFLoader): Promise<PackWeapon | null> {
+  try { return new PackWeapon(await parseGltf(data, loader), slot); } catch { return null; }
+}
+export async function loadFirstPerson(data: ArrayBuffer, slot: FirstPersonSlot, loader?: GLTFLoader): Promise<PackFirstPerson | null> {
+  try { return new PackFirstPerson(await parseGltf(data, loader), slot); } catch { return null; }
+}
+export async function loadProp(data: ArrayBuffer, slot: PropSlot, loader?: GLTFLoader): Promise<PackProp | null> {
+  try { return new PackProp(await parseGltf(data, loader), slot); } catch { return null; }
+}

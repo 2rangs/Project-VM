@@ -10,3 +10,11 @@ assets/maps/
 # user-supplied loading banners (third-party media — never commit)
 assets/banners/
 test/.perf/
+# external 3D model binaries + generated manifest/sources (never commit); keep the docs + example
+assets/models/*
+!assets/models/README.md
+!assets/models/sources.example.json
+# user model packs (local-only, FM face-pack style — never committed or distributed); keep docs + example
+assets/user-models/*
+!assets/user-models/README.md
+!assets/user-models/pack.example.json

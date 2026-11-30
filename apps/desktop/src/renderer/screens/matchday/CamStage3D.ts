@@ -16,11 +16,30 @@ import type { Frame } from '../../matchday/frame.ts';
 import { EYE_HEIGHT_M, firstPersonPose, toScene, type Blockout } from '../../matchday/world3d.ts';
 import { HeadingSmoother } from '../../matchday/heading.ts';
 import {
-  ABILITY_LIFE_MS, FirstPersonRig, abilityKindOf, animInputFor, applyMapLighting, buildAbilityProp, buildOperator, buildSpike, poseOperator, pulseSpike,
+  ABILITY_LIFE_MS, FirstPersonRig, abilityKindOf, animInputFor, applyMapLighting, buildAbilityProp, buildOperator, buildSpike, buildWeapon, poseOperator, pulseSpike,
   roleForSlot, selectAnimState, setOperatorWeapon, updateAbilityProp, weaponClassOf,
-  type AbilityKind, type AnimState, type Operator, type Role, type WeaponClass,
+  type AbilityKind, type AnimState, type Operator, type ProceduralDetail, type Role, type WeaponClass,
 } from './models.ts';
+import { ModelRegistry, proceduralDetailFor, type GraphicsQuality } from './models-registry.ts';
+import { IconAtlas, FigureOverlay, type IconProvider } from './overlays.ts';
+import { characterFor, weaponFor, type ModelPack } from './model-packs.ts';
+import { loadCharacter, loadWeapon, type PackCharacter, type PackWeapon } from './model-pack-loader.ts';
+import { loadUserPack, fetchPackFile } from './model-pack-source.ts';
+import { COMP_SLUGS } from '../../matchday/roster.ts';
 import { C, FONT } from '../../matchday/theme.ts';
+
+/** Options for the cam stage: graphics quality (picks procedural detail) and an optional registry of
+ *  licensed external models. With no registry (the default) the cams use the original procedural
+ *  models; see models-registry.ts / docs/handoff/models-asset-pipeline.md. */
+export interface CamStageOptions {
+  readonly quality?: GraphicsQuality;
+  readonly registry?: ModelRegistry;
+  /** FM-style readability overlays (team ring + role/weapon glyphs over each figure). Default on. */
+  readonly overlays?: boolean;
+  /** Icon source for the overlays. Default = original glyph atlas; an integrator can pass a provider
+   *  backed by the app's existing valorant-api cache. See models handoff for the interface. */
+  readonly iconProvider?: IconProvider;
+}
 
 /** Upper bound on 3D wall renders per second: the display's own rate up to a 144 Hz panel. */
 export const CAMS_FPS = 144;
@@ -88,10 +107,22 @@ class Figure {
   private label: THREE.Sprite | null = null;
   private labelText = '';
   private weaponCls: WeaponClass | null = null;
+  /** FM-style readability: team ring + role glyph + weapon badge over the figure (original art). */
+  private overlay: FigureOverlay | null;
+  /** User model pack (local-only): when loaded, a pack character stands in for the procedural operator;
+   *  a pack weapon (or our procedural weapon) hangs on its socket. Null → original procedural model. */
+  private packChar: PackCharacter | null = null;
+  private packWeapon: PackWeapon | null = null;
+  private socketWeaponProc: THREE.Group | null = null; // procedural weapon on the pack char's socket
 
-  constructor(private readonly color: number, private readonly enemy: boolean, role: Role) {
-    this.op = buildOperator(role, color);
+  private readonly role: Role;
+
+  constructor(private readonly color: number, private readonly enemy: boolean, role: Role, detail: ProceduralDetail = 'medium', provider: IconProvider | null = null) {
+    this.role = role;
+    this.op = buildOperator(role, color, detail);
     this.group.add(this.op.root);
+    this.overlay = provider ? new FigureOverlay(provider, color, role) : null;
+    if (this.overlay) this.group.add(this.overlay.group);
     this.setWeapon('rifle');
     if (enemy) {
       // The engine's sightlines are zone-to-zone, so on the real mesh an enemy it counts as seen
@@ -104,12 +135,65 @@ class Figure {
     this.group.visible = false;
   }
 
+  /** Which game-data agent this figure plays (icon by agent id, else role glyph). */
+  setAgent(agentId: string | undefined, role: Role): void { this.overlay?.setAgent(agentId, role); }
+  /** Grey the readability overlay when the player is down. */
+  setDead(dead: boolean): void { this.overlay?.setDead(dead); }
+  /** Swap the icon source (e.g. a valorant-api-backed provider); rebuilds the overlay, keeping state. */
+  setIconProvider(provider: IconProvider | null): void {
+    const hadWeapon = this.weaponCls ?? 'rifle';
+    if (this.overlay) { this.group.remove(this.overlay.group); this.overlay.dispose(); this.overlay = null; }
+    if (provider) {
+      this.overlay = new FigureOverlay(provider, this.color, this.role);
+      this.overlay.setWeapon(hadWeapon);
+      this.group.add(this.overlay.group);
+    }
+  }
+
+  /** Swap in a pack character (or null to restore the procedural operator). Keeps the overlay. */
+  setPackCharacter(char: PackCharacter | null): void {
+    if (char === this.packChar) return;
+    if (this.packChar) { this.group.remove(this.packChar.root); this.packChar.dispose(); this.packChar = null; }
+    this.clearSocketWeapon();
+    this.packChar = char;
+    if (char) { this.group.add(char.root); this.op.root.visible = false; this.attachSocketWeapon(); }
+    else { this.op.root.visible = true; }
+  }
+  /** Attach a pack weapon to the current pack character's socket (null → fall back to our procedural weapon). */
+  setPackWeapon(weapon: PackWeapon | null): void {
+    if (!this.packChar) { this.packWeapon = weapon; return; }
+    this.clearSocketWeapon();
+    this.packWeapon = weapon;
+    this.attachSocketWeapon();
+  }
+  private socketParent(): THREE.Object3D | null { return this.packChar ? (this.packChar.weaponSocket ?? this.packChar.root) : null; }
+  private clearSocketWeapon(): void {
+    const parent = this.socketParent();
+    if (this.packWeapon && parent) parent.remove(this.packWeapon.tpMount);
+    if (this.socketWeaponProc && parent) parent.remove(this.socketWeaponProc);
+    this.socketWeaponProc = null;
+  }
+  private attachSocketWeapon(): void {
+    const parent = this.socketParent();
+    if (!parent) return;
+    if (this.packWeapon) { parent.add(this.packWeapon.tpMount); return; }
+    // no pack weapon for this class → hang our original weapon model on the socket so one still shows
+    this.socketWeaponProc = buildWeapon(this.weaponCls ?? 'rifle', this.color);
+    parent.add(this.socketWeaponProc);
+  }
+
   /** Carry the model for this weapon class (long guns in both hands, sidearms in the trigger hand). */
   setWeapon(cls: WeaponClass): void {
     if (cls === this.weaponCls) return;
-    setOperatorWeapon(this.op, cls, this.color);
     this.weaponCls = cls;
+    this.overlay?.setWeapon(cls);
+    if (this.packChar) { this.packWeapon = null; this.clearSocketWeapon(); this.attachSocketWeapon(); } // class changed: drop the old pack weapon, show procedural until a new one loads
+    else setOperatorWeapon(this.op, cls, this.color);
   }
+  /** The weapon class this figure currently holds (for the pack-weapon loader). */
+  get currentWeapon(): WeaponClass { return this.weaponCls ?? 'rifle'; }
+  /** True while a pack character stands in for the operator. */
+  get hasPackChar(): boolean { return !!this.packChar; }
 
   setLabel(text: string): void {
     if (text === this.labelText) return;
@@ -129,9 +213,13 @@ class Figure {
 
   /** Pose from the animation state (idle/walk/run/crouch, aim/peek/shoot, reload, plant/defuse, throw, death); `tMs` is match time, so it pauses with playback. */
   animate(st: AnimState, tMs: number, phase: number): void {
-    poseOperator(this.op, st, tMs, phase);
+    if (this.packChar) { this.packChar.animate(st, tMs); this.packWeapon?.update(st, tMs); }
+    else poseOperator(this.op, st, tMs, phase);
     if (this.marker) this.marker.rotation.y = tMs / 400;
   }
+
+  /** Drop all pack models, restoring the procedural operator (pack cleared / quality low). */
+  disposePack(): void { this.setPackCharacter(null); this.packWeapon = null; }
 }
 
 export class CamStage3D {
@@ -160,18 +248,40 @@ export class CamStage3D {
   private blank = false; // the canvas is already cleared (no monitors to draw)
   private samples: number[] = [];
   private host: HTMLElement | null = null;
-  private readonly fp = new FirstPersonRig(C.ally);
+  private readonly fp: FirstPersonRig;
+  /** Procedural detail for the pooled figures, chosen from the graphics quality. */
+  private readonly detail: ProceduralDetail;
+  /** Licensed external models, when a manifest is loaded (else everything is procedural). */
+  private readonly registry: ModelRegistry;
+  private readonly quality: GraphicsQuality;
+  /** One shared glyph atlas for ability badges (one GPU texture); also the default icon provider. */
+  private readonly iconAtlas: IconAtlas | null;
+  /** Icon source for the figure overlays (default = the atlas' original glyphs; swappable). */
+  private iconProvider: IconProvider | null;
+  /** game-data agent slug per slot (1..5); defaults to the fixed comp. Set by setSlotAgents. */
+  private slotAgents: string[] = [...COMP_SLUGS];
+  /** User model pack (local-only) currently in effect, and caches for its async loads. */
+  private pack: ModelPack | null = null;
+  private readonly packBytes = new Map<string, Promise<ArrayBuffer | null>>();
+  private readonly figWeaponLoaded = new Map<Figure, WeaponClass>();
+  private packToken = 0; // bumped on each setModelPack so stale async loads are ignored
   readonly perf: CamPerf = { lastMs: 0, avgMs: 0, maxMs: 0, renders: 0, triangles: 0, calls: 0, map: 'blockout', views: 0 };
 
-  constructor(private readonly nav: NavModel, blockout: Blockout, private readonly cfg: CamRenderConfig = DEFAULT_CAM_CONFIG) {
+  constructor(private readonly nav: NavModel, blockout: Blockout, private readonly cfg: CamRenderConfig = DEFAULT_CAM_CONFIG, opts: CamStageOptions = {}) {
+    this.quality = opts.quality ?? 'high';
+    this.detail = proceduralDetailFor(this.quality);
+    this.registry = opts.registry ?? ModelRegistry.empty();
+    this.iconAtlas = opts.overlays === false ? null : new IconAtlas();
+    this.iconProvider = opts.iconProvider ?? this.iconAtlas;
+    this.fp = new FirstPersonRig(C.ally, 'duelist', this.detail);
     this.scene.fog = new THREE.Fog(BG, 18, 110);
     this.sun.intensity = 1.1; this.sun.color.set(0xfff2dd);
     this.sun.position.set(40, 80, 20);
     this.scene.add(this.hemi, this.sun, this.sun.target, this.mapGroup, this.labelGroup);
     this.buildBlockout(blockout);
     for (let i = 0; i < 5; i++) {
-      this.allies.push(new Figure(C.ally, false, roleForSlot(i + 1)));
-      this.enemies.push(new Figure(C.enemy, true, roleForSlot(i + 1)));
+      this.allies.push(new Figure(C.ally, false, roleForSlot(i + 1), this.detail, this.iconProvider));
+      this.enemies.push(new Figure(C.enemy, true, roleForSlot(i + 1), this.detail, this.iconProvider));
       this.scene.add(this.allies[i].group, this.enemies[i].group);
     }
     const beaconMat = new THREE.MeshBasicMaterial({ color: C.sound, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide, fog: false });
@@ -202,6 +312,81 @@ export class CamStage3D {
   }
 
   resize(w: number, h: number): void { if (this.renderer && w > 0 && h > 0) { this.renderer.setSize(w, h); this.lastSig = ''; } }
+
+  /** Graphics quality and the procedural detail the figures were built at. */
+  get graphicsInfo(): { quality: GraphicsQuality; detail: ProceduralDetail; usingExternalModels: boolean } {
+    return { quality: this.quality, detail: this.detail, usingExternalModels: this.registry.hasAny };
+  }
+  /** Licences of any external models in use (for a credits screen / the licence audit). Empty when
+   *  everything is the original procedural models. */
+  externalLicences(): ReturnType<ModelRegistry['licences']> { return this.registry.licences(); }
+
+  /** Set the game-data agent slug each slot (1..5) plays, so overlays/tokens can key by agent and a
+   *  future licensed model can be swapped per agent. Defaults to the fixed comp; LiveMatch passes the
+   *  match's real comp. The default atlas still renders by role, so this is forward-looking plumbing. */
+  setSlotAgents(slugs: readonly string[]): void {
+    if (slugs.length) this.slotAgents = slugs.slice(0, 5).map((s) => s.toLowerCase());
+  }
+  /** The agent slug a slot plays (for 2D tokens and external-model resolution). */
+  agentSlugOfSlot(slot: number): string { return this.slotAgents[(slot - 1) % this.slotAgents.length] ?? ''; }
+
+  /** Swap the icon source for the figure overlays (e.g. a valorant-api-backed provider). Rebuilds the
+   *  overlays, keeping each figure's role/weapon state. Pass null to drop overlays. */
+  setIconProvider(provider: IconProvider | null): void {
+    this.iconProvider = provider;
+    for (const f of [...this.allies, ...this.enemies]) f.setIconProvider(provider);
+  }
+
+  // ── user model pack (local-only, FM face-pack style) ────────────────────────────────────────
+
+  private packFileBytes(file: string): Promise<ArrayBuffer | null> {
+    let p = this.packBytes.get(file);
+    if (!p) { p = fetchPackFile(file); this.packBytes.set(file, p); }
+    return p;
+  }
+
+  /** Load the user's local pack (if any) and swap matching players to its models. Call on match start.
+   *  Does nothing at "low" quality (3D is off). Safe to call repeatedly. */
+  async loadUserModelPack(): Promise<void> {
+    if (this.quality === 'low') return;
+    const { pack } = await loadUserPack();
+    this.setModelPack(pack);
+  }
+
+  /** Swap pooled figures to a model pack's characters (agent id → role), else keep the procedural
+   *  operator. Weapons load lazily per class in render. Pass null (or at "low") to restore procedural. */
+  setModelPack(pack: ModelPack | null): void {
+    this.packToken += 1;
+    const token = this.packToken;
+    this.pack = this.quality === 'low' ? null : pack;
+    this.packBytes.clear(); this.figWeaponLoaded.clear();
+    const figs: Array<{ fig: Figure; slot: number }> = [];
+    this.allies.forEach((fig, i) => figs.push({ fig, slot: i + 1 }));
+    this.enemies.forEach((fig, i) => figs.push({ fig, slot: i + 1 }));
+    for (const { fig, slot } of figs) {
+      const slotDef = this.pack ? characterFor(this.pack, this.agentSlugOfSlot(slot), roleForSlot(slot)) : null;
+      if (!slotDef) { fig.setPackCharacter(null); continue; }
+      // own PackCharacter instance per figure (a loaded glTF scene has one parent)
+      this.packFileBytes(slotDef.file).then((buf) => {
+        if (token !== this.packToken || !buf) { if (token === this.packToken) fig.setPackCharacter(null); return; }
+        return loadCharacter(buf, slotDef).then((ch) => { if (token === this.packToken) fig.setPackCharacter(ch); else ch?.dispose(); });
+      }).catch(() => { if (token === this.packToken) fig.setPackCharacter(null); });
+    }
+  }
+
+  /** Attach the pack's weapon for a figure's current class (once per class change); procedural otherwise. */
+  private ensurePackWeapon(fig: Figure, cls: WeaponClass): void {
+    if (!this.pack || !fig.hasPackChar) return;
+    if (this.figWeaponLoaded.get(fig) === cls) return;
+    this.figWeaponLoaded.set(fig, cls);
+    const slotDef = weaponFor(this.pack, undefined, cls);
+    if (!slotDef) { fig.setPackWeapon(null); return; } // no pack weapon for this class → procedural on the socket
+    const token = this.packToken;
+    this.packFileBytes(slotDef.file).then((buf) => {
+      if (token !== this.packToken || !buf || !fig.hasPackChar || fig.currentWeapon !== cls) return;
+      return loadWeapon(buf, slotDef).then((w) => { if (token === this.packToken && fig.hasPackChar && fig.currentWeapon === cls) fig.setPackWeapon(w); else w?.dispose(); });
+    }).catch(() => { /* keep the procedural socket weapon */ });
+  }
 
   destroy(): void {
     // Free GPU/CPU buffers explicitly (three.js does not walk the scene for us): geometries,
@@ -426,9 +611,12 @@ export class CamStage3D {
       fig.setLabel(opts.nameOf(u.id));
       const cls = gunOf(frame.team, u.slot);
       fig.setWeapon(cls);
+      this.ensurePackWeapon(fig, cls);
       const pr = round.players.find((p) => p.id === u.id);
       const st = selectAnimState({ ...animInputFor(round, { id: u.id, deathMs: pr?.deathMs ?? null }, u.pose, t, cls, abilityBy.get(u.id)), headingRad: yaw });
+      fig.setAgent(this.agentSlugOfSlot(u.slot), roleForSlot(u.slot));
       fig.animate(st, t, u.slot * 1.3);
+      fig.setDead(st.name === 'dead');
       states.set(u.id, { st, cls });
       allyBy.set(u.id, fig);
     }
@@ -438,6 +626,9 @@ export class CamStage3D {
       fig.setLabel(opts.nameOf(e.id));
       const cls = gunOf(foe, e.slot);
       fig.setWeapon(cls);
+      this.ensurePackWeapon(fig, cls);
+      fig.setAgent(this.agentSlugOfSlot(e.slot), roleForSlot(e.slot));
+      fig.setDead(false); // only alive enemies are reported as seen
       fig.animate(selectAnimState(animInputFor(round, { id: e.id, deathMs: null }, { alive: true, moving: false, moveMode: null }, t, cls, abilityBy.get(e.id))), t, e.slot);
       enemyBy.set(e.id, { fig, seenBy: e.seenBy });
     }
@@ -534,6 +725,11 @@ export class CamStage3D {
         g.position.set(s.x, this.groundY(a.pos) + (kind === 'orb' || kind === 'flash' ? 1.2 : 0), s.z);
         g.userData.baseY = g.position.y;
         if (caster) g.rotation.y = Math.atan2(-Math.sin(caster.facingRad), Math.cos(caster.facingRad));
+        if (this.iconAtlas) { // original glyph above the utility so the viewer can read which it is
+          const badge = this.iconAtlas.sharedSprite(`ability:${kind}`, ours ? C.ally : C.enemy);
+          badge.scale.set(0.6, 0.6, 1); badge.position.set(0, kind === 'smoke' || kind === 'wall' ? 4.4 : 1.3, 0);
+          g.add(badge);
+        }
         this.scene.add(g);
         rec = { g, seen: sweep }; this.abilityProps.set(key, rec);
       }

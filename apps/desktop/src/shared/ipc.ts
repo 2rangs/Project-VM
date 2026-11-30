@@ -53,6 +53,10 @@ export const IPC = {
   mediaManifest: 'pv:asset:media-manifest',
   /** renderer → main (invoke): one file of that media (path relative to its folder); null when absent. */
   mediaFile: 'pv:asset:media-file',
+  /** renderer → main (invoke): the user's local model pack manifest (pack.json); null when absent. Never downloaded or shipped. */
+  packManifest: 'pv:asset:pack-manifest',
+  /** renderer → main (invoke): one file of the local model pack (relative path); null when absent. */
+  packFile: 'pv:asset:pack-file',
 } as const;
 
 // ── Interactive match session (tactical timeouts; @pv/match-runner MatchSession) ──
@@ -336,6 +340,9 @@ export interface PvBridge {
   /** User-fetched Kingdom Archives media (scripts/fetch-*.mjs; never shipped, never in git). */
   mediaManifest(kind: 'playercards'): Promise<unknown | null>;
   mediaFile(kind: 'playercards', file: string): Promise<Uint8Array | null>;
+  /** The user's local model pack (model packs, FM face-pack style): pack.json + one file. Never downloaded or shipped. */
+  packManifest(): Promise<unknown | null>;
+  packFile(file: string): Promise<Uint8Array | null>;
   readonly platform: string;
   readonly isElectron: true;
 }

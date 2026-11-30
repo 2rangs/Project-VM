@@ -228,6 +228,34 @@ test('peek: inferred lead-up to a shot, explicit windows, leans the hips out', (
   assert.ok(Math.abs(op.hips.position.z) > 0.05 && finite(op.root));
 });
 
+test('high detail tier: every role/weapon builds, bounded draw calls, more tris than medium, finite', () => {
+  const tris = (g: THREE.BufferGeometry) => g.getAttribute('position').count / 3;
+  for (const role of ROLES) {
+    const med = buildOperator(role, 0x3fd0ff, 'medium');
+    const hi = buildOperator(role, 0x3fd0ff, 'high');
+    assert.notEqual(med.meshes[0]!.geometry, hi.meshes[0]!.geometry, 'detail splits the geometry cache');
+    assert.equal(hi.detail, 'high');
+    setOperatorWeapon(hi, 'rifle', 0x3fd0ff);
+    assert.ok(drawCallsOf(hi.root) <= OPERATOR_DRAW_CALLS + WEAPON_DRAW_CALLS, `${role}: draw calls ${drawCallsOf(hi.root)}`);
+    // high is genuinely more detailed but still light
+    assert.ok(tris(hi.meshes[0]!.geometry) > tris(med.meshes[0]!.geometry) * 1.2, `${role}: high should add detail`);
+    assert.ok(tris(hi.meshes[0]!.geometry) < 60_000, `${role}: high stays under budget`);
+    const bb = hi.meshes[0]!.geometry.boundingBox ?? (hi.meshes[0]!.geometry.computeBoundingBox(), hi.meshes[0]!.geometry.boundingBox!);
+    assert.ok(bb.max.y > 1.7 && bb.max.y < 2.1, `${role} high height ${bb.max.y}`);
+    assert.ok(finite(hi.root));
+  }
+  // every state × weapon class poses without NaN at high detail too
+  const states: AnimInput[] = [{ ...base }, { ...base, moving: true, moveMode: 'run' }, { ...base, shotsMs: [10_000] }, { ...base, plant: { startMs: 9_000, endMs: 13_000 } }, { ...base, tMs: 11_000, deathMs: 10_000 }];
+  for (const cls of WEAPON_CLASSES) {
+    const w = buildWeapon(cls, 0xffffff, 'high');
+    assert.ok(drawCallsOf(w) <= WEAPON_DRAW_CALLS && finite(w), cls);
+    const op = buildOperator('sentinel', 0xff4655, 'high'); setOperatorWeapon(op, cls, 0xff4655);
+    for (const s of states) { poseOperator(op, selectAnimState({ ...s, weapon: cls }), s.tMs, 0, 0.2); op.skeleton.update(); assert.ok(finite(op.root), `${cls}`); }
+  }
+  const fp = new FirstPersonRig(0x3fd0ff, 'duelist', 'high');
+  for (const cls of WEAPON_CLASSES) { fp.update(cls, selectAnimState({ ...base, shotsMs: [10_000] }), 10_000); assert.ok(finite(fp.scene) && drawCallsOf(fp.scene) <= 8, cls); }
+});
+
 test('props: spike and ability placeholders — bounded draw calls, lifetimes, no NaN', () => {
   const sp = buildSpike(0xff4655);
   assert.ok(drawCallsOf(sp.group) <= 3 && finite(sp.group));
