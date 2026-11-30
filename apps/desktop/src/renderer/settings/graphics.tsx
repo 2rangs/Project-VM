@@ -20,14 +20,19 @@ export interface GraphicsConfig {
   dprMax: number;
   /** Minimal animation: skip heading smoothing, spike pulse and other per-frame easing. */
   minAnim: boolean;
-  /** Render 3D shadow maps (off below high: soft shadows are the single most expensive 3D cost). */
+  /** Render 3D shadow maps. The map + sun are static, so the shadow is drawn ONCE (baked), not per
+   * frame; medium takes a low-res one, high a full-res one, low has no 3D at all. */
   shadows: boolean;
+  /** Shadow-map resolution (px). 0 = no shadow. Lower = cheaper and softer. */
+  shadowSize: number;
+  /** MSAA on the 3D wall. Kept to high only (independent of shadows) — the single AA cost medium skips. */
+  antialias: boolean;
 }
 
 const PRESETS: Record<GraphicsQuality, Omit<GraphicsConfig, 'quality'>> = {
-  low: { cams3d: false, fpsCap: 30, dprMax: 1, minAnim: true, shadows: false },
-  medium: { cams3d: true, fpsCap: 60, dprMax: 1.25, minAnim: false, shadows: false },
-  high: { cams3d: true, fpsCap: 144, dprMax: 1.5, minAnim: false, shadows: true },
+  low: { cams3d: false, fpsCap: 30, dprMax: 1, minAnim: true, shadows: false, shadowSize: 0, antialias: false },
+  medium: { cams3d: true, fpsCap: 60, dprMax: 1.25, minAnim: false, shadows: true, shadowSize: 1024, antialias: false },
+  high: { cams3d: true, fpsCap: 144, dprMax: 1.5, minAnim: false, shadows: true, shadowSize: 4096, antialias: true },
 };
 
 export function configFor(quality: GraphicsQuality): GraphicsConfig {

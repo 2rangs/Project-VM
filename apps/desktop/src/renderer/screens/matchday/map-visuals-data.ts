@@ -2,9 +2,10 @@
 // so the 2D tactical stage (Pixi) can read the palette without pulling three into the low-graphics
 // bundle. The three.js side (applyMapLighting) lives in ./map-visuals.ts and re-exports all of this.
 //
-// Colours come from each map's real location and official splash tones; the reasoning per map is in
-// docs/handoff/map-visuals.md (Venetian limestone + copper-teal for Ascent, snow + orange containers
-// for Icebox, LA golden hour for Sunset, cold void blue for Abyss, …).
+// These are OUR OWN stylised palettes, chosen to fit each map's setting (city / climate / time of day)
+// and to keep zones and surfaces readable for a director — not a reproduction of the game's art. The
+// per-map reasoning is in docs/handoff/map-visuals.md (warm limestone + copper-teal for Ascent's
+// Venice, snow + orange for Icebox's arctic yard, LA golden hour for Sunset, cold void blue for Abyss).
 
 // ── daylight ───────────────────────────────────────────────────────────────────────────────────
 

@@ -16,10 +16,11 @@ declare global { interface Window { __perf?: unknown; __perfError?: string } }
 const q = new URLSearchParams(location.search);
 const map = q.get('map') ?? 'ascent';
 const quality = q.get('q') ?? 'high';
-// Shadows are a HIGH-only cost (settings/graphics.tsx PRESETS: low/medium shadows:false). The
-// low-spec-relevant 3D tier is medium, which never pays for them. `shadows=0` forces them off to
-// isolate the shadow cost on high.
-const shadows = quality === 'high' && q.get('shadows') !== '0';
+// Tiers mirror settings/graphics.tsx PRESETS: low = no 3D, medium = low-res (1024) static shadow +
+// no MSAA, high = full-res (4096) shadow + MSAA. `shadows=0` forces them off to isolate shadow cost.
+const shadows = quality !== 'low' && q.get('shadows') !== '0';
+const shadowSize = quality === 'high' ? 4096 : 1024;
+const antialias = quality === 'high';
 const frames = Number(q.get('frames') ?? 240);
 
 async function run(): Promise<unknown> {
@@ -30,7 +31,7 @@ async function run(): Promise<unknown> {
 
   const W = 1600, H = 900;
   const canvas = document.createElement('canvas'); document.body.appendChild(canvas); document.body.style.margin = '0';
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1); renderer.setSize(W, H);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = shadows; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -76,7 +77,7 @@ async function run(): Promise<unknown> {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(max.x - min.x + 80, max.z - min.z + 80), mats.ground);
   ground.rotation.x = -Math.PI / 2; ground.position.set((min.x + max.x) / 2, min.y - 0.6, (min.z + max.z) / 2); ground.receiveShadow = shadows; mapGroup.add(ground);
 
-  const clear = applyMapLighting({ hemi, sun, scene }, mapGroup, map, shadows ? 4096 : 1024);
+  const clear = applyMapLighting({ hemi, sun, scene }, mapGroup, map, shadows ? shadowSize : 1024);
   sun.castShadow = shadows;
   renderer.setClearColor(clear, 1);
   // The app's fog is tuned for first-person sightlines (tens of metres); an overview sees the whole

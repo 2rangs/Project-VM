@@ -30,12 +30,16 @@ export const CAMS_FPS = 144;
 export interface CamRenderConfig {
   /** Ceiling on devicePixelRatio (1 keeps a HiDPI panel from rasterising 4× the pixels). */
   dprMax: number;
-  /** Render soft shadow maps (the single most expensive 3D cost). */
+  /** Render soft shadow maps (the single most expensive 3D cost). Drawn once — the map/sun are static. */
   shadows: boolean;
+  /** Shadow-map resolution (px); medium takes a low-res one, high full-res. Falls back by `shadows`. */
+  shadowSize?: number;
+  /** MSAA on the wall; kept to high only, independent of shadows. Falls back to `shadows`. */
+  antialias?: boolean;
   /** Render frame-rate ceiling for the wall. */
   fpsCap: number;
 }
-const DEFAULT_CAM_CONFIG: CamRenderConfig = { dprMax: 1.5, shadows: true, fpsCap: CAMS_FPS };
+const DEFAULT_CAM_CONFIG: CamRenderConfig = { dprMax: 1.5, shadows: true, shadowSize: 4096, antialias: true, fpsCap: CAMS_FPS };
 /** Outdoor sky / haze for the real map mesh (the blockout keeps the dark tactical look). */
 const SKY = 0xa9c3d6;
 
@@ -196,7 +200,7 @@ export class CamStage3D {
 
   init(mount: HTMLElement): void {
     this.host = mount;
-    const renderer = new THREE.WebGLRenderer({ antialias: this.cfg.shadows, alpha: true, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ antialias: this.cfg.antialias ?? this.cfg.shadows, alpha: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(this.cfg.dprMax, globalThis.devicePixelRatio || 1));
     renderer.setSize(Math.max(1, mount.clientWidth), Math.max(1, mount.clientHeight));
     renderer.autoClear = false;
@@ -389,7 +393,7 @@ export class CamStage3D {
    * once — see init), and a haze the colour of the sky. Sets the per-view clear (sky) colour.
    */
   private lightScene(root: THREE.Object3D): void {
-    this.clear = applyMapLighting({ hemi: this.hemi, sun: this.sun, scene: this.scene }, root, this.mapId, this.cfg.shadows ? 4096 : 1024);
+    this.clear = applyMapLighting({ hemi: this.hemi, sun: this.sun, scene: this.scene }, root, this.mapId, this.cfg.shadowSize ?? (this.cfg.shadows ? 4096 : 1024));
     this.sun.castShadow = this.cfg.shadows;
     if (this.renderer) this.renderer.shadowMap.needsUpdate = true;
   }
