@@ -267,7 +267,8 @@ export function LiveMatch({ replay, match, teams, sourceLabel, session, autoPlay
     if (!host) return;
     const stage = new CamStage3D(nav, blockout);
     stage.init(host);
-    stage.setSlotAgents(COMP_SLUGS); // agent id per slot (game-data) → overlays / 2D tokens / future model swap
+    stage.setSlotAgents(COMP_SLUGS); // agent id per slot (game-data) → overlays / 2D tokens / model swap
+    void stage.loadUserModelPack(); // local-only user model pack (if any); no pack → procedural operators
     camStageRef.current = stage;
     (window as unknown as { __mdxPerf?: unknown }).__mdxPerf = stage.perf;
     void preloadMatchAssets(); // no-op when the loading screen has done it; covers re-opening the view

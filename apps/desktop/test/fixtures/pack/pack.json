@@ -1,0 +1,36 @@
+{
+  "name": "합성 테스트 팩",
+  "author": "projectv-tests",
+  "version": 1,
+  "characters": {
+    "duelist": {
+      "file": "synthetic-char.gltf",
+      "forwardAxis": "+z",
+      "bones": {
+        "head": "Head",
+        "weaponSocket": "WeaponR"
+      },
+      "clips": {
+        "idle": "Idle",
+        "run": "Run",
+        "shoot": "Fire"
+      }
+    }
+  },
+  "weapons": {
+    "rifle": {
+      "file": "synthetic-weapon.gltf",
+      "muzzle": {
+        "pos": [
+          0.3,
+          0.9,
+          0
+        ]
+      },
+      "clips": {
+        "fire": "Fire",
+        "reload": "Reload"
+      }
+    }
+  }
+}

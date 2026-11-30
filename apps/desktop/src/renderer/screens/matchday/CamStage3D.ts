@@ -16,12 +16,15 @@ import type { Frame } from '../../matchday/frame.ts';
 import { EYE_HEIGHT_M, firstPersonPose, toScene, type Blockout } from '../../matchday/world3d.ts';
 import { HeadingSmoother } from '../../matchday/heading.ts';
 import {
-  ABILITY_LIFE_MS, FirstPersonRig, abilityKindOf, animInputFor, applyMapLighting, buildAbilityProp, buildOperator, buildSpike, poseOperator, pulseSpike,
+  ABILITY_LIFE_MS, FirstPersonRig, abilityKindOf, animInputFor, applyMapLighting, buildAbilityProp, buildOperator, buildSpike, buildWeapon, poseOperator, pulseSpike,
   roleForSlot, selectAnimState, setOperatorWeapon, updateAbilityProp, weaponClassOf,
   type AbilityKind, type AnimState, type Operator, type ProceduralDetail, type Role, type WeaponClass,
 } from './models.ts';
 import { ModelRegistry, proceduralDetailFor, type GraphicsQuality } from './models-registry.ts';
 import { IconAtlas, FigureOverlay, type IconProvider } from './overlays.ts';
+import { characterFor, weaponFor, type ModelPack } from './model-packs.ts';
+import { loadCharacter, loadWeapon, type PackCharacter, type PackWeapon } from './model-pack-loader.ts';
+import { loadUserPack, fetchPackFile } from './model-pack-source.ts';
 import { COMP_SLUGS } from '../../matchday/roster.ts';
 import { C, FONT } from '../../matchday/theme.ts';
 
@@ -95,6 +98,11 @@ class Figure {
   private weaponCls: WeaponClass | null = null;
   /** FM-style readability: team ring + role glyph + weapon badge over the figure (original art). */
   private overlay: FigureOverlay | null;
+  /** User model pack (local-only): when loaded, a pack character stands in for the procedural operator;
+   *  a pack weapon (or our procedural weapon) hangs on its socket. Null → original procedural model. */
+  private packChar: PackCharacter | null = null;
+  private packWeapon: PackWeapon | null = null;
+  private socketWeaponProc: THREE.Group | null = null; // procedural weapon on the pack char's socket
 
   private readonly role: Role;
 
@@ -131,13 +139,50 @@ class Figure {
     }
   }
 
+  /** Swap in a pack character (or null to restore the procedural operator). Keeps the overlay. */
+  setPackCharacter(char: PackCharacter | null): void {
+    if (char === this.packChar) return;
+    if (this.packChar) { this.group.remove(this.packChar.root); this.packChar.dispose(); this.packChar = null; }
+    this.clearSocketWeapon();
+    this.packChar = char;
+    if (char) { this.group.add(char.root); this.op.root.visible = false; this.attachSocketWeapon(); }
+    else { this.op.root.visible = true; }
+  }
+  /** Attach a pack weapon to the current pack character's socket (null → fall back to our procedural weapon). */
+  setPackWeapon(weapon: PackWeapon | null): void {
+    if (!this.packChar) { this.packWeapon = weapon; return; }
+    this.clearSocketWeapon();
+    this.packWeapon = weapon;
+    this.attachSocketWeapon();
+  }
+  private socketParent(): THREE.Object3D | null { return this.packChar ? (this.packChar.weaponSocket ?? this.packChar.root) : null; }
+  private clearSocketWeapon(): void {
+    const parent = this.socketParent();
+    if (this.packWeapon && parent) parent.remove(this.packWeapon.tpMount);
+    if (this.socketWeaponProc && parent) parent.remove(this.socketWeaponProc);
+    this.socketWeaponProc = null;
+  }
+  private attachSocketWeapon(): void {
+    const parent = this.socketParent();
+    if (!parent) return;
+    if (this.packWeapon) { parent.add(this.packWeapon.tpMount); return; }
+    // no pack weapon for this class → hang our original weapon model on the socket so one still shows
+    this.socketWeaponProc = buildWeapon(this.weaponCls ?? 'rifle', this.color);
+    parent.add(this.socketWeaponProc);
+  }
+
   /** Carry the model for this weapon class (long guns in both hands, sidearms in the trigger hand). */
   setWeapon(cls: WeaponClass): void {
     if (cls === this.weaponCls) return;
-    setOperatorWeapon(this.op, cls, this.color);
-    this.overlay?.setWeapon(cls);
     this.weaponCls = cls;
+    this.overlay?.setWeapon(cls);
+    if (this.packChar) { this.packWeapon = null; this.clearSocketWeapon(); this.attachSocketWeapon(); } // class changed: drop the old pack weapon, show procedural until a new one loads
+    else setOperatorWeapon(this.op, cls, this.color);
   }
+  /** The weapon class this figure currently holds (for the pack-weapon loader). */
+  get currentWeapon(): WeaponClass { return this.weaponCls ?? 'rifle'; }
+  /** True while a pack character stands in for the operator. */
+  get hasPackChar(): boolean { return !!this.packChar; }
 
   setLabel(text: string): void {
     if (text === this.labelText) return;
@@ -157,9 +202,13 @@ class Figure {
 
   /** Pose from the animation state (idle/walk/run/crouch, aim/peek/shoot, reload, plant/defuse, throw, death); `tMs` is match time, so it pauses with playback. */
   animate(st: AnimState, tMs: number, phase: number): void {
-    poseOperator(this.op, st, tMs, phase);
+    if (this.packChar) { this.packChar.animate(st, tMs); this.packWeapon?.update(st, tMs); }
+    else poseOperator(this.op, st, tMs, phase);
     if (this.marker) this.marker.rotation.y = tMs / 400;
   }
+
+  /** Drop all pack models, restoring the procedural operator (pack cleared / quality low). */
+  disposePack(): void { this.setPackCharacter(null); this.packWeapon = null; }
 }
 
 export class CamStage3D {
@@ -200,6 +249,11 @@ export class CamStage3D {
   private iconProvider: IconProvider | null;
   /** game-data agent slug per slot (1..5); defaults to the fixed comp. Set by setSlotAgents. */
   private slotAgents: string[] = [...COMP_SLUGS];
+  /** User model pack (local-only) currently in effect, and caches for its async loads. */
+  private pack: ModelPack | null = null;
+  private readonly packBytes = new Map<string, Promise<ArrayBuffer | null>>();
+  private readonly figWeaponLoaded = new Map<Figure, WeaponClass>();
+  private packToken = 0; // bumped on each setModelPack so stale async loads are ignored
   readonly perf: CamPerf = { lastMs: 0, avgMs: 0, maxMs: 0, renders: 0, triangles: 0, calls: 0, map: 'blockout', views: 0 };
 
   constructor(private readonly nav: NavModel, blockout: Blockout, opts: CamStageOptions = {}) {
@@ -270,6 +324,57 @@ export class CamStage3D {
   setIconProvider(provider: IconProvider | null): void {
     this.iconProvider = provider;
     for (const f of [...this.allies, ...this.enemies]) f.setIconProvider(provider);
+  }
+
+  // ── user model pack (local-only, FM face-pack style) ────────────────────────────────────────
+
+  private packFileBytes(file: string): Promise<ArrayBuffer | null> {
+    let p = this.packBytes.get(file);
+    if (!p) { p = fetchPackFile(file); this.packBytes.set(file, p); }
+    return p;
+  }
+
+  /** Load the user's local pack (if any) and swap matching players to its models. Call on match start.
+   *  Does nothing at "low" quality (3D is off). Safe to call repeatedly. */
+  async loadUserModelPack(): Promise<void> {
+    if (this.quality === 'low') return;
+    const { pack } = await loadUserPack();
+    this.setModelPack(pack);
+  }
+
+  /** Swap pooled figures to a model pack's characters (agent id → role), else keep the procedural
+   *  operator. Weapons load lazily per class in render. Pass null (or at "low") to restore procedural. */
+  setModelPack(pack: ModelPack | null): void {
+    this.packToken += 1;
+    const token = this.packToken;
+    this.pack = this.quality === 'low' ? null : pack;
+    this.packBytes.clear(); this.figWeaponLoaded.clear();
+    const figs: Array<{ fig: Figure; slot: number }> = [];
+    this.allies.forEach((fig, i) => figs.push({ fig, slot: i + 1 }));
+    this.enemies.forEach((fig, i) => figs.push({ fig, slot: i + 1 }));
+    for (const { fig, slot } of figs) {
+      const slotDef = this.pack ? characterFor(this.pack, this.agentSlugOfSlot(slot), roleForSlot(slot)) : null;
+      if (!slotDef) { fig.setPackCharacter(null); continue; }
+      // own PackCharacter instance per figure (a loaded glTF scene has one parent)
+      this.packFileBytes(slotDef.file).then((buf) => {
+        if (token !== this.packToken || !buf) { if (token === this.packToken) fig.setPackCharacter(null); return; }
+        return loadCharacter(buf, slotDef).then((ch) => { if (token === this.packToken) fig.setPackCharacter(ch); else ch?.dispose(); });
+      }).catch(() => { if (token === this.packToken) fig.setPackCharacter(null); });
+    }
+  }
+
+  /** Attach the pack's weapon for a figure's current class (once per class change); procedural otherwise. */
+  private ensurePackWeapon(fig: Figure, cls: WeaponClass): void {
+    if (!this.pack || !fig.hasPackChar) return;
+    if (this.figWeaponLoaded.get(fig) === cls) return;
+    this.figWeaponLoaded.set(fig, cls);
+    const slotDef = weaponFor(this.pack, undefined, cls);
+    if (!slotDef) { fig.setPackWeapon(null); return; } // no pack weapon for this class → procedural on the socket
+    const token = this.packToken;
+    this.packFileBytes(slotDef.file).then((buf) => {
+      if (token !== this.packToken || !buf || !fig.hasPackChar || fig.currentWeapon !== cls) return;
+      return loadWeapon(buf, slotDef).then((w) => { if (token === this.packToken && fig.hasPackChar && fig.currentWeapon === cls) fig.setPackWeapon(w); else w?.dispose(); });
+    }).catch(() => { /* keep the procedural socket weapon */ });
   }
 
   destroy(): void {
@@ -476,6 +581,7 @@ export class CamStage3D {
       fig.setLabel(opts.nameOf(u.id));
       const cls = gunOf(frame.team, u.slot);
       fig.setWeapon(cls);
+      this.ensurePackWeapon(fig, cls);
       const pr = round.players.find((p) => p.id === u.id);
       const st = selectAnimState({ ...animInputFor(round, { id: u.id, deathMs: pr?.deathMs ?? null }, u.pose, t, cls, abilityBy.get(u.id)), headingRad: yaw });
       fig.setAgent(this.agentSlugOfSlot(u.slot), roleForSlot(u.slot));
@@ -490,6 +596,7 @@ export class CamStage3D {
       fig.setLabel(opts.nameOf(e.id));
       const cls = gunOf(foe, e.slot);
       fig.setWeapon(cls);
+      this.ensurePackWeapon(fig, cls);
       fig.setAgent(this.agentSlugOfSlot(e.slot), roleForSlot(e.slot));
       fig.setDead(false); // only alive enemies are reported as seen
       fig.animate(selectAnimState(animInputFor(round, { id: e.id, deathMs: null }, { alive: true, moving: false, moveMode: null }, t, cls, abilityBy.get(e.id))), t, e.slot);
