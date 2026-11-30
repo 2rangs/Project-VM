@@ -163,8 +163,10 @@ function section<T>(v: unknown, name: string, keyOk: (k: string) => string | nul
 /** Validate a parsed pack.json into a ModelPack + a list of Korean issues. Never throws. */
 export function validatePack(v: unknown): PackResult {
   const issues: PackIssue[] = [];
-  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
-  if (!v || typeof v !== 'object') issues.push({ where: 'pack', message: 'pack.json: JSON 객체가 아닙니다', fatal: true });
+  const o = (v && typeof v === 'object' && !Array.isArray(v) ? v : {}) as Record<string, unknown>;
+  // Absent (null/undefined) is the normal "no pack installed" case — not an error. Only flag content
+  // that is present but not a JSON object (e.g. an array or a primitive).
+  if (v != null && (typeof v !== 'object' || Array.isArray(v))) issues.push({ where: 'pack', message: 'pack.json: JSON 객체가 아닙니다', fatal: true });
   const anyKey = (): string | null => null;
   const propKey = (k: string): string | null => (PROP_SLOT_KEYS as readonly string[]).includes(k) ? null : `props.${k}: 알 수 없는 프롭 슬롯입니다(허용: ${PROP_SLOT_KEYS.join(', ')})`;
   const pack: ModelPack = {
