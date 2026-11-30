@@ -289,7 +289,7 @@ export function LiveMatch({ replay, match, teams, sourceLabel, session, autoPlay
     const host = host3dRef.current;
     if (!host) return;
     let alive = true; let ro: ResizeObserver | null = null;
-    void createCamStage3D(nav, PLANT_ZONES, { dprMax: gfx.dprMax, shadows: gfx.shadows, fpsCap: gfx.fpsCap }, { quality: gfx.quality }).then((stage) => {
+    void createCamStage3D(nav, PLANT_ZONES, { dprMax: gfx.dprMax, shadows: gfx.shadows, shadowSize: gfx.shadowSize, antialias: gfx.antialias, fpsCap: gfx.fpsCap }, { quality: gfx.quality }).then((stage) => {
       if (!alive) { stage.destroy(); return; }
       stage.init(host);
       stage.setSlotAgents(COMP_SLUGS); // agent id per slot (game-data) → overlays / 2D tokens / model swap

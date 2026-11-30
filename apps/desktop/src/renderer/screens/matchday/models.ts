@@ -1214,60 +1214,11 @@ export function updateAbilityProp(g: THREE.Group, ageMs: number): boolean {
   return true;
 }
 
-// ── per-map light presets ─────────────────────────────────────────────────────────────────────
-
-/** Light for one map's mesh: a sky/ground hemisphere, one sun (casts the static shadow), haze. */
-export interface MapLighting {
-  readonly sky: number; readonly ground: number; readonly hemi: number;
-  readonly sunColor: number; readonly sun: number;
-  /** Sun direction: azimuth from scene +X toward +Z, elevation above the horizon (degrees). */
-  readonly azimuthDeg: number; readonly elevationDeg: number;
-  readonly fog: number; readonly fogNear: number; readonly fogFar: number;
-  /** Clear colour behind the mesh (the sky). */
-  readonly clear: number;
-  readonly exposure: number;
-}
-/** Our own moods per map (time of day / climate), tuned on the vertex-coloured meshes. */
-export const MAP_LIGHTING: Readonly<Record<string, MapLighting>> = {
-  ascent:   { sky: 0xcfe3f5, ground: 0x6e5a44, hemi: 1.15, sunColor: 0xffe2bf, sun: 2.4, azimuthDeg: 148, elevationDeg: 48, fog: 0xa9c3d6, fogNear: 35, fogFar: 160, clear: 0xa9c3d6, exposure: 1.0 },
-  bind:     { sky: 0xf2dcbc, ground: 0x7a5a3a, hemi: 1.05, sunColor: 0xffd9a6, sun: 2.7, azimuthDeg: 120, elevationDeg: 58, fog: 0xd8c4a4, fogNear: 40, fogFar: 170, clear: 0xd9c6a8, exposure: 1.0 },
-  haven:    { sky: 0xd8e6ee, ground: 0x6c5c48, hemi: 1.15, sunColor: 0xfff0d6, sun: 2.3, azimuthDeg: 200, elevationDeg: 55, fog: 0xbfd2dc, fogNear: 40, fogFar: 170, clear: 0xbcd0dc, exposure: 1.0 },
-  split:    { sky: 0xc9d6ea, ground: 0x4c4a52, hemi: 1.2, sunColor: 0xffd0b0, sun: 2.0, azimuthDeg: 30, elevationDeg: 34, fog: 0x9fb0c8, fogNear: 30, fogFar: 140, clear: 0x9dafc8, exposure: 1.0 },
-  icebox:   { sky: 0xe6f1ff, ground: 0x8a97a6, hemi: 1.35, sunColor: 0xf4f8ff, sun: 2.2, azimuthDeg: 250, elevationDeg: 28, fog: 0xd6e4f2, fogNear: 30, fogFar: 140, clear: 0xd4e3f2, exposure: 0.95 },
-  breeze:   { sky: 0xc6ecff, ground: 0x8a7a5c, hemi: 1.15, sunColor: 0xfff4dc, sun: 2.8, azimuthDeg: 95, elevationDeg: 66, fog: 0xa6d8ef, fogNear: 50, fogFar: 200, clear: 0x9fd6f0, exposure: 1.0 },
-  fracture: { sky: 0xf0d2b0, ground: 0x6e4f36, hemi: 1.0, sunColor: 0xffc890, sun: 2.5, azimuthDeg: 300, elevationDeg: 30, fog: 0xd8b996, fogNear: 35, fogFar: 160, clear: 0xd6b894, exposure: 1.0 },
-  pearl:    { sky: 0xb8e2e6, ground: 0x3c5a5c, hemi: 1.3, sunColor: 0xd8f6ff, sun: 1.7, azimuthDeg: 180, elevationDeg: 72, fog: 0x7fb5bd, fogNear: 25, fogFar: 120, clear: 0x78afb8, exposure: 1.05 },
-  lotus:    { sky: 0xd6ead6, ground: 0x5a5a40, hemi: 1.15, sunColor: 0xffe8c4, sun: 2.3, azimuthDeg: 60, elevationDeg: 44, fog: 0xb4cdb8, fogNear: 35, fogFar: 150, clear: 0xb0cab4, exposure: 1.0 },
-  sunset:   { sky: 0xffd2b0, ground: 0x6a4a44, hemi: 1.05, sunColor: 0xffb070, sun: 2.6, azimuthDeg: 280, elevationDeg: 16, fog: 0xe8b8a0, fogNear: 35, fogFar: 160, clear: 0xf0b898, exposure: 1.0 },
-  abyss:    { sky: 0xc4d0e6, ground: 0x30343e, hemi: 1.25, sunColor: 0xe6ecff, sun: 2.0, azimuthDeg: 215, elevationDeg: 52, fog: 0x8d9ab4, fogNear: 30, fogFar: 130, clear: 0x8a98b4, exposure: 1.0 },
-};
-export const lightingFor = (mapId: string): MapLighting => MAP_LIGHTING[mapId.toLowerCase()] ?? MAP_LIGHTING.ascent!;
-
-/**
- * Apply a map's preset to the cams' lights (what CamStage3D.lightForMap does for Ascent today):
- * hemisphere, a sun whose static shadow camera covers the whole mesh, and haze. Returns the clear colour.
- */
-export function applyMapLighting(
-  target: { hemi: THREE.HemisphereLight; sun: THREE.DirectionalLight; scene: THREE.Scene },
-  root: THREE.Object3D, mapId: string, shadowMapSize = 4096,
-): number {
-  const L = lightingFor(mapId);
-  const box = new THREE.Box3().setFromObject(root);
-  const size = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
-  const r = Math.max(size.x, size.z) / 2 + 4;
-  const { hemi, sun, scene } = target;
-  hemi.color.set(L.sky); hemi.groundColor.set(L.ground); hemi.intensity = L.hemi;
-  sun.color.set(L.sunColor); sun.intensity = L.sun * L.exposure;
-  const az = THREE.MathUtils.degToRad(L.azimuthDeg), el = THREE.MathUtils.degToRad(L.elevationDeg);
-  const dir = new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az));
-  sun.position.copy(c).addScaledVector(dir, r * 1.6);
-  sun.target.position.copy(c); sun.target.updateMatrixWorld();
-  sun.castShadow = true;
-  const cam = sun.shadow.camera;
-  cam.left = -r; cam.right = r; cam.top = r; cam.bottom = -r; cam.near = 1; cam.far = r * 4;
-  cam.updateProjectionMatrix();
-  sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);
-  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
-  scene.fog = new THREE.Fog(L.fog, L.fogNear, L.fogFar);
-  return L.clear;
-}
+// ── per-map light presets and palette ───────────────────────────────────────────────────────────
+// The per-map daylight and surface palette now live in ./map-visuals.ts (session L, map visuals).
+// Re-exported here so existing importers (CamStage3D, the perf harness) keep their import paths.
+export {
+  MAP_LIGHTING, lightingFor, applyMapLighting,
+  MAP_PALETTE, paletteFor, isIndoorZone,
+  type MapLighting, type MapPalette,
+} from './map-visuals.ts';
