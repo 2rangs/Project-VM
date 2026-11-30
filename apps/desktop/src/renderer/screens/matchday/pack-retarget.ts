@@ -51,7 +51,8 @@ interface Driven {
   readonly src: SrcMap;
   /** Bind world quaternion relative to the retarget root (character frame). */
   readonly bindWorldQ: THREE.Quaternion;
-  /** Bind local position (restored each frame before the per-role position tweak). */
+  /** Bind local rotation + position (to restore a neutral pose after baking). */
+  readonly bindLocalQ: THREE.Quaternion;
   readonly bindLocalPos: THREE.Vector3;
 }
 
@@ -109,7 +110,7 @@ export class HumanoidRetarget {
       const bone = resolveBone(root, name);
       if (!bone) continue;
       const bindWorldQ = worldQuatRelRoot(bone, _rootInv, new THREE.Quaternion());
-      const d: Driven = { role, bone, src, bindWorldQ, bindLocalPos: bone.position.clone() };
+      const d: Driven = { role, bone, src, bindWorldQ, bindLocalQ: bone.quaternion.clone(), bindLocalPos: bone.position.clone() };
       this.driven.push(d);
       this.roles.push(role);
       if (role === 'hips') { _tmpP.setFromMatrixPosition(bone.matrixWorld); hipY = Math.max(0.2, _tmpP.y - this.rootY()); }
@@ -177,6 +178,12 @@ export class HumanoidRetarget {
       d.bone.updateMatrix();
       d.bone.updateWorldMatrix(false, false);
     }
+    this.root.updateMatrixWorld(true);
+  }
+
+  /** Restore every driven bone to its bind local pose (call after baking, before exporting the model). */
+  resetBind(): void {
+    for (const d of this.driven) { d.bone.quaternion.copy(d.bindLocalQ); d.bone.position.copy(d.bindLocalPos); }
     this.root.updateMatrixWorld(true);
   }
 
