@@ -11,11 +11,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { fromSimEventLog, type SimEvent } from '@pv/replay-engine';
-import { ASCENT_TRANSFORM } from '../shared/ascent-transform.ts';
+import { mapDisplayName, mapTransform } from '../shared/maps.ts';
 import { mergeMatch, type RawMatch } from '../shared/match-merge.ts';
 import {
   IPC, type SessionCommand, type SessionReply, type SessionStartRequest, type SessionState,
-  type SimProgress, type SimRunRequest, type SimResult,
+  type SimProgress, type SimRunRequest, type SimResult, type MapGeometryData,
 } from '../shared/ipc.ts';
 // [series]
 import { SeriesHost } from './series-host.ts';
@@ -23,7 +23,7 @@ import type { SeriesCommand, SeriesReply, SeriesStartRequest, SeriesView } from 
 import type { OpponentReportView, PrematchRequest } from '../shared/manager.ts'; // [manager]
 // [career]
 import { registerCareerIpc } from './career-host.ts';
-import { EngineWorker } from './engine-worker.ts';
+import { EngineWorker, engineDataRoot } from './engine-worker.ts';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 // electron-vite lays out: out/main/index.js, out/main/sim-worker.js, out/preload/index.mjs
@@ -131,7 +131,7 @@ async function runMatchRunner(req: SimRunRequest, runId: string, sender: Electro
   send({ runId, phase: 'round', pct: 0.99, message: `match: ${raw.winner} wins ${raw.score.A}-${raw.score.B} (${raw.rounds.length} rounds, OT=${raw.wentToOvertime})` });
   const { events, summary, perception } = mergeMatch(raw);
   const replay = fromSimEventLog(events, {
-    mapId: req.mapId, mapDisplayName: 'Ascent', seed: req.seed, coordinateTransform: ASCENT_TRANSFORM,
+    mapId: req.mapId, mapDisplayName: mapDisplayName(req.mapId), seed: req.seed, coordinateTransform: mapTransform(req.mapId),
     matchId: `${summary.teams.A.name} vs ${summary.teams.B.name}`,
     perception, // match-level fog-of-war / belief track (undefined if not recorded)
   });
@@ -162,7 +162,7 @@ function runRoundSimFallback(req: SimRunRequest, runId: string, sender: Electron
       else if (m.type === 'result') {
         clearTimeout(timeout);
         const replay = fromSimEventLog((m.events ?? []) as SimEvent[], {
-          mapId: req.mapId, mapDisplayName: 'Ascent', seed: req.seed, coordinateTransform: ASCENT_TRANSFORM,
+          mapId: req.mapId, mapDisplayName: mapDisplayName(req.mapId), seed: req.seed, coordinateTransform: mapTransform(req.mapId),
         });
         child.kill();
         resolve({ runId, source: 'round-simulator', replay });
@@ -206,7 +206,7 @@ async function runSeriesGame(req: SimRunRequest, runId: string, sender: Electron
   const r = await seriesHost.send({ cmd: 'playGame' }, 180000);
   const { events, summary, perception } = mergeMatch(r.match as RawMatch);
   const replay = fromSimEventLog(events, {
-    mapId: req.mapId, mapDisplayName: 'Ascent', seed: req.seed, coordinateTransform: ASCENT_TRANSFORM,
+    mapId: req.mapId, mapDisplayName: mapDisplayName(req.mapId), seed: req.seed, coordinateTransform: mapTransform(req.mapId),
     matchId: `${summary.teams.A.name} vs ${summary.teams.B.name}`, perception,
   });
   sender.send(IPC.simProgress, { runId, phase: 'done', pct: 1 } satisfies SimProgress);
@@ -227,6 +227,23 @@ ipcMain.handle(IPC.mapMesh, async (_e, mapId: string): Promise<Uint8Array | null
     try { return new Uint8Array(await readFile(path.join(dir, `${safe}.glb`))); } catch { /* try the next location */ }
   }
   return null;
+});
+
+// A map's committed geometry for the 2D tactical map, nav overlay and 3D blockout: the zone graph
+// (<id>.navgraph.json) + navigation roadmap (<id>.nav.json) staged with the engine data (see
+// src/engine/root.ts). Read on demand so only the maps actually played are loaded (low-spec). The
+// renderer bundles Ascent statically, so a null here (or an unknown map) just falls back to Ascent.
+ipcMain.handle(IPC.mapData, async (_e, mapId: string): Promise<MapGeometryData | null> => {
+  const safe = path.basename(String(mapId)).replace(/[^a-z0-9-]/g, '').toLowerCase();
+  if (!safe) return null;
+  const dir = path.join(engineDataRoot(), 'datasets', 'spatial', safe);
+  try {
+    const [navgraph, roadmap] = await Promise.all([
+      readFile(path.join(dir, `${safe}.navgraph.json`), 'utf8').then(JSON.parse),
+      readFile(path.join(dir, `${safe}.nav.json`), 'utf8').then(JSON.parse),
+    ]);
+    return { navgraph, roadmap };
+  } catch { return null; }
 });
 
 // User-supplied loading banners: apps/desktop/assets/banners/<pack>/<stage>.<ext> (gitignored). The app

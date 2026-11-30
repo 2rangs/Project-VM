@@ -2,6 +2,7 @@
 // Everything the screens DERIVE from the SeriesView lives here; the numbers themselves come from
 // @pv/match-runner untouched (mastery, scouting, the AI's recommended choice).
 import type { SeriesGameView, SeriesMapView, SeriesTeam, SeriesView, StartSide, VetoActionView } from '../../shared/series.ts';
+import { toMapId } from '../../shared/maps.ts';
 
 // ── how certain a mastery number is ─────────────────────────────────────────────
 // `uncertainty` is one standard deviation of the 0..1 estimate. Below 0.06 the number is read as
@@ -129,9 +130,9 @@ export function vetoLogLine(a: VetoActionView): { key: string; team: SeriesTeam 
   return { key: a.kind === 'ban' ? 'ser.log.ban' : 'ser.log.pick', team: a.team, vars: { map: a.map } };
 }
 
-/** True when any map of the series is not the map whose geometry is simulated. */
+/** True when any pool map has no committed geometry of its own and so borrows Ascent's. */
 export function usesBorrowedGeometry(view: SeriesView): boolean {
-  return view.pool.some((m) => m.toLowerCase() !== view.geometry.toLowerCase());
+  return view.pool.some((m) => !toMapId(m));
 }
 
 // ── veto briefing & ceremony (presentation) ─────────────────────────────────────────────────

@@ -4,7 +4,7 @@
 // and serves the bundled trace fixtures — so the renderer is testable either way.
 import { fromSimEventLog, type SimEvent } from '@pv/replay-engine';
 import { StubRunner } from '../shared/sim.ts';
-import { ASCENT_TRANSFORM } from '../shared/ascent-transform.ts';
+import { mapDisplayName, mapTransform } from '../shared/maps.ts';
 import type { PvBridge, SimProgress, SimResult, SimRunRequest } from '../shared/ipc.ts';
 import { SAVE_SLOTS, type SaveSlot, type SaveSlotInfo } from '../shared/career.ts';
 import traceScenario01 from '../../test/fixtures/traces/trace-scenario-01.json';
@@ -30,7 +30,7 @@ const browserBridge: PvBridge = {
     const runId = 'browser-' + Date.now();
     const events = await new StubRunner().run(req, (x) => onProgress({ ...x, runId }));
     const replay = fromSimEventLog(events as SimEvent[], {
-      mapId: req.mapId, mapDisplayName: 'Ascent', seed: req.seed, coordinateTransform: ASCENT_TRANSFORM,
+      mapId: req.mapId, mapDisplayName: mapDisplayName(req.mapId), seed: req.seed, coordinateTransform: mapTransform(req.mapId),
     });
     return { runId, source: 'stub', replay };
   },
@@ -57,6 +57,7 @@ const browserBridge: PvBridge = {
   async sessionTeamTalk() { throw new Error('interactive session requires Electron'); },
   async prematchReport() { throw new Error('the pre-match report requires Electron'); },
   async loadMapMesh() { return null; }, // browser fallback: the cams use the navgraph blockout
+  async loadMapData() { return null; }, // browser fallback: the view uses the bundled Ascent geometry
   // [career] no engine process in the browser: the career falls back to the quick estimate.
   async careerSimulate() { throw new Error('engine simulation requires Electron'); },
   async saveList() { return SAVE_SLOTS.map((slot) => ({ slot, meta: lsMeta(slot) })); },

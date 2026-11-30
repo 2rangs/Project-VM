@@ -3,11 +3,6 @@
 // (2026-11-18). Source of truth is PV-4; used here only to attach a transform to
 // simulated replays so the viewer can project them. Swap for a Spatial adapter
 // at integration (see README "Swap points").
-import type { CoordinateTransform } from '@pv/replay-engine';
-
-export const ASCENT_TRANSFORM: CoordinateTransform = {
-  xMultiplier: 0.00007,
-  yMultiplier: -0.00007,
-  xScalarToAdd: 0.813895,
-  yScalarToAdd: 0.573242,
-};
+// Single source of truth is now shared/maps.ts (the per-map registry); this re-export is kept so
+// existing call sites that only need Ascent keep working.
+export { ASCENT_TRANSFORM } from './maps.ts';

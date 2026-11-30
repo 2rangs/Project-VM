@@ -22,6 +22,7 @@ import { Icon } from './matchday/Icons.tsx';
 import { LoadingScreen } from '../loading/Loading.tsx';
 import { MatchLoadScreen } from '../loading/MatchLoadScreen.tsx';
 import { preloadMatchAssets } from './matchday/assets.ts';
+import { MAP_IDS, mapDisplayName, toMapId, type MapId } from '../../shared/maps.ts';
 import { useGraphics } from '../settings/graphics.tsx';
 // [manager] in-match management, half-time talk, pre-match report + plan, post-match summary
 import { ManagerPanel } from './matchday/ManagerPanel.tsx';
@@ -36,6 +37,8 @@ import type { MatchPlan, OpponentReportView } from '../../shared/manager.ts';
  */
 export interface MatchDaySeriesGame {
   teamA: string; teamB: string;
+  /** The map this series game is played on (veto result); drives the geometry, minimap and splash. */
+  map: string;
   /** Banner text: which map of the series this is. */
   label: string;
   /** Extra line under the banner (e.g. the geometry note). */
@@ -65,6 +68,9 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
   const [teamA, setTeamA] = useState(series?.teamA ?? 'NRG');
   const [teamB, setTeamB] = useState(series?.teamB ?? 'Team Heretics');
   const [seed, setSeed] = useState(42);
+  // Quick match picks its own map; a series game plays the veto-chosen map (fixed).
+  const [quickMap, setQuickMap] = useState<MapId>('ascent');
+  const mapId: MapId = series ? (toMapId(series.map) ?? 'ascent') : quickMap;
   // Full-window live view (matchday/LiveMatch). Opens when a match starts; closing it returns
   // to the shell (MatchHub) without stopping the session.
   const [immersive, setImmersive] = useState(false);
@@ -130,10 +136,10 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
   async function runMatch() {
     setRunning(true); setPct(0); setLog([]); setMatch(null); setSimStep(null); setRunError(null); setLoadPhase('work');
     // the live view's assets (3D map for the team cams, minimap) load alongside the simulation
-    const assets = preloadMatchAssets('ascent', 20000, gfx.cams3d);
+    const assets = preloadMatchAssets(mapId, 20000, gfx.cams3d);
     try {
       const res = await bridge.runSimulation(
-        { mapId: 'ascent', seed, rounds: 13, teamA: refOf(teamA), teamB: refOf(teamB), options: matchOptions(), ...(series ? { seriesGame: true } : {}) },
+        { mapId, seed, rounds: 13, teamA: refOf(teamA), teamB: refOf(teamB), options: matchOptions(), ...(series ? { seriesGame: true } : {}) },
         (p) => {
           setPct(p.pct);
           if (p.round != null && p.score) setSimStep({ round: p.round, a: p.score.A, b: p.score.B });
@@ -152,11 +158,11 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
   async function startInteractive() {
     setTab('match'); setAutoPlay(false); setOrdersOpen(false); setSource('match-runner'); setImmersive(true);
     setSessPreparing(true); setLoadPhase('work');
-    const assets = preloadMatchAssets('ascent', 20000, gfx.cams3d);
+    const assets = preloadMatchAssets(mapId, 20000, gfx.cams3d);
     try {
       const enginePlan = series ? undefined : planForEngine(plan); // [manager] a series map uses the series' own setup
       const scouting = !series && plan.useScouting && report && report.them.id === refOf(teamB).id ? { logs: report.logs } : undefined;
-      await sess.start({ mapId: 'ascent', seed, teamA: refOf(teamA), teamB: refOf(teamB), aiTeams: ['B'], options: matchOptions(), ...(series ? { seriesGame: true } : {}), ...(enginePlan ? { plan: enginePlan } : {}), ...(scouting ? { scouting } : {}) });
+      await sess.start({ mapId, seed, teamA: refOf(teamA), teamB: refOf(teamB), aiTeams: ['B'], options: matchOptions(), ...(series ? { seriesGame: true } : {}), ...(enginePlan ? { plan: enginePlan } : {}), ...(scouting ? { scouting } : {}) });
       setLoadPhase('assets');
       await assets;
     } finally { setSessPreparing(false); setLoadPhase(null); }
@@ -182,6 +188,7 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
         </div>
       )}
       <LiveMatch
+        mapId={mapId}
         replay={interactive ? sess.replay : replay}
         match={matchForView}
         teams={matchForView?.teams ?? { A: refOf(teamA), B: refOf(teamB) }}
@@ -218,7 +225,7 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
   return (
     <div className="matchday">
       {running && (
-        <MatchLoadScreen map="Ascent" mode={t('load.sim.title')} ally={{ ...refOf(teamA), side: 'attack' }} enemy={{ ...refOf(teamB), side: 'defense' }}
+        <MatchLoadScreen map={mapDisplayName(mapId)} mode={t('load.sim.title')} ally={{ ...refOf(teamA), side: 'attack' }} enemy={{ ...refOf(teamB), side: 'defense' }}
           progress={loadPhase === 'assets' ? 1 : simStep ? pct : null}
           steps={loadPhase === 'assets' ? t('load.assets.preparing') : simStep ? t('load.sim.steps', { n: simStep.round, a: simStep.a, b: simStep.b }) : t('load.sim.starting')} />
       )}
@@ -226,7 +233,7 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
         <LoadingScreen cover="window" title={t('load.sim.failed')} error={runError} onRetry={() => { void runMatch(); }} onDismiss={() => setRunError(null)} />
       )}
       {sessStarting && (
-        <MatchLoadScreen map="Ascent" mode={t('load.session.title')} ally={{ ...refOf(teamA), side: 'attack' }} enemy={{ ...refOf(teamB), side: 'defense' }}
+        <MatchLoadScreen map={mapDisplayName(mapId)} mode={t('load.session.title')} ally={{ ...refOf(teamA), side: 'attack' }} enemy={{ ...refOf(teamB), side: 'defense' }}
           progress={null} steps={loadPhase === 'assets' ? t('load.assets.preparing') : t('load.session.steps')} />
       )}
       {!sessStarting && sessStartError && (
@@ -248,6 +255,11 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
           <select value={teamB} onChange={(e) => setTeamB(e.target.value)} disabled={busyControls || sess.active || lockSetup} data-testid="team-b">
             {allTeams.map((x) => <option key={x.teamId} value={x.name}>{x.name}</option>)}
           </select>
+          <label className="md-map">{t('md.map')}
+            <select value={mapId} onChange={(e) => setQuickMap(e.target.value as MapId)} disabled={busyControls || sess.active || lockSetup} data-testid="map-select">
+              {MAP_IDS.map((id) => <option key={id} value={id}>{mapDisplayName(id)}</option>)}
+            </select>
+          </label>
           <label className="md-seed">{t('md.seed')} <input type="number" value={seed} onChange={(e) => setSeed(Number(e.target.value))} disabled={busyControls || sess.active || lockSetup} /></label>
           <button className={`md-optsbtn ${optsOpen ? 'on' : ''}`} onClick={() => setOptsOpen((v) => !v)} data-testid="match-options-toggle" aria-expanded={optsOpen}>
             <Icon name="debug" size={13} /> {t('md.opts.toggle')}{optsChanged && <span className="md-optsdot" data-testid="match-options-changed" title={t('md.opts.changed')}>●</span>}

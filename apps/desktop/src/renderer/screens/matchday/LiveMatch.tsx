@@ -13,19 +13,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Replay } from '@pv/replay-engine';
 import type { MatchSummary, SessionState, TeamOrder, TimeoutLogEntry } from '../../../shared/ipc.ts';
-import { ASCENT_TRANSFORM } from '../../../shared/ascent-transform.ts';
-import navgraph from '../../../data/sim/ascent.navgraph.json';
-import roadmapData from '../../../data/sim/ascent.nav.json';
+import { mapTransform, toMapId } from '../../../shared/maps.ts';
 import { useT } from '../../i18n/index.tsx';
 import { OrdersPanel } from '../OrdersPanel.tsx';
 import type { SessionFeedItem } from '../../useMatchSession.ts';
-import { buildNav, type NavData } from '../../matchday/nav.ts';
 import {
   buildTimeline, displayPos, playerIdFor, roundIndexAt, roundOver, scoreAt, teamOfId, slotOfId,
   type MatchTimeline, type RoundTimeline, type TeamSlot,
 } from '../../matchday/timeline.ts';
 import { computeFrame, type Frame } from '../../matchday/frame.ts';
-import { buildRoadmap, navDebugAt, type NavDebugFrame, type RoadmapData } from '../../matchday/navdebug.ts';
+import { navDebugAt, type NavDebugFrame } from '../../matchday/navdebug.ts';
 import { eventJump, formatClock } from '../../matchday/monitor.ts';
 import { loadPrefs, savePrefs, type MatchPrefs } from '../../matchday/prefs.ts';
 import { roundPlayWindows } from '../../matchday/highlights.ts';
@@ -35,18 +32,15 @@ import { usePlayback } from '../../matchday/usePlayback.ts';
 import { MatchStage, type StageView } from './MatchStage.ts';
 import type { CamStage3D } from './CamStage3D.ts';
 import type { CamView } from './cams3d-loader.ts';
-import { createCamStage3D, type PlantZone } from './cams3d-loader.ts';
+import { createCamStage3D } from './cams3d-loader.ts';
 import { useGraphics } from '../../settings/graphics.tsx';
 import { preloadMatchAssets, preparedMesh, preparedMinimapUrl, useMatchAssets } from './assets.ts';
+import { loadMapGeometry, preparedMapGeometry } from './map-geometry.ts';
 import { AgentTag, AllyPanel, Banners, BuyReasonPanel, BottomBar, EnemyPanel, IntelPanel, KillFeed, MatchupStrip, OrderChip, RoundResult, TopHud, WinProbBar, statusText } from './Hud.tsx';
 import { Icon, STATE_ICON } from './Icons.tsx';
 import { LoadingInline } from '../../loading/Loading.tsx';
 import './matchday.css';
 
-const nav = buildNav(navgraph as unknown as NavData);
-const PLANT_ZONES: PlantZone[] = (navgraph as unknown as { plantZones?: PlantZone[] }).plantZones ?? [];
-/** The engine's navigation roadmap (the floor players walk on) — drawn by the developer overlay. */
-const roadmap = buildRoadmap(roadmapData as unknown as RoadmapData);
 const EMPTY: MatchTimeline = { rounds: [], startMs: 0, endMs: 0, hasTracks: false };
 const OUR_TEAM: TeamSlot = 'A';
 const CAM_SLOTS = [1, 2, 3, 4, 5] as const;
@@ -68,6 +62,8 @@ export interface LiveSession {
 }
 
 export interface LiveMatchProps {
+  /** The map being played — drives the geometry, minimap and palette (falls back to the replay's). */
+  mapId?: string;
   replay: Replay | null;
   match: MatchSummary | null;
   teams: MatchSummary['teams'];
@@ -85,9 +81,22 @@ export interface LiveMatchProps {
 /** A rectangle of the stage: `map2d` views are drawn by PixiJS, `cam3d` views by three.js. */
 interface ViewSpec { key: string; slot: number | null; detail: 'full' | 'compact'; kind: 'map2d' | 'cam3d' }
 
-export function LiveMatch({ replay, match, teams, sourceLabel, session, autoPlay, onAutoPlay, onExit, onReview, managerOverlay }: LiveMatchProps) {
+export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel, session, autoPlay, onAutoPlay, onExit, onReview, managerOverlay }: LiveMatchProps) {
   const t = useT();
   const { config: gfx } = useGraphics();
+  // The map's own geometry (zone graph, plant zones, roadmap). The loading screen preloaded it, so
+  // the cached copy is already this map's on mount; the effect corrects it if a load was still in
+  // flight (e.g. the preload timed out). nav / roadmap / plantZones below come from it.
+  const mapId = toMapId(mapIdProp ?? replay?.meta.mapId) ?? 'ascent';
+  const [geo, setGeo] = useState(() => preparedMapGeometry(mapId));
+  useEffect(() => {
+    let alive = true;
+    void loadMapGeometry(mapId).then((g) => { if (alive) setGeo(g); });
+    return () => { alive = false; };
+  }, [mapId]);
+  const nav = geo.nav;
+  const roadmap = geo.roadmap;
+  const PLANT_ZONES = geo.plantZones;
   const [prefs, setPrefs] = useState<MatchPrefs>(loadPrefs);
   const [pov, setPov] = useState<TeamSlot>(OUR_TEAM);
   const [focus, setFocus] = useState<string | null>(null);
@@ -260,12 +269,13 @@ export function LiveMatch({ replay, match, teams, sourceLabel, session, autoPlay
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    const stage = new MatchStage(nav, replay?.meta.coordinateTransform ?? ASCENT_TRANSFORM);
+    const stage = new MatchStage(nav, replay?.meta.coordinateTransform ?? mapTransform(mapId));
+    stage.setMapId(mapId); // map palette for the no-minimap fallback + wall-mask sight
     stage.setRoadmap(roadmap);
     stageRef.current = stage;
     let alive = true;
     void stage.init(host, { dprMax: gfx.dprMax, antialias: !gfx.minAnim }).then(async () => {
-      await preloadMatchAssets('ascent', 20000, gfx.cams3d); // normally already settled: the loading screen waited for it
+      await preloadMatchAssets(mapId, 20000, gfx.cams3d); // normally already settled: the loading screen waited for it
       const ok = await stage.setMap(preparedMinimapUrl());
       if (alive) setMapOk(ok);
     });
@@ -292,12 +302,13 @@ export function LiveMatch({ replay, match, teams, sourceLabel, session, autoPlay
     void createCamStage3D(nav, PLANT_ZONES, { dprMax: gfx.dprMax, shadows: gfx.shadows, shadowSize: gfx.shadowSize, antialias: gfx.antialias, fpsCap: gfx.fpsCap }, { quality: gfx.quality }).then((stage) => {
       if (!alive) { stage.destroy(); return; }
       stage.init(host);
+      stage.setMapId(mapId); // per-map palette, lighting and mesh tint for the 3D blockout / cams
       stage.setSlotAgents(COMP_SLUGS); // agent id per slot (game-data) → overlays / 2D tokens / model swap
       void stage.loadUserModelPack(); // local-only user model pack (if any); no pack → procedural operators
       void stage.useValorantApiIcons(); // real agent / weapon icons from valorant-api (runtime, not in git); glyphs if offline
       camStageRef.current = stage;
       (window as unknown as { __mdxPerf?: unknown }).__mdxPerf = stage.perf;
-      void preloadMatchAssets('ascent', 20000, true); // covers re-opening the view
+      void preloadMatchAssets(mapId, 20000, true); // covers re-opening the view
       ro = new ResizeObserver(() => stage.resize(host.clientWidth, host.clientHeight));
       ro.observe(host);
       setCam3dReady(true);

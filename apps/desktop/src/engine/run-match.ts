@@ -4,6 +4,7 @@
 // paths produce the same bytes for the same config.
 import { runMatch } from '../../../../packages/match-runner/src/index.ts';
 import { compactBuy, compactEconomy, engagementOf, sightOf } from './compact-round.ts';
+import { geometryForMap } from '../shared/maps.ts';
 
 export interface RunMatchCfg {
   teamA?: { id: string; name: string }; teamB?: { id: string; name: string }; map?: string; seed?: number; recordPerception?: boolean;
@@ -16,10 +17,15 @@ export function runMatchCompact(cfg: RunMatchCfg, onRound?: (p: RoundProgress) =
   // recordPerception drives the fog-of-war / belief track (off by default in the match-runner).
   // recordTracks: every player's position on every tick (the live match screen draws them) and the
   // navigation trace (what each player planned to walk, and why — the navigation debug view).
+  const map = cfg.map ?? 'ascent';
+  // Non-Ascent pool maps are simulated on their own geometry; Ascent keeps the default path
+  // (geometry undefined), which is byte-identical. See shared/maps.ts geometryForMap.
+  const geometry = geometryForMap(map);
   const res = runMatch({
     teamA: cfg.teamA ?? { id: 'A', name: 'Team A' },
     teamB: cfg.teamB ?? { id: 'B', name: 'Team B' },
-    map: cfg.map ?? 'ascent',
+    map,
+    ...(geometry ? { geometry } : {}),
     seed: cfg.seed ?? 1,
     recordPerception: cfg.recordPerception ?? true,
     recordTracks: true,

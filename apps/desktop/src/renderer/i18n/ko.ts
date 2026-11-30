@@ -43,6 +43,7 @@ export const ko: Record<string, string> = {
   // match day
   'md.run': '▶ 경기 실행',
   'md.simulating': '시뮬레이션 중… {pct}%',
+  'md.map': '맵',
   'md.seed': '시드',
   'md.engine.matchRunner': '@pv/match-runner (실제 경기, 별도 프로세스)',
   'md.engine.fallback': '{src} (폴백)',

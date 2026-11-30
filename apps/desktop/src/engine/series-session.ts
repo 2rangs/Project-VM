@@ -69,6 +69,7 @@ export function createSeriesHost(cfg: SeriesCfg): CommandHost {
       teamB: { ...cfg.teamB, history: film(cfg.teamB, 2, cfg.rosters?.B), ...(cfg.rosters?.B ? { roster: cfg.rosters.B } : {}), ...practiceRecords(cfg.teamB.id, cfg.practice?.B) },
       format: cfg.format ?? 'bo3',
       seed,
+      ownGeometry: true, // each game on its own map geometry (Ascent unchanged; dataset-less pool maps fall back)
       match: { recordPerception: true, recordTracks: true }, // positions + navigation trace for the live view
     },
     { aiTeams: ['B'], managed: true }, // [manager]

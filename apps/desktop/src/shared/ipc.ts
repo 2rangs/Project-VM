@@ -31,6 +31,8 @@ export const IPC = {
   seriesStop: 'pv:series:stop',
   /** renderer → main (invoke): read the optional local map mesh (assets/maps/<map>.glb); null when absent. */
   mapMesh: 'pv:asset:map-mesh',
+  /** renderer → main (invoke): read a map's committed geometry (zone graph + navigation roadmap); null when absent. */
+  mapData: 'pv:asset:map-data',
   // [career] background simulation of a day's AI fixtures + save slots (src/main/career-host.ts)
   /** renderer → main (invoke): play a batch of AI series through the engine; resolves with outcomes. */
   careerSim: 'pv:career:sim',
@@ -180,6 +182,11 @@ export interface LocalBannerPack {
   /** Optional sound per step (kill1 … kill5), played only when the player turns banner sounds on. */
   sounds?: Record<number, string>;
 }
+
+/** A map's committed geometry, as the 2D/3D view consumes it: zone graph + navigation roadmap.
+ * Both are the raw parsed JSON of datasets/spatial/<id>/<id>.{navgraph,nav}.json; the renderer
+ * casts them to its NavData / RoadmapData shapes. */
+export interface MapGeometryData { navgraph: unknown; roadmap: unknown }
 
 export interface SimRunRequest {
   mapId: string;
@@ -336,6 +343,8 @@ export interface PvBridge {
   prematchReport(req: PrematchRequest): Promise<OpponentReportView>;
   /** Optional real map mesh for the 3D team cams (never shipped in git); null → blockout. */
   loadMapMesh(mapId: string): Promise<Uint8Array | null>;
+  /** A map's committed geometry for the 2D/3D view (zone graph + navigation roadmap); null when absent. */
+  loadMapData(mapId: string): Promise<MapGeometryData | null>;
   // [career]
   careerSimulate(reqs: CareerSimRequest[], onProgress: (p: CareerSimProgress) => void): Promise<CareerSimOutcome[]>;
   saveList(): Promise<SaveSlotInfo[]>;

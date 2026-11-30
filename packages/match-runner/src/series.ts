@@ -18,6 +18,7 @@
  */
 import type { TeamMapRecord } from "@pv/game-data";
 import { deriveSeed } from "@pv/round-simulator";
+import { isMapId } from "@pv/spatial-engine";
 import type { OpponentPrior } from "@pv/team-engine";
 import type { MatchConfig, Side, TeamRef, TeamSlot } from "./match.js";
 import type { RosterPlayer } from "./teams.js";
@@ -97,6 +98,13 @@ export interface SeriesConfig {
   readonly baselineWinProbabilityA?: number;
   /** Options passed through to every game. */
   readonly match?: Pick<MatchConfig, "tuning" | "minThrowRates" | "opponentMemory" | "enableAbilities" | "maxRounds" | "recordPerception" | "recordTracks">;
+  /**
+   * Simulate each game on its own map geometry (MatchConfig.geometry = "own") when that map has a
+   * spatial dataset, instead of borrowing Ascent's. Default false (every game on Ascent geometry —
+   * byte-identical to before). A pool map without a dataset (e.g. Summit, Corrode) still falls back
+   * to Ascent geometry even when this is on, so the veto never needs a dataset for every pool map.
+   */
+  readonly ownGeometry?: boolean;
 }
 
 export interface SeriesPreparation {
@@ -306,11 +314,13 @@ export function createSeriesSession(config: SeriesConfig, options: SeriesSession
     // The engine's slot A attacks first, so the team that starts on attack takes slot A.
     const attackFirst: SeriesTeam = vm.startingSides.A === "attack" ? "A" : "B";
     const slots: Record<SeriesTeam, TeamSlot> = { [attackFirst]: "A", [otherTeam(attackFirst)]: "B" } as Record<SeriesTeam, TeamSlot>;
+    // Own geometry only when asked AND the map has a dataset; otherwise borrow Ascent's (as before).
+    const ownGeometry = (config.ownGeometry ?? false) && isMapId(vm.map.trim().toLowerCase());
     const context: SeriesGameContext = {
       seriesId,
       gameNumber,
       map: vm.map,
-      geometry: SIMULATED_GEOMETRY,
+      geometry: ownGeometry ? vm.map : SIMULATED_GEOMETRY,
       pickedBy: vm.pickedBy,
       sideChosenBy: vm.sideChosenBy,
       startingSides: vm.startingSides,
@@ -323,6 +333,7 @@ export function createSeriesSession(config: SeriesConfig, options: SeriesSession
       teamA: ref(attackFirst),
       teamB: ref(otherTeam(attackFirst)),
       map: vm.map,
+      ...(ownGeometry ? { geometry: "own" as const } : {}),
       seed: deriveSeed(config.seed, `game:${gameNumber}:${mapKey(vm.map)}`),
       teamInputs: { [slots.A]: perTeam.A.inputs, [slots.B]: perTeam.B.inputs } as Record<TeamSlot, TeamMatchInputs>,
       series: context,
