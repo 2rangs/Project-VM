@@ -18,9 +18,18 @@ import { HeadingSmoother } from '../../matchday/heading.ts';
 import {
   ABILITY_LIFE_MS, FirstPersonRig, abilityKindOf, animInputFor, applyMapLighting, buildAbilityProp, buildOperator, buildSpike, poseOperator, pulseSpike,
   roleForSlot, selectAnimState, setOperatorWeapon, updateAbilityProp, weaponClassOf,
-  type AbilityKind, type AnimState, type Operator, type Role, type WeaponClass,
+  type AbilityKind, type AnimState, type Operator, type ProceduralDetail, type Role, type WeaponClass,
 } from './models.ts';
+import { ModelRegistry, proceduralDetailFor, type GraphicsQuality } from './models-registry.ts';
 import { C, FONT } from '../../matchday/theme.ts';
+
+/** Options for the cam stage: graphics quality (picks procedural detail) and an optional registry of
+ *  licensed external models. With no registry (the default) the cams use the original procedural
+ *  models; see models-registry.ts / docs/handoff/models-asset-pipeline.md. */
+export interface CamStageOptions {
+  readonly quality?: GraphicsQuality;
+  readonly registry?: ModelRegistry;
+}
 
 /** Upper bound on 3D wall renders per second: the display's own rate up to a 144 Hz panel. */
 export const CAMS_FPS = 144;
@@ -78,8 +87,8 @@ class Figure {
   private labelText = '';
   private weaponCls: WeaponClass | null = null;
 
-  constructor(private readonly color: number, private readonly enemy: boolean, role: Role) {
-    this.op = buildOperator(role, color);
+  constructor(private readonly color: number, private readonly enemy: boolean, role: Role, detail: ProceduralDetail = 'medium') {
+    this.op = buildOperator(role, color, detail);
     this.group.add(this.op.root);
     this.setWeapon('rifle');
     if (enemy) {
@@ -149,18 +158,27 @@ export class CamStage3D {
   private blank = false; // the canvas is already cleared (no monitors to draw)
   private samples: number[] = [];
   private host: HTMLElement | null = null;
-  private readonly fp = new FirstPersonRig(C.ally);
+  private readonly fp: FirstPersonRig;
+  /** Procedural detail for the pooled figures, chosen from the graphics quality. */
+  private readonly detail: ProceduralDetail;
+  /** Licensed external models, when a manifest is loaded (else everything is procedural). */
+  private readonly registry: ModelRegistry;
+  private readonly quality: GraphicsQuality;
   readonly perf: CamPerf = { lastMs: 0, avgMs: 0, maxMs: 0, renders: 0, triangles: 0, calls: 0, map: 'blockout', views: 0 };
 
-  constructor(private readonly nav: NavModel, blockout: Blockout) {
+  constructor(private readonly nav: NavModel, blockout: Blockout, opts: CamStageOptions = {}) {
+    this.quality = opts.quality ?? 'high';
+    this.detail = proceduralDetailFor(this.quality);
+    this.registry = opts.registry ?? ModelRegistry.empty();
+    this.fp = new FirstPersonRig(C.ally, 'duelist', this.detail);
     this.scene.fog = new THREE.Fog(BG, 18, 110);
     this.sun.intensity = 1.1; this.sun.color.set(0xfff2dd);
     this.sun.position.set(40, 80, 20);
     this.scene.add(this.hemi, this.sun, this.sun.target, this.mapGroup, this.labelGroup);
     this.buildBlockout(blockout);
     for (let i = 0; i < 5; i++) {
-      this.allies.push(new Figure(C.ally, false, roleForSlot(i + 1)));
-      this.enemies.push(new Figure(C.enemy, true, roleForSlot(i + 1)));
+      this.allies.push(new Figure(C.ally, false, roleForSlot(i + 1), this.detail));
+      this.enemies.push(new Figure(C.enemy, true, roleForSlot(i + 1), this.detail));
       this.scene.add(this.allies[i].group, this.enemies[i].group);
     }
     const beaconMat = new THREE.MeshBasicMaterial({ color: C.sound, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide, fog: false });
@@ -191,6 +209,14 @@ export class CamStage3D {
   }
 
   resize(w: number, h: number): void { if (this.renderer && w > 0 && h > 0) { this.renderer.setSize(w, h); this.lastSig = ''; } }
+
+  /** Graphics quality and the procedural detail the figures were built at. */
+  get graphicsInfo(): { quality: GraphicsQuality; detail: ProceduralDetail; usingExternalModels: boolean } {
+    return { quality: this.quality, detail: this.detail, usingExternalModels: this.registry.hasAny };
+  }
+  /** Licences of any external models in use (for a credits screen / the licence audit). Empty when
+   *  everything is the original procedural models. */
+  externalLicences(): ReturnType<ModelRegistry['licences']> { return this.registry.licences(); }
 
   destroy(): void {
     this.renderer?.dispose();
