@@ -294,6 +294,7 @@ export function LiveMatch({ replay, match, teams, sourceLabel, session, autoPlay
       stage.init(host);
       stage.setSlotAgents(COMP_SLUGS); // agent id per slot (game-data) → overlays / 2D tokens / model swap
       void stage.loadUserModelPack(); // local-only user model pack (if any); no pack → procedural operators
+      void stage.useValorantApiIcons(); // real agent / weapon icons from valorant-api (runtime, not in git); glyphs if offline
       camStageRef.current = stage;
       (window as unknown as { __mdxPerf?: unknown }).__mdxPerf = stage.perf;
       void preloadMatchAssets('ascent', 20000, true); // covers re-opening the view

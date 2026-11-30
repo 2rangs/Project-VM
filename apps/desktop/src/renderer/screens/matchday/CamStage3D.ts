@@ -26,6 +26,7 @@ import { characterFor, weaponFor, type ModelPack } from './model-packs.ts';
 import { loadCharacter, loadWeapon, type PackCharacter, type PackWeapon } from './model-pack-loader.ts';
 import { loadUserPack, fetchPackFile } from './model-pack-source.ts';
 import { COMP_SLUGS } from '../../matchday/roster.ts';
+import { loadValorantApiIcons } from './icons-valorant-api.ts';
 import { isIndoorZone, paletteFor, type MapPalette } from './map-visuals.ts';
 import { C, FONT } from '../../matchday/theme.ts';
 
@@ -229,6 +230,7 @@ class Figure {
 
 export class CamStage3D {
   private renderer: THREE.WebGLRenderer | null = null;
+  private destroyed = false;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(72, 1, 0.08, 400);
   private readonly mapGroup = new THREE.Group();
@@ -352,6 +354,16 @@ export class CamStage3D {
     for (const f of [...this.allies, ...this.enemies]) f.setIconProvider(provider);
   }
 
+  /** Swap the overlays to the real VALORANT 2D icons from valorant-api.com (agent icons, weapon
+   *  silhouettes) once they have all loaded; keeps the original glyphs on any failure / offline. */
+  async useValorantApiIcons(): Promise<boolean> {
+    if (!this.iconAtlas) return false;
+    const p = await loadValorantApiIcons(this.iconAtlas, this.slotAgents);
+    if (!p || this.destroyed) return false;
+    this.setIconProvider(p);
+    return true;
+  }
+
   // ── user model pack (local-only, FM face-pack style) ────────────────────────────────────────
 
   private packFileBytes(file: string): Promise<ArrayBuffer | null> {
@@ -404,6 +416,7 @@ export class CamStage3D {
   }
 
   destroy(): void {
+    this.destroyed = true;
     // Free GPU/CPU buffers explicitly (three.js does not walk the scene for us): geometries,
     // textures and materials of every mesh, plus the sprite label textures, so leaving the match
     // screen reclaims the mesh and figures instead of waiting on GC + context loss.
