@@ -46,7 +46,7 @@ export const BLOCKOUT = {
 } as const;
 
 /** A flat or sloped floor polygon (game coordinates, wound counter-clockwise seen from above). */
-export interface FloorPoly { readonly pts: readonly Vec3[]; readonly kind: 'room' | 'corridor' | 'site' }
+export interface FloorPoly { readonly pts: readonly Vec3[]; readonly kind: 'room' | 'corridor' | 'site'; readonly zoneId?: string }
 /** A vertical wall slab between two floor points. */
 export interface WallSeg { readonly a: Vec3; readonly b: Vec3; readonly height: number }
 export interface ZoneLabel { readonly id: string; readonly name: string; readonly pos: Vec3; readonly site: boolean }
@@ -109,7 +109,7 @@ export function buildBlockout(nav: NavModel, plantZones: ReadonlyArray<{ zoneId:
     const c = z.position;
     const ring: Vec3[] = [];
     for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2; ring.push({ x: c.x + Math.cos(a) * R, y: c.y + Math.sin(a) * R, z: c.z }); }
-    floors.push({ kind: 'room', pts: ring });
+    floors.push({ kind: 'room', pts: ring, zoneId: z.id });
     const open = doors.get(z.id) ?? [];
     for (let i = 0; i < N; i++) {
       const mid = ((i + 0.5) / N) * Math.PI * 2;

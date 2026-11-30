@@ -1,0 +1,14 @@
+{
+  "name": "pv-web-glb",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Node (no Blender) optimiser that shrinks the user's vertex-coloured VALORANT map GLBs for web/app delivery: weld, quantize, Meshopt compression, optional decimation.",
+  "bin": { "pv-web-glb": "optimize.mjs" },
+  "dependencies": {
+    "@gltf-transform/core": "^4.1.1",
+    "@gltf-transform/extensions": "^4.1.1",
+    "@gltf-transform/functions": "^4.1.1",
+    "meshoptimizer": "^0.22.0"
+  }
+}

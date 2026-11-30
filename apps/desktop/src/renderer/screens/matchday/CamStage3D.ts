@@ -26,12 +26,13 @@ import { characterFor, weaponFor, type ModelPack } from './model-packs.ts';
 import { loadCharacter, loadWeapon, type PackCharacter, type PackWeapon } from './model-pack-loader.ts';
 import { loadUserPack, fetchPackFile } from './model-pack-source.ts';
 import { COMP_SLUGS } from '../../matchday/roster.ts';
+import { isIndoorZone, paletteFor, type MapPalette } from './map-visuals.ts';
 import { C, FONT } from '../../matchday/theme.ts';
 
 /** Options for the cam stage: graphics quality (picks procedural detail) and an optional registry of
  *  licensed external models. With no registry (the default) the cams use the original procedural
  *  models; see models-registry.ts / docs/handoff/models-asset-pipeline.md. */
-export interface CamStageOptions {
+export interface CamStageOptions extends Partial<CamRenderConfig> {
   readonly quality?: GraphicsQuality;
   readonly registry?: ModelRegistry;
   /** FM-style readability overlays (team ring + role/weapon glyphs over each figure). Default on. */
@@ -43,6 +44,21 @@ export interface CamStageOptions {
 
 /** Upper bound on 3D wall renders per second: the display's own rate up to a 144 Hz panel. */
 export const CAMS_FPS = 144;
+
+/** The slice of the graphics-quality config the 3D wall reads. */
+export interface CamRenderConfig {
+  /** Ceiling on devicePixelRatio (1 keeps a HiDPI panel from rasterising 4× the pixels). */
+  dprMax: number;
+  /** Render soft shadow maps (the single most expensive 3D cost). Drawn once — the map/sun are static. */
+  shadows: boolean;
+  /** Shadow-map resolution (px); medium takes a low-res one, high full-res. Falls back by `shadows`. */
+  shadowSize?: number;
+  /** MSAA on the wall; kept to high only, independent of shadows. Falls back to `shadows`. */
+  antialias?: boolean;
+  /** Render frame-rate ceiling for the wall. */
+  fpsCap: number;
+}
+const DEFAULT_CAM_CONFIG: CamRenderConfig = { dprMax: 1.5, shadows: true, shadowSize: 4096, antialias: true, fpsCap: CAMS_FPS };
 /** Outdoor sky / haze for the real map mesh (the blockout keeps the dark tactical look). */
 const SKY = 0xa9c3d6;
 
@@ -233,11 +249,23 @@ export class CamStage3D {
   private readonly sun = new THREE.DirectionalLight(0xffe2bf, 2.4);
   private readonly hemi = new THREE.HemisphereLight(0xdcecff, 0x1a242e, 1.25);
   private clear = BG;
+  // Blockout surface materials, kept so setMapId can recolour them to the new map's palette.
+  private readonly blockoutMats = {
+    roomOut:  new THREE.MeshStandardMaterial({ roughness: 0.96, side: THREE.DoubleSide }),
+    roomIn:   new THREE.MeshStandardMaterial({ roughness: 0.97, side: THREE.DoubleSide }),
+    corridor: new THREE.MeshStandardMaterial({ roughness: 0.97, side: THREE.DoubleSide }),
+    wall:     new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }),
+    ground:   new THREE.MeshStandardMaterial({ roughness: 1 }),
+    site:     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false }),
+    edge:     new THREE.LineBasicMaterial({ transparent: true, opacity: 0.6 }),
+  };
   private lastSig = '';
   private blank = false; // the canvas is already cleared (no monitors to draw)
   private samples: number[] = [];
   private host: HTMLElement | null = null;
   private readonly fp: FirstPersonRig;
+  /** Graphics render config (dpr/shadows/AA/fps) — map-visuals session owns the lighting that reads it. */
+  private readonly cfg: CamRenderConfig;
   /** Procedural detail for the pooled figures, chosen from the graphics quality. */
   private readonly detail: ProceduralDetail;
   /** Licensed external models, when a manifest is loaded (else everything is procedural). */
@@ -262,12 +290,13 @@ export class CamStage3D {
     this.registry = opts.registry ?? ModelRegistry.empty();
     this.iconAtlas = opts.overlays === false ? null : new IconAtlas();
     this.iconProvider = opts.iconProvider ?? this.iconAtlas;
+    this.cfg = { ...DEFAULT_CAM_CONFIG, ...opts }; // render config (map-visuals) + any overrides from opts
     this.fp = new FirstPersonRig(C.ally, 'duelist', this.detail);
-    this.scene.fog = new THREE.Fog(BG, 18, 110);
-    this.sun.intensity = 1.1; this.sun.color.set(0xfff2dd);
-    this.sun.position.set(40, 80, 20);
     this.scene.add(this.hemi, this.sun, this.sun.target, this.mapGroup, this.labelGroup);
     this.buildBlockout(blockout);
+    // Light the blockout like the real map (no mesh yet): sky/sun/haze from the map preset, the palette
+    // already baked into its surfaces. When the real mesh later loads, lightForMap re-lights for it.
+    this.lightScene(this.mapGroup);
     for (let i = 0; i < 5; i++) {
       this.allies.push(new Figure(C.ally, false, roleForSlot(i + 1), this.detail, this.iconProvider));
       this.enemies.push(new Figure(C.enemy, true, roleForSlot(i + 1), this.detail, this.iconProvider));
@@ -284,8 +313,8 @@ export class CamStage3D {
 
   init(mount: HTMLElement): void {
     this.host = mount;
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(1.5, globalThis.devicePixelRatio || 1));
+    const renderer = new THREE.WebGLRenderer({ antialias: this.cfg.antialias ?? this.cfg.shadows, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(this.cfg.dprMax, globalThis.devicePixelRatio || 1));
     renderer.setSize(Math.max(1, mount.clientWidth), Math.max(1, mount.clientHeight));
     renderer.autoClear = false;
     renderer.info.autoReset = false; // count triangles/calls across all monitors of one wall render
@@ -293,7 +322,7 @@ export class CamStage3D {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     // The map and the sun never move: the shadow map is drawn once when the mesh loads, not per frame.
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = this.cfg.shadows;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
     mount.appendChild(renderer.domElement);
@@ -378,29 +407,57 @@ export class CamStage3D {
   }
 
   destroy(): void {
+    // Free GPU/CPU buffers explicitly (three.js does not walk the scene for us): geometries,
+    // textures and materials of every mesh, plus the sprite label textures, so leaving the match
+    // screen reclaims the mesh and figures instead of waiting on GC + context loss.
+    const seenMat = new Set<THREE.Material>();
+    const disposeMat = (m: THREE.Material) => {
+      if (seenMat.has(m)) return; seenMat.add(m);
+      for (const v of Object.values(m)) { if (v && (v as THREE.Texture).isTexture) (v as THREE.Texture).dispose(); }
+      m.dispose();
+    };
+    const disposeScene = (s: THREE.Object3D) => s.traverse((o) => {
+      const mesh = o as THREE.Mesh; const sprite = o as unknown as THREE.Sprite;
+      if (mesh.isMesh && mesh.geometry) mesh.geometry.dispose();
+      const mat = (mesh.isMesh || sprite.isSprite) ? mesh.material : null;
+      if (mat) (Array.isArray(mat) ? mat : [mat]).forEach(disposeMat);
+    });
+    disposeScene(this.scene);
+    disposeScene(this.fp.scene);
     this.renderer?.dispose();
     this.renderer?.domElement.remove();
     this.renderer = null;
+    this.glb = null;
+    this.host = null;
   }
 
   // ── map ────────────────────────────────────────────────────────────────────────────────
 
   private buildBlockout(b: Blockout): void {
-    const tri: Record<string, number[]> = { room: [], corridor: [], site: [] };
+    // Zones whose callout reads as interior get the darker/warmer indoor palette (a baked split —
+    // no second real-time light); corridors are always interior connective space.
+    const indoor = new Set<string>();
+    for (const l of b.labels) if (!l.site && isIndoorZone(l.name)) indoor.add(l.id);
+    type Bucket = 'roomOut' | 'roomIn' | 'corridor' | 'site';
+    const tri: Record<Bucket, number[]> = { roomOut: [], roomIn: [], corridor: [], site: [] };
     for (const f of b.floors) {
       const p = f.pts.map(toScene);
-      for (let i = 1; i < p.length - 1; i++) tri[f.kind].push(p[0].x, p[0].y, p[0].z, p[i + 1].x, p[i + 1].y, p[i + 1].z, p[i].x, p[i].y, p[i].z);
+      const bucket: Bucket = f.kind === 'site' ? 'site' : f.kind === 'corridor' ? 'corridor' : (f.zoneId && indoor.has(f.zoneId) ? 'roomIn' : 'roomOut');
+      for (let i = 1; i < p.length - 1; i++) tri[bucket].push(p[0].x, p[0].y, p[0].z, p[i + 1].x, p[i + 1].y, p[i + 1].z, p[i].x, p[i].y, p[i].z);
     }
-    const mesh = (pos: number[], mat: THREE.Material) => {
+    const mesh = (pos: number[], mat: THREE.Material, receive = false) => {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.computeVertexNormals();
-      return new THREE.Mesh(g, mat);
+      const m = new THREE.Mesh(g, mat);
+      m.receiveShadow = receive && this.cfg.shadows;
+      return m;
     };
     this.mapGroup.add(
-      mesh(tri.room, new THREE.MeshStandardMaterial({ color: 0x33485a, roughness: 0.95, side: THREE.DoubleSide })),
-      mesh(tri.corridor, new THREE.MeshStandardMaterial({ color: 0x283a49, roughness: 0.95, side: THREE.DoubleSide })),
-      mesh(tri.site, new THREE.MeshBasicMaterial({ color: C.sound, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })),
+      mesh(tri.roomOut, this.blockoutMats.roomOut, true),
+      mesh(tri.roomIn, this.blockoutMats.roomIn, true),
+      mesh(tri.corridor, this.blockoutMats.corridor, true),
+      mesh(tri.site, this.blockoutMats.site),
     );
     const wallPos: number[] = []; const edge: number[] = [];
     for (const w of b.walls) {
@@ -408,14 +465,17 @@ export class CamStage3D {
       wallPos.push(a.x, a.y, a.z, c.x, c.y, c.z, c.x, c.y + h, c.z, a.x, a.y, a.z, c.x, c.y + h, c.z, a.x, a.y + h, a.z);
       edge.push(a.x, a.y + h, a.z, c.x, c.y + h, c.z, a.x, a.y, a.z, c.x, c.y, c.z);
     }
-    this.mapGroup.add(mesh(wallPos, new THREE.MeshStandardMaterial({ color: 0x4a6072, roughness: 0.9, side: THREE.DoubleSide })));
+    const wall = mesh(wallPos, this.blockoutMats.wall, true);
+    wall.castShadow = this.cfg.shadows;
+    this.mapGroup.add(wall);
     const eg = new THREE.BufferGeometry();
     eg.setAttribute('position', new THREE.Float32BufferAttribute(edge, 3));
-    this.mapGroup.add(new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color: 0x9fb4c4, transparent: true, opacity: 0.55 })));
+    this.mapGroup.add(new THREE.LineSegments(eg, this.blockoutMats.edge));
     const min = toScene(b.bounds.min), max = toScene(b.bounds.max);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(max.x - min.x + 80, max.z - min.z + 80), new THREE.MeshStandardMaterial({ color: 0x101a23, roughness: 1 }));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(max.x - min.x + 80, max.z - min.z + 80), this.blockoutMats.ground);
     ground.rotation.x = -Math.PI / 2;
     ground.position.set((min.x + max.x) / 2, min.y - 0.6, (min.z + max.z) / 2);
+    ground.receiveShadow = this.cfg.shadows;
     this.mapGroup.add(ground);
     for (const l of b.labels) {
       const s = textSprite(l.name.toUpperCase(), l.site ? '#f2d95c' : '#ece8e1', 56);
@@ -423,6 +483,16 @@ export class CamStage3D {
       const p = toScene(l.pos); s.position.set(p.x, p.y, p.z);
       this.labelGroup.add(s);
     }
+    this.paintBlockout();
+  }
+
+  /** Colour the blockout surfaces from the current map's palette (floors, walls, sites, edges). */
+  private paintBlockout(): void {
+    const pal: MapPalette = paletteFor(this.mapId);
+    const m = this.blockoutMats;
+    m.roomOut.color.set(pal.room); m.roomIn.color.set(pal.roomIndoor); m.corridor.color.set(pal.corridor);
+    m.wall.color.set(pal.wall); m.ground.color.set(pal.ground);
+    m.site.color.set(pal.site); m.edge.color.set(pal.edge);
   }
 
   /**
@@ -506,16 +576,39 @@ export class CamStage3D {
   }
 
   /**
-   * Daylight for the real map: sky-blue hemisphere over a warm bounce, a low warm sun whose static
-   * shadow map covers the whole mesh (drawn once — see init), and a haze the colour of the sky.
+   * Apply the map's daylight (map-visuals.ts MAP_LIGHTING) to the scene around `root` — the real mesh
+   * or the blockout group: hemisphere, a sun whose static shadow map covers the whole object (drawn
+   * once — see init), and a haze the colour of the sky. Sets the per-view clear (sky) colour.
    */
-  private lightForMap(root: THREE.Object3D): void {
-    this.clear = applyMapLighting({ hemi: this.hemi, sun: this.sun, scene: this.scene }, root, this.mapId);
+  private lightScene(root: THREE.Object3D): void {
+    this.clear = applyMapLighting({ hemi: this.hemi, sun: this.sun, scene: this.scene }, root, this.mapId, this.cfg.shadowSize ?? (this.cfg.shadows ? 4096 : 1024));
+    this.sun.castShadow = this.cfg.shadows;
     if (this.renderer) this.renderer.shadowMap.needsUpdate = true;
   }
 
-  /** Which map's light preset (models.ts MAP_LIGHTING) the loaded mesh gets; call before setMapScene / setMapGlb. */
-  setMapId(mapId: string): void { this.mapId = mapId.toLowerCase(); }
+  /** The real mesh keeps its vertex colours; nudge them toward the map's real hue with a gentle tint. */
+  private tintMesh(root: THREE.Object3D): void {
+    const tint = paletteFor(this.mapId).meshTint;
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || !m.geometry?.getAttribute('color')) return; // only meshes whose colour comes from vertices
+      const mat = m.material as THREE.MeshStandardMaterial;
+      if (mat && (mat as { isMeshStandardMaterial?: boolean }).isMeshStandardMaterial) mat.color.set(tint);
+    });
+  }
+
+  /** Daylight + tint for the real map mesh. */
+  private lightForMap(root: THREE.Object3D): void {
+    this.tintMesh(root);
+    this.lightScene(root);
+  }
+
+  /** Which map's light preset and palette the stage uses; recolours the blockout and re-lights it. */
+  setMapId(mapId: string): void {
+    this.mapId = mapId.toLowerCase();
+    this.paintBlockout();
+    if (!this.glb) this.lightScene(this.mapGroup); // no mesh yet: re-light the fallback for the new map
+  }
 
   /** Floor height (scene metres) under a game position: the navgraph height on the blockout, a downward ray on the real mesh. */
   private groundY(pos: Vec3): number {
@@ -551,7 +644,7 @@ export class CamStage3D {
     const now = performance.now();
     const sig = `${frame?.tMs ?? -1}|${views.map((v) => `${v.key}:${Math.round(v.x)},${Math.round(v.y)},${Math.round(v.w)},${Math.round(v.h)}:${v.followId}`).join('|')}|${this.perf.map}`;
     if (sig === this.lastSig) return true;
-    if (now - this.lastRender < 1000 / CAMS_FPS - 1) return false;
+    if (now - this.lastRender < 1000 / Math.max(1, this.cfg.fpsCap) - 1) return false;
     this.lastRender = now; this.lastSig = sig;
 
     const hostH = host.clientHeight;

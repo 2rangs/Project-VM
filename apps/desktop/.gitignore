@@ -17,3 +17,5 @@ assets/models/*
 assets/user-models/*
 !assets/user-models/README.md
 !assets/user-models/pack.example.json
+# perf harness scratch output
+test/.perf/
