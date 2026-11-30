@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  validatePack, packHasContent, characterFor, weaponFor, PACK_VERSION, PROP_SLOT_KEYS,
+  validatePack, packHasContent, characterFor, weaponFor, propFor, parsePropKey, PACK_VERSION, PROP_SLOT_KEYS,
 } from '../../src/renderer/screens/matchday/model-packs.ts';
 
 test('an empty / absent pack is valid and has no content (→ fully procedural)', () => {
@@ -60,6 +60,19 @@ test('unknown prop slot keys are rejected with a Korean message; known ones pass
   assert.equal((pack.props as Record<string, unknown>).banana, undefined);
   assert.ok(issues.some((i) => i.where === 'props.banana' && /[가-힣]/.test(i.message)));
   for (const k of PROP_SLOT_KEYS) assert.ok(typeof k === 'string');
+});
+
+test('per-agent prop keys ("jett:smoke") parse and resolve; bare kind is the fallback', () => {
+  assert.deepEqual(parsePropKey('smoke'), { agent: undefined, kind: 'smoke' });
+  assert.deepEqual(parsePropKey('jett:smoke'), { agent: 'jett', kind: 'smoke' });
+  assert.equal(parsePropKey('jett:banana'), null);   // unknown kind
+  assert.equal(parsePropKey('banana'), null);
+  const { pack, issues } = validatePack({ props: { 'jett:smoke': { file: 'a.glb' }, smoke: { file: 'b.glb' }, wall: { file: 'c.glb' } } });
+  assert.equal(issues.filter((i) => i.fatal).length, 0);
+  assert.equal(propFor(pack, 'smoke', 'jett')!.file, 'a.glb');   // per-agent wins
+  assert.equal(propFor(pack, 'smoke', 'omen')!.file, 'b.glb');   // falls to bare kind
+  assert.equal(propFor(pack, 'wall', 'jett')!.file, 'c.glb');    // only a bare kind exists
+  assert.equal(propFor(pack, 'flash', 'jett'), null);            // neither → procedural
 });
 
 test('resolution: agent id first, then role / class, else null (procedural fallback)', () => {
