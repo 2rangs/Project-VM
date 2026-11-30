@@ -119,12 +119,23 @@ const accentOfMats = (m: ModelMaterials | number): number => (typeof m === 'numb
 
 // ── geometry kit: primitives placed in a bone's frame, baked to colour (+ skin) attributes ─────
 
+/** Procedural level of detail (chosen from graphics quality; see models-registry.ts). 'medium' is the
+ *  original lightweight geometry, 'high' rounds everything out and adds refinement parts. */
+export type ProceduralDetail = 'medium' | 'high';
+
 interface Part { geo: THREE.BufferGeometry; paint: Paint; bone: number }
 
 class Kit {
   readonly parts: Part[] = [];
   private bone = -1;
   private readonly at = new THREE.Matrix4();
+  /** Level of detail: 'high' rounds out capsules, cylinders and spheres (more segments) and lets
+   *  callers add refinement parts. 'medium' is the original, lightweight geometry (byte-identical). */
+  private readonly detail: ProceduralDetail;
+  readonly high: boolean;
+  constructor(detail: ProceduralDetail = 'medium') { this.detail = detail; this.high = detail === 'high'; }
+  /** Smoothed radial segment count at this detail. */
+  private s(n: number): number { return this.high ? Math.round(n * 1.7) : n; }
   /** Following parts belong to `bone`, authored in its local frame; `bindPos` is that frame's origin in the model. */
   on(bone: number, bindPos: V3 = [0, 0, 0]): this { this.bone = bone; this.at.makeTranslation(...bindPos); return this; }
   add(paint: Paint, g: THREE.BufferGeometry, pos: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], scale: V3 = [1, 1, 1]): this {
@@ -140,17 +151,17 @@ class Kit {
   limb(paint: Paint, a: V3, b: V3, r: number, seg = 10): this {
     const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
     const len = va.distanceTo(vb);
-    const g = new THREE.CapsuleGeometry(r, Math.max(0.001, len - 2 * r * 0.6), 3, seg);
+    const g = new THREE.CapsuleGeometry(r, Math.max(0.001, len - 2 * r * 0.6), this.high ? 5 : 3, this.s(seg));
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), vb.clone().sub(va).normalize());
     const mid = va.clone().add(vb).multiplyScalar(0.5);
     const e = new THREE.Euler().setFromQuaternion(q);
     return this.add(paint, g, [mid.x, mid.y, mid.z], [e.x, e.y, e.z]);
   }
   rbox(paint: Paint, w: number, h: number, d: number, pos: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], r = 0.015): this {
-    return this.add(paint, new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.2, h / 2.2, d / 2.2)), pos, rot);
+    return this.add(paint, new RoundedBoxGeometry(w, h, d, this.high ? 3 : 2, Math.min(r, w / 2.2, h / 2.2, d / 2.2)), pos, rot);
   }
   cyl(paint: Paint, rTop: number, rBot: number, h: number, pos: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], seg = 12, open = false): this {
-    return this.add(paint, new THREE.CylinderGeometry(rTop, rBot, h, seg, 1, open), pos, rot);
+    return this.add(paint, new THREE.CylinderGeometry(rTop, rBot, h, this.s(seg), 1, open), pos, rot);
   }
   /** A cylinder lying along +X (barrels, scopes). */
   tube(paint: Paint, r: number, x0: number, x1: number, y: number, z = 0, seg = 12): this {
@@ -160,11 +171,11 @@ class Kit {
   profile(paint: Paint, pts: ReadonlyArray<readonly [number, number]>, depth: number, z = 0): this {
     const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
     const bevel = Math.min(0.004, depth / 6);
-    const g = new THREE.ExtrudeGeometry(s, { depth: depth - 2 * bevel, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1, curveSegments: 4 });
+    const g = new THREE.ExtrudeGeometry(s, { depth: depth - 2 * bevel, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: this.high ? 2 : 1, curveSegments: this.high ? 7 : 4 });
     return this.add(paint, g, [0, 0, z - depth / 2 + bevel]);
   }
   sphere(paint: Paint, r: number, pos: V3 = [0, 0, 0], scale: V3 = [1, 1, 1], phiLen = Math.PI * 2, thetaLen = Math.PI, rot: V3 = [0, 0, 0]): this {
-    return this.add(paint, new THREE.SphereGeometry(r, 14, 10, 0, phiLen, 0, thetaLen), pos, rot, scale);
+    return this.add(paint, new THREE.SphereGeometry(r, this.s(14), this.s(10), 0, phiLen, 0, thetaLen), pos, rot, scale);
   }
   /** Bake: body (vertex colours) + glow, each with rigid skin attributes when `skinned`. */
   build(role: Role | 'gun', accent: number, skinned: boolean): { body: THREE.BufferGeometry | null; glow: THREE.BufferGeometry | null } {
@@ -200,11 +211,12 @@ class Kit {
 // ── weapons ─────────────────────────────────────────────────────────────────────────────────
 
 interface WeaponGeo { body: THREE.BufferGeometry; glow: THREE.BufferGeometry | null; muzzle: V3; foregrip: V3; magazine: V3; length: number }
-const weaponCache = new Map<WeaponClass, WeaponGeo>();
+const weaponCache = new Map<string, WeaponGeo>();
 
-function weaponGeo(c: WeaponClass): WeaponGeo {
-  const hit = weaponCache.get(c); if (hit) return hit;
-  const k = new Kit();
+function weaponGeo(c: WeaponClass, detail: ProceduralDetail = 'medium'): WeaponGeo {
+  const ck = `${c}:${detail}`;
+  const hit = weaponCache.get(ck); if (hit) return hit;
+  const k = new Kit(detail);
   let muzzle: V3 = [0.7, 0.04, 0]; let foregrip: V3 = [0.36, 0.0, 0]; let magazine: V3 = [0.19, -0.09, 0];
   const grip = (x = 0): void => { k.profile('polymer', [[x - 0.012, 0.005], [x + 0.04, 0.005], [x + 0.022, -0.105], [x - 0.032, -0.1]], 0.034); };
   switch (c) {
@@ -329,18 +341,19 @@ function weaponGeo(c: WeaponClass): WeaponGeo {
   // weapon colours do not depend on the team (the glow material carries the accent)
   const built = k.build('gun', 0xffffff, false);
   const geo: WeaponGeo = { body: built.body!, glow: built.glow, muzzle, foregrip, magazine, length: muzzle[0] };
-  weaponCache.set(c, geo);
+  weaponCache.set(ck, geo);
   return geo;
 }
 
-/** Local points of a weapon class (grip at origin): muzzle, support-hand grip, magazine. */
+/** Local points of a weapon class (grip at origin): muzzle, support-hand grip, magazine. The points
+ *  do not depend on detail, so the lightweight 'medium' build is reused. */
 export function weaponPoints(c: WeaponClass): { muzzle: V3; foregrip: V3; magazine: V3 } {
   const w = weaponGeo(c); return { muzzle: w.muzzle, foregrip: w.foregrip, magazine: w.magazine };
 }
 
 /** A weapon model (grip at origin, muzzle along +X): 2 meshes. `userData.muzzle|foregrip|magazine` are local points. */
-export function buildWeapon(c: WeaponClass, mats: ModelMaterials | number): THREE.Group {
-  const w = weaponGeo(c);
+export function buildWeapon(c: WeaponClass, mats: ModelMaterials | number, detail: ProceduralDetail = 'medium'): THREE.Group {
+  const w = weaponGeo(c, detail);
   const g = new THREE.Group();
   g.add(new THREE.Mesh(w.body, BODY));
   if (w.glow) g.add(new THREE.Mesh(w.glow, sharedGlow(accentOfMats(mats))));
@@ -397,14 +410,14 @@ function bindPositions(rest: V3[]): V3[] {
 interface OperatorGeo { body: THREE.BufferGeometry; glow: THREE.BufferGeometry | null; rest: V3[] }
 const operatorCache = new Map<string, OperatorGeo>();
 
-function operatorGeo(role: Role, accent: number): OperatorGeo {
-  const key = `${role}:${accent}`;
+function operatorGeo(role: Role, accent: number, detail: ProceduralDetail = 'medium'): OperatorGeo {
+  const key = `${role}:${accent}:${detail}`;
   const hit = operatorCache.get(key); if (hit) return hit;
   const heavy = role === 'sentinel', light = role === 'duelist';
   const w = heavy ? 1.08 : light ? 0.93 : 1;
   const rest = restOffsets(role);
   const bp = bindPositions(rest);
-  const k = new Kit();
+  const k = new Kit(detail);
   const sh = RIG.shoulder[2] * w;
 
   // hips
@@ -476,6 +489,10 @@ function operatorGeo(role: Role, accent: number): OperatorGeo {
     k.on(fore, bp[fore]).limb('cloth', [0, 0, 0], [0, -FORE_ARM + 0.03, 0], 0.047 * w)
       .cyl('glow', 0.05 * w, 0.05 * w, 0.022, [0, -FORE_ARM + 0.05, 0], [0, 0, 0], 12)     // accent cuff
       .rbox('glove', 0.075, 0.1, 0.085, [0.01, -FORE_ARM - 0.03, 0], [0, 0, 0], 0.03);     // glove
+    if (k.high) {                                                                           // knuckle ridges + wrist seam
+      for (let i = 0; i < 3; i++) k.rbox('glove', 0.03, 0.02, 0.016, [0.04, -FORE_ARM - 0.075, -0.026 + i * 0.026], [0, 0, 0.2], 0.005);
+      k.rbox('trim', 0.03, 0.025, 0.09, [-0.02, -FORE_ARM + 0.01, 0], [0, 0, 0], 0.008);   // wrist strap
+    }
   }
 
   // head: helmet + a wide visor that shows where the player looks; per-role crest / hood / face plate
@@ -484,6 +501,12 @@ function operatorGeo(role: Role, accent: number): OperatorGeo {
     .rbox('glow', 0.05, 0.055, 0.21, [0.105, 0.11, 0], [0, 0, 0], 0.02)                    // visor (forward)
     .rbox('trim', 0.12, 0.05, 0.27, [0.0, 0.04, 0], [0, 0, 0], 0.02)                       // jaw guard
     .rbox('trim', 0.05, 0.035, 0.08, [0.12, 0.05, 0], [0, 0, 0], 0.012);                   // breather (points forward too)
+  if (k.high) {                                                                             // helmet brow + side plates + crown seam
+    k.rbox('trim', 0.04, 0.03, 0.26, [0.085, 0.16, 0], [0, 0, 0.15], 0.01)                  // brow ridge over the visor
+      .rbox('armor', 0.07, 0.11, 0.03, [0.02, 0.1, 0.12], [0, 0.2, 0], 0.012)               // left ear plate
+      .rbox('armor', 0.07, 0.11, 0.03, [0.02, 0.1, -0.12], [0, -0.2, 0], 0.012)             // right ear plate
+      .cyl('metal', 0.012, 0.012, 0.22, [-0.03, 0.21, 0], [0, 0, 0], 8, false);             // crown seam strip
+  }
   switch (role) {
     case 'duelist':
       k.rbox('armor', 0.22, 0.025, 0.03, [-0.03, 0.24, 0], [0, 0, -0.35], 0.008);          // swept crest
@@ -529,13 +552,15 @@ export interface Operator {
   readonly gunMount: THREE.Bone;
   /** Rest offsets per bone (for resetting a pose). */
   readonly rest: readonly V3[];
+  /** Procedural detail this operator (and its weapon) is built at. */
+  readonly detail: ProceduralDetail;
   /** Weapon class carried (set by setOperatorWeapon; the arms reach for its grips). */
   weaponCls: WeaponClass;
   weapon: THREE.Group | null;
 }
 
-export function buildOperator(role: Role, accent: number): Operator {
-  const geo = operatorGeo(role, accent);
+export function buildOperator(role: Role, accent: number, detail: ProceduralDetail = 'medium'): Operator {
+  const geo = operatorGeo(role, accent, detail);
   const root = new THREE.Group();
   const bones = geo.rest.map((r, i) => { const b = new THREE.Bone(); b.name = Object.keys(BONE)[i]!; b.position.set(...r); return b; });
   bones.forEach((b, i) => { const p = BONE_PARENT[i]!; (p < 0 ? root : bones[p]!).add(b); });
@@ -551,7 +576,7 @@ export function buildOperator(role: Role, accent: number): Operator {
     root.add(sm); meshes.push(sm);
   }
   const op: Operator = {
-    role, root, bones, skeleton, meshes, rest: geo.rest,
+    role, root, bones, skeleton, meshes, rest: geo.rest, detail,
     hips: bones[BONE.hips]!, spine: bones[BONE.spine]!, head: bones[BONE.head]!,
     thighL: bones[BONE.thighL]!, thighR: bones[BONE.thighR]!, shinL: bones[BONE.shinL]!, shinR: bones[BONE.shinR]!,
     upperArmL: bones[BONE.upperArmL]!, upperArmR: bones[BONE.upperArmR]!, foreArmL: bones[BONE.foreArmL]!, foreArmR: bones[BONE.foreArmR]!,
@@ -560,11 +585,12 @@ export function buildOperator(role: Role, accent: number): Operator {
   return op;
 }
 
-/** Hang this weapon class on the operator's gun mount (reuses the model when the class is unchanged). */
+/** Hang this weapon class on the operator's gun mount (reuses the model when the class is unchanged).
+ *  The weapon is built at the operator's own detail level. */
 export function setOperatorWeapon(op: Operator, cls: WeaponClass, accent: number): THREE.Group {
   if (op.weapon && op.weaponCls === cls) return op.weapon;
   if (op.weapon) op.gunMount.remove(op.weapon);
-  op.weapon = buildWeapon(cls, accent); op.weaponCls = cls;
+  op.weapon = buildWeapon(cls, accent, op.detail); op.weaponCls = cls;
   op.gunMount.add(op.weapon);
   return op.weapon;
 }
@@ -949,13 +975,17 @@ export function animateOperator(op: Operator, moving: boolean, tMs: number, phas
 // ── first person: arms per weapon class, posed by the same animation state ──────────────────
 
 /** One arm for the view model: glove at the origin, forearm running along −X toward the elbow. 1 draw call. */
-function viewArmGeo(role: Role, accent: number): THREE.BufferGeometry {
-  const k = new Kit().on(0);
+function viewArmGeo(role: Role, accent: number, detail: ProceduralDetail = 'medium'): THREE.BufferGeometry {
+  const k = new Kit(detail).on(0);
   k.rbox('glove', 0.11, 0.075, 0.085, [0.0, 0.0, 0], [0, 0, 0], 0.03)
-    .rbox('glove', 0.05, 0.03, 0.08, [0.06, 0.01, 0], [0, 0, 0.3], 0.012)                  // fingers
-    .limb('accent', [-0.05, 0, 0], [-0.09, 0, 0], 0.047, 12)                                 // team cuff
+    .rbox('glove', 0.05, 0.03, 0.08, [0.06, 0.01, 0], [0, 0, 0.3], 0.012);                  // knuckles
+  if (k.high) {                                                                              // separated fingers (close-up)
+    for (let i = 0; i < 3; i++) k.rbox('glove', 0.045, 0.02, 0.016, [0.075, 0.016, -0.022 + i * 0.022], [0, 0, 0.32], 0.006);
+    k.rbox('glove', 0.03, 0.02, 0.016, [0.03, -0.028, 0.03], [0, 0.4, 0.1], 0.006);          // thumb
+  }
+  k.limb('accent', [-0.05, 0, 0], [-0.09, 0, 0], 0.047, 12)                                  // team cuff
     .limb('cloth', [-0.09, 0, 0], [-0.42, 0, 0], 0.05, 12)
-    .rbox('trim', 0.12, 0.02, 0.06, [-0.2, 0.048, 0], [0, 0, 0], 0.008);                    // sleeve strap
+    .rbox('trim', 0.12, 0.02, 0.06, [-0.2, 0.048, 0], [0, 0, 0], 0.008);                     // sleeve strap
   return k.build(role, accent, false).body!;
 }
 
@@ -981,14 +1011,16 @@ export class FirstPersonRig {
   private readonly orb: THREE.Mesh;
   private cls: WeaponClass | null = null;
   private readonly accent: number;
+  private readonly detail: ProceduralDetail;
 
-  constructor(accent: number, role: Role = 'duelist') {
+  constructor(accent: number, role: Role = 'duelist', detail: ProceduralDetail = 'medium') {
     this.accent = accent;
+    this.detail = detail;
     this.scene.add(new THREE.HemisphereLight(0xe8f1ff, 0x3a3128, 1.4));
     const key = new THREE.DirectionalLight(0xffe7cc, 1.6); key.position.set(-1, 2, 1); this.scene.add(key);
     const rim = new THREE.DirectionalLight(0x9fc4ff, 0.6); rim.position.set(1, 0.5, -1); this.scene.add(rim);
     this.hold.rotation.y = Math.PI / 2;                      // weapons are modelled along +X; the view looks down −Z
-    const arm = viewArmGeo(role, accent);
+    const arm = viewArmGeo(role, accent, detail);
     this.armL = new THREE.Mesh(arm, BODY); this.armR = new THREE.Mesh(arm, BODY);
     this.flash = new THREE.Mesh(new THREE.OctahedronGeometry(0.05), new THREE.MeshBasicMaterial({ color: 0xffe9a8 }));
     // our own spike device / defuse tool: a hexagonal puck with a glowing core
@@ -1009,7 +1041,7 @@ export class FirstPersonRig {
     if (cls === this.cls) return;
     for (const g of this.guns.values()) g.visible = false;
     let g = this.guns.get(cls);
-    if (!g) { g = buildWeapon(cls, this.accent); this.gunPivot.add(g); this.guns.set(cls, g); }
+    if (!g) { g = buildWeapon(cls, this.accent, this.detail); this.gunPivot.add(g); this.guns.set(cls, g); }
     g.visible = true;
     this.cls = cls;
   }

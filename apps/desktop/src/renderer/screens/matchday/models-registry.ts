@@ -12,7 +12,8 @@
 // source a given agent / weapon / prop should use at a given graphics quality. The actual glTF load
 // and skeleton retarget live in ./models-external.ts; the procedural build lives in ./models.ts.
 
-import { WEAPON_CLASSES, type WeaponClass, type AbilityKind } from './models.ts';
+import { WEAPON_CLASSES, type WeaponClass, type AbilityKind, type ProceduralDetail } from './models.ts';
+export type { ProceduralDetail };
 
 // ── graphics quality ────────────────────────────────────────────────────────────────────────
 
@@ -23,8 +24,8 @@ import { WEAPON_CLASSES, type WeaponClass, type AbilityKind } from './models.ts'
 export type GraphicsQuality = 'low' | 'medium' | 'high';
 export const GRAPHICS_QUALITIES: readonly GraphicsQuality[] = ['low', 'medium', 'high'];
 
-/** Procedural level of detail, chosen from the quality when no external model is used. */
-export type ProceduralDetail = 'medium' | 'high';
+/** Procedural level of detail, chosen from the quality when no external model is used.
+ *  (The type is owned by models.ts and re-exported above.) */
 export function proceduralDetailFor(q: GraphicsQuality): ProceduralDetail {
   return q === 'high' ? 'high' : 'medium';
 }
