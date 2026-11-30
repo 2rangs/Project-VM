@@ -21,6 +21,7 @@ import { C, FONT } from '../../matchday/theme.ts';
 import { paletteFor } from './map-visuals-data.ts';
 import type { NavDebugFrame, Roadmap } from '../../matchday/navdebug.ts';
 import { HeadingSmoother } from '../../matchday/heading.ts';
+import { buildWalkIndex, maskFloor, maskFromRgba, sightFan, unitsPerPixel, type FloorTest, type WalkIndex } from '../../matchday/sightline.ts';
 import { roleForSlot, type Role } from './models.ts';
 
 export interface StageView {
@@ -113,11 +114,18 @@ export class MatchStage {
   private texture: Texture | null = null;
   private zoneBox = { u0: 0, v0: 0, u1: 1, v1: 1 };
   private roadmap: Roadmap | null = null;
+  /** Walkable floor for the sight fans (cone runs to the wall, as the engine's detection does). */
+  private walk: WalkIndex | null = null;
+  /** Sight mask from the minimap image (walls = transparent / outlines); preferred over the roadmap floor. */
+  private sightMask: { test: FloorTest; step: number } | null = null;
+  private readonly fanCache = new Map<string, { k: string; pts: Array<{ x: number; y: number }> }>();
   private readonly heading = new HeadingSmoother();
 
   /** The engine's navigation roadmap, for the developer overlay. */
   setRoadmap(roadmap: Roadmap | null): void {
     this.roadmap = roadmap;
+    this.walk = roadmap ? buildWalkIndex(roadmap) : null;
+    this.fanCache.clear();
     for (const n of this.nodes.values()) n.roadSig = '';
   }
 
@@ -163,6 +171,7 @@ export class MatchStage {
       const tex = await Assets.load({ src: url, loadParser: 'loadTextures' });
       if (this.destroyed) return false;
       this.texture = tex as Texture;
+      void this.buildSightMask(url);
       for (const n of this.nodes.values()) { n.mapDim.texture = this.texture; n.mapLit.texture = this.texture; }
       if (this.ready) this.app.render();
       return true;
@@ -293,9 +302,18 @@ export class MatchStage {
       // the 110° cone the engine uses for detection
       const a = this.screenAngle(cam, u.facingRad);
       const half = (PERCEPTION.halfFovDeg * Math.PI) / 180;
-      const r = this.px(cam, follow ? 1500 : 1000);
-      under.moveTo(p.x, p.y).arc(p.x, p.y, r, a - half, a + half).closePath().fill({ color: C.ally, alpha: follow ? 0.1 : 0.07 });
-      lit.moveTo(p.x, p.y).arc(p.x, p.y, r, a - half, a + half).closePath().fill(0xffffff);
+      const fan = this.sightFanFor(u, half);
+      if (fan) {
+        // to the wall: the fan follows the floor until it ends (no range limit, like the engine)
+        under.moveTo(p.x, p.y); lit.moveTo(p.x, p.y);
+        for (const q of fan) { const sq = this.toScreen(cam, { x: q.x, y: q.y, z: u.pose.pos.z }); under.lineTo(sq.x, sq.y); lit.lineTo(sq.x, sq.y); }
+        under.closePath().fill({ color: C.ally, alpha: follow ? 0.1 : 0.07 });
+        lit.closePath().fill(0xffffff);
+      } else {
+        const r = this.px(cam, follow ? 1500 : 1000);
+        under.moveTo(p.x, p.y).arc(p.x, p.y, r, a - half, a + half).closePath().fill({ color: C.ally, alpha: follow ? 0.1 : 0.07 });
+        lit.moveTo(p.x, p.y).arc(p.x, p.y, r, a - half, a + half).closePath().fill(0xffffff);
+      }
     }
     if (!anyLit) lit.rect(0, 0, 1, 1).fill(0xffffff); // keep the mask non-empty
 
@@ -583,6 +601,38 @@ export class MatchStage {
   }
 
   /** An open arc as its own sub-path (a bare `arc` would be joined to the previous point by a straight line). */
+  /** Read the minimap's pixels once (CORS fetch → bitmap → canvas) into a wall mask for the sight fans. */
+  private async buildSightMask(url: string): Promise<void> {
+    try {
+      const blob = await (await fetch(url, { mode: 'cors' })).blob();
+      const bmp = await createImageBitmap(blob);
+      const size = Math.min(bmp.width, bmp.height, 1024);
+      const canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(size, size) : Object.assign(document.createElement('canvas'), { width: size, height: size });
+      const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+      if (!ctx || this.destroyed) return;
+      ctx.drawImage(bmp, 0, 0, size, size);
+      const mask = maskFromRgba(ctx.getImageData(0, 0, size, size).data, size);
+      this.sightMask = { test: maskFloor(mask, this.transform), step: unitsPerPixel(mask, this.transform) * 1.25 };
+      this.fanCache.clear();
+      if (this.ready) this.app.render();
+    } catch { /* keep the roadmap floor */ }
+  }
+
+  /** World-space sight fan for a unit, cached on a quantised (position, facing) key. */
+  private sightFanFor(u: FrameUnit, half: number): Array<{ x: number; y: number }> | null {
+    if (!this.walk && !this.sightMask) return null;
+    const pos = u.pose.pos;
+    const k = `${Math.round(pos.x / 40)},${Math.round(pos.y / 40)},${Math.round(pos.z / 50)},${Math.round(u.facingRad / 0.03)}`;
+    const hit = this.fanCache.get(u.id);
+    if (hit && hit.k === k) return hit.pts;
+    const m = this.sightMask;
+    const pts = m
+      ? sightFan(m.test, pos, u.facingRad, half, { rays: 64, step: m.step, maxMiss: 1, startGrace: 120, maxRange: 12000 })
+      : sightFan(this.walk!, pos, u.facingRad, half);
+    this.fanCache.set(u.id, { k, pts });
+    return pts;
+  }
+
   private arc(g: Graphics, x: number, y: number, r: number, a0: number, a1: number): Graphics {
     return g.moveTo(x + Math.cos(a0) * r, y + Math.sin(a0) * r).arc(x, y, r, a0, a1);
   }
