@@ -15,7 +15,7 @@ import { mapDisplayName, mapTransform } from '../shared/maps.ts';
 import { mergeMatch, type RawMatch } from '../shared/match-merge.ts';
 import {
   IPC, type SessionCommand, type SessionReply, type SessionStartRequest, type SessionState,
-  type SimProgress, type SimRunRequest, type SimResult,
+  type SimProgress, type SimRunRequest, type SimResult, type MapGeometryData,
 } from '../shared/ipc.ts';
 // [series]
 import { SeriesHost } from './series-host.ts';
@@ -23,7 +23,7 @@ import type { SeriesCommand, SeriesReply, SeriesStartRequest, SeriesView } from 
 import type { OpponentReportView, PrematchRequest } from '../shared/manager.ts'; // [manager]
 // [career]
 import { registerCareerIpc } from './career-host.ts';
-import { EngineWorker } from './engine-worker.ts';
+import { EngineWorker, engineDataRoot } from './engine-worker.ts';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 // electron-vite lays out: out/main/index.js, out/main/sim-worker.js, out/preload/index.mjs
@@ -227,6 +227,23 @@ ipcMain.handle(IPC.mapMesh, async (_e, mapId: string): Promise<Uint8Array | null
     try { return new Uint8Array(await readFile(path.join(dir, `${safe}.glb`))); } catch { /* try the next location */ }
   }
   return null;
+});
+
+// A map's committed geometry for the 2D tactical map, nav overlay and 3D blockout: the zone graph
+// (<id>.navgraph.json) + navigation roadmap (<id>.nav.json) staged with the engine data (see
+// src/engine/root.ts). Read on demand so only the maps actually played are loaded (low-spec). The
+// renderer bundles Ascent statically, so a null here (or an unknown map) just falls back to Ascent.
+ipcMain.handle(IPC.mapData, async (_e, mapId: string): Promise<MapGeometryData | null> => {
+  const safe = path.basename(String(mapId)).replace(/[^a-z0-9-]/g, '').toLowerCase();
+  if (!safe) return null;
+  const dir = path.join(engineDataRoot(), 'datasets', 'spatial', safe);
+  try {
+    const [navgraph, roadmap] = await Promise.all([
+      readFile(path.join(dir, `${safe}.navgraph.json`), 'utf8').then(JSON.parse),
+      readFile(path.join(dir, `${safe}.nav.json`), 'utf8').then(JSON.parse),
+    ]);
+    return { navgraph, roadmap };
+  } catch { return null; }
 });
 
 // User-supplied loading banners: apps/desktop/assets/banners/<pack>/<stage>.<ext> (gitignored). The app

@@ -12,13 +12,17 @@ import { useSyncExternalStore } from 'react';
 import { Assets } from 'pixi.js';
 import { valorantApiMinimap } from '@pv/replay-viewer';
 import { bridge } from '../../platform.ts';
+import { mapDisplayName, toMapId } from '../../../shared/maps.ts';
+import { loadMapGeometry } from './map-geometry.ts';
 
 export type MeshState = 'idle' | 'loading' | 'ready' | 'absent' | 'failed';
 
 // `root` is a three.js Object3D, kept as `object` here so this module (on the 2D / loading path)
 // never pulls in three.js; the 3D stage casts it back. See mesh3d.ts for the lazy parse.
-interface Store { mesh: MeshState; root: object | null; triangles: number; minimapUrl: string | null; minimapOk: boolean | null }
-const store: Store = { mesh: 'idle', root: null, triangles: 0, minimapUrl: null, minimapOk: null };
+// `mapId` is the map the cached mesh / minimap belong to, so switching maps between matches reloads
+// them instead of showing the previous map's assets.
+interface Store { mapId: string; mesh: MeshState; root: object | null; triangles: number; minimapUrl: string | null; minimapOk: boolean | null }
+const store: Store = { mapId: 'ascent', mesh: 'idle', root: null, triangles: 0, minimapUrl: null, minimapOk: null };
 const listeners = new Set<() => void>();
 let snapshot = { mesh: store.mesh, minimapOk: store.minimapOk };
 const emit = () => { snapshot = { mesh: store.mesh, minimapOk: store.minimapOk }; for (const l of listeners) l(); };
@@ -41,10 +45,10 @@ async function loadMesh(mapId: string): Promise<void> {
   emit();
 }
 
-async function loadMinimap(): Promise<void> {
+async function loadMinimap(mapId: string): Promise<void> {
   if (store.minimapOk) return;
   try {
-    const url = await valorantApiMinimap('Ascent');
+    const url = await valorantApiMinimap(mapDisplayName(mapId));
     if (!url) { store.minimapOk = false; emit(); return; }
     await Assets.load({ src: url, loadParser: 'loadTextures' }); // cached: MatchStage.setMap(url) resolves instantly
     store.minimapUrl = url; store.minimapOk = true;
@@ -52,14 +56,31 @@ async function loadMinimap(): Promise<void> {
   emit();
 }
 
+/** Forget the previous map's mesh / minimap so the next match reloads its own. */
+function resetForMap(mapId: string): void {
+  store.mapId = mapId;
+  store.mesh = 'idle'; store.root = null; store.triangles = 0;
+  store.minimapUrl = null; store.minimapOk = null;
+  emit();
+}
+
 /**
- * Start (or join) the preparation of everything the live view needs. Never rejects; resolves once
- * both parts have settled or after `maxWaitMs`, so a loading screen that awaits it cannot hang.
+ * Start (or join) the preparation of everything the live view needs for `mapId`. Never rejects;
+ * resolves once every part has settled or after `maxWaitMs`, so a loading screen that awaits it
+ * cannot hang. Loads the map's committed geometry (for the 2D map / 3D blockout), its minimap image
+ * and, on higher graphics, its real mesh — only for the map being played.
  */
 export function preloadMatchAssets(mapId = 'ascent', maxWaitMs = 20000, want3d = true): Promise<void> {
+  const id = toMapId(mapId) ?? 'ascent';
+  // A different map than the one in flight / cached: drop the old assets and start fresh.
+  if (!pending && store.mapId !== id) resetForMap(id);
   // On low graphics the team cams are off, so the map mesh (three.js + GLB parse + BVH build) is
-  // never read — only the minimap the tactical 2D map needs is prepared.
-  if (!pending) pending = Promise.all([want3d ? loadMesh(mapId) : Promise.resolve(), loadMinimap()]).then(() => undefined, () => undefined).finally(() => { pending = null; });
+  // never read — only the minimap and geometry the tactical 2D map needs are prepared.
+  if (!pending) pending = Promise.all([
+    want3d ? loadMesh(id) : Promise.resolve(),
+    loadMinimap(id),
+    loadMapGeometry(id).then(() => undefined),
+  ]).then(() => undefined, () => undefined).finally(() => { pending = null; });
   return Promise.race([pending, new Promise<void>((res) => setTimeout(res, maxWaitMs))]);
 }
 

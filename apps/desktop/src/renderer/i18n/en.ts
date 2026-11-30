@@ -41,6 +41,7 @@ export const en: Record<string, string> = {
   // match day
   'md.run': '▶ Run match',
   'md.simulating': 'Simulating… {pct}%',
+  'md.map': 'map',
   'md.seed': 'seed',
   'md.engine.matchRunner': '@pv/match-runner (real match, separate process)',
   'md.engine.fallback': '{src} (fallback)',

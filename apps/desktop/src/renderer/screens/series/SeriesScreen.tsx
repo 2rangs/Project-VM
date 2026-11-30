@@ -10,6 +10,7 @@ import { useT } from '../../i18n/index.tsx';
 import type { SeriesFormat, SeriesStartRequest, SeriesTeam, SeriesView } from '../../../shared/series.ts';
 import { useSeries } from '../../series/useSeries.ts';
 import { usesBorrowedGeometry, vetoLogLine } from '../../series/view.ts';
+import { toMapId } from '../../../shared/maps.ts';
 import { MatchDayScreen } from '../MatchDayScreen.tsx';
 import { VetoBoard } from './VetoBoard.tsx';
 import './series.css';
@@ -128,7 +129,7 @@ export function SeriesScreen({ ctx, fixture }: { ctx: ScreenCtx; fixture?: Caree
   async function quickGame() {
     setQuickBusy(true); setQuickError(null);
     try {
-      const res = await bridge.runSimulation({ mapId: 'ascent', seed, rounds: 13, seriesGame: true }, () => {});
+      const res = await bridge.runSimulation({ mapId: view?.nextGame?.map ?? 'ascent', seed, rounds: 13, seriesGame: true }, () => {});
       ctx.setReplay(res.replay as Replay);
     } catch (e) { setQuickError((e as Error).message); }
     await ser.refresh();
@@ -146,8 +147,10 @@ export function SeriesScreen({ ctx, fixture }: { ctx: ScreenCtx; fixture?: Caree
         ctx={ctx}
         series={{
           teamA: view.teams.A.name, teamB: view.teams.B.name,
+          map: g.map,
           label: t('ser.md.label', { n: g.gameNumber, map: g.map, side: t(`ser.side.${g.startingSides.A}`), a: view.score.A, b: view.score.B }),
-          note: g.map.toLowerCase() !== view.geometry.toLowerCase() ? t('ser.geometry.note', { map: view.geometry }) : undefined,
+          // Own geometry for maps with a dataset; a pool map without one (Summit, Corrode) still borrows Ascent's.
+          note: toMapId(g.map) ? undefined : t('ser.geometry.note', { map: view.geometry }),
           returnLabel: t('ser.md.return'),
           onReturn: () => void returnFromGame(),
         }}

@@ -41,6 +41,7 @@ const bridge: PvBridge = {
   sessionTeamTalk: async (team, talk) => { const r = await cmd({ cmd: 'teamTalk', team, talk }); return { state: r.state!, reactions: r.talk ?? [] }; },
   prematchReport: (req: PrematchRequest) => ipcRenderer.invoke(IPC.prematchReport, req),
   loadMapMesh: (mapId: string) => ipcRenderer.invoke(IPC.mapMesh, mapId),
+  loadMapData: (mapId: string) => ipcRenderer.invoke(IPC.mapData, mapId),
   // [career]
   async careerSimulate(reqs: CareerSimRequest[], onProgress: (p: CareerSimProgress) => void): Promise<CareerSimOutcome[]> {
     const handler = (_e: unknown, p: CareerSimProgress) => onProgress(p);
