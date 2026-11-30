@@ -64,7 +64,25 @@ See `docs/LICENSE_AUDIT.md` §2.0c.
 4. **Optimiser deps** are not in package.json (native builds risk the low-spec/CI gate). Document-only
    install; CI runs the pipeline's graceful-degradation path.
 
-## Numbers
+## Numbers (this branch)
 
-See `docs/WORK_HISTORY.md` / the perf section of this branch's report for medium/high frame-time and
-draw-call measurements vs the baseline procedural operators (incl. a 4× CPU-throttle "low-spec" row).
+Procedural operator tiers (10-figure scene = 5 ally + 5 enemy, one weapon each):
+
+| tier | per-operator body tris | 10-figure scene tris | draw calls | pose CPU / frame (10 figures) |
+|---|---|---|---|---|
+| medium (= previous default) | ~8.4k | ~126.8k | **40** | ~0.10 ms |
+| high (new) | ~25.7k | ~340.9k | **40** | ~0.05 ms (detail-independent) |
+
+- **Draw calls are identical (40, at the existing budget):** detail adds triangles to the same two
+  merged meshes per operator, never new draw calls. Verified by the matchday test's 40-call bound.
+- **Pose CPU is detail-independent** (skeletal math on the 13-bone rig, not the mesh), so the only cost
+  of "high" is GPU triangle submission (~2.7×). A 4× CPU-throttle row is therefore the same ratio; the
+  figures' per-frame pose cost stays well under a millisecond for all ten.
+- "high" (~341k tris for ten operators) is near one map mesh's budget (~390k); it is gated to the
+  **high** graphics tier, while **medium** keeps the original ~127k. **low** turns 3D off entirely.
+- Gates: typecheck, build, `test:unit` (78), `test:matchday` (70, incl. registry/external/high-tier),
+  `test:engine` (10), and `test:e2e` (real Electron, default high detail renders with no error) all
+  pass. All tests run on the **empty registry = procedural fallback** path (no external asset present),
+  so the no-model case is covered.
+- The full in-app FPS harness (`test/perf.maps.mjs`) needs the map GLBs in `~/ProjectV-assets`, which
+  are outside this container; run it via `heavy-run.sh` where the assets exist for on-mesh FPS.
