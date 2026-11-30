@@ -64,13 +64,18 @@ const _tmpM = new THREE.Matrix4();
 const _tmpP = new THREE.Vector3();
 const _tmpS = new THREE.Vector3();
 
-/** Resolve a target bone by name (exact, then rig-prefix / suffix insensitive — same rule as the loader). */
+const normName = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+/** Resolve a target bone by name (exact, then suffix, then sanitiser-tolerant equality — same rule as
+ *  the loader's findByName; GLTFLoader drops ':'/'.' so a stored "mixamorig:Hips" matches "mixamorigHips"). */
 function resolveBone(root: THREE.Object3D, name: string | undefined): THREE.Object3D | null {
   if (!name) return null;
   let hit = root.getObjectByName(name) ?? null;
   if (hit) return hit;
   const low = name.toLowerCase();
   root.traverse((o) => { if (!hit && o.name && (o.name.toLowerCase() === low || o.name.toLowerCase().endsWith(`:${low}`) || o.name.toLowerCase().endsWith(low))) hit = o; });
+  if (hit) return hit;
+  const key = normName(name);
+  root.traverse((o) => { if (!hit && o.name && normName(o.name) === key) hit = o; });
   return hit;
 }
 

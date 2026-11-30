@@ -48,13 +48,21 @@ export function orientCharacter(scene: THREE.Object3D, scale: number, forwardAxi
   scene.updateMatrixWorld(true);
 }
 
-/** Find a bone / object by exact name, then by case-insensitive suffix match (rig prefixes vary). */
+/** Strip to [a-z0-9] so a stored glTF name (e.g. "mixamorig:Hips") still matches the bone GLTFLoader
+ *  created after sanitising it ("mixamorigHips"). */
+const normName = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** Find a bone / object by exact name, then case-insensitive suffix, then sanitiser-tolerant equality
+ *  (GLTFLoader drops ':'/'.' from node names, so the pack's stored names need a looser compare). */
 export function findByName(root: THREE.Object3D, name: string | undefined): THREE.Object3D | null {
   if (!name) return null;
   let hit = root.getObjectByName(name) ?? null;
   if (hit) return hit;
   const low = name.toLowerCase();
   root.traverse((o) => { if (!hit && o.name && (o.name.toLowerCase() === low || o.name.toLowerCase().endsWith(`:${low}`) || o.name.toLowerCase().endsWith(low))) hit = o; });
+  if (hit) return hit;
+  const key = normName(name);
+  root.traverse((o) => { if (!hit && o.name && normName(o.name) === key) hit = o; });
   return hit;
 }
 

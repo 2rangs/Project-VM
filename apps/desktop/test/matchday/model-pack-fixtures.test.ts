@@ -81,3 +81,46 @@ test('loadWeapon parses the real synthetic glTF: muzzle point + fire/reload, mou
   assert.ok(finite(w!.tpMount));
   w!.dispose();
 });
+
+// ── synthetic SKINNED humanoids (no clips) driven by the procedural motion retarget ───────────────
+import { gltfJsonFromBuffer, summarizeGltf, autoHumanoid } from '../../src/renderer/screens/matchday/pack-import.ts';
+
+const MIXAMO_MAP = {
+  hips: 'mixamorig:Hips', spine: 'mixamorig:Spine', chest: 'mixamorig:Spine2', neck: 'mixamorig:Neck', head: 'mixamorig:Head',
+  shoulderL: 'mixamorig:LeftShoulder', upperArmL: 'mixamorig:LeftArm', foreArmL: 'mixamorig:LeftForeArm', handL: 'mixamorig:LeftHand',
+  shoulderR: 'mixamorig:RightShoulder', upperArmR: 'mixamorig:RightArm', foreArmR: 'mixamorig:RightForeArm', handR: 'mixamorig:RightHand',
+  thighL: 'mixamorig:LeftUpLeg', calfL: 'mixamorig:LeftLeg', footL: 'mixamorig:LeftFoot',
+  thighR: 'mixamorig:RightUpLeg', calfR: 'mixamorig:RightLeg', footR: 'mixamorig:RightFoot',
+};
+const UE_MAP = {
+  hips: 'pelvis', spine: 'spine_01', chest: 'spine_03', neck: 'neck_01', head: 'head',
+  shoulderL: 'clavicle_l', upperArmL: 'upperarm_l', foreArmL: 'lowerarm_l', handL: 'hand_l',
+  shoulderR: 'clavicle_r', upperArmR: 'upperarm_r', foreArmR: 'lowerarm_r', handR: 'hand_r',
+  thighL: 'thigh_l', calfL: 'calf_l', footL: 'foot_l', thighR: 'thigh_r', calfR: 'calf_r', footR: 'foot_r',
+};
+
+for (const [file, map, legName] of [['humanoid-mixamo.gltf', MIXAMO_MAP, 'mixamorigLeftUpLeg'], ['humanoid-ue.gltf', UE_MAP, 'thigh_l']] as const) {
+  test(`${file}: clipless skinned humanoid is driven by the procedural retarget (legs rotate, no NaN)`, async () => {
+    const buf = await readBuf(file);
+    const { pack } = validatePack({ characters: { duelist: { file, forwardAxis: '+x', bones: { weaponSocket: map.handR }, humanoid: map } } });
+    const ch = await loadCharacter(buf, pack.characters.duelist!);
+    assert.ok(ch, 'loaded');
+    assert.equal(ch!.hasClips, false, 'fixture has no clips');
+    assert.equal(ch!.hasRetarget, true, 'retarget active from humanoid map');
+    const thigh = ch!.root.getObjectByName(legName)!;
+    const bind = thigh.quaternion.clone();
+    ch!.animate(st({ moving: true, moveMode: 'run' }), 10_000);
+    ch!.animate(st({ moving: true, moveMode: 'run' }), 10_180);
+    assert.ok(thigh.quaternion.angleTo(bind) > 0.05, `leg driven procedurally (${file})`);
+    ch!.animate(st({ shotsMs: [10_300] }), 10_300);                 // shooting, no clip
+    ch!.animate(selectAnimState({ tMs: 10_400, alive: false, deathMs: 10_300 }), 10_400); // death
+    assert.ok(finite(ch!.root), `finite after walk/shoot/death (${file})`);
+    ch!.dispose();
+  });
+
+  test(`${file}: autoHumanoid maps the real skinned skeleton and reports it drivable`, async () => {
+    const summary = summarizeGltf(gltfJsonFromBuffer(await readBuf(file)));
+    const { bones } = autoHumanoid(summary.boneNames, summary.joints);
+    assert.ok(bones.hips && (bones.thighL && bones.calfL) && (bones.upperArmR && bones.foreArmR), `drivable auto-map (${file})`);
+  });
+}
