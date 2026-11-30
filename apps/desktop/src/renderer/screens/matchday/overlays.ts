@@ -32,6 +32,25 @@ export function glyphKeys(): GlyphKey[] {
 /** A sub-rectangle of the atlas in UV space (origin bottom-left, as three.js textures use). */
 export interface UVRect { readonly offset: readonly [number, number]; readonly repeat: readonly [number, number] }
 
+/** A renderable icon: a texture plus the sub-rect of it to show (full texture → {offset:[0,0],repeat:[1,1]}). */
+export interface IconHandle { readonly texture: THREE.Texture; readonly uv: UVRect }
+const FULL_UV: UVRect = { offset: [0, 0], repeat: [1, 1] };
+
+/**
+ * Source of icons for the cams' overlays and the 2D tokens. The committed default (IconAtlas) returns
+ * ORIGINAL glyphs; an integrator can register another provider (e.g. one backed by the app's existing
+ * valorant-api cache in MatchLoadScreen) via CamStage3D.setIconProvider() without touching this module.
+ *   agent(agentId, role) — icon for an agent (fall back to the role glyph when it has no per-agent art)
+ *   weapon(cls)          — icon for a weapon class
+ *   ability(kind)        — icon for an ability kind
+ * A provider that loads from URLs returns a texture it has (or will) populate; `uv` is the full texture.
+ */
+export interface IconProvider {
+  agent(agentId: string | undefined, role: Role): IconHandle;
+  weapon(cls: WeaponClass): IconHandle;
+  ability(kind: AbilityKind): IconHandle;
+}
+
 /** Grid layout of the atlas: pure (no canvas), so the region maths is unit-testable. */
 export function atlasLayout(keys: readonly GlyphKey[], cols = 6): { cols: number; rows: number; cell: Map<GlyphKey, { col: number; row: number }> } {
   const rows = Math.max(1, Math.ceil(keys.length / cols));
@@ -49,7 +68,7 @@ export function uvForCell(col: number, row: number, cols: number, rows: number, 
 }
 
 /** The default, copyright-safe icon provider: original glyphs baked into one canvas atlas. */
-export class IconAtlas {
+export class IconAtlas implements IconProvider {
   readonly texture: THREE.CanvasTexture;
   private readonly layout: ReturnType<typeof atlasLayout>;
   private readonly cellPx: number;
@@ -79,6 +98,11 @@ export class IconAtlas {
     const c = this.layout.cell.get(key) ?? this.layout.cell.get('role:duelist')!;
     return uvForCell(c.col, c.row, this.layout.cols, this.layout.rows);
   }
+
+  // IconProvider: the default maps agents to their role glyph (it ships no per-agent art).
+  agent(_agentId: string | undefined, role: Role): IconHandle { return { texture: this.texture, uv: this.uv(`role:${role}`) }; }
+  weapon(cls: WeaponClass): IconHandle { return { texture: this.texture, uv: this.uv(`weapon:${cls}`) }; }
+  ability(kind: AbilityKind): IconHandle { return { texture: this.texture, uv: this.uv(`ability:${kind}`) }; }
 
   private readonly shared = new Map<string, THREE.SpriteMaterial>();
   /** A sprite reusing a cached material per (glyph, colour) — for the many transient ability badges,
@@ -202,6 +226,19 @@ function drawAbility(ctx: CanvasRenderingContext2D, kind: AbilityKind, s: number
   }
 }
 
+/** A sprite for an icon handle (its own texture view so UVs are independent). */
+export function spriteFromHandle(h: IconHandle, color: number): THREE.Sprite {
+  const view = h.texture.clone(); view.needsUpdate = true;
+  view.offset.set(h.uv.offset[0], h.uv.offset[1]); view.repeat.set(h.uv.repeat[0], h.uv.repeat[1]);
+  return new THREE.Sprite(new THREE.SpriteMaterial({ map: view, transparent: true, depthWrite: false, color, fog: false }));
+}
+/** Point an existing sprite at a new handle, swapping the texture when the provider's image differs. */
+export function retargetToHandle(sprite: THREE.Sprite, h: IconHandle): void {
+  const mat = sprite.material as THREE.SpriteMaterial;
+  if (!mat.map || mat.map.image !== h.texture.image) { mat.map?.dispose(); const view = h.texture.clone(); view.needsUpdate = true; mat.map = view; mat.needsUpdate = true; }
+  mat.map!.offset.set(h.uv.offset[0], h.uv.offset[1]); mat.map!.repeat.set(h.uv.repeat[0], h.uv.repeat[1]);
+}
+
 // ── per-figure readability group (ring + agent glyph + weapon badge) ────────────────────────────
 
 const RING_GEO = new THREE.RingGeometry(0.42, 0.52, 28);
@@ -216,28 +253,34 @@ export class FigureOverlay {
   private readonly ring: THREE.Mesh;
   private readonly glyph: THREE.Sprite;
   private readonly weapon: THREE.Sprite;
-  private roleKey: GlyphKey;
-  private weaponKey: GlyphKey = 'weapon:rifle';
+  private role: Role;
+  private agentId: string | undefined;
+  private weaponCls: WeaponClass = 'rifle';
   private dead = false;
-  private readonly atlas: IconAtlas;
+  private readonly provider: IconProvider;
   private readonly color: number;
 
-  constructor(atlas: IconAtlas, color: number, role: Role) {
-    this.atlas = atlas;
+  constructor(provider: IconProvider, color: number, role: Role) {
+    this.provider = provider;
     this.color = color;
-    this.roleKey = `role:${role}`;
+    this.role = role;
     this.ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     this.ring.rotation.x = -Math.PI / 2; this.ring.position.y = 0.03;
-    this.glyph = this.atlas.sprite(this.roleKey, 0xffffff);
+    this.glyph = spriteFromHandle(provider.agent(undefined, role), 0xffffff);
     this.glyph.scale.set(0.5, 0.5, 1); this.glyph.position.set(0, 2.35, 0);
-    this.weapon = this.atlas.sprite(this.weaponKey, this.color);
+    this.weapon = spriteFromHandle(provider.weapon(this.weaponCls), this.color);
     this.weapon.scale.set(0.34, 0.34, 1); this.weapon.position.set(0, 1.98, 0);
     this.group.add(this.ring, this.glyph, this.weapon);
   }
 
-  /** Set the role glyph (agent id is carried by the caller; the default atlas keys by role). */
-  setRole(role: Role): void { const k: GlyphKey = `role:${role}`; if (k !== this.roleKey) { this.roleKey = k; this.atlas.retarget(this.glyph, k); } }
-  setWeapon(cls: WeaponClass): void { const k: GlyphKey = `weapon:${cls}`; if (k !== this.weaponKey) { this.weaponKey = k; this.atlas.retarget(this.weapon, k); } }
+  /** Set the agent (icon) this figure shows; the default provider keys by role. */
+  setAgent(agentId: string | undefined, role: Role): void {
+    if (agentId === this.agentId && role === this.role) return;
+    this.agentId = agentId; this.role = role;
+    retargetToHandle(this.glyph, this.provider.agent(agentId, role));
+  }
+  setRole(role: Role): void { this.setAgent(this.agentId, role); }
+  setWeapon(cls: WeaponClass): void { if (cls !== this.weaponCls) { this.weaponCls = cls; retargetToHandle(this.weapon, this.provider.weapon(cls)); } }
   setDead(dead: boolean): void {
     if (dead === this.dead) return;
     this.dead = dead;

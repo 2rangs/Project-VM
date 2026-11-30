@@ -64,6 +64,34 @@ See `docs/LICENSE_AUDIT.md` §2.0c.
 4. **Optimiser deps** are not in package.json (native builds risk the low-spec/CI gate). Document-only
    install; CI runs the pipeline's graceful-degradation path.
 
+## IconProvider (for the valorant-api integration)
+
+The FM-readability overlays and ability badges draw icons through a content-neutral `IconProvider`
+(`screens/matchday/overlays.ts`). The committed default (`IconAtlas`) returns ORIGINAL glyphs; the
+integration session can register a provider backed by the app's existing valorant-api cache (the one
+`MatchLoadScreen.tsx` already uses for agent portraits / map splashes) without touching the overlay
+code. The agent-id plumbing is already in place (`setSlotAgents` / `agentSlugOfSlot`; render passes the
+slot's agent slug to each figure's overlay).
+
+```ts
+interface IconHandle { texture: THREE.Texture; uv: { offset:[number,number]; repeat:[number,number] } } // full texture → offset [0,0], repeat [1,1]
+interface IconProvider {
+  agent(agentId: string | undefined, role: Role): IconHandle;  // fall back to the role glyph when no per-agent art
+  weapon(cls: WeaponClass): IconHandle;
+  ability(kind: AbilityKind): IconHandle;
+}
+```
+
+Registration points:
+- Construction: `new CamStage3D(nav, blockout, { iconProvider })`.
+- Runtime swap: `camStage.setIconProvider(provider)` — rebuilds the figure overlays, keeping role/weapon
+  state. Pass `null` to drop overlays.
+- A URL/portrait provider loads each image into a `THREE.Texture` (e.g. `TextureLoader`) and returns it
+  with `uv = full`; it can lazy-load and update `texture.image` later (sprites share the image). Keep a
+  small cache keyed by agent/weapon/ability id to avoid re-uploading, mirroring the valorant-api cache.
+- 2D tactical tokens (`MatchStage.ts`) currently draw original role glyphs; to show agent icons there,
+  read the same provider/cache in `roleMark`'s call site (it already has the slot → role; add the slug).
+
 ## Numbers (this branch)
 
 Procedural operator tiers (10-figure scene = 5 ally + 5 enemy, one weapon each):
