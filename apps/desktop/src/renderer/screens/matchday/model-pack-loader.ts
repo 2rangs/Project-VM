@@ -11,12 +11,21 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { AnimState } from './models.ts';
 import { clipForState } from './models-external.ts';
 import type { CharacterSlot, WeaponSlot, FirstPersonSlot, PropSlot, CharClip, WeaponClip, Axis, Vec3Offset } from './model-packs.ts';
 
 const sharedLoader = new GLTFLoader();
 export function parseGltf(data: ArrayBuffer, loader: GLTFLoader = sharedLoader): Promise<GLTF> { return loader.parseAsync(data, ''); }
+
+/** Build a PackCharacter from a SHARED, already-parsed source glTF by deep-cloning its scene (skeleton
+ *  and all) with SkeletonUtils, so N figures from one file parse once and clone cheaply, each with an
+ *  independent skeleton + mixer. The source scene is never mutated (each clone orients itself). */
+export function instanceCharacter(source: GLTF, slot: CharacterSlot): PackCharacter {
+  const scene = cloneSkinned(source.scene);
+  return new PackCharacter({ scene, animations: source.animations } as unknown as GLTF, slot);
+}
 
 const AXIS_VEC: Record<Axis, THREE.Vector3> = {
   '+x': new THREE.Vector3(1, 0, 0), '-x': new THREE.Vector3(-1, 0, 0),
@@ -185,6 +194,23 @@ export class PackFirstPerson {
   get hasClips(): boolean { return this.actions.size > 0; }
   play(clip: string): void { const a = this.actions.get(clip); if (a && !a.isRunning()) a.reset().play(); }
   update(dtMs: number): void { this.mixer.update(Math.max(0, Math.min(0.1, dtMs / 1000))); }
+
+  private lastMs = 0;
+  /** Drive the arms from the match animation state: fire on a shot, reload when reloading, else idle;
+   *  advances the mixer to match time (pauses on scrub). */
+  driveState(st: AnimState, tMs: number): void {
+    if (st.action === 'shoot') this.play('fire');
+    else if (st.action === 'reload') this.play('reload');
+    else if (this.actions.has('idle')) this.play('idle');
+    this.mixer.update(Math.max(0, Math.min(0.1, (tMs - this.lastMs) / 1000)));
+    this.lastMs = tMs;
+  }
+  /** Hang a weapon (pack weapon's fpMount or a procedural weapon) on the arms' weapon bone / root. */
+  attachWeapon(obj: THREE.Object3D | null): void {
+    const parent = this.weaponBone ?? this.root;
+    for (let i = parent.children.length - 1; i >= 0; i--) { const c = parent.children[i]!; if (c.userData.fpWeapon) parent.remove(c); }
+    if (obj) { obj.userData.fpWeapon = true; parent.add(obj); }
+  }
   dispose(): void { this.mixer.stopAllAction(); disposeTree(this.root); }
 }
 

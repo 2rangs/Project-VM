@@ -92,12 +92,20 @@ User guide: `docs/MODEL_PACKS.md`. Licence stance: `docs/LICENSE_AUDIT.md` §2.0
   no textures). Real counts scale with the user's models — "medium" auto-downscales textures to 1024px
   and the viewer warns past the budget (medium 40k tris/1024px, high 90k/2048px).
 
-### Not yet done (next)
-- **First-person PackFirstPerson arms/weapon** in the FP cam are loaded by the loader and unit-tested,
-  but CamStage3D's FP rig still uses the procedural `FirstPersonRig`; wiring the FP slot into the FP cam
-  is the remaining step. Third-person pack characters (what other players see) are fully wired.
-- A `SkeletonUtils.clone`-based share would avoid loading one PackCharacter instance per figure (today
-  each of the 10 figures parses its own copy — fine for a handful of distinct files, heavier for many).
+### Done since (branch claude/pv4-fp-pack)
+- **First-person pack arms/weapon** are now wired into the FP cam: when a pack has a `firstPerson` slot
+  (default/first), the followed player's FP view renders the pack arms in their own scene/camera (fov +
+  camOffset), clips driven from AnimState (fire/reload/idle) with the weapon (pack fpMount, else our
+  procedural weapon) on the arms' weapon bone; falls back to the procedural `FirstPersonRig` when absent.
+- **SkeletonUtils.clone sharing**: a pack character file is parsed once, then deep-cloned per figure
+  (independent skeleton + mixer) instead of re-parsing a separate glTF for each of the ten figures.
+- Verified by a synthetic-pack FP-cam e2e (0 page errors) + clone/FP unit tests. 111/111 matchday.
+
+### Still open (next)
+- **Per-agent first-person arms**: the FP cam uses the `default` (or first) FP slot for every followed
+  player; switching FP arms when the followed player's agent changes is not wired yet.
+- The `inspect` / `ability` FP clips and the `equip` transition on a weapon swap are loaded but not yet
+  triggered from match events.
 
 ## IconProvider (for the valorant-api integration)
 

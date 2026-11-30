@@ -64,14 +64,17 @@ const character = buildGltf(['Idle', 'Run', 'Fire'], [
   { name: 'WeaponR', translation: [0.2, 1.1, 0.1] },
 ]);
 const weapon = buildGltf(['Fire', 'Reload'], []); // a plain box with clips; no bones needed
+const fpArms = buildGltf(['Idle', 'Fire', 'Reload'], [{ name: 'Hand_R', translation: [0.12, -0.1, -0.3] }]); // 1st-person arms with a weapon bone
 
 const pack = {
   name: '합성 테스트 팩', author: 'projectv-tests', version: 1,
   characters: { duelist: { file: 'synthetic-char.gltf', forwardAxis: '+z', bones: { head: 'Head', weaponSocket: 'WeaponR' }, clips: { idle: 'Idle', run: 'Run', shoot: 'Fire' } } },
+  firstPerson: { default: { file: 'synthetic-fp.gltf', camOffset: [0, -0.1, -0.3], fov: 70, weaponBone: 'Hand_R', clips: { idle: 'Idle', fire: 'Fire', reload: 'Reload' } } },
   weapons: { rifle: { file: 'synthetic-weapon.gltf', muzzle: { pos: [0.3, 0.9, 0] }, clips: { fire: 'Fire', reload: 'Reload' } } },
 };
 
 await writeFile(path.join(dir, 'synthetic-char.gltf'), JSON.stringify(character));
 await writeFile(path.join(dir, 'synthetic-weapon.gltf'), JSON.stringify(weapon));
+await writeFile(path.join(dir, 'synthetic-fp.gltf'), JSON.stringify(fpArms));
 await writeFile(path.join(dir, 'pack.json'), JSON.stringify(pack, null, 2));
-console.log('wrote synthetic-char.gltf, synthetic-weapon.gltf, pack.json to', dir);
+console.log('wrote synthetic-char.gltf, synthetic-weapon.gltf, synthetic-fp.gltf, pack.json to', dir);
