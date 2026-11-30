@@ -11,18 +11,26 @@ import {
   type ImportKind, type ImportProposal, type ImportEntry,
 } from './matchday/pack-import.ts';
 import {
-  validatePack, CHAR_BONES, CHAR_CLIPS, FP_CLIPS, WEAPON_CLIPS,
-  type Axis, type CharBone,
+  validatePack, CHAR_BONES, CHAR_CLIPS, FP_CLIPS, WEAPON_CLIPS, HUMANOID_BONES, humanoidIsDrivable,
+  type Axis, type CharBone, type HumanoidBone, type CharacterSlot,
 } from './matchday/model-packs.ts';
 import { agentTargets, weaponTargets, propTargets } from './matchday/pack-targets.ts';
-import { loadCharacter, loadWeapon, loadFirstPerson, loadProp } from './matchday/model-pack-loader.ts';
+import { loadCharacter, loadWeapon, loadFirstPerson, loadProp, parseGltf, orientCharacter } from './matchday/model-pack-loader.ts';
 import { summarizeSlot, downscaleTextures, PACK_BUDGET, loadUserPack } from './matchday/model-pack-source.ts';
+import { HumanoidRetarget, bakeClips } from './matchday/pack-retarget.ts';
+import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { selectAnimState } from './matchday/models.ts';
 
 const KIND_LABEL: Record<ImportKind, string> = { character: '전신 3인칭 캐릭터 (cs)', firstPerson: '1인칭 팔 (fp)', weapon: '무기', prop: '스킬/프롭' };
 const KIND_ORDER: ImportKind[] = ['character', 'firstPerson', 'weapon', 'prop'];
 const AXES: Axis[] = ['+x', '-x', '+y', '-y', '+z', '-z'];
 const BONE_LABEL: Record<CharBone, string> = { hips: '엉덩이(hips)', spine: '척추(spine)', head: '머리(head)', handR: '오른손(handR)', handL: '왼손(handL)', weaponSocket: '무기 소켓(weaponSocket)' };
+const HUMANOID_LABEL: Record<HumanoidBone, string> = {
+  hips: '골반', spine: '척추1', chest: '척추2/가슴', neck: '목', head: '머리',
+  shoulderL: '왼어깨', upperArmL: '왼상완', foreArmL: '왼전완', handL: '왼손',
+  shoulderR: '오른어깨', upperArmR: '오른상완', foreArmR: '오른전완', handR: '오른손',
+  thighL: '왼대퇴', calfL: '왼종아리', footL: '왼발', thighR: '오른대퇴', calfR: '오른종아리', footR: '오른발',
+};
 
 let uid = 0;
 interface WizardItem {
@@ -40,11 +48,13 @@ interface WizardItem {
   fov: number;
   camOffset: [number, number, number];
   bones: Partial<Record<CharBone, string>>;
+  humanoid: Partial<Record<HumanoidBone, string>>;
   weaponBone: string;
   clips: Record<string, string>;
   muzzle: [number, number, number];
   saveError?: string;
   optNote?: string;
+  bakeNote?: string;
 }
 
 /** Sanitise a dropped file name into a pack-relative path under imported/ (matches the main PACK_FILE rule). */
@@ -64,7 +74,7 @@ function itemFromProposal(name: string, file: string, buf: ArrayBuffer, proposal
     key: proposal.suggestedKey,
     scale: proposal.scale, forwardAxis: proposal.forwardAxis, originY: proposal.originY,
     fov: 70, camOffset: [0, -0.1, -0.3],
-    bones: { ...proposal.bones }, weaponBone: proposal.weaponBone ?? '',
+    bones: { ...proposal.bones }, humanoid: { ...proposal.humanoid }, weaponBone: proposal.weaponBone ?? '',
     clips: { ...proposal.clips }, muzzle: proposal.muzzle,
   };
 }
@@ -73,7 +83,7 @@ function entryOf(it: WizardItem): ImportEntry {
   return {
     kind: it.kind, key: it.key, file: it.file,
     scale: it.scale, forwardAxis: it.forwardAxis, originY: it.originY,
-    bones: it.bones, weaponBone: it.weaponBone || undefined,
+    bones: it.bones, humanoid: it.kind === 'character' ? it.humanoid : undefined, weaponBone: it.weaponBone || undefined,
     camOffset: it.camOffset, fov: it.fov, clips: it.clips, muzzle: it.muzzle,
   };
 }
@@ -140,6 +150,18 @@ export function ModelImportWizard({ onApplied }: { onApplied?: () => void }) {
     else update(it.id, { optNote: res.error ?? '최적화 실패' });
   }
 
+  // Bake the procedural auto-motion into AnimationClips and re-export as "<name>.auto.glb" (the original
+  // file is never overwritten) — a Blender starting point. Local only, nothing committed.
+  async function bake(it: WizardItem) {
+    update(it.id, { bakeNote: '자동 모션 굽는 중…' });
+    try {
+      const res = await bakeAutoGlb(it);
+      update(it.id, res.ok
+        ? { bakeNote: `구움 → ${res.outFile} · 클립 ${res.count}개(걷기·달리기·조준·사격·재장전·사망 등). 가져오기에 추가해 다듬을 수 있습니다.` }
+        : { bakeNote: res.error ?? '굽기 실패' });
+    } catch (e) { update(it.id, { bakeNote: `굽기 실패 — ${String((e as Error).message)}` }); }
+  }
+
   return (
     <section className="dev-importwizard pad" data-testid="model-import-wizard">
       <div className="attr-grouplabel">모델 가져오기 마법사 <span className="muted small">GLB/glTF를 넣으면 자동으로 분석·매핑합니다 · 로컬 전용(저장소에 커밋되지 않음)</span></div>
@@ -166,7 +188,7 @@ export function ModelImportWizard({ onApplied }: { onApplied?: () => void }) {
       </div>
 
       {items.length === 0 && <div className="muted small">아직 추가된 모델이 없습니다. 위에 파일을 넣어 시작하세요.</div>}
-      {items.map((it) => <ItemEditor key={it.id} item={it} onChange={(p) => update(it.id, p)} onRemove={() => remove(it.id)} onOptimize={() => void optimize(it)} />)}
+      {items.map((it) => <ItemEditor key={it.id} item={it} onChange={(p) => update(it.id, p)} onRemove={() => remove(it.id)} onOptimize={() => void optimize(it)} onBake={() => void bake(it)} />)}
     </section>
   );
 }
@@ -178,20 +200,22 @@ function Conf({ v }: { v: number | undefined }) {
   return <span className="small" style={{ color: col }} title="자동 매핑 신뢰도">{pct}%</span>;
 }
 
-function ItemEditor({ item, onChange, onRemove, onOptimize }: { item: WizardItem; onChange: (p: Partial<WizardItem>) => void; onRemove: () => void; onOptimize: () => void }) {
+function ItemEditor({ item, onChange, onRemove, onOptimize, onBake }: { item: WizardItem; onChange: (p: Partial<WizardItem>) => void; onRemove: () => void; onOptimize: () => void; onBake: () => void }) {
   const s = item.proposal.summary;
   const boneNames = s.boneNames.length ? s.boneNames : s.nodeNames;
+  const drivable = humanoidIsDrivable(item.humanoid);
   const clipNames = s.clipNames;
   const targets = item.kind === 'character' || item.kind === 'firstPerson' ? agentTargets() : item.kind === 'weapon' ? weaponTargets() : propTargets();
   const kg = item.proposal.kindGuess;
 
   const setClip = (our: string, v: string) => onChange({ clips: { ...item.clips, [our]: v } });
   const setBone = (b: CharBone, v: string) => onChange({ bones: { ...item.bones, [b]: v || undefined } });
+  const setHuman = (b: HumanoidBone, v: string) => onChange({ humanoid: { ...item.humanoid, [b]: v || undefined } });
 
   const changeKind = (kind: ImportKind) => {
     // re-propose from the same summary for the new kind, keep the saved file
     const p = proposeImport(s, kind);
-    onChange({ kind, key: p.suggestedKey, scale: p.scale, forwardAxis: p.forwardAxis, originY: p.originY, bones: { ...p.bones }, weaponBone: p.weaponBone ?? '', clips: { ...p.clips }, muzzle: p.muzzle, proposal: { ...item.proposal } });
+    onChange({ kind, key: p.suggestedKey, scale: p.scale, forwardAxis: p.forwardAxis, originY: p.originY, bones: { ...p.bones }, humanoid: { ...p.humanoid }, weaponBone: p.weaponBone ?? '', clips: { ...p.clips }, muzzle: p.muzzle, proposal: { ...item.proposal } });
   };
 
   const clipSet = item.kind === 'character' ? CHAR_CLIPS : item.kind === 'firstPerson' ? FP_CLIPS : item.kind === 'weapon' ? WEAPON_CLIPS : [];
@@ -275,6 +299,25 @@ function ItemEditor({ item, onChange, onRemove, onOptimize }: { item: WizardItem
               ))}
             </div>
           )}
+          {/* humanoid bone mapping (character only) — drives procedural auto-motion when clips are missing */}
+          {item.kind === 'character' && (
+            <div className="import-maptable" data-testid={`import-humanoid-${item.id}`}>
+              <div className="import-maptable-head">
+                자동 모션 본 <span className="muted small">(클립이 없어도 이 본들로 걷기·사격 등 절차적 모션을 입힙니다)</span>
+                {' '}{drivable ? <span style={{ color: '#5fd38a' }}>✓ 구동 가능</span> : <span style={{ color: '#e3b23c' }}>본 더 필요(골반+다리+팔)</span>}
+              </div>
+              {HUMANOID_BONES.map((b) => (
+                <div className="import-row" key={b}>
+                  <label>{HUMANOID_LABEL[b]}</label>
+                  <select value={item.humanoid[b] ?? ''} onChange={(e) => setHuman(b, e.target.value)}>
+                    <option value="">(없음)</option>
+                    {boneNames.map((n) => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                  <Conf v={item.humanoid[b] === item.proposal.humanoid[b] ? item.proposal.humanoidConf[b] : undefined} />
+                </div>
+              ))}
+            </div>
+          )}
           {/* clip mapping */}
           {clipSet.length > 0 && (
             <div className="import-maptable" data-testid={`import-clips-${item.id}`}>
@@ -292,10 +335,20 @@ function ItemEditor({ item, onChange, onRemove, onOptimize }: { item: WizardItem
             </div>
           )}
 
-          <div className="row small" style={{ gap: 8, marginTop: 6 }}>
+          <div className="row small" style={{ gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
             <button className="fog-demo" onClick={onOptimize} title="텍스처를 중 예산(1024px)으로 줄인 최적화 사본을 만듭니다(선택 의존성 필요)">중 최적화 사본</button>
             {item.optNote && <span className="muted">{item.optNote}</span>}
           </div>
+          {item.kind === 'character' && (
+            <div className="row small" style={{ gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+              <button className="fog-demo" data-testid={`import-bake-${item.id}`} disabled={!drivable} onClick={onBake}
+                title="절차적 자동 모션을 AnimationClip으로 샘플링해 &lt;이름&gt;.auto.glb로 내보냅니다(원본은 보존). Blender에서 다듬을 출발점">
+                자동 모션을 클립으로 굽기
+              </button>
+              {!drivable && <span className="muted small">자동 모션 본을 더 매핑하면 활성화됩니다</span>}
+              {item.bakeNote && <span className="muted">{item.bakeNote}</span>}
+            </div>
+          )}
         </div>
 
         <ItemPreview item={item} />
@@ -313,6 +366,24 @@ function builtSlot(item: WizardItem): { kind: ImportKind; slot: unknown } | null
   return slot ? { kind: item.kind, slot } : null;
 }
 
+/** Bake the procedural auto-motion into clips and export "<name>.auto.glb" (never overwrites the original). */
+async function bakeAutoGlb(item: WizardItem): Promise<{ ok: boolean; outFile?: string; count?: number; error?: string }> {
+  const built = builtSlot(item);
+  const slot = built?.kind === 'character' ? (built.slot as CharacterSlot) : null;
+  if (!slot || !humanoidIsDrivable(slot.humanoid)) return { ok: false, error: '자동 모션 본(골반+다리+팔)이 부족합니다' };
+  const gltf = await parseGltf(item.buf.slice(0));
+  orientCharacter(gltf.scene, slot.scale, slot.forwardAxis, slot.originY);
+  const rt = new HumanoidRetarget(gltf.scene, slot.humanoid!);
+  if (!rt.active) return { ok: false, error: '본을 찾지 못했습니다' };
+  const { clips } = bakeClips(rt, selectAnimState);
+  rt.resetBind();                                   // export from a neutral pose; clips carry the motion
+  const ab = await new Promise<ArrayBuffer>((resolve, reject) =>
+    new GLTFExporter().parse(gltf.scene, (r) => resolve(r as ArrayBuffer), (e) => reject(new Error(String((e as { message?: string })?.message ?? e))), { binary: true, animations: clips, onlyVisible: false }));
+  const outFile = item.file.replace(/\.(glb|gltf)$/i, '') + '.auto.glb';
+  const res = await bridge.packWriteFile(outFile, new Uint8Array(ab));
+  return res.ok ? { ok: true, outFile, count: clips.length } : { ok: false, error: res.error };
+}
+
 function ItemPreview({ item }: { item: WizardItem }) {
   const mountRef = useRef<HTMLDivElement>(null);
   const [info, setInfo] = useState('로딩…');
@@ -321,7 +392,7 @@ function ItemPreview({ item }: { item: WizardItem }) {
   const clipRef = useRef('idle');
   clipRef.current = clip;
   // rebuild the preview when the mapping that affects geometry/orientation changes
-  const slotKey = useMemo(() => JSON.stringify([item.kind, item.file, item.scale, item.forwardAxis, item.originY, item.bones, item.weaponBone, item.camOffset, item.fov, item.muzzle]), [item]);
+  const slotKey = useMemo(() => JSON.stringify([item.kind, item.file, item.scale, item.forwardAxis, item.originY, item.bones, item.humanoid, item.clips, item.weaponBone, item.camOffset, item.fov, item.muzzle]), [item]);
 
   useEffect(() => {
     let alive = true; const mount = mountRef.current!; const W = 360, H = 300;
@@ -356,7 +427,8 @@ function ItemPreview({ item }: { item: WizardItem }) {
           const ch = await loadCharacter(item.buf.slice(0), built.slot as Parameters<typeof loadCharacter>[1]);
           if (!ch) throw new Error('char'); root = ch.root; marker(ch.weaponSocket, 0x3fd0ff);
           anim = (t) => ch.animate(selectAnimState(clipInput(clipRef.current, t)), t);
-          if (ch.missingClips.length) w.push(`누락 클립: ${ch.missingClips.join(', ')} → 절차적 폴백`);
+          if (ch.hasRetarget) w.push(`자동 모션 활성 — 클립이 없는 상태는 매핑된 본 ${ch.retargetRoles.length}개로 절차적 구동(걷기·조준·사격·재장전·사망 등)`);
+          if (ch.missingClips.length) w.push(`누락 클립: ${ch.missingClips.join(', ')} → ${ch.hasRetarget ? '자동 모션' : '절차적 폴백'}`);
           if (ch.missingBones.length) w.push(`누락 본: ${ch.missingBones.join(', ')}`);
           disposer = () => ch.dispose();
           budget(ch.root, w);
@@ -401,7 +473,7 @@ function ItemPreview({ item }: { item: WizardItem }) {
     };
   }, [slotKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const previewClips = item.kind === 'character' ? ['idle', 'walk', 'run', 'aim', 'shoot'] : item.kind === 'firstPerson' ? ['idle', 'fire'] : [];
+  const previewClips = item.kind === 'character' ? ['idle', 'walk', 'run', 'crouch', 'aim', 'shoot', 'reload', 'death'] : item.kind === 'firstPerson' ? ['idle', 'fire'] : [];
   return (
     <div>
       <div ref={mountRef} data-testid={`import-preview-${item.id}`} style={{ width: 360, height: 300, background: item.kind === 'firstPerson' ? '#0a0f16' : '#0b131b', borderRadius: 6 }} />
@@ -421,8 +493,11 @@ function clipInput(clip: string, t: number): Parameters<typeof selectAnimState>[
   switch (clip) {
     case 'walk': return { tMs: t, alive: true, moving: true, moveMode: 'walk' };
     case 'run': return { tMs: t, alive: true, moving: true, moveMode: 'run' };
+    case 'crouch': return { tMs: t, alive: true, moving: true, moveMode: 'walk', crouched: true };
     case 'aim': return { tMs: t, alive: true, shotsMs: [t + 300] };
     case 'shoot': return { tMs: t, alive: true, shotsMs: [Math.floor(t / 1000) * 1000] };
+    case 'reload': return { tMs: t, alive: true, shotsMs: [t - 1100], weapon: 'rifle' };
+    case 'death': return { tMs: t, alive: false, deathMs: Math.floor(t / 3000) * 3000 };
     default: return { tMs: t, alive: true };
   }
 }

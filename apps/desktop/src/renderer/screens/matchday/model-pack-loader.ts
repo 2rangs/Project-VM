@@ -12,9 +12,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import type { AnimState } from './models.ts';
+import type { AnimState, Locomotion } from './models.ts';
 import { clipForState } from './models-external.ts';
-import type { CharacterSlot, WeaponSlot, FirstPersonSlot, PropSlot, CharClip, WeaponClip, Axis, Vec3Offset } from './model-packs.ts';
+import { HumanoidRetarget } from './pack-retarget.ts';
+import { humanoidIsDrivable, type CharacterSlot, type WeaponSlot, type FirstPersonSlot, type PropSlot, type CharClip, type WeaponClip, type Axis, type Vec3Offset } from './model-packs.ts';
 
 const sharedLoader = new GLTFLoader();
 export function parseGltf(data: ArrayBuffer, loader: GLTFLoader = sharedLoader): Promise<GLTF> { return loader.parseAsync(data, ''); }
@@ -47,13 +48,21 @@ export function orientCharacter(scene: THREE.Object3D, scale: number, forwardAxi
   scene.updateMatrixWorld(true);
 }
 
-/** Find a bone / object by exact name, then by case-insensitive suffix match (rig prefixes vary). */
+/** Strip to [a-z0-9] so a stored glTF name (e.g. "mixamorig:Hips") still matches the bone GLTFLoader
+ *  created after sanitising it ("mixamorigHips"). */
+const normName = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** Find a bone / object by exact name, then case-insensitive suffix, then sanitiser-tolerant equality
+ *  (GLTFLoader drops ':'/'.' from node names, so the pack's stored names need a looser compare). */
 export function findByName(root: THREE.Object3D, name: string | undefined): THREE.Object3D | null {
   if (!name) return null;
   let hit = root.getObjectByName(name) ?? null;
   if (hit) return hit;
   const low = name.toLowerCase();
   root.traverse((o) => { if (!hit && o.name && (o.name.toLowerCase() === low || o.name.toLowerCase().endsWith(`:${low}`) || o.name.toLowerCase().endsWith(low))) hit = o; });
+  if (hit) return hit;
+  const key = normName(name);
+  root.traverse((o) => { if (!hit && o.name && normName(o.name) === key) hit = o; });
   return hit;
 }
 
@@ -80,10 +89,14 @@ export class PackCharacter {
   /** Names of CHAR_CLIPS the pack mapped but the glTF did not contain (for the viewer's warnings). */
   readonly missingClips: CharClip[] = [];
   readonly missingBones: string[] = [];
+  /** Humanoid roles the procedural retarget resolved (for the viewer: "자동 모션 구동 본 N개"). */
+  readonly retargetRoles: string[] = [];
   private readonly mixer: THREE.AnimationMixer;
   private readonly actions = new Map<CharClip, THREE.AnimationAction>();
   private current: CharClip | null = null;
   private lastMs = 0;
+  /** When the model has a humanoid map, this drives states with no clip from the procedural motion. */
+  private readonly retarget: HumanoidRetarget | null = null;
 
   constructor(gltf: GLTF, slot: CharacterSlot) {
     orientCharacter(gltf.scene, slot.scale, slot.forwardAxis, slot.originY);
@@ -97,25 +110,79 @@ export class PackCharacter {
     }
     this.weaponSocket = findByName(gltf.scene, slot.bones.weaponSocket);
     for (const [slotName, boneName] of Object.entries(slot.bones)) if (!findByName(gltf.scene, boneName)) this.missingBones.push(`${slotName}=${boneName}`);
+    // procedural motion retarget: drive clipless states from the original motion system
+    if (humanoidIsDrivable(slot.humanoid)) {
+      try {
+        const rt = new HumanoidRetarget(gltf.scene, slot.humanoid!);
+        if (rt.active) { this.retarget = rt; this.retargetRoles = rt.roles.slice(); }
+      } catch { this.retarget = null; }
+    }
   }
 
   get hasClips(): boolean { return this.actions.size > 0; }
+  /** True when clipless states are filled by the procedural motion retarget. */
+  get hasRetarget(): boolean { return !!this.retarget; }
+  /** Match the reference arms to the carried weapon (sidearm vs long gun). */
+  setWeaponClass(cls: import('./models.ts').WeaponClass): void { this.retarget?.setWeapon(cls); }
 
-  animate(st: AnimState, tMs: number): void {
-    let want = clipForState(st) as CharClip;
-    if (!this.actions.has(want)) want = this.actions.has('idle') ? 'idle' : ([...this.actions.keys()][0] as CharClip);
-    if (want && want !== this.current) {
-      const next = this.actions.get(want)!; next.reset().play();
-      if (this.current) next.crossFadeFrom(this.actions.get(this.current)!, 0.18, false);
-      this.current = want;
-    }
-    const dt = Math.max(0, Math.min(0.1, (tMs - this.lastMs) / 1000));
-    this.lastMs = tMs;
-    this.mixer.update(dt);
+  /** Play (cross-fade to) a specific clip as the mixer underlay, or stop if null. */
+  private setUnderlay(want: CharClip | null): void {
+    if (want === this.current) return;
+    if (!want) { if (this.current) this.actions.get(this.current)!.fadeOut(0.15); this.current = null; return; }
+    const next = this.actions.get(want); if (!next) return;
+    next.reset().play();
+    if (this.current) next.crossFadeFrom(this.actions.get(this.current)!, 0.18, false);
+    this.current = want;
   }
 
-  dispose(): void { this.mixer.stopAllAction(); disposeTree(this.root); }
+  animate(st: AnimState, tMs: number, phase = 0): void {
+    const dt = Math.max(0, Math.min(0.1, (tMs - this.lastMs) / 1000));
+    this.lastMs = tMs;
+    if (!this.retarget) {
+      // clip-only pack (original behaviour): one full-body clip, idle/first as fallback
+      let want = clipForState(st) as CharClip;
+      if (!this.actions.has(want)) want = this.actions.has('idle') ? 'idle' : ([...this.actions.keys()][0] as CharClip);
+      this.setUnderlay(want ?? null);
+      this.mixer.update(dt);
+      return;
+    }
+    // humanoid retarget: split upper/lower, clip where present, procedural where not
+    const plan = this.planRegions(st);
+    this.setUnderlay(plan.underlay);
+    this.mixer.update(dt);
+    this.retarget.pose(st, tMs, phase, { lower: plan.lowerProc, upper: plan.upperProc });
+  }
+
+  /** Decide which single clip the mixer plays as the underlay, and which body regions the procedural
+   *  motion fills (a region with its clip present uses the clip; otherwise procedural). */
+  private planRegions(st: AnimState): { underlay: CharClip | null; lowerProc: boolean; upperProc: boolean } {
+    const has = (c: CharClip) => this.actions.has(c);
+    if (st.name === 'dead') {
+      return has('death') ? { underlay: 'death', lowerProc: false, upperProc: false } : { underlay: null, lowerProc: true, upperProc: true };
+    }
+    const loco = LOCO_CLIP[st.locomotion];
+    // plant / defuse kneel with the whole body
+    if (st.action === 'plant' || st.action === 'defuse') {
+      return has(st.action) ? { underlay: st.action, lowerProc: false, upperProc: false } : { underlay: has('idle') ? 'idle' : null, lowerProc: true, upperProc: true };
+    }
+    const actClip = ACTION_CLIP[st.action];
+    const upperName: CharClip = actClip ?? loco;
+    const lowerProc = !has(loco);
+    const upperProc = !has(upperName);
+    // prefer a clip-driven region as the single underlay so its bones animate; else idle underlay
+    const underlay: CharClip | null = has(upperName) ? upperName : has(loco) ? loco : has('idle') ? 'idle' : null;
+    return { underlay, lowerProc, upperProc };
+  }
+
+  dispose(): void { this.mixer.stopAllAction(); this.retarget?.dispose(); disposeTree(this.root); }
 }
+
+/** Locomotion → character clip name. */
+const LOCO_CLIP: Record<Locomotion, CharClip> = { idle: 'idle', walk: 'walk', run: 'run', crouch: 'crouch', crouchWalk: 'crouch' };
+/** Action → character clip name (null for 'none'/'peek' which reuse aim/locomotion). */
+const ACTION_CLIP: Record<AnimState['action'], CharClip | null> = {
+  none: null, aim: 'aim', peek: 'aim', shoot: 'shoot', reload: 'reload', plant: 'plant', defuse: 'defuse', throw: 'throw',
+};
 
 // ── weapon ────────────────────────────────────────────────────────────────────────────────────
 

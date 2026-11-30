@@ -9,18 +9,24 @@
 // Kept free of three.js so it is unit-testable against synthetic glTF JSON with Mixamo/UE/Rigify names.
 
 import {
-  CHAR_BONES, CHAR_CLIPS, FP_CLIPS, WEAPON_CLIPS, PROP_SLOT_KEYS,
-  type Axis, type CharBone, type CharClip, type FpClip, type WeaponClip, type PropKind,
+  CHAR_BONES, CHAR_CLIPS, FP_CLIPS, WEAPON_CLIPS, PROP_SLOT_KEYS, HUMANOID_BONES,
+  type Axis, type CharBone, type CharClip, type FpClip, type WeaponClip, type PropKind, type HumanoidBone,
 } from './model-packs.ts';
 
 // ── glTF JSON summary ─────────────────────────────────────────────────────────────────────────
 
 export interface Box3 { readonly min: [number, number, number]; readonly max: [number, number, number] }
+/** One skeleton joint with just enough structure for confidence checks: its nearest joint ancestor and
+ *  its approximate rest height (summed local translations; Y-up). */
+export interface JointInfo { readonly name: string; readonly parent: string | null; readonly y: number }
 export interface GltfSummary {
   /** Node names (all nodes). */
   readonly nodeNames: readonly string[];
   /** Skin joint (bone) names — the actual skeleton. Empty when the model has no skin. */
   readonly boneNames: readonly string[];
+  /** Skeleton structure (named joints only): parent chain + rest height, for chain/symmetry/height
+   *  confidence refinement. Empty when the model has no skin. */
+  readonly joints: readonly JointInfo[];
   /** Mesh names. */
   readonly meshNames: readonly string[];
   /** Animation clip names (glTF action names). */
@@ -78,6 +84,25 @@ export function summarizeGltf(json: unknown): GltfSummary {
   for (const s of skins) for (const j of arr(s.joints)) if (typeof j === 'number') boneSet.add(j);
   const boneNames = [...boneSet].map((i) => str(nodes[i]?.name)).filter(Boolean);
 
+  // joint structure: child→parent map, local Y, world Y (sum up the chain), nearest named joint ancestor
+  const parentOf = new Int32Array(nodes.length).fill(-1);
+  for (let i = 0; i < nodes.length; i++) for (const c of arr(nodes[i]?.children)) if (typeof c === 'number' && c >= 0 && c < nodes.length) parentOf[c] = i;
+  const localY = (i: number): number => {
+    const t = nodes[i]?.translation;
+    if (Array.isArray(t) && typeof t[1] === 'number') return t[1];
+    const m = nodes[i]?.matrix;
+    if (Array.isArray(m) && typeof m[13] === 'number') return m[13];
+    return 0;
+  };
+  const worldY = (i: number): number => { let y = 0, n = i, guard = 0; while (n >= 0 && guard++ < 512) { y += localY(n); n = parentOf[n]!; } return y; };
+  const nearestJointAncestor = (i: number): string | null => {
+    let n = parentOf[i]!, guard = 0;
+    while (n >= 0 && guard++ < 512) { if (boneSet.has(n) && str(nodes[n]?.name)) return str(nodes[n]!.name); n = parentOf[n]!; }
+    return null;
+  };
+  const joints: JointInfo[] = [];
+  for (const i of boneSet) { const name = str(nodes[i]?.name); if (name) joints.push({ name, parent: nearestJointAncestor(i), y: worldY(i) }); }
+
   let tris = 0;
   let min: [number, number, number] | null = null;
   let max: [number, number, number] | null = null;
@@ -101,7 +126,7 @@ export function summarizeGltf(json: unknown): GltfSummary {
     }
   }
   return {
-    nodeNames, boneNames, meshNames, clipNames, tris,
+    nodeNames, boneNames, joints, meshNames, clipNames, tris,
     textureCount: images.length,
     box: min && max ? { min, max } : null,
   };
@@ -149,9 +174,10 @@ const BONE_KEYS: Record<CharBone, { keys: readonly string[]; side?: Side; avoid?
 
 export interface BoneGuess { readonly name: string | null; readonly confidence: number }
 
-/** Score the best bone for a target slot across the model's bone (or node) names. */
-export function matchBone(target: CharBone, names: readonly string[]): BoneGuess {
-  const spec = BONE_KEYS[target];
+interface BoneSpec { keys: readonly string[]; side?: Side; avoid?: readonly string[] }
+
+/** Score the best bone for a keyword spec across candidate names (exact/prefix/suffix/contains + margin). */
+function scoreBoneSpec(spec: BoneSpec, names: readonly string[], weaponSocket = false): BoneGuess {
   let best = -1, bestName: string | null = null, second = -1;
   for (const raw of names) {
     const norm = normalizeBoneName(raw);
@@ -164,15 +190,18 @@ export function matchBone(target: CharBone, names: readonly string[]): BoneGuess
       else if (norm.endsWith(k) || norm.startsWith(k)) { score = Math.max(score, 0.85); }
       else if (norm.includes(k)) { score = Math.max(score, 0.65); }
     }
-    // weapon socket: an explicit "weapon"/"socket" bone is a strong hit; a mere right hand is a weak one
-    if (target === 'weaponSocket' && score === 0 && sideOf(raw) === 'R' && /hand/.test(norm)) score = 0.4;
+    if (weaponSocket && score === 0 && sideOf(raw) === 'R' && /hand/.test(norm)) score = 0.4;
     if (score > best) { second = best; best = score; bestName = raw; }
     else if (score > second) second = score;
   }
   if (best <= 0) return { name: null, confidence: 0 };
-  // confidence blends the raw score with the margin over the runner-up
   const margin = second > 0 ? Math.min(0.25, (best - second)) : 0.2;
   return { name: bestName, confidence: Math.min(1, best * 0.8 + margin) };
+}
+
+/** Score the best bone for a CHAR_BONE slot across the model's bone (or node) names. */
+export function matchBone(target: CharBone, names: readonly string[]): BoneGuess {
+  return scoreBoneSpec(BONE_KEYS[target], names, target === 'weaponSocket');
 }
 
 /** Auto-map every character bone slot. Unmatched slots are omitted (the loader falls back). */
@@ -186,6 +215,104 @@ export function autoBones(names: readonly string[]): { bones: Partial<Record<Cha
   // the weapon socket often isn't a real bone — if we only found the right hand, keep it as the mount
   if (!bones.weaponSocket && bones.handR) { bones.weaponSocket = bones.handR; conf.weaponSocket = Math.min(0.5, conf.handR ?? 0.4); }
   return { bones, conf };
+}
+
+// ── full humanoid auto-mapping (for procedural motion retarget on clipless models) ────────────────
+
+/** Keyword specs for every humanoid role across Mixamo (RightArm/RightForeArm/RightUpLeg/RightLeg),
+ *  Unreal mannequin (upperarm_r/lowerarm_r/thigh_r/calf_r), Rigify (DEF-upper_arm.R/forearm.R/shin.R)
+ *  and plain rigs. Avoid lists keep neighbours apart (upper vs fore arm, thigh vs calf, chest vs spine). */
+const HUMANOID_KEYS: Record<HumanoidBone, BoneSpec> = {
+  hips: { keys: ['hips', 'hip', 'pelvis'], avoid: ['upperleg', 'thigh'] },
+  spine: { keys: ['spine', 'spine1', 'spine01', 'torso', 'abdomen'], avoid: ['spine2', 'spine3', 'spine02', 'spine03', 'upperchest', 'chest', 'head', 'neck'] },
+  chest: { keys: ['chest', 'spine2', 'spine3', 'spine02', 'spine03', 'upperchest', 'ribcage'], avoid: ['neck', 'head', 'shoulder'] },
+  neck: { keys: ['neck'], avoid: ['head', 'headtop'] },
+  head: { keys: ['head'], avoid: ['headtop', 'end', 'headend', 'neck'] },
+  shoulderL: { keys: ['shoulder', 'clavicle', 'collar'], side: 'L', avoid: ['arm', 'pad'] },
+  shoulderR: { keys: ['shoulder', 'clavicle', 'collar'], side: 'R', avoid: ['arm', 'pad'] },
+  upperArmL: { keys: ['upperarm', 'uparm', 'arm'], side: 'L', avoid: ['fore', 'lower', 'hand', 'finger', 'clavicle', 'shoulder', 'forearm'] },
+  upperArmR: { keys: ['upperarm', 'uparm', 'arm'], side: 'R', avoid: ['fore', 'lower', 'hand', 'finger', 'clavicle', 'shoulder', 'forearm'] },
+  foreArmL: { keys: ['forearm', 'lowerarm', 'loarm'], side: 'L', avoid: ['hand', 'finger', 'upper', 'wrist'] },
+  foreArmR: { keys: ['forearm', 'lowerarm', 'loarm'], side: 'R', avoid: ['hand', 'finger', 'upper', 'wrist'] },
+  handL: { keys: ['hand', 'wrist'], side: 'L', avoid: ['thumb', 'index', 'middle', 'ring', 'pinky', 'finger', 'fore', 'lower', 'upper', 'shoulder', 'clavicle', 'palm'] },
+  handR: { keys: ['hand', 'wrist'], side: 'R', avoid: ['thumb', 'index', 'middle', 'ring', 'pinky', 'finger', 'fore', 'lower', 'upper', 'shoulder', 'clavicle', 'palm'] },
+  thighL: { keys: ['thigh', 'upleg', 'upperleg'], side: 'L', avoid: ['lower', 'calf', 'shin', 'foot', 'toe', 'knee', 'ball'] },
+  thighR: { keys: ['thigh', 'upleg', 'upperleg'], side: 'R', avoid: ['lower', 'calf', 'shin', 'foot', 'toe', 'knee', 'ball'] },
+  calfL: { keys: ['calf', 'shin', 'lowerleg', 'loleg', 'leg'], side: 'L', avoid: ['up', 'upper', 'thigh', 'foot', 'toe', 'ball'] },
+  calfR: { keys: ['calf', 'shin', 'lowerleg', 'loleg', 'leg'], side: 'R', avoid: ['up', 'upper', 'thigh', 'foot', 'toe', 'ball'] },
+  footL: { keys: ['foot', 'ankle'], side: 'L', avoid: ['toe', 'ball', 'leg'] },
+  footR: { keys: ['foot', 'ankle'], side: 'R', avoid: ['toe', 'ball', 'leg'] },
+};
+
+/** A role's symmetric partner (L↔R), for the symmetry confidence boost. */
+const MIRROR: Partial<Record<HumanoidBone, HumanoidBone>> = {
+  shoulderL: 'shoulderR', shoulderR: 'shoulderL', upperArmL: 'upperArmR', upperArmR: 'upperArmL',
+  foreArmL: 'foreArmR', foreArmR: 'foreArmL', handL: 'handR', handR: 'handL',
+  thighL: 'thighR', thighR: 'thighL', calfL: 'calfR', calfR: 'calfL', footL: 'footR', footR: 'footL',
+};
+
+export interface HumanoidResult {
+  readonly bones: Partial<Record<HumanoidBone, string>>;
+  readonly conf: Partial<Record<HumanoidBone, number>>;
+}
+
+/** Auto-map the full humanoid skeleton. Confidence is refined by symmetry (both sides found with mirror
+ *  names), chain structure (calf under thigh, forearm under upper arm) and height order (hips<spine<
+ *  chest<neck<head) when the summary carries joint info. Unmatched roles are omitted (left at bind). */
+export function autoHumanoid(names: readonly string[], joints: readonly JointInfo[] = []): HumanoidResult {
+  const bones: Partial<Record<HumanoidBone, string>> = {};
+  const conf: Partial<Record<HumanoidBone, number>> = {};
+  for (const role of HUMANOID_BONES) {
+    const g = scoreBoneSpec(HUMANOID_KEYS[role], names);
+    if (g.name) { bones[role] = g.name; conf[role] = g.confidence; }
+  }
+  const byName = new Map(joints.map((j) => [j.name, j] as const));
+  const nameEq = (a: string | undefined, b: string | undefined) => !!a && !!b && a === b;
+  const stripSide = (s: string) => s.toLowerCase().replace(/right|left|[_.\- :]/g, '').replace(/(^|[^a-z])[rl]($|[^a-z])/g, '$1$2');
+
+  // symmetry: both sides present → boost; and a boost if they are true mirror names
+  for (const role of HUMANOID_BONES) {
+    const m = MIRROR[role];
+    if (!m || !bones[role]) continue;
+    if (bones[m]) {
+      conf[role] = clampConf((conf[role] ?? 0) + 0.08);
+      if (stripSide(bones[role]!) === stripSide(bones[m]!)) conf[role] = clampConf((conf[role] ?? 0) + 0.07);
+    } else conf[role] = clampConf((conf[role] ?? 0) - 0.08); // a lone side is more suspect
+  }
+
+  // chain: verify parent-of relationships when joint structure is known
+  const chain: [HumanoidBone, HumanoidBone][] = [
+    ['calfL', 'thighL'], ['calfR', 'thighR'], ['foreArmL', 'upperArmL'], ['foreArmR', 'upperArmR'],
+    ['footL', 'calfL'], ['footR', 'calfR'], ['handL', 'foreArmL'], ['handR', 'foreArmR'],
+  ];
+  if (joints.length) for (const [child, parent] of chain) {
+    if (!bones[child] || !bones[parent]) continue;
+    const j = byName.get(bones[child]!);
+    if (!j) continue;
+    if (nameEq(j.parent ?? undefined, bones[parent]) || isAncestor(byName, bones[child]!, bones[parent]!)) {
+      conf[child] = clampConf((conf[child] ?? 0) + 0.1);
+    } else conf[child] = clampConf((conf[child] ?? 0) - 0.15); // matched child isn't under the matched parent
+  }
+
+  // height order (Y-up): hips < spine < chest < neck < head
+  if (joints.length) {
+    const order: HumanoidBone[] = ['hips', 'spine', 'chest', 'neck', 'head'];
+    const ys = order.map((r) => (bones[r] ? byName.get(bones[r]!)?.y : undefined));
+    for (let i = 1; i < order.length; i++) {
+      const a = ys[i - 1], b = ys[i];
+      if (a == null || b == null) continue;
+      if (b >= a - 1e-4) conf[order[i]!] = clampConf((conf[order[i]!] ?? 0) + 0.05);
+      else conf[order[i]!] = clampConf((conf[order[i]!] ?? 0) - 0.2); // out of order → likely a mismatch
+    }
+  }
+  return { bones, conf };
+}
+
+const clampConf = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : Math.round(x * 1000) / 1000);
+function isAncestor(byName: Map<string, JointInfo>, child: string, ancestor: string): boolean {
+  let cur = byName.get(child)?.parent ?? null, guard = 0;
+  while (cur && guard++ < 64) { if (cur === ancestor) return true; cur = byName.get(cur)?.parent ?? null; }
+  return false;
 }
 
 /** Find a single weapon-mount bone for first-person arms (right hand or an explicit weapon bone). */
@@ -372,6 +499,8 @@ export interface ImportProposal {
   readonly originY: number;
   readonly bones: Partial<Record<CharBone, string>>;
   readonly boneConf: Partial<Record<CharBone, number>>;
+  readonly humanoid: Partial<Record<HumanoidBone, string>>;
+  readonly humanoidConf: Partial<Record<HumanoidBone, number>>;
   readonly weaponBone?: string;
   readonly clips: Record<string, string>;
   readonly clipConf: Record<string, number>;
@@ -387,15 +516,23 @@ export function proposeImport(summary: GltfSummary, forcedKind?: ImportKind): Im
   const scale = kind === 'character' ? estimateScale(summary.box) : 1;
   const forwardAxis = kind === 'character' ? estimateForwardAxis(summary.box) : '+z';
   let bones: Partial<Record<CharBone, string>> = {}, boneConf: Partial<Record<CharBone, number>> = {};
+  let humanoid: Partial<Record<HumanoidBone, string>> = {}, humanoidConf: Partial<Record<HumanoidBone, number>> = {};
   let weaponBone: string | undefined;
   let clips: Record<string, string> = {}, clipConf: Record<string, number> = {};
 
   if (kind === 'character') {
-    const b = autoBones(summary.boneNames.length ? summary.boneNames : summary.nodeNames);
+    const srcNames = summary.boneNames.length ? summary.boneNames : summary.nodeNames;
+    const b = autoBones(srcNames);
     bones = b.bones; boneConf = b.conf;
+    const h = autoHumanoid(srcNames, summary.joints);
+    humanoid = h.bones; humanoidConf = h.conf;
     const c = autoCharClips(summary.clipNames); clips = c.clips as Record<string, string>; clipConf = c.conf as Record<string, number>;
     for (const need of ['handR', 'head'] as CharBone[]) if (!bones[need]) warnings.push(`본 "${need}"를 자동으로 찾지 못했습니다 — 드롭다운에서 지정하세요`);
-    for (const need of ['walk', 'aim', 'death'] as CharClip[]) if (!clips[need]) warnings.push(`클립 "${need}"가 없어 해당 상태는 절차적 포즈로 폴백됩니다`);
+    // the procedural motion (자동 모션) needs at least the hips + a leg chain + an arm chain
+    const legs = (humanoid.thighL && humanoid.calfL) || (humanoid.thighR && humanoid.calfR);
+    const arms = (humanoid.upperArmL && humanoid.foreArmL) || (humanoid.upperArmR && humanoid.foreArmR);
+    if (!humanoid.hips || !legs || !arms) warnings.push('휴머노이드 본 매핑이 부족해 자동 모션(절차적 걷기·사격 등)이 제한됩니다 — 아래 "자동 모션 본" 표에서 보완하세요');
+    else if (!clips.walk && !clips.aim) warnings.push('클립이 없어도 매핑된 휴머노이드 본으로 자동 모션이 적용됩니다(걷기·달리기·조준·사격·사망 등)');
   } else if (kind === 'firstPerson') {
     const wb = autoWeaponBone(summary.boneNames.length ? summary.boneNames : summary.nodeNames);
     weaponBone = wb.name ?? undefined;
@@ -413,7 +550,7 @@ export function proposeImport(summary: GltfSummary, forcedKind?: ImportKind): Im
     kind, kindGuess, summary,
     suggestedKey: defaultKeyFor(kind),
     scale, forwardAxis, originY: estimateOriginY(),
-    bones, boneConf, weaponBone, clips, clipConf, muzzle, warnings,
+    bones, boneConf, humanoid, humanoidConf, weaponBone, clips, clipConf, muzzle, warnings,
   };
 }
 
@@ -439,6 +576,7 @@ export interface ImportEntry {
   readonly forwardAxis: Axis;
   readonly originY: number;
   readonly bones: Partial<Record<CharBone, string>>;
+  readonly humanoid?: Partial<Record<HumanoidBone, string>>;
   readonly weaponBone?: string;
   readonly camOffset?: [number, number, number];
   readonly fov?: number;
@@ -458,9 +596,11 @@ const pick = <T extends string>(obj: Record<string, string>, allowed: readonly T
 /** Build the single pack.json slot object for one entry (validatePack-compatible). */
 export function buildSlot(e: ImportEntry): Record<string, unknown> {
   if (e.kind === 'character') {
+    const humanoid = e.humanoid ? Object.fromEntries(Object.entries(e.humanoid).filter(([, v]) => v)) : {};
     return {
       file: e.file, scale: e.scale, forwardAxis: e.forwardAxis, originY: e.originY,
       bones: Object.fromEntries(Object.entries(e.bones).filter(([, v]) => v)),
+      ...(Object.keys(humanoid).length ? { humanoid } : {}),
       clips: pick(e.clips, CHAR_CLIPS),
     };
   }

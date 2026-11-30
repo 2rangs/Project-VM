@@ -87,6 +87,57 @@ test('PackFirstPerson: camOffset / fov / weapon bone / clips', () => {
   fp.dispose();
 });
 
+// ── procedural motion retarget on clipless / idle-only models ────────────────────────────────────
+
+/** A GLTF-like object: a +X-facing humanoid bone hierarchy + a body mesh + optional named clips. */
+function humanoidGltf(clipNames: string[] = []): { gltf: import('three/examples/jsm/loaders/GLTFLoader.js').GLTF; map: Record<string, string> } {
+  const scene = new THREE.Group();
+  const mk = (name: string, pos: [number, number, number], parent: THREE.Object3D) => { const b = new THREE.Bone(); b.name = name; b.position.set(...pos); parent.add(b); return b; };
+  const hips = mk('Hips', [0, 0.95, 0], scene);
+  const spine = mk('Spine', [0, 0.18, 0], hips); const chest = mk('Chest', [0, 0.2, 0], spine);
+  const neck = mk('Neck', [0, 0.16, 0], chest); mk('Head', [0, 0.12, 0], neck);
+  for (const side of [-1, 1] as const) { const S = side < 0 ? 'L' : 'R';
+    const sh = mk(`Shoulder_${S}`, [0, 0.12, side * 0.08], chest);
+    const up = mk(`UpperArm_${S}`, [0, 0, side * 0.12], sh); const fore = mk(`ForeArm_${S}`, [0, -0.28, 0], up); mk(`Hand_${S}`, [0, -0.26, 0], fore);
+    const thigh = mk(`UpLeg_${S}`, [0, -0.05, side * 0.1], hips); const calf = mk(`Leg_${S}`, [0, -0.45, 0], thigh); mk(`Foot_${S}`, [0, -0.45, 0], calf);
+  }
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.8, 0.3), new THREE.MeshStandardMaterial()); mesh.position.y = 0.9; mesh.name = 'Body'; scene.add(mesh);
+  scene.updateMatrixWorld(true);
+  const animations = clipNames.map((n) => new THREE.AnimationClip(n, 1, [new THREE.VectorKeyframeTrack(`${mesh.uuid}.position`, [0, 1], [0, 0.9, 0, 0, 0.92, 0])]));
+  const map = { hips: 'Hips', spine: 'Spine', chest: 'Chest', neck: 'Neck', head: 'Head', shoulderL: 'Shoulder_L', upperArmL: 'UpperArm_L', foreArmL: 'ForeArm_L', handL: 'Hand_L', shoulderR: 'Shoulder_R', upperArmR: 'UpperArm_R', foreArmR: 'ForeArm_R', handR: 'Hand_R', thighL: 'UpLeg_L', calfL: 'Leg_L', footL: 'Foot_L', thighR: 'UpLeg_R', calfR: 'Leg_R', footR: 'Foot_R' };
+  return { gltf: { scene, animations } as unknown as import('three/examples/jsm/loaders/GLTFLoader.js').GLTF, map };
+}
+
+test('PackCharacter with a humanoid map and NO clips drives walking procedurally (legs rotate, no NaN)', () => {
+  const { gltf, map } = humanoidGltf([]);
+  const { pack } = validatePack({ characters: { duelist: { file: 'c.glb', forwardAxis: '+x', bones: { hips: 'Hips', head: 'Head', weaponSocket: 'Hand_R' }, humanoid: map } } });
+  const ch = new PackCharacter(gltf, pack.characters.duelist!);
+  assert.equal(ch.hasClips, false);
+  assert.equal(ch.hasRetarget, true, 'retarget active from humanoid map');
+  const thigh = gltf.scene.getObjectByName('UpLeg_L')!;
+  const bind = thigh.quaternion.clone();
+  ch.animate(st({ moving: true, moveMode: 'walk' }), 10_000);
+  ch.animate(st({ moving: true, moveMode: 'walk' }), 10_220);
+  assert.ok(thigh.quaternion.angleTo(bind) > 0.05, 'leg driven procedurally without a walk clip');
+  assert.ok(finite(ch.root));
+  ch.dispose();
+});
+
+test('PackCharacter blends: only an idle clip present, walking still drives the legs procedurally', () => {
+  const { gltf, map } = humanoidGltf(['Idle']);
+  const { pack } = validatePack({ characters: { duelist: { file: 'c.glb', forwardAxis: '+x', bones: { weaponSocket: 'Hand_R' }, humanoid: map, clips: { idle: 'Idle' } } } });
+  const ch = new PackCharacter(gltf, pack.characters.duelist!);
+  assert.equal(ch.hasClips, true);
+  assert.equal(ch.hasRetarget, true);
+  const thigh = gltf.scene.getObjectByName('UpLeg_R')!;
+  const bind = thigh.quaternion.clone();
+  ch.animate(st({ moving: true, moveMode: 'run' }), 10_000);
+  ch.animate(st({ moving: true, moveMode: 'run' }), 10_210);
+  assert.ok(thigh.quaternion.angleTo(bind) > 0.05, 'procedural legs fill the missing run clip under the idle underlay');
+  assert.ok(finite(ch.root));
+  ch.dispose();
+});
+
 test('loaders return null on bad data (→ procedural fallback), never throw', async () => {
   const { pack } = validatePack({ characters: { r: { file: 'c.glb' } }, weapons: { rifle: { file: 'w.glb' } } });
   assert.equal(await loadCharacter(new ArrayBuffer(4), pack.characters.r!), null);

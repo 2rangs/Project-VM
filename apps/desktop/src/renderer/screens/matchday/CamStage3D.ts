@@ -163,7 +163,7 @@ class Figure {
     if (this.packChar) { this.group.remove(this.packChar.root); this.packChar.dispose(); this.packChar = null; }
     this.clearSocketWeapon();
     this.packChar = char;
-    if (char) { this.group.add(char.root); this.op.root.visible = false; this.attachSocketWeapon(); }
+    if (char) { char.setWeaponClass(this.weaponCls ?? 'rifle'); this.group.add(char.root); this.op.root.visible = false; this.attachSocketWeapon(); }
     else { this.op.root.visible = true; }
   }
   /** Attach a pack weapon to the current pack character's socket (null → fall back to our procedural weapon). */
@@ -194,7 +194,7 @@ class Figure {
     if (cls === this.weaponCls) return;
     this.weaponCls = cls;
     this.overlay?.setWeapon(cls);
-    if (this.packChar) { this.packWeapon = null; this.clearSocketWeapon(); this.attachSocketWeapon(); } // class changed: drop the old pack weapon, show procedural until a new one loads
+    if (this.packChar) { this.packChar.setWeaponClass(cls); this.packWeapon = null; this.clearSocketWeapon(); this.attachSocketWeapon(); } // class changed: drop the old pack weapon, show procedural until a new one loads
     else setOperatorWeapon(this.op, cls, this.color);
   }
   /** The weapon class this figure currently holds (for the pack-weapon loader). */
@@ -220,7 +220,7 @@ class Figure {
 
   /** Pose from the animation state (idle/walk/run/crouch, aim/peek/shoot, reload, plant/defuse, throw, death); `tMs` is match time, so it pauses with playback. */
   animate(st: AnimState, tMs: number, phase: number): void {
-    if (this.packChar) { this.packChar.animate(st, tMs); this.packWeapon?.update(st, tMs); }
+    if (this.packChar) { this.packChar.animate(st, tMs, phase); this.packWeapon?.update(st, tMs); }
     else poseOperator(this.op, st, tMs, phase);
     if (this.marker) this.marker.rotation.y = tMs / 400;
   }
