@@ -28,7 +28,7 @@ import { computeFrame, type Frame } from '../../matchday/frame.ts';
 import { buildRoadmap, navDebugAt, type NavDebugFrame, type RoadmapData } from '../../matchday/navdebug.ts';
 import { eventJump, formatClock } from '../../matchday/monitor.ts';
 import { loadPrefs, savePrefs, type MatchPrefs } from '../../matchday/prefs.ts';
-import { rosterHandles } from '../../matchday/roster.ts';
+import { rosterHandles, COMP_SLUGS } from '../../matchday/roster.ts';
 import { usePlayback } from '../../matchday/usePlayback.ts';
 import { MatchStage, type StageView } from './MatchStage.ts';
 import { CamStage3D, type CamView } from './CamStage3D.ts';
@@ -267,6 +267,7 @@ export function LiveMatch({ replay, match, teams, sourceLabel, session, autoPlay
     if (!host) return;
     const stage = new CamStage3D(nav, blockout);
     stage.init(host);
+    stage.setSlotAgents(COMP_SLUGS); // agent id per slot (game-data) → overlays / 2D tokens / future model swap
     camStageRef.current = stage;
     (window as unknown as { __mdxPerf?: unknown }).__mdxPerf = stage.perf;
     void preloadMatchAssets(); // no-op when the loading screen has done it; covers re-opening the view
