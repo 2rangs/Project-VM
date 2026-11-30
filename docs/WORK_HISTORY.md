@@ -437,6 +437,12 @@
 - 남은 것: 추적 선수 요원별 FP 팔 전환, inspect·스킬 FP 클립과 무기 교체 equip 트리거, 실제 맵 메시 경로의 중·고 FPS(사용자 Mac).
 - 검증: 시뮬 패키지 변경 없음(결과 불변). 데스크톱 typecheck·build·unit 80·matchday 109·engine 10·e2e 통과. 시크릿·자산 바이너리 검사 깨끗(픽스처는 합성 박스 glTF).
 
+### 32차 main 머지 (2026-11-30) — 5차: 전 맵 플레이 연결, 세이버 사냥(플래그)
+- 사용자 지시 "모든 맵 작업" → 세션 O(데스크톱 연결)·P(엔진)·N(자동 모션). 사용량 한도로 05:00 UTC까지 정지 후 재개, "작업 마무리" 지시로 05:50 마감.
+- 합친 브랜치: `claude/pv5-all-maps` @ `b9eb76c`(엔진 호출부 전체에서 매치 맵 id 사용, 비 Ascent 맵은 `geometry: "own"` — `shared/maps.ts geometryForMap`; 맵별 자산·지오메트리 로딩, 빠른 경기 맵 선택기; `SeriesConfig.ownGeometry` opt-in(기본 false, 바이트 동일, 데이터 없는 Summit·Corrode는 Ascent 폴백)), `claude/pv5-map-engine` @ `b551e99`(공격 설치 후 세이버 사냥 `MatchConfig.saverHunt`, **기본 OFF**, sim-batch `--saver-hunt`, 단위 테스트).
+- 미반영: 세션 N(`claude/pv4-auto-motion`) — 마감 전 push 없음. 세이버 사냥 맵별 게이트 표·전 맵 e2e 스모크·맵별 스크린샷은 마감으로 미완.
+- 검증(이 통합 세션): 시드 1–160 15/15·161–320 13/15, 기존 8개 둘 다 8/8 — main과 동일(Ascent 바이트 동일). 데스크톱 엔진 경로로 11개 맵 각 1경기 정상 완주(Ascent 13-8 … Abyss 14-12). 루트 313/4 todo, match-runner 136, round-simulator 166, career 128, 데스크톱 typecheck·build·unit 80·matchday 126·engine 10·e2e·series e2e 통과.
+
 ## 6. 다음 단계
 
 1. PV-4 라운드 엔진 개선분과 PV-2 시나리오 v2를 통합 브랜치에 반영.
