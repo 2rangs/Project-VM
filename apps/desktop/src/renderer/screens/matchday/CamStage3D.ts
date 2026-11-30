@@ -21,6 +21,8 @@ import {
   type AbilityKind, type AnimState, type Operator, type ProceduralDetail, type Role, type WeaponClass,
 } from './models.ts';
 import { ModelRegistry, proceduralDetailFor, type GraphicsQuality } from './models-registry.ts';
+import { IconAtlas, FigureOverlay } from './overlays.ts';
+import { COMP_SLUGS } from '../../matchday/roster.ts';
 import { C, FONT } from '../../matchday/theme.ts';
 
 /** Options for the cam stage: graphics quality (picks procedural detail) and an optional registry of
@@ -29,6 +31,8 @@ import { C, FONT } from '../../matchday/theme.ts';
 export interface CamStageOptions {
   readonly quality?: GraphicsQuality;
   readonly registry?: ModelRegistry;
+  /** FM-style readability overlays (team ring + role/weapon glyphs over each figure). Default on. */
+  readonly overlays?: boolean;
 }
 
 /** Upper bound on 3D wall renders per second: the display's own rate up to a 144 Hz panel. */
@@ -86,10 +90,14 @@ class Figure {
   private label: THREE.Sprite | null = null;
   private labelText = '';
   private weaponCls: WeaponClass | null = null;
+  /** FM-style readability: team ring + role glyph + weapon badge over the figure (original art). */
+  private readonly overlay: FigureOverlay | null;
 
-  constructor(private readonly color: number, private readonly enemy: boolean, role: Role, detail: ProceduralDetail = 'medium') {
+  constructor(private readonly color: number, private readonly enemy: boolean, role: Role, detail: ProceduralDetail = 'medium', atlas: IconAtlas | null = null) {
     this.op = buildOperator(role, color, detail);
     this.group.add(this.op.root);
+    this.overlay = atlas ? new FigureOverlay(atlas, color, role) : null;
+    if (this.overlay) this.group.add(this.overlay.group);
     this.setWeapon('rifle');
     if (enemy) {
       // The engine's sightlines are zone-to-zone, so on the real mesh an enemy it counts as seen
@@ -102,10 +110,16 @@ class Figure {
     this.group.visible = false;
   }
 
+  /** Which game-data agent this figure plays (sets the role glyph; the default atlas keys by role). */
+  setAgentRole(role: Role): void { this.overlay?.setRole(role); }
+  /** Grey the readability overlay when the player is down. */
+  setDead(dead: boolean): void { this.overlay?.setDead(dead); }
+
   /** Carry the model for this weapon class (long guns in both hands, sidearms in the trigger hand). */
   setWeapon(cls: WeaponClass): void {
     if (cls === this.weaponCls) return;
     setOperatorWeapon(this.op, cls, this.color);
+    this.overlay?.setWeapon(cls);
     this.weaponCls = cls;
   }
 
@@ -164,12 +178,17 @@ export class CamStage3D {
   /** Licensed external models, when a manifest is loaded (else everything is procedural). */
   private readonly registry: ModelRegistry;
   private readonly quality: GraphicsQuality;
+  /** One shared glyph atlas for every figure's readability overlay (one GPU texture). */
+  private readonly iconAtlas: IconAtlas | null;
+  /** game-data agent slug per slot (1..5); defaults to the fixed comp. Set by setSlotAgents. */
+  private slotAgents: string[] = [...COMP_SLUGS];
   readonly perf: CamPerf = { lastMs: 0, avgMs: 0, maxMs: 0, renders: 0, triangles: 0, calls: 0, map: 'blockout', views: 0 };
 
   constructor(private readonly nav: NavModel, blockout: Blockout, opts: CamStageOptions = {}) {
     this.quality = opts.quality ?? 'high';
     this.detail = proceduralDetailFor(this.quality);
     this.registry = opts.registry ?? ModelRegistry.empty();
+    this.iconAtlas = opts.overlays === false ? null : new IconAtlas();
     this.fp = new FirstPersonRig(C.ally, 'duelist', this.detail);
     this.scene.fog = new THREE.Fog(BG, 18, 110);
     this.sun.intensity = 1.1; this.sun.color.set(0xfff2dd);
@@ -177,8 +196,8 @@ export class CamStage3D {
     this.scene.add(this.hemi, this.sun, this.sun.target, this.mapGroup, this.labelGroup);
     this.buildBlockout(blockout);
     for (let i = 0; i < 5; i++) {
-      this.allies.push(new Figure(C.ally, false, roleForSlot(i + 1), this.detail));
-      this.enemies.push(new Figure(C.enemy, true, roleForSlot(i + 1), this.detail));
+      this.allies.push(new Figure(C.ally, false, roleForSlot(i + 1), this.detail, this.iconAtlas));
+      this.enemies.push(new Figure(C.enemy, true, roleForSlot(i + 1), this.detail, this.iconAtlas));
       this.scene.add(this.allies[i].group, this.enemies[i].group);
     }
     const beaconMat = new THREE.MeshBasicMaterial({ color: C.sound, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide, fog: false });
@@ -217,6 +236,15 @@ export class CamStage3D {
   /** Licences of any external models in use (for a credits screen / the licence audit). Empty when
    *  everything is the original procedural models. */
   externalLicences(): ReturnType<ModelRegistry['licences']> { return this.registry.licences(); }
+
+  /** Set the game-data agent slug each slot (1..5) plays, so overlays/tokens can key by agent and a
+   *  future licensed model can be swapped per agent. Defaults to the fixed comp; LiveMatch passes the
+   *  match's real comp. The default atlas still renders by role, so this is forward-looking plumbing. */
+  setSlotAgents(slugs: readonly string[]): void {
+    if (slugs.length) this.slotAgents = slugs.slice(0, 5).map((s) => s.toLowerCase());
+  }
+  /** The agent slug a slot plays (for 2D tokens and external-model resolution). */
+  agentSlugOfSlot(slot: number): string { return this.slotAgents[(slot - 1) % this.slotAgents.length] ?? ''; }
 
   destroy(): void {
     this.renderer?.dispose();
@@ -425,6 +453,7 @@ export class CamStage3D {
       const pr = round.players.find((p) => p.id === u.id);
       const st = selectAnimState({ ...animInputFor(round, { id: u.id, deathMs: pr?.deathMs ?? null }, u.pose, t, cls, abilityBy.get(u.id)), headingRad: yaw });
       fig.animate(st, t, u.slot * 1.3);
+      fig.setDead(st.name === 'dead');
       states.set(u.id, { st, cls });
       allyBy.set(u.id, fig);
     }
@@ -434,6 +463,7 @@ export class CamStage3D {
       fig.setLabel(opts.nameOf(e.id));
       const cls = gunOf(foe, e.slot);
       fig.setWeapon(cls);
+      fig.setDead(false); // only alive enemies are reported as seen
       fig.animate(selectAnimState(animInputFor(round, { id: e.id, deathMs: null }, { alive: true, moving: false, moveMode: null }, t, cls, abilityBy.get(e.id))), t, e.slot);
       enemyBy.set(e.id, { fig, seenBy: e.seenBy });
     }
@@ -530,6 +560,11 @@ export class CamStage3D {
         g.position.set(s.x, this.groundY(a.pos) + (kind === 'orb' || kind === 'flash' ? 1.2 : 0), s.z);
         g.userData.baseY = g.position.y;
         if (caster) g.rotation.y = Math.atan2(-Math.sin(caster.facingRad), Math.cos(caster.facingRad));
+        if (this.iconAtlas) { // original glyph above the utility so the viewer can read which it is
+          const badge = this.iconAtlas.sharedSprite(`ability:${kind}`, ours ? C.ally : C.enemy);
+          badge.scale.set(0.6, 0.6, 1); badge.position.set(0, kind === 'smoke' || kind === 'wall' ? 4.4 : 1.3, 0);
+          g.add(badge);
+        }
         this.scene.add(g);
         rec = { g, seen: sweep }; this.abilityProps.set(key, rec);
       }
