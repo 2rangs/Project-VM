@@ -107,6 +107,7 @@ cd apps/desktop && npm install && npm run dev      # 데스크톱(Electron). app
 - 런타임 게임 자산(gitignore, 내부 개발용): valorant-api.com 미니맵·요원 초상·맵 스플래시, kingdomarchives.com 킬 배너, VCT 로고. valorant-api 라이선스 미확인.
 - **Kingdom Archives 플레이어 카드**: 사용자 결정(2026-11-24)으로 공개 배포본(원본 게임 파일 아님)을 `apps/desktop/assets/playercards/`에 커밋. 파일이 없어도 기본 화면으로 동작. **음성 라인은 사용자 결정으로 폐기**. 출시 전 재검토 대상.
 - 요원·무기·오퍼레이터 3D 모델과 애니메이션은 오리지널. 생성 선수 이름은 오리지널, 실존 핸들 1,227개와 충돌 검사.
+- **사용자 결정(2026-11-30): Kingdom Archives 3D 모델(요원·무기·오브젝트) 사용 허용.** 받기 스크립트로 gitignore 폴더에 받고(바이너리 미커밋), 파일이 없으면 오리지널 오퍼레이터로 폴백(4차 세션 K, `claude/pv4-models`).
 - **사용자 결정(2026-11-30): VALORANT IP 그대로 사용, 수익화하지 않는 데모.** 판매·스팀 출시 시에는 이 절 전체를 다시 검토해야 한다(Riot 팬 콘텐츠 정책: 비상업 조건).
 - 데이터: IEEE DataPort는 쓰지 않는다(사용자 결정). vlr.gg 스크래핑과 vlr 파생 데이터셋 금지는 그대로. GRID Open Access(무료·비상업)는 데모 목적과 맞음 — 신청은 사용자.
 
