@@ -5,13 +5,16 @@
 import { ReplayViewer } from '@pv/replay-viewer';
 import type { Replay } from '@pv/replay-engine';
 import type { ScreenCtx } from '../App.tsx';
+import { useState } from 'react';
 import { DebuggerScreen } from './DebuggerScreen.tsx';
 import { ModelPackViewer } from './ModelPackViewer.tsx';
+import { ModelImportWizard } from './ModelImportWizard.tsx';
 import { useT } from '../i18n/index.tsx';
 import perceptionDemo from '../../data/perception-demo.replay.json';
 
 export function DevScreen({ ctx }: { ctx: ScreenCtx }) {
   const t = useT();
+  const [viewerKey, setViewerKey] = useState(0); // bump to reload the viewer after a wizard import
   return (
     <div className="dev-wrap">
       <div className="dev-note muted small pad">
@@ -34,7 +37,8 @@ export function DevScreen({ ctx }: { ctx: ScreenCtx }) {
           <ReplayViewer replay={ctx.replay} size={620} />
         </section>
       )}
-      <ModelPackViewer />
+      <ModelImportWizard onApplied={() => setViewerKey((k) => k + 1)} />
+      <ModelPackViewer key={viewerKey} />
       <DebuggerScreen />
     </div>
   );
