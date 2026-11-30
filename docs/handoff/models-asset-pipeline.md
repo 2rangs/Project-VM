@@ -1,0 +1,151 @@
+# Handoff — team-cam 3D model asset pipeline (branch `claude/pv4-models`)
+
+Scope: the renderer only (`apps/desktop`). Nothing here touches the simulator (`packages/*`). Session K
+(models) owns agents / weapons / spike / ability props; session L (`claude/pv4-map-visuals`) owns map
+mesh, map materials/colour and lighting (`MAP_LIGHTING`, `applyMapLighting`). K does not edit L's areas.
+
+## Decision context (2026-11-30)
+
+The user asked to raise model quality and allowed Kingdom Archives (KA) assets. **But VALORANT agents,
+weapons, spike and maps are Riot copyright**; a datamining archive hosting them does not license them,
+and a non-commercial demo does not cure copyright. So **we do not scrape KA or bake Riot assets into the
+app.** Instead:
+
+- **Default stays the original procedural models** (`models.ts`) — the app is fully playable with no
+  external assets (fallback).
+- **A pluggable pipeline** lets the user drop in **models they have verified the rights to** (CC0/CC-BY
+  etc.), mapped to game-data agent ids / weapon classes / props.
+
+See `docs/LICENSE_AUDIT.md` §2.0c.
+
+## What's in (default-on, renderer only, no flag)
+
+- **`models-registry.ts`** (pure, no three.js): parses `assets/models/manifest.json`, validates every
+  entry's licence (allowlist) + provenance, and resolves each agent/weapon/prop to either an external
+  glTF file or the procedural fallback, per graphics quality. Defensive parsing: a malformed manifest
+  can only drop entries, never crash. 6 unit tests (`test/matchday/models-registry.test.ts`).
+- **Quality tiers** (`GraphicsQuality` low|medium|high): low = 3D off; medium = external `lod1` or
+  procedural "medium"; high = external base or procedural "high". Matches `docs/handoff/lowspec.md`.
+- **`scripts/fetch-models.mjs`**: reads a user-curated `assets/models/sources.json` (explicit URLs +
+  licences — NOT a crawler), refuses non-allowed licences, downloads to `assets/models/` (gitignored),
+  writes `manifest.json`. `--optimize` runs each file through the optimiser.
+- **`scripts/gltf-optimize.mjs`**: `@gltf-transform`-based dedup/weld/prune + texture resize +
+  meshopt/draco + a decimated `lod1` for the medium tier. Optional deps, lazy-loaded; degrades
+  gracefully when a dep is missing (no build/CI risk — not added to package.json).
+- **External loader + retarget hooks** (`models-external.ts`): see below.
+
+## Graphics quality → source
+
+| quality | operator / weapon / prop |
+|---|---|
+| low | 3D off (2D cams, 30 fps) — registry not consulted |
+| medium | external `lods[0]` if present, else procedural **medium** (current detail) |
+| high | external base file if present, else procedural **high** (added detail) |
+
+## Licensing rules (enforced)
+
+- Allowed licences: `CC0-1.0, CC-BY-4.0, CC-BY-3.0, CC-BY-SA-4.0, CC-BY-SA-3.0, MIT, Apache-2.0`
+  (`ALLOWED_LICENCES`). Anything else is refused at fetch and dropped at load.
+- Committed: scripts, registry, manifest **schema**, `assets/models/README.md`,
+  `sources.example.json`. **Never committed:** model binaries, textures, generated `manifest.json`,
+  user `sources.json` (all gitignored).
+
+## Unfinished / next steps
+
+1. **External humanoid retarget is wired but unverified end-to-end** — no licensed test asset was
+   available in this environment. `models-external.ts` applies our AnimState to an external skeleton via
+   the manifest `retarget.bones` map (and can play named glTF clips); the fallback path (procedural) is
+   what the tests exercise. Validate against a real CC0 rigged character before relying on external
+   agents; expect to tune `scale`/`yawDeg`/bone names per asset.
+2. **Live quality switching** rebuilds the figure pool; today the quality is read once at cam-stage
+   construction. Add a setter if the settings screen should switch 3D detail without a match reload.
+3. **Map meshes** stay with session L. If KA-sourced map models ever come up, the same licence rule
+   applies — hand any findings to L, don't integrate here.
+4. **Optimiser deps** are not in package.json (native builds risk the low-spec/CI gate). Document-only
+   install; CI runs the pipeline's graceful-degradation path.
+
+## User model packs (local-only) + in-match swap
+
+FM face-pack-style moddability: the app ships/downloads/commits NO models; a user drops their own glTF
+files + `pack.json` into `assets/user-models/` (dev) or the installed app's `userData/mods/models/`.
+Loaded at runtime into generic slots; every unfilled slot falls back to the original procedural model.
+User guide: `docs/MODEL_PACKS.md`. Licence stance: `docs/LICENSE_AUDIT.md` §2.0c.
+
+- `model-packs.ts` (pure): `pack.json` schema + defensive validator (Korean issues per slot/field; one
+  broken slot never breaks others). `model-pack-loader.ts`: PackCharacter (clip cross-fade from
+  AnimState, weapon socket, missing clip/bone report), PackWeapon (tp/fp sockets, muzzle, fire/reload
+  synced to engine events), PackFirstPerson, PackProp; all null-on-fail. `model-pack-source.ts`:
+  renderer loading via the `pv:asset:pack-manifest` / `pack-file` IPC, budget summary + runtime texture
+  downscale for "medium". Dev **model-pack viewer** (DevScreen): per-slot 3D preview, clip playback,
+  socket markers, missing-map/budget warnings, reload button.
+- **In-match swap** (`CamStage3D.setModelPack` / `loadUserModelPack`, called from LiveMatch): per pooled
+  figure, resolve the character (agent id → role), async-load and swap it in (stale loads ignored via a
+  token); weapons load lazily per class (pack weapon, else our procedural weapon on the socket).
+  `animate` routes to the pack character's clips (missing → procedural fallback) and syncs the weapon.
+  Guards "low" quality (3D off → no pack load).
+- **Verified with synthetic rigged glTF fixtures** (`test/fixtures/pack/`, original generic boxes): 3
+  real-parse unit tests (GLTFLoader path, clips/socket/muzzle), and a synthetic-pack e2e
+  (`PV_USER_MODELS_DIR`) runs a full match with **0 page errors**. Everything also passes with no pack /
+  a broken pack (→ all procedural).
+- **Perf** (10 pack characters + weapons, synthetic fixture): ~30 draw calls (char + socket weapon +
+  muzzle-flash mesh each) vs ~40 for ten procedural operators+weapons; geometry ~0.01 MB (synthetic has
+  no textures). Real counts scale with the user's models — "medium" auto-downscales textures to 1024px
+  and the viewer warns past the budget (medium 40k tris/1024px, high 90k/2048px).
+
+### Not yet done (next)
+- **First-person PackFirstPerson arms/weapon** in the FP cam are loaded by the loader and unit-tested,
+  but CamStage3D's FP rig still uses the procedural `FirstPersonRig`; wiring the FP slot into the FP cam
+  is the remaining step. Third-person pack characters (what other players see) are fully wired.
+- A `SkeletonUtils.clone`-based share would avoid loading one PackCharacter instance per figure (today
+  each of the 10 figures parses its own copy — fine for a handful of distinct files, heavier for many).
+
+## IconProvider (for the valorant-api integration)
+
+The FM-readability overlays and ability badges draw icons through a content-neutral `IconProvider`
+(`screens/matchday/overlays.ts`). The committed default (`IconAtlas`) returns ORIGINAL glyphs; the
+integration session can register a provider backed by the app's existing valorant-api cache (the one
+`MatchLoadScreen.tsx` already uses for agent portraits / map splashes) without touching the overlay
+code. The agent-id plumbing is already in place (`setSlotAgents` / `agentSlugOfSlot`; render passes the
+slot's agent slug to each figure's overlay).
+
+```ts
+interface IconHandle { texture: THREE.Texture; uv: { offset:[number,number]; repeat:[number,number] } } // full texture → offset [0,0], repeat [1,1]
+interface IconProvider {
+  agent(agentId: string | undefined, role: Role): IconHandle;  // fall back to the role glyph when no per-agent art
+  weapon(cls: WeaponClass): IconHandle;
+  ability(kind: AbilityKind): IconHandle;
+}
+```
+
+Registration points:
+- Construction: `new CamStage3D(nav, blockout, { iconProvider })`.
+- Runtime swap: `camStage.setIconProvider(provider)` — rebuilds the figure overlays, keeping role/weapon
+  state. Pass `null` to drop overlays.
+- A URL/portrait provider loads each image into a `THREE.Texture` (e.g. `TextureLoader`) and returns it
+  with `uv = full`; it can lazy-load and update `texture.image` later (sprites share the image). Keep a
+  small cache keyed by agent/weapon/ability id to avoid re-uploading, mirroring the valorant-api cache.
+- 2D tactical tokens (`MatchStage.ts`) currently draw original role glyphs; to show agent icons there,
+  read the same provider/cache in `roleMark`'s call site (it already has the slot → role; add the slug).
+
+## Numbers (this branch)
+
+Procedural operator tiers (10-figure scene = 5 ally + 5 enemy, one weapon each):
+
+| tier | per-operator body tris | 10-figure scene tris | draw calls | pose CPU / frame (10 figures) |
+|---|---|---|---|---|
+| medium (= previous default) | ~8.4k | ~126.8k | **40** | ~0.10 ms |
+| high (new) | ~25.7k | ~340.9k | **40** | ~0.05 ms (detail-independent) |
+
+- **Draw calls are identical (40, at the existing budget):** detail adds triangles to the same two
+  merged meshes per operator, never new draw calls. Verified by the matchday test's 40-call bound.
+- **Pose CPU is detail-independent** (skeletal math on the 13-bone rig, not the mesh), so the only cost
+  of "high" is GPU triangle submission (~2.7×). A 4× CPU-throttle row is therefore the same ratio; the
+  figures' per-frame pose cost stays well under a millisecond for all ten.
+- "high" (~341k tris for ten operators) is near one map mesh's budget (~390k); it is gated to the
+  **high** graphics tier, while **medium** keeps the original ~127k. **low** turns 3D off entirely.
+- Gates: typecheck, build, `test:unit` (78), `test:matchday` (70, incl. registry/external/high-tier),
+  `test:engine` (10), and `test:e2e` (real Electron, default high detail renders with no error) all
+  pass. All tests run on the **empty registry = procedural fallback** path (no external asset present),
+  so the no-model case is covered.
+- The full in-app FPS harness (`test/perf.maps.mjs`) needs the map GLBs in `~/ProjectV-assets`, which
+  are outside this container; run it via `heavy-run.sh` where the assets exist for on-mesh FPS.

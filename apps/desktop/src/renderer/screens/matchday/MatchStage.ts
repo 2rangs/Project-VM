@@ -18,8 +18,10 @@ import type { Frame, FrameEnemy, FrameUnit } from '../../matchday/frame.ts';
 import { findPlayer, formationOffset } from '../../matchday/timeline.ts';
 import { PERCEPTION } from '../../matchday/visibility.ts';
 import { C, FONT } from '../../matchday/theme.ts';
+import { paletteFor } from './map-visuals-data.ts';
 import type { NavDebugFrame, Roadmap } from '../../matchday/navdebug.ts';
 import { HeadingSmoother } from '../../matchday/heading.ts';
+import { roleForSlot, type Role } from './models.ts';
 
 export interface StageView {
   readonly key: string;
@@ -118,6 +120,10 @@ export class MatchStage {
     this.roadmap = roadmap;
     for (const n of this.nodes.values()) n.roadSig = '';
   }
+
+  private mapId = 'ascent';
+  /** Which map's palette tints the no-image schematic fallback; match CamStage3D.setMapId. */
+  setMapId(id: string): void { if (id && id.toLowerCase() !== this.mapId) { this.mapId = id.toLowerCase(); for (const n of this.nodes.values()) n.schematicSig = ''; } }
 
   constructor(private readonly nav: NavModel, private readonly transform: CoordinateTransform) {
     let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity;
@@ -411,6 +417,7 @@ export class MatchStage {
           over.circle(p.x, p.y, r + 5).stroke({ color: C.ink, width: 2, alpha: 0.95 });
         }
         over.circle(p.x, p.y, r).fill(follow && !me ? C.allyDeep : C.ally).stroke({ color: C.bg, width: 2 });
+        this.roleMark(over, roleForSlot(u.slot), p.x, p.y, r * 0.62, C.bg, 0.9); // original role glyph in the token
         if (u.pose.hopProgress != null && u.pose.toZone) {
           // On the way to another zone (zone-hop engine): no path is drawn — the destination is
           // ringed, and an arc around the player shows how far along they are.
@@ -426,7 +433,7 @@ export class MatchStage {
         if ((u.status.state === 'planting' || u.status.state === 'defusing') && u.status.progress != null) {
           this.arc(over, p.x, p.y, r + 5, -Math.PI / 2, -Math.PI / 2 + u.status.progress * Math.PI * 2).stroke({ color: C.sound, width: 3 });
         }
-        node.label(`s:${u.id}`, String(u.slot), p.x, p.y, me ? 13 : compact ? 10 : 12, C.bg);
+        if (me) node.label(`s:${u.id}`, String(u.slot), p.x, p.y, 13, C.bg); // the followed player keeps a number; others read by role glyph
         if (!compact || me) node.label(`n:${u.id}`, opts.nameOf(u.id), p.x, p.y + r + 10, compact ? 10 : 12, C.ally);
         relevant.add(u.pose.zone);
       }
@@ -459,7 +466,7 @@ export class MatchStage {
    * ~30 circles every frame (a large share of the 2D cost on weak graphics).
    */
   private drawSchematic(node: ViewNode, cam: Camera, on: boolean): void {
-    const sig = on ? `${cam.cx.toFixed(1)},${cam.cy.toFixed(1)},${cam.cu.toFixed(5)},${cam.cv.toFixed(5)},${cam.scale.toFixed(3)},${cam.rot.toFixed(4)}` : '';
+    const sig = on ? `${this.mapId},${cam.cx.toFixed(1)},${cam.cy.toFixed(1)},${cam.cu.toFixed(5)},${cam.cv.toFixed(5)},${cam.scale.toFixed(3)},${cam.rot.toFixed(4)}` : '';
     if (sig === node.schematicSig) return;
     node.schematicSig = sig;
     const g = node.schematic;
@@ -467,7 +474,13 @@ export class MatchStage {
     g.clear();
     g.visible = on;
     if (!on) return;
-    for (const z of this.nav.zones) { const p = this.toScreen(cam, z.position); g.circle(p.x, p.y, this.px(cam, 420)).fill({ color: C.line, alpha: 0.55 }); }
+    // No official minimap image: lay down the map's own palette so the fallback reads as this map,
+    // not a generic grey schematic. Plant sites take the site accent; other zones the floor tone.
+    const pal = paletteFor(this.mapId);
+    for (const z of this.nav.zones) {
+      const p = this.toScreen(cam, z.position);
+      g.circle(p.x, p.y, this.px(cam, 420)).fill({ color: z.plantable ? pal.site : pal.room, alpha: z.plantable ? 0.28 : 0.4 });
+    }
     g.cacheAsTexture(true);
   }
 
@@ -588,5 +601,17 @@ export class MatchStage {
   private cross(g: Graphics, x: number, y: number, r: number, color: number, alpha: number): void {
     g.moveTo(x - r, y - r).lineTo(x + r, y + r).stroke({ color, width: 2.5, alpha });
     g.moveTo(x + r, y - r).lineTo(x - r, y + r).stroke({ color, width: 2.5, alpha });
+  }
+
+  /** Original role emblem inside a player token (controller=hex, initiator=chevrons, sentinel=shield,
+   *  duelist=blade) — our own abstract marks, not a game's agent art. Matches the 3D overlay glyphs. */
+  private roleMark(g: Graphics, role: Role, x: number, y: number, r: number, color: number, alpha = 1): void {
+    const w = Math.max(1, r * 0.28);
+    switch (role) {
+      case 'controller': { const pts: number[] = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; pts.push(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.poly(pts).stroke({ color, width: w, alpha }); break; }
+      case 'initiator': for (const dy of [r * 0.28, -r * 0.28]) g.moveTo(x - r, y + r * 0.35 + dy).lineTo(x, y - r * 0.4 + dy).lineTo(x + r, y + r * 0.35 + dy).stroke({ color, width: w, alpha }); break;
+      case 'sentinel': g.moveTo(x, y - r).lineTo(x + r * 0.85, y - r * 0.45).lineTo(x + r * 0.7, y + r * 0.4).lineTo(x, y + r).lineTo(x - r * 0.7, y + r * 0.4).lineTo(x - r * 0.85, y - r * 0.45).closePath().stroke({ color, width: w, alpha }); break;
+      case 'duelist': g.poly([x, y - r, x + r * 0.42, y + r * 0.7, x, y + r * 0.4, x - r * 0.42, y + r * 0.7]).fill({ color, alpha }); break;
+    }
   }
 }

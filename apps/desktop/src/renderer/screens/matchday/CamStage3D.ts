@@ -16,11 +16,32 @@ import type { Frame } from '../../matchday/frame.ts';
 import { EYE_HEIGHT_M, firstPersonPose, toScene, type Blockout } from '../../matchday/world3d.ts';
 import { HeadingSmoother } from '../../matchday/heading.ts';
 import {
-  ABILITY_LIFE_MS, FirstPersonRig, abilityKindOf, animInputFor, applyMapLighting, buildAbilityProp, buildOperator, buildSpike, poseOperator, pulseSpike,
+  ABILITY_LIFE_MS, FirstPersonRig, abilityKindOf, animInputFor, applyMapLighting, buildAbilityProp, buildOperator, buildSpike, buildWeapon, poseOperator, pulseSpike,
   roleForSlot, selectAnimState, setOperatorWeapon, updateAbilityProp, weaponClassOf,
-  type AbilityKind, type AnimState, type Operator, type Role, type WeaponClass,
+  type AbilityKind, type AnimState, type Operator, type ProceduralDetail, type Role, type WeaponClass,
 } from './models.ts';
+import { ModelRegistry, proceduralDetailFor, type GraphicsQuality } from './models-registry.ts';
+import { IconAtlas, FigureOverlay, type IconProvider } from './overlays.ts';
+import { characterFor, weaponFor, type ModelPack } from './model-packs.ts';
+import { loadCharacter, loadWeapon, type PackCharacter, type PackWeapon } from './model-pack-loader.ts';
+import { loadUserPack, fetchPackFile } from './model-pack-source.ts';
+import { COMP_SLUGS } from '../../matchday/roster.ts';
+import { loadValorantApiIcons } from './icons-valorant-api.ts';
+import { isIndoorZone, paletteFor, type MapPalette } from './map-visuals.ts';
 import { C, FONT } from '../../matchday/theme.ts';
+
+/** Options for the cam stage: graphics quality (picks procedural detail) and an optional registry of
+ *  licensed external models. With no registry (the default) the cams use the original procedural
+ *  models; see models-registry.ts / docs/handoff/models-asset-pipeline.md. */
+export interface CamStageOptions {
+  readonly quality?: GraphicsQuality;
+  readonly registry?: ModelRegistry;
+  /** FM-style readability overlays (team ring + role/weapon glyphs over each figure). Default on. */
+  readonly overlays?: boolean;
+  /** Icon source for the overlays. Default = original glyph atlas; an integrator can pass a provider
+   *  backed by the app's existing valorant-api cache. See models handoff for the interface. */
+  readonly iconProvider?: IconProvider;
+}
 
 /** Upper bound on 3D wall renders per second: the display's own rate up to a 144 Hz panel. */
 export const CAMS_FPS = 144;
@@ -29,12 +50,16 @@ export const CAMS_FPS = 144;
 export interface CamRenderConfig {
   /** Ceiling on devicePixelRatio (1 keeps a HiDPI panel from rasterising 4× the pixels). */
   dprMax: number;
-  /** Render soft shadow maps (the single most expensive 3D cost). */
+  /** Render soft shadow maps (the single most expensive 3D cost). Drawn once — the map/sun are static. */
   shadows: boolean;
+  /** Shadow-map resolution (px); medium takes a low-res one, high full-res. Falls back by `shadows`. */
+  shadowSize?: number;
+  /** MSAA on the wall; kept to high only, independent of shadows. Falls back to `shadows`. */
+  antialias?: boolean;
   /** Render frame-rate ceiling for the wall. */
   fpsCap: number;
 }
-const DEFAULT_CAM_CONFIG: CamRenderConfig = { dprMax: 1.5, shadows: true, fpsCap: CAMS_FPS };
+const DEFAULT_CAM_CONFIG: CamRenderConfig = { dprMax: 1.5, shadows: true, shadowSize: 4096, antialias: true, fpsCap: CAMS_FPS };
 /** Outdoor sky / haze for the real map mesh (the blockout keeps the dark tactical look). */
 const SKY = 0xa9c3d6;
 
@@ -88,10 +113,22 @@ class Figure {
   private label: THREE.Sprite | null = null;
   private labelText = '';
   private weaponCls: WeaponClass | null = null;
+  /** FM-style readability: team ring + role glyph + weapon badge over the figure (original art). */
+  private overlay: FigureOverlay | null;
+  /** User model pack (local-only): when loaded, a pack character stands in for the procedural operator;
+   *  a pack weapon (or our procedural weapon) hangs on its socket. Null → original procedural model. */
+  private packChar: PackCharacter | null = null;
+  private packWeapon: PackWeapon | null = null;
+  private socketWeaponProc: THREE.Group | null = null; // procedural weapon on the pack char's socket
 
-  constructor(private readonly color: number, private readonly enemy: boolean, role: Role) {
-    this.op = buildOperator(role, color);
+  private readonly role: Role;
+
+  constructor(private readonly color: number, private readonly enemy: boolean, role: Role, detail: ProceduralDetail = 'medium', provider: IconProvider | null = null) {
+    this.role = role;
+    this.op = buildOperator(role, color, detail);
     this.group.add(this.op.root);
+    this.overlay = provider ? new FigureOverlay(provider, color, role) : null;
+    if (this.overlay) this.group.add(this.overlay.group);
     this.setWeapon('rifle');
     if (enemy) {
       // The engine's sightlines are zone-to-zone, so on the real mesh an enemy it counts as seen
@@ -104,12 +141,65 @@ class Figure {
     this.group.visible = false;
   }
 
+  /** Which game-data agent this figure plays (icon by agent id, else role glyph). */
+  setAgent(agentId: string | undefined, role: Role): void { this.overlay?.setAgent(agentId, role); }
+  /** Grey the readability overlay when the player is down. */
+  setDead(dead: boolean): void { this.overlay?.setDead(dead); }
+  /** Swap the icon source (e.g. a valorant-api-backed provider); rebuilds the overlay, keeping state. */
+  setIconProvider(provider: IconProvider | null): void {
+    const hadWeapon = this.weaponCls ?? 'rifle';
+    if (this.overlay) { this.group.remove(this.overlay.group); this.overlay.dispose(); this.overlay = null; }
+    if (provider) {
+      this.overlay = new FigureOverlay(provider, this.color, this.role);
+      this.overlay.setWeapon(hadWeapon);
+      this.group.add(this.overlay.group);
+    }
+  }
+
+  /** Swap in a pack character (or null to restore the procedural operator). Keeps the overlay. */
+  setPackCharacter(char: PackCharacter | null): void {
+    if (char === this.packChar) return;
+    if (this.packChar) { this.group.remove(this.packChar.root); this.packChar.dispose(); this.packChar = null; }
+    this.clearSocketWeapon();
+    this.packChar = char;
+    if (char) { this.group.add(char.root); this.op.root.visible = false; this.attachSocketWeapon(); }
+    else { this.op.root.visible = true; }
+  }
+  /** Attach a pack weapon to the current pack character's socket (null → fall back to our procedural weapon). */
+  setPackWeapon(weapon: PackWeapon | null): void {
+    if (!this.packChar) { this.packWeapon = weapon; return; }
+    this.clearSocketWeapon();
+    this.packWeapon = weapon;
+    this.attachSocketWeapon();
+  }
+  private socketParent(): THREE.Object3D | null { return this.packChar ? (this.packChar.weaponSocket ?? this.packChar.root) : null; }
+  private clearSocketWeapon(): void {
+    const parent = this.socketParent();
+    if (this.packWeapon && parent) parent.remove(this.packWeapon.tpMount);
+    if (this.socketWeaponProc && parent) parent.remove(this.socketWeaponProc);
+    this.socketWeaponProc = null;
+  }
+  private attachSocketWeapon(): void {
+    const parent = this.socketParent();
+    if (!parent) return;
+    if (this.packWeapon) { parent.add(this.packWeapon.tpMount); return; }
+    // no pack weapon for this class → hang our original weapon model on the socket so one still shows
+    this.socketWeaponProc = buildWeapon(this.weaponCls ?? 'rifle', this.color);
+    parent.add(this.socketWeaponProc);
+  }
+
   /** Carry the model for this weapon class (long guns in both hands, sidearms in the trigger hand). */
   setWeapon(cls: WeaponClass): void {
     if (cls === this.weaponCls) return;
-    setOperatorWeapon(this.op, cls, this.color);
     this.weaponCls = cls;
+    this.overlay?.setWeapon(cls);
+    if (this.packChar) { this.packWeapon = null; this.clearSocketWeapon(); this.attachSocketWeapon(); } // class changed: drop the old pack weapon, show procedural until a new one loads
+    else setOperatorWeapon(this.op, cls, this.color);
   }
+  /** The weapon class this figure currently holds (for the pack-weapon loader). */
+  get currentWeapon(): WeaponClass { return this.weaponCls ?? 'rifle'; }
+  /** True while a pack character stands in for the operator. */
+  get hasPackChar(): boolean { return !!this.packChar; }
 
   setLabel(text: string): void {
     if (text === this.labelText) return;
@@ -129,13 +219,18 @@ class Figure {
 
   /** Pose from the animation state (idle/walk/run/crouch, aim/peek/shoot, reload, plant/defuse, throw, death); `tMs` is match time, so it pauses with playback. */
   animate(st: AnimState, tMs: number, phase: number): void {
-    poseOperator(this.op, st, tMs, phase);
+    if (this.packChar) { this.packChar.animate(st, tMs); this.packWeapon?.update(st, tMs); }
+    else poseOperator(this.op, st, tMs, phase);
     if (this.marker) this.marker.rotation.y = tMs / 400;
   }
+
+  /** Drop all pack models, restoring the procedural operator (pack cleared / quality low). */
+  disposePack(): void { this.setPackCharacter(null); this.packWeapon = null; }
 }
 
 export class CamStage3D {
   private renderer: THREE.WebGLRenderer | null = null;
+  private destroyed = false;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(72, 1, 0.08, 400);
   private readonly mapGroup = new THREE.Group();
@@ -156,22 +251,54 @@ export class CamStage3D {
   private readonly sun = new THREE.DirectionalLight(0xffe2bf, 2.4);
   private readonly hemi = new THREE.HemisphereLight(0xdcecff, 0x1a242e, 1.25);
   private clear = BG;
+  // Blockout surface materials, kept so setMapId can recolour them to the new map's palette.
+  private readonly blockoutMats = {
+    roomOut:  new THREE.MeshStandardMaterial({ roughness: 0.96, side: THREE.DoubleSide }),
+    roomIn:   new THREE.MeshStandardMaterial({ roughness: 0.97, side: THREE.DoubleSide }),
+    corridor: new THREE.MeshStandardMaterial({ roughness: 0.97, side: THREE.DoubleSide }),
+    wall:     new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }),
+    ground:   new THREE.MeshStandardMaterial({ roughness: 1 }),
+    site:     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false }),
+    edge:     new THREE.LineBasicMaterial({ transparent: true, opacity: 0.6 }),
+  };
   private lastSig = '';
   private blank = false; // the canvas is already cleared (no monitors to draw)
   private samples: number[] = [];
   private host: HTMLElement | null = null;
-  private readonly fp = new FirstPersonRig(C.ally);
+  private readonly fp: FirstPersonRig;
+  /** Procedural detail for the pooled figures, chosen from the graphics quality. */
+  private readonly detail: ProceduralDetail;
+  /** Licensed external models, when a manifest is loaded (else everything is procedural). */
+  private readonly registry: ModelRegistry;
+  private readonly quality: GraphicsQuality;
+  /** One shared glyph atlas for ability badges (one GPU texture); also the default icon provider. */
+  private readonly iconAtlas: IconAtlas | null;
+  /** Icon source for the figure overlays (default = the atlas' original glyphs; swappable). */
+  private iconProvider: IconProvider | null;
+  /** game-data agent slug per slot (1..5); defaults to the fixed comp. Set by setSlotAgents. */
+  private slotAgents: string[] = [...COMP_SLUGS];
+  /** User model pack (local-only) currently in effect, and caches for its async loads. */
+  private pack: ModelPack | null = null;
+  private readonly packBytes = new Map<string, Promise<ArrayBuffer | null>>();
+  private readonly figWeaponLoaded = new Map<Figure, WeaponClass>();
+  private packToken = 0; // bumped on each setModelPack so stale async loads are ignored
   readonly perf: CamPerf = { lastMs: 0, avgMs: 0, maxMs: 0, renders: 0, triangles: 0, calls: 0, map: 'blockout', views: 0 };
 
-  constructor(private readonly nav: NavModel, blockout: Blockout, private readonly cfg: CamRenderConfig = DEFAULT_CAM_CONFIG) {
-    this.scene.fog = new THREE.Fog(BG, 18, 110);
-    this.sun.intensity = 1.1; this.sun.color.set(0xfff2dd);
-    this.sun.position.set(40, 80, 20);
+  constructor(private readonly nav: NavModel, blockout: Blockout, private readonly cfg: CamRenderConfig = DEFAULT_CAM_CONFIG, opts: CamStageOptions = {}) {
+    this.quality = opts.quality ?? 'high';
+    this.detail = proceduralDetailFor(this.quality);
+    this.registry = opts.registry ?? ModelRegistry.empty();
+    this.iconAtlas = opts.overlays === false ? null : new IconAtlas();
+    this.iconProvider = opts.iconProvider ?? this.iconAtlas;
+    this.fp = new FirstPersonRig(C.ally, 'duelist', this.detail);
     this.scene.add(this.hemi, this.sun, this.sun.target, this.mapGroup, this.labelGroup);
     this.buildBlockout(blockout);
+    // Light the blockout like the real map (no mesh yet): sky/sun/haze from the map preset, the palette
+    // already baked into its surfaces. When the real mesh later loads, lightForMap re-lights for it.
+    this.lightScene(this.mapGroup);
     for (let i = 0; i < 5; i++) {
-      this.allies.push(new Figure(C.ally, false, roleForSlot(i + 1)));
-      this.enemies.push(new Figure(C.enemy, true, roleForSlot(i + 1)));
+      this.allies.push(new Figure(C.ally, false, roleForSlot(i + 1), this.detail, this.iconProvider));
+      this.enemies.push(new Figure(C.enemy, true, roleForSlot(i + 1), this.detail, this.iconProvider));
       this.scene.add(this.allies[i].group, this.enemies[i].group);
     }
     const beaconMat = new THREE.MeshBasicMaterial({ color: C.sound, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide, fog: false });
@@ -185,7 +312,7 @@ export class CamStage3D {
 
   init(mount: HTMLElement): void {
     this.host = mount;
-    const renderer = new THREE.WebGLRenderer({ antialias: this.cfg.shadows, alpha: true, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ antialias: this.cfg.antialias ?? this.cfg.shadows, alpha: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(this.cfg.dprMax, globalThis.devicePixelRatio || 1));
     renderer.setSize(Math.max(1, mount.clientWidth), Math.max(1, mount.clientHeight));
     renderer.autoClear = false;
@@ -203,7 +330,93 @@ export class CamStage3D {
 
   resize(w: number, h: number): void { if (this.renderer && w > 0 && h > 0) { this.renderer.setSize(w, h); this.lastSig = ''; } }
 
+  /** Graphics quality and the procedural detail the figures were built at. */
+  get graphicsInfo(): { quality: GraphicsQuality; detail: ProceduralDetail; usingExternalModels: boolean } {
+    return { quality: this.quality, detail: this.detail, usingExternalModels: this.registry.hasAny };
+  }
+  /** Licences of any external models in use (for a credits screen / the licence audit). Empty when
+   *  everything is the original procedural models. */
+  externalLicences(): ReturnType<ModelRegistry['licences']> { return this.registry.licences(); }
+
+  /** Set the game-data agent slug each slot (1..5) plays, so overlays/tokens can key by agent and a
+   *  future licensed model can be swapped per agent. Defaults to the fixed comp; LiveMatch passes the
+   *  match's real comp. The default atlas still renders by role, so this is forward-looking plumbing. */
+  setSlotAgents(slugs: readonly string[]): void {
+    if (slugs.length) this.slotAgents = slugs.slice(0, 5).map((s) => s.toLowerCase());
+  }
+  /** The agent slug a slot plays (for 2D tokens and external-model resolution). */
+  agentSlugOfSlot(slot: number): string { return this.slotAgents[(slot - 1) % this.slotAgents.length] ?? ''; }
+
+  /** Swap the icon source for the figure overlays (e.g. a valorant-api-backed provider). Rebuilds the
+   *  overlays, keeping each figure's role/weapon state. Pass null to drop overlays. */
+  setIconProvider(provider: IconProvider | null): void {
+    this.iconProvider = provider;
+    for (const f of [...this.allies, ...this.enemies]) f.setIconProvider(provider);
+  }
+
+  /** Swap the overlays to the real VALORANT 2D icons from valorant-api.com (agent icons, weapon
+   *  silhouettes) once they have all loaded; keeps the original glyphs on any failure / offline. */
+  async useValorantApiIcons(): Promise<boolean> {
+    if (!this.iconAtlas) return false;
+    const p = await loadValorantApiIcons(this.iconAtlas, this.slotAgents);
+    if (!p || this.destroyed) return false;
+    this.setIconProvider(p);
+    return true;
+  }
+
+  // ── user model pack (local-only, FM face-pack style) ────────────────────────────────────────
+
+  private packFileBytes(file: string): Promise<ArrayBuffer | null> {
+    let p = this.packBytes.get(file);
+    if (!p) { p = fetchPackFile(file); this.packBytes.set(file, p); }
+    return p;
+  }
+
+  /** Load the user's local pack (if any) and swap matching players to its models. Call on match start.
+   *  Does nothing at "low" quality (3D is off). Safe to call repeatedly. */
+  async loadUserModelPack(): Promise<void> {
+    if (this.quality === 'low') return;
+    const { pack } = await loadUserPack();
+    this.setModelPack(pack);
+  }
+
+  /** Swap pooled figures to a model pack's characters (agent id → role), else keep the procedural
+   *  operator. Weapons load lazily per class in render. Pass null (or at "low") to restore procedural. */
+  setModelPack(pack: ModelPack | null): void {
+    this.packToken += 1;
+    const token = this.packToken;
+    this.pack = this.quality === 'low' ? null : pack;
+    this.packBytes.clear(); this.figWeaponLoaded.clear();
+    const figs: Array<{ fig: Figure; slot: number }> = [];
+    this.allies.forEach((fig, i) => figs.push({ fig, slot: i + 1 }));
+    this.enemies.forEach((fig, i) => figs.push({ fig, slot: i + 1 }));
+    for (const { fig, slot } of figs) {
+      const slotDef = this.pack ? characterFor(this.pack, this.agentSlugOfSlot(slot), roleForSlot(slot)) : null;
+      if (!slotDef) { fig.setPackCharacter(null); continue; }
+      // own PackCharacter instance per figure (a loaded glTF scene has one parent)
+      this.packFileBytes(slotDef.file).then((buf) => {
+        if (token !== this.packToken || !buf) { if (token === this.packToken) fig.setPackCharacter(null); return; }
+        return loadCharacter(buf, slotDef).then((ch) => { if (token === this.packToken) fig.setPackCharacter(ch); else ch?.dispose(); });
+      }).catch(() => { if (token === this.packToken) fig.setPackCharacter(null); });
+    }
+  }
+
+  /** Attach the pack's weapon for a figure's current class (once per class change); procedural otherwise. */
+  private ensurePackWeapon(fig: Figure, cls: WeaponClass): void {
+    if (!this.pack || !fig.hasPackChar) return;
+    if (this.figWeaponLoaded.get(fig) === cls) return;
+    this.figWeaponLoaded.set(fig, cls);
+    const slotDef = weaponFor(this.pack, undefined, cls);
+    if (!slotDef) { fig.setPackWeapon(null); return; } // no pack weapon for this class → procedural on the socket
+    const token = this.packToken;
+    this.packFileBytes(slotDef.file).then((buf) => {
+      if (token !== this.packToken || !buf || !fig.hasPackChar || fig.currentWeapon !== cls) return;
+      return loadWeapon(buf, slotDef).then((w) => { if (token === this.packToken && fig.hasPackChar && fig.currentWeapon === cls) fig.setPackWeapon(w); else w?.dispose(); });
+    }).catch(() => { /* keep the procedural socket weapon */ });
+  }
+
   destroy(): void {
+    this.destroyed = true;
     // Free GPU/CPU buffers explicitly (three.js does not walk the scene for us): geometries,
     // textures and materials of every mesh, plus the sprite label textures, so leaving the match
     // screen reclaims the mesh and figures instead of waiting on GC + context loss.
@@ -231,21 +444,30 @@ export class CamStage3D {
   // ── map ────────────────────────────────────────────────────────────────────────────────
 
   private buildBlockout(b: Blockout): void {
-    const tri: Record<string, number[]> = { room: [], corridor: [], site: [] };
+    // Zones whose callout reads as interior get the darker/warmer indoor palette (a baked split —
+    // no second real-time light); corridors are always interior connective space.
+    const indoor = new Set<string>();
+    for (const l of b.labels) if (!l.site && isIndoorZone(l.name)) indoor.add(l.id);
+    type Bucket = 'roomOut' | 'roomIn' | 'corridor' | 'site';
+    const tri: Record<Bucket, number[]> = { roomOut: [], roomIn: [], corridor: [], site: [] };
     for (const f of b.floors) {
       const p = f.pts.map(toScene);
-      for (let i = 1; i < p.length - 1; i++) tri[f.kind].push(p[0].x, p[0].y, p[0].z, p[i + 1].x, p[i + 1].y, p[i + 1].z, p[i].x, p[i].y, p[i].z);
+      const bucket: Bucket = f.kind === 'site' ? 'site' : f.kind === 'corridor' ? 'corridor' : (f.zoneId && indoor.has(f.zoneId) ? 'roomIn' : 'roomOut');
+      for (let i = 1; i < p.length - 1; i++) tri[bucket].push(p[0].x, p[0].y, p[0].z, p[i + 1].x, p[i + 1].y, p[i + 1].z, p[i].x, p[i].y, p[i].z);
     }
-    const mesh = (pos: number[], mat: THREE.Material) => {
+    const mesh = (pos: number[], mat: THREE.Material, receive = false) => {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.computeVertexNormals();
-      return new THREE.Mesh(g, mat);
+      const m = new THREE.Mesh(g, mat);
+      m.receiveShadow = receive && this.cfg.shadows;
+      return m;
     };
     this.mapGroup.add(
-      mesh(tri.room, new THREE.MeshStandardMaterial({ color: 0x33485a, roughness: 0.95, side: THREE.DoubleSide })),
-      mesh(tri.corridor, new THREE.MeshStandardMaterial({ color: 0x283a49, roughness: 0.95, side: THREE.DoubleSide })),
-      mesh(tri.site, new THREE.MeshBasicMaterial({ color: C.sound, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })),
+      mesh(tri.roomOut, this.blockoutMats.roomOut, true),
+      mesh(tri.roomIn, this.blockoutMats.roomIn, true),
+      mesh(tri.corridor, this.blockoutMats.corridor, true),
+      mesh(tri.site, this.blockoutMats.site),
     );
     const wallPos: number[] = []; const edge: number[] = [];
     for (const w of b.walls) {
@@ -253,14 +475,17 @@ export class CamStage3D {
       wallPos.push(a.x, a.y, a.z, c.x, c.y, c.z, c.x, c.y + h, c.z, a.x, a.y, a.z, c.x, c.y + h, c.z, a.x, a.y + h, a.z);
       edge.push(a.x, a.y + h, a.z, c.x, c.y + h, c.z, a.x, a.y, a.z, c.x, c.y, c.z);
     }
-    this.mapGroup.add(mesh(wallPos, new THREE.MeshStandardMaterial({ color: 0x4a6072, roughness: 0.9, side: THREE.DoubleSide })));
+    const wall = mesh(wallPos, this.blockoutMats.wall, true);
+    wall.castShadow = this.cfg.shadows;
+    this.mapGroup.add(wall);
     const eg = new THREE.BufferGeometry();
     eg.setAttribute('position', new THREE.Float32BufferAttribute(edge, 3));
-    this.mapGroup.add(new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color: 0x9fb4c4, transparent: true, opacity: 0.55 })));
+    this.mapGroup.add(new THREE.LineSegments(eg, this.blockoutMats.edge));
     const min = toScene(b.bounds.min), max = toScene(b.bounds.max);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(max.x - min.x + 80, max.z - min.z + 80), new THREE.MeshStandardMaterial({ color: 0x101a23, roughness: 1 }));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(max.x - min.x + 80, max.z - min.z + 80), this.blockoutMats.ground);
     ground.rotation.x = -Math.PI / 2;
     ground.position.set((min.x + max.x) / 2, min.y - 0.6, (min.z + max.z) / 2);
+    ground.receiveShadow = this.cfg.shadows;
     this.mapGroup.add(ground);
     for (const l of b.labels) {
       const s = textSprite(l.name.toUpperCase(), l.site ? '#f2d95c' : '#ece8e1', 56);
@@ -268,6 +493,16 @@ export class CamStage3D {
       const p = toScene(l.pos); s.position.set(p.x, p.y, p.z);
       this.labelGroup.add(s);
     }
+    this.paintBlockout();
+  }
+
+  /** Colour the blockout surfaces from the current map's palette (floors, walls, sites, edges). */
+  private paintBlockout(): void {
+    const pal: MapPalette = paletteFor(this.mapId);
+    const m = this.blockoutMats;
+    m.roomOut.color.set(pal.room); m.roomIn.color.set(pal.roomIndoor); m.corridor.color.set(pal.corridor);
+    m.wall.color.set(pal.wall); m.ground.color.set(pal.ground);
+    m.site.color.set(pal.site); m.edge.color.set(pal.edge);
   }
 
   /**
@@ -351,16 +586,39 @@ export class CamStage3D {
   }
 
   /**
-   * Daylight for the real map: sky-blue hemisphere over a warm bounce, a low warm sun whose static
-   * shadow map covers the whole mesh (drawn once — see init), and a haze the colour of the sky.
+   * Apply the map's daylight (map-visuals.ts MAP_LIGHTING) to the scene around `root` — the real mesh
+   * or the blockout group: hemisphere, a sun whose static shadow map covers the whole object (drawn
+   * once — see init), and a haze the colour of the sky. Sets the per-view clear (sky) colour.
    */
-  private lightForMap(root: THREE.Object3D): void {
-    this.clear = applyMapLighting({ hemi: this.hemi, sun: this.sun, scene: this.scene }, root, this.mapId);
+  private lightScene(root: THREE.Object3D): void {
+    this.clear = applyMapLighting({ hemi: this.hemi, sun: this.sun, scene: this.scene }, root, this.mapId, this.cfg.shadowSize ?? (this.cfg.shadows ? 4096 : 1024));
+    this.sun.castShadow = this.cfg.shadows;
     if (this.renderer) this.renderer.shadowMap.needsUpdate = true;
   }
 
-  /** Which map's light preset (models.ts MAP_LIGHTING) the loaded mesh gets; call before setMapScene / setMapGlb. */
-  setMapId(mapId: string): void { this.mapId = mapId.toLowerCase(); }
+  /** The real mesh keeps its vertex colours; nudge them toward the map's real hue with a gentle tint. */
+  private tintMesh(root: THREE.Object3D): void {
+    const tint = paletteFor(this.mapId).meshTint;
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || !m.geometry?.getAttribute('color')) return; // only meshes whose colour comes from vertices
+      const mat = m.material as THREE.MeshStandardMaterial;
+      if (mat && (mat as { isMeshStandardMaterial?: boolean }).isMeshStandardMaterial) mat.color.set(tint);
+    });
+  }
+
+  /** Daylight + tint for the real map mesh. */
+  private lightForMap(root: THREE.Object3D): void {
+    this.tintMesh(root);
+    this.lightScene(root);
+  }
+
+  /** Which map's light preset and palette the stage uses; recolours the blockout and re-lights it. */
+  setMapId(mapId: string): void {
+    this.mapId = mapId.toLowerCase();
+    this.paintBlockout();
+    if (!this.glb) this.lightScene(this.mapGroup); // no mesh yet: re-light the fallback for the new map
+  }
 
   /** Floor height (scene metres) under a game position: the navgraph height on the blockout, a downward ray on the real mesh. */
   private groundY(pos: Vec3): number {
@@ -426,9 +684,12 @@ export class CamStage3D {
       fig.setLabel(opts.nameOf(u.id));
       const cls = gunOf(frame.team, u.slot);
       fig.setWeapon(cls);
+      this.ensurePackWeapon(fig, cls);
       const pr = round.players.find((p) => p.id === u.id);
       const st = selectAnimState({ ...animInputFor(round, { id: u.id, deathMs: pr?.deathMs ?? null }, u.pose, t, cls, abilityBy.get(u.id)), headingRad: yaw });
+      fig.setAgent(this.agentSlugOfSlot(u.slot), roleForSlot(u.slot));
       fig.animate(st, t, u.slot * 1.3);
+      fig.setDead(st.name === 'dead');
       states.set(u.id, { st, cls });
       allyBy.set(u.id, fig);
     }
@@ -438,6 +699,9 @@ export class CamStage3D {
       fig.setLabel(opts.nameOf(e.id));
       const cls = gunOf(foe, e.slot);
       fig.setWeapon(cls);
+      this.ensurePackWeapon(fig, cls);
+      fig.setAgent(this.agentSlugOfSlot(e.slot), roleForSlot(e.slot));
+      fig.setDead(false); // only alive enemies are reported as seen
       fig.animate(selectAnimState(animInputFor(round, { id: e.id, deathMs: null }, { alive: true, moving: false, moveMode: null }, t, cls, abilityBy.get(e.id))), t, e.slot);
       enemyBy.set(e.id, { fig, seenBy: e.seenBy });
     }
@@ -534,6 +798,11 @@ export class CamStage3D {
         g.position.set(s.x, this.groundY(a.pos) + (kind === 'orb' || kind === 'flash' ? 1.2 : 0), s.z);
         g.userData.baseY = g.position.y;
         if (caster) g.rotation.y = Math.atan2(-Math.sin(caster.facingRad), Math.cos(caster.facingRad));
+        if (this.iconAtlas) { // original glyph above the utility so the viewer can read which it is
+          const badge = this.iconAtlas.sharedSprite(`ability:${kind}`, ours ? C.ally : C.enemy);
+          badge.scale.set(0.6, 0.6, 1); badge.position.set(0, kind === 'smoke' || kind === 'wall' ? 4.4 : 1.3, 0);
+          g.add(badge);
+        }
         this.scene.add(g);
         rec = { g, seen: sweep }; this.abilityProps.set(key, rec);
       }

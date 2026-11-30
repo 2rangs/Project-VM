@@ -293,6 +293,31 @@ ipcMain.handle(IPC.mediaFile, async (_e, kind: string, file: string): Promise<Ui
   return null;
 });
 
+// User model packs (local-only, FM face-pack style): pack.json + glTF files the user drops into
+// assets/user-models/ (dev) or the installed app's userData/mods/models/. The app NEVER downloads,
+// ships or commits these — it only loads what the user put there. Read-only; paths are sanitised.
+const PACK_FILE = /^(?:[\w-]{1,40}\/){0,2}[\w.-]{1,60}\.(glb|gltf|bin|png|jpg|jpeg|webp|ktx2)$/i;
+function packDirs(): string[] {
+  if (process.env.PV_USER_MODELS_DIR) return [process.env.PV_USER_MODELS_DIR];
+  const dirs = [path.join(app.getAppPath(), 'assets', 'user-models'), path.join(dirname, '..', '..', 'assets', 'user-models')];
+  try { dirs.push(path.join(app.getPath('userData'), 'mods', 'models')); } catch { /* userData may be unavailable in some contexts */ }
+  return dirs;
+}
+ipcMain.handle(IPC.packManifest, async (): Promise<unknown | null> => {
+  for (const dir of packDirs()) {
+    try { return JSON.parse(await readFile(path.join(dir, 'pack.json'), 'utf8')); } catch { /* try the next location */ }
+  }
+  return null;
+});
+ipcMain.handle(IPC.packFile, async (_e, file: string): Promise<Uint8Array | null> => {
+  const f = String(file).replace(/\\/g, '/');
+  if (!PACK_FILE.test(f) || f.includes('..')) return null;
+  for (const dir of packDirs()) {
+    try { return new Uint8Array(await readFile(path.join(dir, f))); } catch { /* try the next location */ }
+  }
+  return null;
+});
+
 ipcMain.handle(IPC.traceList, async (): Promise<string[]> => {
   try {
     const files = await readdir(tracesDir());

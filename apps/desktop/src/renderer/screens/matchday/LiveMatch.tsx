@@ -30,7 +30,7 @@ import { eventJump, formatClock } from '../../matchday/monitor.ts';
 import { loadPrefs, savePrefs, type MatchPrefs } from '../../matchday/prefs.ts';
 import { roundPlayWindows } from '../../matchday/highlights.ts';
 import { swingMoments, teamWinProb } from '../../matchday/winprob.ts';
-import { rosterHandles } from '../../matchday/roster.ts';
+import { rosterHandles, COMP_SLUGS } from '../../matchday/roster.ts';
 import { usePlayback } from '../../matchday/usePlayback.ts';
 import { MatchStage, type StageView } from './MatchStage.ts';
 import type { CamStage3D } from './CamStage3D.ts';
@@ -289,9 +289,12 @@ export function LiveMatch({ replay, match, teams, sourceLabel, session, autoPlay
     const host = host3dRef.current;
     if (!host) return;
     let alive = true; let ro: ResizeObserver | null = null;
-    void createCamStage3D(nav, PLANT_ZONES, { dprMax: gfx.dprMax, shadows: gfx.shadows, fpsCap: gfx.fpsCap }).then((stage) => {
+    void createCamStage3D(nav, PLANT_ZONES, { dprMax: gfx.dprMax, shadows: gfx.shadows, shadowSize: gfx.shadowSize, antialias: gfx.antialias, fpsCap: gfx.fpsCap }, { quality: gfx.quality }).then((stage) => {
       if (!alive) { stage.destroy(); return; }
       stage.init(host);
+      stage.setSlotAgents(COMP_SLUGS); // agent id per slot (game-data) → overlays / 2D tokens / model swap
+      void stage.loadUserModelPack(); // local-only user model pack (if any); no pack → procedural operators
+      void stage.useValorantApiIcons(); // real agent / weapon icons from valorant-api (runtime, not in git); glyphs if offline
       camStageRef.current = stage;
       (window as unknown as { __mdxPerf?: unknown }).__mdxPerf = stage.perf;
       void preloadMatchAssets('ascent', 20000, true); // covers re-opening the view
@@ -300,7 +303,7 @@ export function LiveMatch({ replay, match, teams, sourceLabel, session, autoPlay
       setCam3dReady(true);
     });
     return () => { alive = false; ro?.disconnect(); camStageRef.current?.destroy(); camStageRef.current = null; setCam3dReady(false); };
-  }, [gfx.cams3d, gfx.dprMax, gfx.shadows, gfx.fpsCap]);
+  }, [gfx.cams3d, gfx.dprMax, gfx.shadows, gfx.fpsCap, gfx.quality]);
   useEffect(() => {
     const stage = camStageRef.current; const root = preparedMesh();
     if (!stage || assets.mesh !== 'ready' || !root) return;

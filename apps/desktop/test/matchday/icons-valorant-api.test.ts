@@ -1,0 +1,36 @@
+// valorant-api icon provider: pure mapping + fallback behaviour (no network, no canvas).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { glyphKeys } from '../../src/renderer/screens/matchday/overlays.ts';
+import type { IconHandle, IconProvider } from '../../src/renderer/screens/matchday/overlays.ts';
+import { ValorantApiIcons, WEAPON_FOR_CLASS, normName } from '../../src/renderer/screens/matchday/icons-valorant-api.ts';
+
+test('normName matches game-data slugs to valorant-api display names', () => {
+  assert.equal(normName('KAY/O'), 'kayo');
+  assert.equal(normName('kayo'), 'kayo');
+  assert.equal(normName('Killjoy'), 'killjoy');
+});
+
+test('every weapon class the overlays know has a representative weapon', () => {
+  const classes = glyphKeys().filter((k) => k.startsWith('weapon:')).map((k) => k.slice(7));
+  for (const c of classes) assert.ok((WEAPON_FOR_CLASS as Record<string, string>)[c], `missing ${c}`);
+});
+
+test('provider uses loaded textures and falls back to the glyphs for anything missing', () => {
+  const glyph = new THREE.Texture();
+  const fb: IconProvider = {
+    agent: (): IconHandle => ({ texture: glyph, uv: { offset: [0, 0], repeat: [0.1, 0.1] } }),
+    weapon: (): IconHandle => ({ texture: glyph, uv: { offset: [0, 0], repeat: [0.1, 0.1] } }),
+    ability: (): IconHandle => ({ texture: glyph, uv: { offset: [0, 0], repeat: [0.1, 0.1] } }),
+  };
+  const jett = new THREE.Texture(), vandal = new THREE.Texture();
+  const p = new ValorantApiIcons(fb, new Map([['jett', jett]]), new Map([['rifle', vandal]]));
+  assert.equal(p.agent('jett', 'duelist').texture, jett);
+  assert.deepEqual(p.agent('jett', 'duelist').uv.repeat, [1, 1]);
+  assert.equal(p.agent('omen', 'controller').texture, glyph);
+  assert.equal(p.agent(undefined, 'controller').texture, glyph);
+  assert.equal(p.weapon('rifle').texture, vandal);
+  assert.equal(p.weapon('sniper').texture, glyph);
+  assert.equal(p.ability('smoke').texture, glyph);
+});

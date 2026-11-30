@@ -428,6 +428,13 @@
 - 검증(실제 로스터, 이 통합 세션): 시드 1–160 **8/8·15/15**(공격 0.515, 피스톨 0.487, 전멸 0.704, 해체 0.192, 폭발 0.087, 시간 초과 0.017), 161–320 **8/8·13/15**(피스톨 0.484; 실패 셀 세미 대 에코 0.990, 에코 대 풀 0.091) — 28차와 동일.
 - 테스트: 루트 307/4 todo, round-simulator 166(perf 28.3 ms/round), match-runner 136, spatial 442, combat 36, perception 32, economy 38, ability 21, career 128, 데스크톱 typecheck·build·unit 80·matchday 76·engine 10. 시크릿·자산 검사 깨끗.
 
+### 31차 main 머지 (2026-11-30) — 4차: 3D 모델 파이프라인·사용자 모델 팩·맵 비주얼·실제 아이콘
+- 사용자 결정: VALORANT IP 그대로 비수익 데모, 스킬 ON 보류(커뮤니티 분석 후), IEEE 무시. 자산 기준 — 2D 아이콘·이미지 사용, 3D 원본 모델은 저장소에 넣지 않고 FM 페이스팩식 사용자 로컬 모델 팩으로.
+- 합친 브랜치: `claude/pv4-models` @ `6aaed36`(모델 레지스트리·glTF 최적화 파이프라인·오퍼레이터 "고" 디테일, 요원 id 배관, 팀색 링·글리프 오버레이(아틀라스 1장)·IconProvider, 사용자 모델 팩 스키마·검증기(한국어 오류)·로더·IPC·검사 화면, **경기 중 3인칭 팩 캐릭터·무기 스왑**, 합성 glTF 픽스처, `docs/MODEL_PACKS.md`), `claude/pv4-map-visuals` @ `3ddd06c`(11개 맵 팔레트·조명 재튜닝·실내/실외 bake·그림자 해상도 티어(중 1024/고 4096)·2D 톤, `tools/map-mesh/web-glb/`).
+- 오케스트레이터: valorant-api IconProvider(`icons-valorant-api.ts` — 요원 아이콘·무기 킬피드 실루엣, 전부 로드 후 교체, 실패 시 글리프), 충돌 해결(K 브랜치가 29차 기반 — `CamStage3D` 생성자 `cfg`+`opts`, `createCamStage3D(…, cfg, opts)`, LiveMatch 지연 생성 경로에 `setSlotAgents`·`loadUserModelPack`·`useValorantApiIcons`, `.gitignore`).
+- 남은 것: 1인칭 팩 팔·무기를 FP 캠에 배선, 팩 캐릭터 파싱 공유(SkeletonUtils.clone), 실제 맵 메시 경로의 중·고 FPS(사용자 Mac).
+- 검증: 시뮬 패키지 변경 없음(결과 불변). 데스크톱 typecheck·build·unit 80·matchday 109·engine 10·e2e 통과. 시크릿·자산 바이너리 검사 깨끗(픽스처는 합성 박스 glTF).
+
 ## 6. 다음 단계
 
 1. PV-4 라운드 엔진 개선분과 PV-2 시나리오 v2를 통합 브랜치에 반영.

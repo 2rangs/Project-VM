@@ -56,6 +56,8 @@ const bridge: PvBridge = {
   loadBannerFile: (pack: string, file: string) => ipcRenderer.invoke(IPC.bannerFile, pack, file),
   mediaManifest: (kind: string) => ipcRenderer.invoke(IPC.mediaManifest, kind),
   mediaFile: (kind: string, file: string) => ipcRenderer.invoke(IPC.mediaFile, kind, file),
+  packManifest: () => ipcRenderer.invoke(IPC.packManifest),
+  packFile: (file: string) => ipcRenderer.invoke(IPC.packFile, file),
   platform: process.platform,
   isElectron: true,
 };

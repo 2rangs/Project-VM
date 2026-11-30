@@ -68,6 +68,8 @@ const browserBridge: PvBridge = {
   async loadBannerFile() { return null; },
   async mediaManifest() { return null; },
   async mediaFile() { return null; },
+  async packManifest() { return null; }, // browser fallback: no local model packs → procedural
+  async packFile() { return null; },
   platform: 'browser',
   isElectron: true, // satisfies the interface; `runtime` below is the honest flag
 };

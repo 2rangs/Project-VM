@@ -6,6 +6,7 @@ import { ReplayViewer } from '@pv/replay-viewer';
 import type { Replay } from '@pv/replay-engine';
 import type { ScreenCtx } from '../App.tsx';
 import { DebuggerScreen } from './DebuggerScreen.tsx';
+import { ModelPackViewer } from './ModelPackViewer.tsx';
 import { useT } from '../i18n/index.tsx';
 import perceptionDemo from '../../data/perception-demo.replay.json';
 
@@ -33,6 +34,7 @@ export function DevScreen({ ctx }: { ctx: ScreenCtx }) {
           <ReplayViewer replay={ctx.replay} size={620} />
         </section>
       )}
+      <ModelPackViewer />
       <DebuggerScreen />
     </div>
   );

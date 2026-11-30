@@ -119,12 +119,23 @@ const accentOfMats = (m: ModelMaterials | number): number => (typeof m === 'numb
 
 // ── geometry kit: primitives placed in a bone's frame, baked to colour (+ skin) attributes ─────
 
+/** Procedural level of detail (chosen from graphics quality; see models-registry.ts). 'medium' is the
+ *  original lightweight geometry, 'high' rounds everything out and adds refinement parts. */
+export type ProceduralDetail = 'medium' | 'high';
+
 interface Part { geo: THREE.BufferGeometry; paint: Paint; bone: number }
 
 class Kit {
   readonly parts: Part[] = [];
   private bone = -1;
   private readonly at = new THREE.Matrix4();
+  /** Level of detail: 'high' rounds out capsules, cylinders and spheres (more segments) and lets
+   *  callers add refinement parts. 'medium' is the original, lightweight geometry (byte-identical). */
+  private readonly detail: ProceduralDetail;
+  readonly high: boolean;
+  constructor(detail: ProceduralDetail = 'medium') { this.detail = detail; this.high = detail === 'high'; }
+  /** Smoothed radial segment count at this detail. */
+  private s(n: number): number { return this.high ? Math.round(n * 1.7) : n; }
   /** Following parts belong to `bone`, authored in its local frame; `bindPos` is that frame's origin in the model. */
   on(bone: number, bindPos: V3 = [0, 0, 0]): this { this.bone = bone; this.at.makeTranslation(...bindPos); return this; }
   add(paint: Paint, g: THREE.BufferGeometry, pos: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], scale: V3 = [1, 1, 1]): this {
@@ -140,17 +151,17 @@ class Kit {
   limb(paint: Paint, a: V3, b: V3, r: number, seg = 10): this {
     const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
     const len = va.distanceTo(vb);
-    const g = new THREE.CapsuleGeometry(r, Math.max(0.001, len - 2 * r * 0.6), 3, seg);
+    const g = new THREE.CapsuleGeometry(r, Math.max(0.001, len - 2 * r * 0.6), this.high ? 5 : 3, this.s(seg));
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), vb.clone().sub(va).normalize());
     const mid = va.clone().add(vb).multiplyScalar(0.5);
     const e = new THREE.Euler().setFromQuaternion(q);
     return this.add(paint, g, [mid.x, mid.y, mid.z], [e.x, e.y, e.z]);
   }
   rbox(paint: Paint, w: number, h: number, d: number, pos: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], r = 0.015): this {
-    return this.add(paint, new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.2, h / 2.2, d / 2.2)), pos, rot);
+    return this.add(paint, new RoundedBoxGeometry(w, h, d, this.high ? 3 : 2, Math.min(r, w / 2.2, h / 2.2, d / 2.2)), pos, rot);
   }
   cyl(paint: Paint, rTop: number, rBot: number, h: number, pos: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], seg = 12, open = false): this {
-    return this.add(paint, new THREE.CylinderGeometry(rTop, rBot, h, seg, 1, open), pos, rot);
+    return this.add(paint, new THREE.CylinderGeometry(rTop, rBot, h, this.s(seg), 1, open), pos, rot);
   }
   /** A cylinder lying along +X (barrels, scopes). */
   tube(paint: Paint, r: number, x0: number, x1: number, y: number, z = 0, seg = 12): this {
@@ -160,11 +171,11 @@ class Kit {
   profile(paint: Paint, pts: ReadonlyArray<readonly [number, number]>, depth: number, z = 0): this {
     const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
     const bevel = Math.min(0.004, depth / 6);
-    const g = new THREE.ExtrudeGeometry(s, { depth: depth - 2 * bevel, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1, curveSegments: 4 });
+    const g = new THREE.ExtrudeGeometry(s, { depth: depth - 2 * bevel, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: this.high ? 2 : 1, curveSegments: this.high ? 7 : 4 });
     return this.add(paint, g, [0, 0, z - depth / 2 + bevel]);
   }
   sphere(paint: Paint, r: number, pos: V3 = [0, 0, 0], scale: V3 = [1, 1, 1], phiLen = Math.PI * 2, thetaLen = Math.PI, rot: V3 = [0, 0, 0]): this {
-    return this.add(paint, new THREE.SphereGeometry(r, 14, 10, 0, phiLen, 0, thetaLen), pos, rot, scale);
+    return this.add(paint, new THREE.SphereGeometry(r, this.s(14), this.s(10), 0, phiLen, 0, thetaLen), pos, rot, scale);
   }
   /** Bake: body (vertex colours) + glow, each with rigid skin attributes when `skinned`. */
   build(role: Role | 'gun', accent: number, skinned: boolean): { body: THREE.BufferGeometry | null; glow: THREE.BufferGeometry | null } {
@@ -200,11 +211,12 @@ class Kit {
 // ── weapons ─────────────────────────────────────────────────────────────────────────────────
 
 interface WeaponGeo { body: THREE.BufferGeometry; glow: THREE.BufferGeometry | null; muzzle: V3; foregrip: V3; magazine: V3; length: number }
-const weaponCache = new Map<WeaponClass, WeaponGeo>();
+const weaponCache = new Map<string, WeaponGeo>();
 
-function weaponGeo(c: WeaponClass): WeaponGeo {
-  const hit = weaponCache.get(c); if (hit) return hit;
-  const k = new Kit();
+function weaponGeo(c: WeaponClass, detail: ProceduralDetail = 'medium'): WeaponGeo {
+  const ck = `${c}:${detail}`;
+  const hit = weaponCache.get(ck); if (hit) return hit;
+  const k = new Kit(detail);
   let muzzle: V3 = [0.7, 0.04, 0]; let foregrip: V3 = [0.36, 0.0, 0]; let magazine: V3 = [0.19, -0.09, 0];
   const grip = (x = 0): void => { k.profile('polymer', [[x - 0.012, 0.005], [x + 0.04, 0.005], [x + 0.022, -0.105], [x - 0.032, -0.1]], 0.034); };
   switch (c) {
@@ -329,18 +341,19 @@ function weaponGeo(c: WeaponClass): WeaponGeo {
   // weapon colours do not depend on the team (the glow material carries the accent)
   const built = k.build('gun', 0xffffff, false);
   const geo: WeaponGeo = { body: built.body!, glow: built.glow, muzzle, foregrip, magazine, length: muzzle[0] };
-  weaponCache.set(c, geo);
+  weaponCache.set(ck, geo);
   return geo;
 }
 
-/** Local points of a weapon class (grip at origin): muzzle, support-hand grip, magazine. */
+/** Local points of a weapon class (grip at origin): muzzle, support-hand grip, magazine. The points
+ *  do not depend on detail, so the lightweight 'medium' build is reused. */
 export function weaponPoints(c: WeaponClass): { muzzle: V3; foregrip: V3; magazine: V3 } {
   const w = weaponGeo(c); return { muzzle: w.muzzle, foregrip: w.foregrip, magazine: w.magazine };
 }
 
 /** A weapon model (grip at origin, muzzle along +X): 2 meshes. `userData.muzzle|foregrip|magazine` are local points. */
-export function buildWeapon(c: WeaponClass, mats: ModelMaterials | number): THREE.Group {
-  const w = weaponGeo(c);
+export function buildWeapon(c: WeaponClass, mats: ModelMaterials | number, detail: ProceduralDetail = 'medium'): THREE.Group {
+  const w = weaponGeo(c, detail);
   const g = new THREE.Group();
   g.add(new THREE.Mesh(w.body, BODY));
   if (w.glow) g.add(new THREE.Mesh(w.glow, sharedGlow(accentOfMats(mats))));
@@ -397,14 +410,14 @@ function bindPositions(rest: V3[]): V3[] {
 interface OperatorGeo { body: THREE.BufferGeometry; glow: THREE.BufferGeometry | null; rest: V3[] }
 const operatorCache = new Map<string, OperatorGeo>();
 
-function operatorGeo(role: Role, accent: number): OperatorGeo {
-  const key = `${role}:${accent}`;
+function operatorGeo(role: Role, accent: number, detail: ProceduralDetail = 'medium'): OperatorGeo {
+  const key = `${role}:${accent}:${detail}`;
   const hit = operatorCache.get(key); if (hit) return hit;
   const heavy = role === 'sentinel', light = role === 'duelist';
   const w = heavy ? 1.08 : light ? 0.93 : 1;
   const rest = restOffsets(role);
   const bp = bindPositions(rest);
-  const k = new Kit();
+  const k = new Kit(detail);
   const sh = RIG.shoulder[2] * w;
 
   // hips
@@ -476,6 +489,10 @@ function operatorGeo(role: Role, accent: number): OperatorGeo {
     k.on(fore, bp[fore]).limb('cloth', [0, 0, 0], [0, -FORE_ARM + 0.03, 0], 0.047 * w)
       .cyl('glow', 0.05 * w, 0.05 * w, 0.022, [0, -FORE_ARM + 0.05, 0], [0, 0, 0], 12)     // accent cuff
       .rbox('glove', 0.075, 0.1, 0.085, [0.01, -FORE_ARM - 0.03, 0], [0, 0, 0], 0.03);     // glove
+    if (k.high) {                                                                           // knuckle ridges + wrist seam
+      for (let i = 0; i < 3; i++) k.rbox('glove', 0.03, 0.02, 0.016, [0.04, -FORE_ARM - 0.075, -0.026 + i * 0.026], [0, 0, 0.2], 0.005);
+      k.rbox('trim', 0.03, 0.025, 0.09, [-0.02, -FORE_ARM + 0.01, 0], [0, 0, 0], 0.008);   // wrist strap
+    }
   }
 
   // head: helmet + a wide visor that shows where the player looks; per-role crest / hood / face plate
@@ -484,6 +501,12 @@ function operatorGeo(role: Role, accent: number): OperatorGeo {
     .rbox('glow', 0.05, 0.055, 0.21, [0.105, 0.11, 0], [0, 0, 0], 0.02)                    // visor (forward)
     .rbox('trim', 0.12, 0.05, 0.27, [0.0, 0.04, 0], [0, 0, 0], 0.02)                       // jaw guard
     .rbox('trim', 0.05, 0.035, 0.08, [0.12, 0.05, 0], [0, 0, 0], 0.012);                   // breather (points forward too)
+  if (k.high) {                                                                             // helmet brow + side plates + crown seam
+    k.rbox('trim', 0.04, 0.03, 0.26, [0.085, 0.16, 0], [0, 0, 0.15], 0.01)                  // brow ridge over the visor
+      .rbox('armor', 0.07, 0.11, 0.03, [0.02, 0.1, 0.12], [0, 0.2, 0], 0.012)               // left ear plate
+      .rbox('armor', 0.07, 0.11, 0.03, [0.02, 0.1, -0.12], [0, -0.2, 0], 0.012)             // right ear plate
+      .cyl('metal', 0.012, 0.012, 0.22, [-0.03, 0.21, 0], [0, 0, 0], 8, false);             // crown seam strip
+  }
   switch (role) {
     case 'duelist':
       k.rbox('armor', 0.22, 0.025, 0.03, [-0.03, 0.24, 0], [0, 0, -0.35], 0.008);          // swept crest
@@ -529,13 +552,15 @@ export interface Operator {
   readonly gunMount: THREE.Bone;
   /** Rest offsets per bone (for resetting a pose). */
   readonly rest: readonly V3[];
+  /** Procedural detail this operator (and its weapon) is built at. */
+  readonly detail: ProceduralDetail;
   /** Weapon class carried (set by setOperatorWeapon; the arms reach for its grips). */
   weaponCls: WeaponClass;
   weapon: THREE.Group | null;
 }
 
-export function buildOperator(role: Role, accent: number): Operator {
-  const geo = operatorGeo(role, accent);
+export function buildOperator(role: Role, accent: number, detail: ProceduralDetail = 'medium'): Operator {
+  const geo = operatorGeo(role, accent, detail);
   const root = new THREE.Group();
   const bones = geo.rest.map((r, i) => { const b = new THREE.Bone(); b.name = Object.keys(BONE)[i]!; b.position.set(...r); return b; });
   bones.forEach((b, i) => { const p = BONE_PARENT[i]!; (p < 0 ? root : bones[p]!).add(b); });
@@ -551,7 +576,7 @@ export function buildOperator(role: Role, accent: number): Operator {
     root.add(sm); meshes.push(sm);
   }
   const op: Operator = {
-    role, root, bones, skeleton, meshes, rest: geo.rest,
+    role, root, bones, skeleton, meshes, rest: geo.rest, detail,
     hips: bones[BONE.hips]!, spine: bones[BONE.spine]!, head: bones[BONE.head]!,
     thighL: bones[BONE.thighL]!, thighR: bones[BONE.thighR]!, shinL: bones[BONE.shinL]!, shinR: bones[BONE.shinR]!,
     upperArmL: bones[BONE.upperArmL]!, upperArmR: bones[BONE.upperArmR]!, foreArmL: bones[BONE.foreArmL]!, foreArmR: bones[BONE.foreArmR]!,
@@ -560,11 +585,12 @@ export function buildOperator(role: Role, accent: number): Operator {
   return op;
 }
 
-/** Hang this weapon class on the operator's gun mount (reuses the model when the class is unchanged). */
+/** Hang this weapon class on the operator's gun mount (reuses the model when the class is unchanged).
+ *  The weapon is built at the operator's own detail level. */
 export function setOperatorWeapon(op: Operator, cls: WeaponClass, accent: number): THREE.Group {
   if (op.weapon && op.weaponCls === cls) return op.weapon;
   if (op.weapon) op.gunMount.remove(op.weapon);
-  op.weapon = buildWeapon(cls, accent); op.weaponCls = cls;
+  op.weapon = buildWeapon(cls, accent, op.detail); op.weaponCls = cls;
   op.gunMount.add(op.weapon);
   return op.weapon;
 }
@@ -949,13 +975,17 @@ export function animateOperator(op: Operator, moving: boolean, tMs: number, phas
 // ── first person: arms per weapon class, posed by the same animation state ──────────────────
 
 /** One arm for the view model: glove at the origin, forearm running along −X toward the elbow. 1 draw call. */
-function viewArmGeo(role: Role, accent: number): THREE.BufferGeometry {
-  const k = new Kit().on(0);
+function viewArmGeo(role: Role, accent: number, detail: ProceduralDetail = 'medium'): THREE.BufferGeometry {
+  const k = new Kit(detail).on(0);
   k.rbox('glove', 0.11, 0.075, 0.085, [0.0, 0.0, 0], [0, 0, 0], 0.03)
-    .rbox('glove', 0.05, 0.03, 0.08, [0.06, 0.01, 0], [0, 0, 0.3], 0.012)                  // fingers
-    .limb('accent', [-0.05, 0, 0], [-0.09, 0, 0], 0.047, 12)                                 // team cuff
+    .rbox('glove', 0.05, 0.03, 0.08, [0.06, 0.01, 0], [0, 0, 0.3], 0.012);                  // knuckles
+  if (k.high) {                                                                              // separated fingers (close-up)
+    for (let i = 0; i < 3; i++) k.rbox('glove', 0.045, 0.02, 0.016, [0.075, 0.016, -0.022 + i * 0.022], [0, 0, 0.32], 0.006);
+    k.rbox('glove', 0.03, 0.02, 0.016, [0.03, -0.028, 0.03], [0, 0.4, 0.1], 0.006);          // thumb
+  }
+  k.limb('accent', [-0.05, 0, 0], [-0.09, 0, 0], 0.047, 12)                                  // team cuff
     .limb('cloth', [-0.09, 0, 0], [-0.42, 0, 0], 0.05, 12)
-    .rbox('trim', 0.12, 0.02, 0.06, [-0.2, 0.048, 0], [0, 0, 0], 0.008);                    // sleeve strap
+    .rbox('trim', 0.12, 0.02, 0.06, [-0.2, 0.048, 0], [0, 0, 0], 0.008);                     // sleeve strap
   return k.build(role, accent, false).body!;
 }
 
@@ -981,14 +1011,16 @@ export class FirstPersonRig {
   private readonly orb: THREE.Mesh;
   private cls: WeaponClass | null = null;
   private readonly accent: number;
+  private readonly detail: ProceduralDetail;
 
-  constructor(accent: number, role: Role = 'duelist') {
+  constructor(accent: number, role: Role = 'duelist', detail: ProceduralDetail = 'medium') {
     this.accent = accent;
+    this.detail = detail;
     this.scene.add(new THREE.HemisphereLight(0xe8f1ff, 0x3a3128, 1.4));
     const key = new THREE.DirectionalLight(0xffe7cc, 1.6); key.position.set(-1, 2, 1); this.scene.add(key);
     const rim = new THREE.DirectionalLight(0x9fc4ff, 0.6); rim.position.set(1, 0.5, -1); this.scene.add(rim);
     this.hold.rotation.y = Math.PI / 2;                      // weapons are modelled along +X; the view looks down −Z
-    const arm = viewArmGeo(role, accent);
+    const arm = viewArmGeo(role, accent, detail);
     this.armL = new THREE.Mesh(arm, BODY); this.armR = new THREE.Mesh(arm, BODY);
     this.flash = new THREE.Mesh(new THREE.OctahedronGeometry(0.05), new THREE.MeshBasicMaterial({ color: 0xffe9a8 }));
     // our own spike device / defuse tool: a hexagonal puck with a glowing core
@@ -1009,7 +1041,7 @@ export class FirstPersonRig {
     if (cls === this.cls) return;
     for (const g of this.guns.values()) g.visible = false;
     let g = this.guns.get(cls);
-    if (!g) { g = buildWeapon(cls, this.accent); this.gunPivot.add(g); this.guns.set(cls, g); }
+    if (!g) { g = buildWeapon(cls, this.accent, this.detail); this.gunPivot.add(g); this.guns.set(cls, g); }
     g.visible = true;
     this.cls = cls;
   }
@@ -1182,60 +1214,11 @@ export function updateAbilityProp(g: THREE.Group, ageMs: number): boolean {
   return true;
 }
 
-// ── per-map light presets ─────────────────────────────────────────────────────────────────────
-
-/** Light for one map's mesh: a sky/ground hemisphere, one sun (casts the static shadow), haze. */
-export interface MapLighting {
-  readonly sky: number; readonly ground: number; readonly hemi: number;
-  readonly sunColor: number; readonly sun: number;
-  /** Sun direction: azimuth from scene +X toward +Z, elevation above the horizon (degrees). */
-  readonly azimuthDeg: number; readonly elevationDeg: number;
-  readonly fog: number; readonly fogNear: number; readonly fogFar: number;
-  /** Clear colour behind the mesh (the sky). */
-  readonly clear: number;
-  readonly exposure: number;
-}
-/** Our own moods per map (time of day / climate), tuned on the vertex-coloured meshes. */
-export const MAP_LIGHTING: Readonly<Record<string, MapLighting>> = {
-  ascent:   { sky: 0xcfe3f5, ground: 0x6e5a44, hemi: 1.15, sunColor: 0xffe2bf, sun: 2.4, azimuthDeg: 148, elevationDeg: 48, fog: 0xa9c3d6, fogNear: 35, fogFar: 160, clear: 0xa9c3d6, exposure: 1.0 },
-  bind:     { sky: 0xf2dcbc, ground: 0x7a5a3a, hemi: 1.05, sunColor: 0xffd9a6, sun: 2.7, azimuthDeg: 120, elevationDeg: 58, fog: 0xd8c4a4, fogNear: 40, fogFar: 170, clear: 0xd9c6a8, exposure: 1.0 },
-  haven:    { sky: 0xd8e6ee, ground: 0x6c5c48, hemi: 1.15, sunColor: 0xfff0d6, sun: 2.3, azimuthDeg: 200, elevationDeg: 55, fog: 0xbfd2dc, fogNear: 40, fogFar: 170, clear: 0xbcd0dc, exposure: 1.0 },
-  split:    { sky: 0xc9d6ea, ground: 0x4c4a52, hemi: 1.2, sunColor: 0xffd0b0, sun: 2.0, azimuthDeg: 30, elevationDeg: 34, fog: 0x9fb0c8, fogNear: 30, fogFar: 140, clear: 0x9dafc8, exposure: 1.0 },
-  icebox:   { sky: 0xe6f1ff, ground: 0x8a97a6, hemi: 1.35, sunColor: 0xf4f8ff, sun: 2.2, azimuthDeg: 250, elevationDeg: 28, fog: 0xd6e4f2, fogNear: 30, fogFar: 140, clear: 0xd4e3f2, exposure: 0.95 },
-  breeze:   { sky: 0xc6ecff, ground: 0x8a7a5c, hemi: 1.15, sunColor: 0xfff4dc, sun: 2.8, azimuthDeg: 95, elevationDeg: 66, fog: 0xa6d8ef, fogNear: 50, fogFar: 200, clear: 0x9fd6f0, exposure: 1.0 },
-  fracture: { sky: 0xf0d2b0, ground: 0x6e4f36, hemi: 1.0, sunColor: 0xffc890, sun: 2.5, azimuthDeg: 300, elevationDeg: 30, fog: 0xd8b996, fogNear: 35, fogFar: 160, clear: 0xd6b894, exposure: 1.0 },
-  pearl:    { sky: 0xb8e2e6, ground: 0x3c5a5c, hemi: 1.3, sunColor: 0xd8f6ff, sun: 1.7, azimuthDeg: 180, elevationDeg: 72, fog: 0x7fb5bd, fogNear: 25, fogFar: 120, clear: 0x78afb8, exposure: 1.05 },
-  lotus:    { sky: 0xd6ead6, ground: 0x5a5a40, hemi: 1.15, sunColor: 0xffe8c4, sun: 2.3, azimuthDeg: 60, elevationDeg: 44, fog: 0xb4cdb8, fogNear: 35, fogFar: 150, clear: 0xb0cab4, exposure: 1.0 },
-  sunset:   { sky: 0xffd2b0, ground: 0x6a4a44, hemi: 1.05, sunColor: 0xffb070, sun: 2.6, azimuthDeg: 280, elevationDeg: 16, fog: 0xe8b8a0, fogNear: 35, fogFar: 160, clear: 0xf0b898, exposure: 1.0 },
-  abyss:    { sky: 0xc4d0e6, ground: 0x30343e, hemi: 1.25, sunColor: 0xe6ecff, sun: 2.0, azimuthDeg: 215, elevationDeg: 52, fog: 0x8d9ab4, fogNear: 30, fogFar: 130, clear: 0x8a98b4, exposure: 1.0 },
-};
-export const lightingFor = (mapId: string): MapLighting => MAP_LIGHTING[mapId.toLowerCase()] ?? MAP_LIGHTING.ascent!;
-
-/**
- * Apply a map's preset to the cams' lights (what CamStage3D.lightForMap does for Ascent today):
- * hemisphere, a sun whose static shadow camera covers the whole mesh, and haze. Returns the clear colour.
- */
-export function applyMapLighting(
-  target: { hemi: THREE.HemisphereLight; sun: THREE.DirectionalLight; scene: THREE.Scene },
-  root: THREE.Object3D, mapId: string, shadowMapSize = 4096,
-): number {
-  const L = lightingFor(mapId);
-  const box = new THREE.Box3().setFromObject(root);
-  const size = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
-  const r = Math.max(size.x, size.z) / 2 + 4;
-  const { hemi, sun, scene } = target;
-  hemi.color.set(L.sky); hemi.groundColor.set(L.ground); hemi.intensity = L.hemi;
-  sun.color.set(L.sunColor); sun.intensity = L.sun * L.exposure;
-  const az = THREE.MathUtils.degToRad(L.azimuthDeg), el = THREE.MathUtils.degToRad(L.elevationDeg);
-  const dir = new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az));
-  sun.position.copy(c).addScaledVector(dir, r * 1.6);
-  sun.target.position.copy(c); sun.target.updateMatrixWorld();
-  sun.castShadow = true;
-  const cam = sun.shadow.camera;
-  cam.left = -r; cam.right = r; cam.top = r; cam.bottom = -r; cam.near = 1; cam.far = r * 4;
-  cam.updateProjectionMatrix();
-  sun.shadow.mapSize.set(shadowMapSize, shadowMapSize);
-  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
-  scene.fog = new THREE.Fog(L.fog, L.fogNear, L.fogFar);
-  return L.clear;
-}
+// ── per-map light presets and palette ───────────────────────────────────────────────────────────
+// The per-map daylight and surface palette now live in ./map-visuals.ts (session L, map visuals).
+// Re-exported here so existing importers (CamStage3D, the perf harness) keep their import paths.
+export {
+  MAP_LIGHTING, lightingFor, applyMapLighting,
+  MAP_PALETTE, paletteFor, isIndoorZone,
+  type MapLighting, type MapPalette,
+} from './map-visuals.ts';

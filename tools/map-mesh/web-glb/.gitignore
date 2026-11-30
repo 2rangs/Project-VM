@@ -1,0 +1,6 @@
+# never commit map binaries (HANDOFF §6, LICENSE_AUDIT §2.0b)
+*.glb
+*.bin
+in/
+out/
+node_modules/
