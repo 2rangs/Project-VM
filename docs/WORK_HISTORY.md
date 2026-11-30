@@ -440,7 +440,7 @@
 ### 32차 main 머지 (2026-11-30) — 5차: 전 맵 플레이 연결, 세이버 사냥(플래그)
 - 사용자 지시 "모든 맵 작업" → 세션 O(데스크톱 연결)·P(엔진)·N(자동 모션). 사용량 한도로 05:00 UTC까지 정지 후 재개, "작업 마무리" 지시로 05:50 마감.
 - 합친 브랜치: `claude/pv5-all-maps` @ `b9eb76c`(엔진 호출부 전체에서 매치 맵 id 사용, 비 Ascent 맵은 `geometry: "own"` — `shared/maps.ts geometryForMap`; 맵별 자산·지오메트리 로딩, 빠른 경기 맵 선택기; `SeriesConfig.ownGeometry` opt-in(기본 false, 바이트 동일, 데이터 없는 Summit·Corrode는 Ascent 폴백)), `claude/pv5-map-engine` @ `b551e99`(공격 설치 후 세이버 사냥 `MatchConfig.saverHunt`, **기본 OFF**, sim-batch `--saver-hunt`, 단위 테스트).
-- 미반영: 세션 N(`claude/pv4-auto-motion`) — 마감 전 push 없음. 세이버 사냥 맵별 게이트 표·전 맵 e2e 스모크·맵별 스크린샷은 마감으로 미완.
+- 후속 머지 `claude/pv4-auto-motion`: 클립 없는 휴머노이드 팩 모델에 절차적 모션 리타깃(`pack-retarget.ts` — pack.json `humanoid` 본 맵, Mixamo·UE·Rigify·축 무관, 상·하체 분리, 무기·반동·사망), 마법사 전신 본 자동 매핑·상태 미리보기·`<이름>.auto.glb` 클립 굽기. desktop unit 80·matchday 146·engine 10·e2e·e2e:pack 통과(렌더러만). 세이버 사냥 맵별 게이트 표·전 맵 e2e 스모크·맵별 스크린샷은 마감으로 미완.
 - 검증(이 통합 세션): 시드 1–160 15/15·161–320 13/15, 기존 8개 둘 다 8/8 — main과 동일(Ascent 바이트 동일). 데스크톱 엔진 경로로 11개 맵 각 1경기 정상 완주(Ascent 13-8 … Abyss 14-12). 루트 313/4 todo, match-runner 136, round-simulator 166, career 128, 데스크톱 typecheck·build·unit 80·matchday 126·engine 10·e2e·series e2e 통과.
 
 ## 6. 다음 단계
