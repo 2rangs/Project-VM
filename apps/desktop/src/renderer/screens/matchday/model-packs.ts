@@ -29,6 +29,19 @@ export type WeaponClip = typeof WEAPON_CLIPS[number];
 export const CHAR_BONES = ['hips', 'spine', 'head', 'handR', 'handL', 'weaponSocket'] as const;
 export type CharBone = typeof CHAR_BONES[number];
 
+/** Full humanoid skeleton map (optional) so a model with no clips can be driven by the procedural motion
+ *  system (pack-retarget.ts): hip + two spine joints + neck/head, both arms (shoulder→hand) and both legs
+ *  (thigh→foot). Every role is optional — the retarget uses whatever is present and the rest just stays at
+ *  bind. Separate from CHAR_BONES (which only needs the socket + a few bones for clip-based packs). */
+export const HUMANOID_BONES = [
+  'hips', 'spine', 'chest', 'neck', 'head',
+  'shoulderL', 'upperArmL', 'foreArmL', 'handL',
+  'shoulderR', 'upperArmR', 'foreArmR', 'handR',
+  'thighL', 'calfL', 'footL',
+  'thighR', 'calfR', 'footR',
+] as const;
+export type HumanoidBone = typeof HUMANOID_BONES[number];
+
 const AXES = ['+x', '-x', '+y', '-y', '+z', '-z'] as const;
 export type Axis = typeof AXES[number];
 
@@ -42,6 +55,9 @@ export interface CharacterSlot {
   readonly forwardAxis: Axis;
   readonly originY: number;
   readonly bones: Readonly<Partial<Record<CharBone, string>>>;
+  /** Optional full humanoid map: when present (enough bones), states without a clip are filled by the
+   *  procedural motion system retargeted onto these bones (pack-retarget.ts). */
+  readonly humanoid?: Readonly<Partial<Record<HumanoidBone, string>>>;
   readonly clips: Readonly<Partial<Record<CharClip, string>>>;
   readonly tris?: number;
 }
@@ -132,7 +148,12 @@ function character(v: unknown, key: string, issues: PackIssue[]): CharacterSlot 
     if (!CHAR_BONES.includes(k as CharBone)) { issues.push({ where: `${where}.bones.${k}`, message: `${where}.bones.${k}: 알 수 없는 본 슬롯입니다(허용: ${CHAR_BONES.join(', ')})`, fatal: false }); continue; }
     if (isStr(val)) bones[k as CharBone] = val; else issues.push({ where: `${where}.bones.${k}`, message: `${where}.bones.${k}: 모델의 본 이름(문자열)이어야 합니다`, fatal: false });
   }
-  return { file: o.file, scale: isNum(o.scale) ? o.scale : 1, forwardAxis, originY: isNum(o.originY) ? o.originY : 0, bones, clips: clips(o.clips, CHAR_CLIPS, where, issues), tris: isNum(o.tris) ? o.tris : undefined };
+  const humanoid: Partial<Record<HumanoidBone, string>> = {};
+  if (o.humanoid && typeof o.humanoid === 'object') for (const [k, val] of Object.entries(o.humanoid as Record<string, unknown>)) {
+    if (!HUMANOID_BONES.includes(k as HumanoidBone)) { issues.push({ where: `${where}.humanoid.${k}`, message: `${where}.humanoid.${k}: 알 수 없는 휴머노이드 본입니다(허용: ${HUMANOID_BONES.join(', ')})`, fatal: false }); continue; }
+    if (isStr(val)) humanoid[k as HumanoidBone] = val; else issues.push({ where: `${where}.humanoid.${k}`, message: `${where}.humanoid.${k}: 모델의 본 이름(문자열)이어야 합니다`, fatal: false });
+  }
+  return { file: o.file, scale: isNum(o.scale) ? o.scale : 1, forwardAxis, originY: isNum(o.originY) ? o.originY : 0, bones, ...(Object.keys(humanoid).length ? { humanoid } : {}), clips: clips(o.clips, CHAR_CLIPS, where, issues), tris: isNum(o.tris) ? o.tris : undefined };
 }
 
 function firstPerson(v: unknown, key: string, issues: PackIssue[]): FirstPersonSlot | null {
@@ -198,6 +219,16 @@ export function validatePack(v: unknown): PackResult {
 /** True when a pack actually fills at least one slot (else the app stays fully procedural). */
 export function packHasContent(p: ModelPack): boolean {
   return !!(Object.keys(p.characters).length || Object.keys(p.firstPerson).length || Object.keys(p.weapons).length || Object.keys(p.props).length);
+}
+
+/** True when a humanoid map carries enough bones to drive a believable procedural pose: at least the
+ *  hips plus one leg joint and one arm joint. Below this the retarget is skipped (clips / bind pose). */
+export function humanoidIsDrivable(h: Readonly<Partial<Record<HumanoidBone, string>>> | undefined): boolean {
+  if (!h) return false;
+  const has = (k: HumanoidBone) => isStr(h[k]);
+  const legs = (has('thighL') && has('calfL')) || (has('thighR') && has('calfR'));
+  const arms = (has('upperArmL') && has('foreArmL')) || (has('upperArmR') && has('foreArmR'));
+  return has('hips') && (legs || arms);
 }
 
 /** Resolve the character slot for an agent id, else its role, else null (→ procedural operator). */
