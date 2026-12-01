@@ -51,6 +51,9 @@ export {
 } from "./economy.js";
 export type { TeamEconomy, PlayerEconomy, BuyDecision, BuyTier, BuyPlan, PlayerBuy, EconomyCall, EconomyOptions, BuyContext, PlayerContext, TeamDecisionTraits, PlayerSettlement, Pickup } from "./economy.js";
 export { renderMatchSummary, renderDecisionTrace } from "./report.js";
+// --- Post-match player box score (K/D, KAST, ADR, first kills, multikills, clutches, trades) ---
+export { computeBoxScore, deriveRates, TRADE_WINDOW_MS } from "./box-score.js";
+export type { MatchBoxScore, PlayerMatchStats, PlayerRates, ClutchTally, RoundInput, RoundPlayer } from "./box-score.js";
 // --- Series layer: veto, map mastery, scouting, best-of-N (docs/SERIES_AND_VETO.md) ---
 export { runSeries, createSeriesSession, prepareSeries, seriesGameLogs, renderSeriesSummary, sideInRound, SIMULATED_GEOMETRY, VETO_BELIEF } from "./series.js";
 export type {
