@@ -13,17 +13,15 @@ import { isAlive, teamPlayers, type MatchTimeline, type RoundTimeline, type Team
 import { TEMPOS, HIGHLIGHT_LEVELS, type Tempo, type ViewMode, type HighlightLevel } from '../../matchday/prefs.ts';
 import type { SwingMoment } from '../../matchday/winprob.ts';
 import { agentOfSlot } from '../../matchday/roster.ts';
-import { buyReason, dropsOf, playerEco, type PlayerEco } from '../../matchday/economy.ts';
+import { buyReason, dropsOf } from '../../matchday/economy.ts';
 import { Icon, ROLE_ICON, STATE_ICON, type IconName } from './Icons.tsx';
+import { useBroadcastArt } from './broadcast-art.tsx';
+import { PlayerCardView } from './BroadcastCards.tsx';
+import { playerCard } from '../../matchday/cards.ts';
 
 export type NameOf = (id: string) => string;
 export type ZoneName = (id: string | null | undefined) => string;
 const other = (t: TeamSlot): TeamSlot => (t === 'A' ? 'B' : 'A');
-/** Engine id of a team's roster slot in the round on screen (atk3 / def3). */
-function playerId(round: RoundTimeline | null, team: TeamSlot, slot: number): string {
-  const prefix = round && round.attacker === team ? 'atk' : 'def';
-  return `${prefix}${slot}`;
-}
 
 /** One line describing what a player is doing, for roster rows and monitor captions. */
 export function statusText(t: TFn, s: MonitorStatus, zoneName: ZoneName, nameOf: NameOf): string {
@@ -137,15 +135,6 @@ export function TopHud({
 
 // ── rosters ────────────────────────────────────────────────────────────────────────────────
 
-function TeamHead({ name, sub, right, tone }: { name: string; sub: ReactNode; right: ReactNode; tone: 'ally' | 'enemy' }) {
-  return (
-    <div className={`mdx-panelhead ${tone}`}>
-      <div><b>{name}</b><span className="mdx-sub">{sub}</span></div>
-      <div className="mdx-panelhead-right">{right}</div>
-    </div>
-  );
-}
-
 /** Our-vs-theirs at a glance: players alive as two opposing bars, so the balance reads without counting dots. */
 export function MatchupStrip({ t, frame }: { t: TFn; frame: Frame | null }) {
   if (!frame) return null;
@@ -161,32 +150,6 @@ export function MatchupStrip({ t, frame }: { t: TFn; frame: Frame | null }) {
       </span>
       <b className="enemy">{b}</b>
     </div>
-  );
-}
-
-function buyLine(t: TFn, round: RoundTimeline | null, team: TeamSlot): ReactNode {
-  const buy = round?.summary?.buys[team];
-  if (!buy) return '—';
-  return <><span className={`mdx-buy buy-${buy.tier}`}>{t(`buy.${buy.tier}`)}</span> {buy.weapon}</>;
-}
-
-/** Weapon + where it came from + (for our players) what they have to spend, as one compact cell. */
-function EcoCell({ t, eco, weapon, alive, nameOfSlot, kills }: { t: TFn; eco: PlayerEco | null; weapon: string; alive: boolean; nameOfSlot: (slot: number) => string; kills: number }) {
-  const src = eco?.source;
-  const tag = src === 'kept' ? t('mdx.eco.kept') : src === 'dropped' ? t('mdx.eco.dropped', { name: eco!.droppedBySlot ? nameOfSlot(eco!.droppedBySlot) : '?' }) : src === 'bought' ? t('mdx.eco.bought') : '';
-  return (
-    <span className="mdx-row-side">
-      <span className="mdx-weapon" title={tag}>
-        {alive ? <>{weapon}{tag && <em className={`mdx-ecotag ${src}`}>{tag}</em>}</> : <Icon name="dead" size={11} />}
-      </span>
-      {eco ? (
-        <span className="mdx-k mdx-eco" title={t('mdx.eco.tip', { spent: eco.spent, util: eco.utility, armor: eco.armor })}>
-          <Icon name="credits" size={9} />{eco.creditsBefore.toLocaleString()}
-          {eco.ultBefore > 0 && <span className="mdx-ultpts"><Icon name="ult" size={9} />{eco.ultBefore}</span>}
-          {kills > 0 && <b>{t('mdx.kills', { n: kills })}</b>}
-        </span>
-      ) : <span className="mdx-k">{kills > 0 ? t('mdx.kills', { n: kills }) : ''}</span>}
-    </span>
   );
 }
 
@@ -214,28 +177,52 @@ export function BuyReasonPanel({ t, frame, nameOf }: { t: TFn; frame: Frame | nu
   );
 }
 
+/** Attack (coral) when this team is the round's attacker, else defense (mint). Flips at the half. */
+function sideOfTeam(round: RoundTimeline | null, team: TeamSlot): 'attack' | 'defense' {
+  return round && team === round.attacker ? 'attack' : 'defense';
+}
+
+/** Team header for a broadcast roster panel: name, side tag and the team bank. */
+function PanelHead({ t, teamName, tone, side, bank }: {
+  t: TFn; teamName: string; tone: 'ally' | 'enemy'; side: 'attack' | 'defense'; bank: { credits: number; ultPoints: number } | null;
+}) {
+  return (
+    <div className={`bc-head ${tone} side-${side}`}>
+      <div className="bc-head-id">
+        <b>{teamName}</b>
+        <span className="bc-head-side"><Icon name={side === 'attack' ? 'attack' : 'defense'} size={11} />{t(side === 'attack' ? 'mdx.side.attack' : 'mdx.side.defense')}</span>
+      </div>
+      {bank && (
+        <div className="bc-head-bank">
+          <span className="mdx-credits"><Icon name="credits" size={12} />{bank.credits.toLocaleString()}</span>
+          <span className="mdx-ult"><Icon name="ult" size={10} />{t('mdx.ult', { n: bank.ultPoints })}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function AllyPanel({ t, frame, teamName, nameOf, zoneName, bank, onPick, focusId, children }: {
   t: TFn; frame: Frame | null; teamName: string; nameOf: NameOf; zoneName: ZoneName;
   bank: { credits: number; ultPoints: number } | null; onPick?: (u: FrameUnit) => void; focusId?: string | null; children?: ReactNode;
 }) {
+  const art = useBroadcastArt();
   const round = frame?.round ?? null;
-  const weapon = round?.summary?.buys[frame!.team].weapon ?? '';
+  const side = frame ? sideOfTeam(round, frame.team) : 'attack';
   return (
-    <aside className="mdx-panel ally" data-testid="ally-panel">
-      <TeamHead tone="ally" name={teamName} sub={frame ? buyLine(t, round, frame.team) : t('mdx.waiting')}
-        right={bank ? <><span className="mdx-credits"><Icon name="credits" size={12} />{bank.credits.toLocaleString()}</span><span className="mdx-ult"><Icon name="ult" size={10} />{t('mdx.ult', { n: bank.ultPoints })}</span></> : null} />
-      <ul className="mdx-rows">
-        {(frame?.units ?? []).map((u) => (
-          <li key={u.slot} className={`mdx-row ally st-${u.status.state} ${focusId === u.id ? 'focus' : ''}`} onClick={onPick ? () => onPick(u) : undefined} data-clickable={onPick ? '' : undefined}>
-            <span className="mdx-slot">{u.slot}</span>
-            <span className="mdx-row-main">
-              <span className="mdx-nameline"><b className="mdx-name">{nameOf(u.id)}</b><AgentTag slot={u.slot} t={t} /></span>
-              <span className="mdx-status"><Icon name={STATE_ICON[u.status.state] ?? 'hold'} size={11} />{statusText(t, u.status, zoneName, nameOf)}</span>
-            </span>
-            <EcoCell t={t} eco={playerEco(round?.summary ?? null, round?.prevSummary ?? null, frame!.team, u.slot, !!frame?.situation.over)} weapon={playerEco(round?.summary ?? null, round?.prevSummary ?? null, frame!.team, u.slot, false)?.weapon ?? weapon} alive={u.pose.alive} nameOfSlot={(sl) => nameOf(playerId(round, frame!.team, sl))} kills={u.kills} />
-            {(u.status.state === 'planting' || u.status.state === 'defusing') && <i className="mdx-progress" style={{ width: `${Math.round((u.status.progress ?? 0) * 100)}%` }} />}
-          </li>
-        ))}
+    <aside className={`mdx-panel bc-panel ally side-${side}`} data-testid="ally-panel">
+      <PanelHead t={t} teamName={teamName} tone="ally" side={side} bank={bank} />
+      <ul className="bc-cards">
+        {(frame?.units ?? []).map((u) => {
+          const card = playerCard(frame!, frame!.team, u.slot, u.pose.alive, u.kills, u.id);
+          const prog = (u.status.state === 'planting' || u.status.state === 'defusing') ? (u.status.progress ?? 0) : null;
+          return (
+            <PlayerCardView key={u.slot} card={card} name={nameOf(u.id)} art={art} side={side} mirror={false}
+              focused={focusId === u.id} onPick={onPick ? () => onPick(u) : undefined} progress={prog}
+              sub={<span className={`bc-state st-${u.status.state}`}><Icon name={STATE_ICON[u.status.state] ?? 'hold'} size={10} />{statusText(t, u.status, zoneName, nameOf)}</span>}
+              testId={`ally-card-${u.slot}`} />
+          );
+        })}
       </ul>
       {children}
     </aside>
@@ -246,15 +233,17 @@ export function EnemyPanel({ t, frame, teamName, nameOf, zoneName, bank, childre
   t: TFn; frame: Frame | null; teamName: string; nameOf: NameOf; zoneName: ZoneName;
   bank: { credits: number; ultPoints: number } | null; children?: ReactNode;
 }) {
+  const art = useBroadcastArt();
   const round = frame?.round ?? null;
   const enemy = frame ? other(frame.team) : 'B';
+  const side = frame ? sideOfTeam(round, enemy) : 'defense';
   const players = round ? teamPlayers(round, enemy) : [];
-  const weapon = round?.summary?.buys[enemy].weapon ?? '';
+  const killsBy = new Map<string, number>();
+  for (const k of frame?.kills ?? []) if (k.killerId) killsBy.set(k.killerId, (killsBy.get(k.killerId) ?? 0) + 1);
   return (
-    <aside className="mdx-panel enemy" data-testid="enemy-panel">
-      <TeamHead tone="enemy" name={teamName} sub={frame ? buyLine(t, round, enemy) : t('mdx.waiting')}
-        right={bank ? <><span className="mdx-credits"><Icon name="credits" size={12} />{bank.credits.toLocaleString()}</span><span className="mdx-ult"><Icon name="ult" size={10} />{t('mdx.ult', { n: bank.ultPoints })}</span></> : null} />
-      <ul className="mdx-rows">
+    <aside className={`mdx-panel bc-panel enemy side-${side}`} data-testid="enemy-panel">
+      <PanelHead t={t} teamName={teamName} tone="enemy" side={side} bank={bank} />
+      <ul className="bc-cards">
         {players.map((p) => {
           const alive = isAlive(p, frame!.tMs);
           const known = frame!.lastKnown.get(p.id);
@@ -262,15 +251,11 @@ export function EnemyPanel({ t, frame, teamName, nameOf, zoneName, bank, childre
             : known?.visible ? t('mdx.intel.visible', { zone: zoneName(known.zone) })
             : known ? t('mdx.intel.lastSeen', { zone: zoneName(known.zone), s: Math.round(known.ageMs / 1000) })
             : t('mdx.intel.unknown');
+          const card = playerCard(frame!, enemy, p.slot, alive, killsBy.get(p.id) ?? 0, p.id);
           return (
-            <li key={p.slot} className={`mdx-row enemy ${alive ? '' : 'st-dead'} ${known?.visible && alive ? 'st-fighting' : ''}`}>
-              <span className="mdx-slot">{p.slot}</span>
-              <span className="mdx-row-main">
-                <span className="mdx-nameline"><b className="mdx-name">{nameOf(p.id)}</b><AgentTag slot={p.slot} t={t} /></span>
-                <span className="mdx-status">{intel}</span>
-              </span>
-              <span className="mdx-row-side"><span className="mdx-weapon">{alive ? (round?.summary?.buys[enemy].players?.[p.slot - 1]?.weapon ?? weapon) : <Icon name="dead" size={11} />}</span></span>
-            </li>
+            <PlayerCardView key={p.slot} card={card} name={nameOf(p.id)} art={art} side={side} mirror
+              sub={<span className={`bc-state ${known?.visible && alive ? 'st-fighting' : ''}`}>{intel}</span>}
+              testId={`enemy-card-${p.slot}`} />
           );
         })}
       </ul>
