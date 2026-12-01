@@ -181,3 +181,20 @@ Re-measured on the fix (own, 100 matches, detonation and attack — base = saver
 | Split | 0.301 → **0.250** | 0.660 → 0.602 | — |
 
 Detonation falls on **every** map and the attack over-performance corrects at the same time (defenders that actually defuse win more planted rounds back). So the big-map over-shoot was dominated by **a movement bug**, not retake logic (§8.1–8.2) and not an irreducible structural limit. After the fix most maps sit near or in band (Abyss 0.089, Haven 0.151, Sunset 0.162, Fracture 0.173); only Lotus (0.220) and Split (0.250) stay elevated, and those are the candidates for any further policy lever — to be re-evaluated **on top of** the mover fix, not under it. The mover fix belongs in `round-simulator` as one shared merge; saver-hunt (§6) and per-map `defenderStarts` (Icebox 0.138, Haven attack 0.581) stack on it.
+
+### 8.5 Retake lever on the plantTactics+gaze bundle — confirmed global trade (no fix)
+
+After the mover fix merged, session V re-calibrated the `plantTactics`+`gaze` bundle (round-simulator holder crosshair floor) on top of it and handed the remaining miss to the retake side: on that bundle base the Ascent gate's **defuse(round) is 0.214/0.217 (> 0.200 band)** — `defuse/plant` bottoms at ~0.33 vs VCT 0.266, and V's guard/floor levers can't lower it (the guards already win the winnable duels). V asked for a team-engine retake-execution lever to weaken the retake (lower `defuse/plant` to ~0.30).
+
+Measured the other side of that trade first — the big maps on the **same bundle base** (`--plant-tactics --gaze`, own, 100 matches):
+
+| Map | det (bundle) | defuse/plant |
+|---|---|---|
+| Split | **0.186** | ~0.40 |
+| Lotus | **0.217** | ~0.40 |
+
+Both are **already above the ≤0.15 detonation band** on the bundle base. So the retake does NOT globally over-succeed: it over-succeeds on **Ascent** (short, covered — defuse 0.214) and still under-succeeds on the **big maps** (long, open — det 0.19–0.22). Because the retake execution is a single global path in `policy.ts`:
+- weakening it (to pull Ascent `defuse/plant` down) raises the big maps' detonation further out of band — **no headroom**;
+- strengthening it (to pull big-map detonation down) raises Ascent defuse further over the band.
+
+**There is no global, principled retake lever that satisfies both** (the save↔retake threshold is a tuning constant — forbidden; the approach already minimises exposure; the exposure→duel resolution is round-simulator, not policy). This is the §5 "retake execution is Ascent-tuned" conclusion, now shown to block the bundle's Ascent gate specifically. The two real options are **(A) map-aware retake execution** (session C's unfinished, hard lever — weaker on Ascent-like geometry, stronger on open maps) or **(B) fix the over-defuse on the bundle (gaze/plantTactics) side** by reducing the Ascent defensive over-strengthening. As-is, `plantTactics+gaze` does not pass the Ascent defuse gate, and the retake side cannot rescue it without regressing the big maps — so it stays flag-OFF unless (A) or (B) is done.
