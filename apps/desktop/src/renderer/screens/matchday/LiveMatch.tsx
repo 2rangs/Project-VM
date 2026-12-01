@@ -330,6 +330,8 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
       (window as unknown as { __mdxPerf?: unknown }).__mdxPerf = stage.perf;
       (window as unknown as { __mdxFpArms?: () => unknown }).__mdxFpArms = () => stage.fpArmsDebug();
       (window as unknown as { __mdxSpike?: () => unknown }).__mdxSpike = () => stage.spikeModelDebug();
+      (window as unknown as { __mdxAbilities?: () => number }).__mdxAbilities = () => stage.abilityCount;
+      (window as unknown as { __mdxPerfProbe?: (n: number) => unknown }).__mdxPerfProbe = (n: number) => stage.perfProbeUtility(n);
       void preloadMatchAssets(mapId, 20000, true); // covers re-opening the view
       ro = new ResizeObserver(() => stage.resize(host.clientWidth, host.clientHeight));
       ro.observe(host);

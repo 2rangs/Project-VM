@@ -9,7 +9,7 @@ import { geometryForMap } from '../shared/maps.ts';
 export interface RunMatchCfg {
   teamA?: { id: string; name: string }; teamB?: { id: string; name: string }; map?: string; seed?: number; recordPerception?: boolean;
   /** Pre-match options chosen in the Match Day setup (see src/shared/ipc.ts MatchOptions). */
-  options?: { opponentMemory?: boolean; minThrowRates?: { teams?: Record<string, number>; players?: Record<string, number> } };
+  options?: { opponentMemory?: boolean; minThrowRates?: { teams?: Record<string, number>; players?: Record<string, number> }; enableAbilities?: boolean };
 }
 export interface RoundProgress { round: number; score: { A: number; B: number } }
 
@@ -31,6 +31,9 @@ export function runMatchCompact(cfg: RunMatchCfg, onRound?: (p: RoundProgress) =
     recordTracks: true,
     ...(cfg.options?.opponentMemory !== undefined ? { opponentMemory: cfg.options.opponentMemory } : {}),
     ...(cfg.options?.minThrowRates ? { minThrowRates: cfg.options.minThrowRates } : {}),
+    // opt-in only: default (undefined) leaves the match-runner's own default (off) so default
+    // matches stay byte-identical. Set from the Match Day "simulate abilities" demo toggle.
+    ...(cfg.options?.enableAbilities ? { enableAbilities: true } : {}),
   }, {
     // one progress report per round; the caller turns it into the loading screen's counter
     onRound: (r, score) => { onRound?.({ round: r.roundNumber, score: { A: score.A, B: score.B } }); },

@@ -16,12 +16,13 @@ import type { Frame } from '../../matchday/frame.ts';
 import { EYE_HEIGHT_M, firstPersonPose, toScene, type Blockout } from '../../matchday/world3d.ts';
 import { HeadingSmoother } from '../../matchday/heading.ts';
 import {
-  FirstPersonRig, abilityKindOf, animInputFor, applyMapLighting, buildAbilityProp, buildOperator, buildSpike, buildWeapon, poseOperator, pulseSpike,
+  FirstPersonRig, abilityKindOf, animInputFor, applyMapLighting, buildAbilityProp, buildOperator, buildSpike, buildWeapon, drawCallsOf, poseOperator, pulseSpike,
   roleForSlot, selectAnimState, setOperatorWeapon, updateAbilityProp, weaponClassOf,
   type AbilityKind, type AnimState, type Operator, type ProceduralDetail, type Role, type WeaponClass,
 } from './models.ts';
 import { ModelRegistry, proceduralDetailFor, type GraphicsQuality } from './models-registry.ts';
 import { resolveAbility } from './ability-data-bundle.ts';
+import { styleFor } from './ability-data.ts';
 import { IconAtlas, FigureOverlay, type IconProvider } from './overlays.ts';
 import { characterFor, weaponFor, propFor, firstPersonFor, PROP_SLOT_KEYS, type ModelPack, type PropKind } from './model-packs.ts';
 import { instanceCharacter, loadWeapon, loadFirstPerson, loadProp, parseGltf, type PackCharacter, type PackWeapon, type PackFirstPerson, type PackProp } from './model-pack-loader.ts';
@@ -1056,6 +1057,43 @@ export class CamStage3D {
       return new THREE.Sprite(mat);
     }
     return this.iconAtlas!.sharedSprite(`ability:${kind}`, color);
+  }
+
+  /** Number of ability props currently in the scene (perf diagnostics for the capture harness / dev). */
+  get abilityCount(): number { return this.abilityProps.size; }
+
+  /**
+   * Dev/diagnostics only (not used in play): spawn `count` styled ability volumes — a mix of agents
+   * and kinds (smoke/wall/molly) — at a steady state, measure the draw calls / triangles / render time
+   * they ADD at the current quality, then remove them. Lets the capture harness record the cost of many
+   * simultaneous smokes (the "6+ utility" perf check) deterministically, independent of match RNG.
+   */
+  perfProbeUtility(count = 8): { count: number; quality: GraphicsQuality; detail: ProceduralDetail; drawCalls: number; triangles: number; baseMs: number; ms: number } {
+    const zero = { count: 0, quality: this.quality, detail: this.detail, drawCalls: 0, triangles: 0, baseMs: 0, ms: 0 };
+    const r = this.renderer;
+    if (!r || this.quality === 'low') return zero;
+    const avg = (fn: () => void, n = 20): number => { let ms = 0; for (let i = 0; i < n; i++) { const t0 = performance.now(); fn(); ms += performance.now() - t0; } return ms / n; };
+    const draw = () => r.render(this.scene, this.camera);
+    const baseMs = avg(draw);
+    const agents = ['omen', 'viper', 'astra', 'harbor', 'jett', 'brimstone', 'cypher', 'clove', 'sage', 'phoenix'];
+    const kinds: AbilityKind[] = ['smoke', 'smoke', 'wall', 'smoke', 'smoke', 'area', 'smoke', 'smoke', 'wall', 'area'];
+    const made: THREE.Group[] = [];
+    for (let i = 0; i < count; i++) {
+      const kind = kinds[i % kinds.length]!;
+      const g = buildAbilityProp(kind, C.ally, { style: styleFor(agents[i % agents.length]!, kind), radiusM: 4, detail: this.detail });
+      g.position.set((i % 4) * 7 - 10, 0, -Math.floor(i / 4) * 7 - 10);
+      updateAbilityProp(g, 1500, kind === 'smoke' ? 14000 : 8000); // steady state (grown, not fading)
+      this.scene.add(g); made.push(g);
+    }
+    // draw calls from the added props = one per visible mesh (no instancing); triangles from a fresh render.
+    const drawCalls = made.reduce((s, g) => s + drawCallsOf(g), 0);
+    r.info.autoReset = true; r.info.reset(); draw();
+    const triangles = r.info.render.triangles;
+    const ms = avg(draw);
+    // dispose only the per-instance materials — the geometry is shared/cached across ability props.
+    for (const g of made) { this.scene.remove(g); g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).dispose(); }); }
+    draw();
+    return { count, quality: this.quality, detail: this.detail, drawCalls, triangles, baseMs, ms };
   }
 
   private sample(ms: number, renderer: THREE.WebGLRenderer): void {

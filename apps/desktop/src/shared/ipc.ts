@@ -107,6 +107,9 @@ export interface MatchOptions {
   moodEffects?: boolean;
   aiManager?: boolean;
   timeoutsPerHalf?: number;
+  /** Simulate agent abilities (engine flag, default off; off = byte-identical default match). When on,
+   *  the round replay carries abilityUse events so the match screen can draw per-agent utility. */
+  enableAbilities?: boolean;
 }
 
 // ── Round decisions: WHY a round went the way it did. Mirrors match-runner
