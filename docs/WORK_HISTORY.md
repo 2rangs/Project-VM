@@ -443,6 +443,12 @@
 - 후속 머지 `claude/pv4-auto-motion`: 클립 없는 휴머노이드 팩 모델에 절차적 모션 리타깃(`pack-retarget.ts` — pack.json `humanoid` 본 맵, Mixamo·UE·Rigify·축 무관, 상·하체 분리, 무기·반동·사망), 마법사 전신 본 자동 매핑·상태 미리보기·`<이름>.auto.glb` 클립 굽기. desktop unit 80·matchday 146·engine 10·e2e·e2e:pack 통과(렌더러만). 세이버 사냥 맵별 게이트 표·전 맵 e2e 스모크·맵별 스크린샷은 마감으로 미완.
 - 검증(이 통합 세션): 시드 1–160 15/15·161–320 13/15, 기존 8개 둘 다 8/8 — main과 동일(Ascent 바이트 동일). 데스크톱 엔진 경로로 11개 맵 각 1경기 정상 완주(Ascent 13-8 … Abyss 14-12). 루트 313/4 todo, match-runner 136, round-simulator 166, career 128, 데스크톱 typecheck·build·unit 80·matchday 126·engine 10·e2e·series e2e 통과.
 
+### 33차 main 머지 (2026-12-01) — 6차 1부: open-aim 데이터, 박스스코어, 감독 버튼 가림 수정
+- `claude/pv6-open-aim-analysis` @ `82999a2`: open-aim(MIT, unkwsr) 프리에임·홀드·리테이크 드릴을 우리 uu·zone으로 변환(9개 맵, 90드릴·~1,345지점, 8개 맵 오차 1cm 미만), `docs/research/OPEN_AIM_ANALYSIS.md`, `tools/open-aim-import/`. 오케스트레이터가 상류 MIT LICENSE 본문을 `datasets/external/open-aim/LICENSE`로 동봉.
+- `claude/pv6-stats` @ `2624083`: 경기 후 박스스코어(`MatchConfig.boxScore`, 경기 후 집계·틱 비용 0 — K/D/A·KAST·ADR·HS%·첫킬/첫데스·멀티킬·클러치·트레이드·이코노미), 결과·시리즈·선수 화면 표, 커리어 시즌 누적, sim-batch reported-only 분포. runMatch 해시 동일, sim-batch 1–160 15/15(이 통합 세션).
+- 수정(오케스트레이터): 3D 팀 캠 모드에서 감독 지시 버튼·서랍이 경기 화면 오버레이(z-index 40) 아래에 깔려 클릭 불가 → `manager.css` z-index 45. 시리즈 e2e가 그래픽 품질 자동 감지에 따라 간헐 실패하던 원인. 수정 후 시리즈 e2e 3회 중 3회 통과(첫 1회는 수정 전 빌드 캐시).
+- 진행 중: Q(세이버 사냥 맵별 게이트 — Ascent 두 구간 8/8 통과, Abyss 폭발 0.243→0.165), R(데스크톱 마무리), U(전진 수비 홀드), V(설치 후 가드 크로스파이어).
+
 ## 6. 다음 단계
 
 1. PV-4 라운드 엔진 개선분과 PV-2 시나리오 v2를 통합 브랜치에 반영.
