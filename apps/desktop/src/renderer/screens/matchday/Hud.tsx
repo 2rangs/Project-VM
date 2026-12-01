@@ -321,6 +321,87 @@ export function IntelPanel({ t, frame, nameOf, zoneName, limit = 6 }: { t: TFn; 
   );
 }
 
+const REGION_LABEL: Record<string, string> = { A: 'A', B: 'B', C: 'C', mid: '미드' };
+const PLAN_LABEL: Record<string, string> = {
+  executeA: 'A 실행', executeB: 'B 실행', executeC: 'C 실행', split: '미드 스플릿',
+  fakeThenRotate: '페이크 후 로테이트', midControl: '미드 장악', defaultLateExecute: '기본 후 늦은 실행',
+};
+const EFFECT_LABEL: Record<string, string> = {
+  smoke: '연막', flash: '섬광', recon: '정찰', molly: '몰로토프', wall: '장벽', concuss: '진동',
+  slow: '감속', trap: '장치', decoy: '교란', heal: '회복', movement: '이동기', suppress: '무력화',
+};
+const AGENT_KO: Record<string, string> = {
+  omen: '오멘', brimstone: '브림스톤', viper: '바이퍼', astra: '아스트라', harbor: '하버', clove: '클로브',
+  sova: '소바', breach: '브리치', skye: '스카이', kayo: '케이오', 'kay-o': '케이오', fade: '페이드', gekko: '게코',
+  jett: '제트', raze: '레이즈', phoenix: '피닉스', reyna: '레이나', yoru: '요루', neon: '네온', iso: '이소',
+  killjoy: '킬조이', cypher: '사이퍼', sage: '세이지', chamber: '체임버', deadlock: '데드록', vyse: '바이스',
+};
+const agentKo = (slug: string): string => AGENT_KO[slug.toLowerCase()] ?? slug;
+
+type FrameHypothesis = NonNullable<Frame['hypothesis']>;
+
+/**
+ * Build the IGL's Korean call sentence from the STRUCTURED hypothesis (the engine ships ASCII-only
+ * data; the sentence is composed here so no multibyte text crosses the engine line protocol).
+ * "{근거} 보아하니 {구역별 인원} 추정 → {콜}."
+ */
+export function hypothesisNarrativeKo(h: FrameHypothesis): string {
+  if (h.headcounts.length === 0) return '뚜렷한 단서 없음 — 기본(default)으로 정보 수집.';
+  const cues = h.located.slice(0, 3).map((l) => {
+    const where = l.region ? `${REGION_LABEL[l.region] ?? l.region} ` : '';
+    const eff = l.abilityKind ? EFFECT_LABEL[l.abilityKind] ?? l.abilityKind : '스킬';
+    return l.agentId ? `${where}${agentKo(l.agentId)} ${eff}` : `${where}${eff}`;
+  });
+  const cueClause = cues.length > 0 ? `${cues.join(', ')} 소리` : h.headcounts.slice(0, 2).map((c) => `${REGION_LABEL[c.region] ?? c.region} 쪽 기척`).join(', ');
+  const counts = h.headcounts.map((c) => `${REGION_LABEL[c.region] ?? c.region}에 ${c.low === c.high ? `${c.low}명` : `${c.low}–${c.high}명`}`).join(', ');
+  const R = (r: string | null) => (r ? REGION_LABEL[r] ?? r : '');
+  let call: string;
+  if (h.planHint === 'fakeThenRotate' && h.stackedRegion && h.targetRegion) call = `${R(h.stackedRegion)} 페이크 후 ${R(h.targetRegion)}로 로테이트`;
+  else if ((h.planHint === 'executeA' || h.planHint === 'executeB' || h.planHint === 'executeC') && h.targetRegion) call = `${R(h.targetRegion)} 빠른 실행`;
+  else if (h.planHint === 'split') call = '미드 장악 후 스플릿';
+  else call = '기본(default) 후 늦은 실행';
+  return `${cueClause} 보아하니 ${counts} 추정 → ${call}.`;
+}
+
+/**
+ * The IGL's utility-intel read: the Korean hypothesis/call, per-site headcount estimate and the
+ * agents it located from heard skill sounds. Rendered only when utility-intel recorded a hypothesis.
+ */
+export function HypothesisPanel({ frame, agentNameKo }: { frame: Frame | null; agentNameKo?: (slug: string) => string }) {
+  const h = frame?.hypothesis;
+  if (!h) return null;
+  const pct = Math.round((h.confidence ?? 0) * 100);
+  return (
+    <div className="mdx-intel mdx-hypothesis" data-testid="hypothesis-panel">
+      <div className="mdx-feedhead"><i>//</i>IGL 가설
+        {h.planHint && <span className="mdx-plan-badge" data-testid="hypothesis-plan">{PLAN_LABEL[h.planHint] ?? h.planHint}</span>}
+        <span className="mdx-conf" title="신뢰도">{pct}%</span>
+      </div>
+      <p className="mdx-hypo-call" data-testid="hypothesis-call">{hypothesisNarrativeKo(h)}</p>
+      {h.headcounts.length > 0 && (
+        <div className="mdx-hypo-counts">
+          {h.headcounts.map((c) => (
+            <span key={c.region} className={`mdx-count${c.region === h.stackedRegion ? ' stacked' : ''}${c.region === h.targetRegion ? ' target' : ''}`}>
+              <b>{REGION_LABEL[c.region] ?? c.region}</b>{c.low === c.high ? `${c.low}` : `${c.low}–${c.high}`}명
+            </span>
+          ))}
+        </div>
+      )}
+      {h.located.length > 0 && (
+        <div className="mdx-hypo-agents">
+          {h.located.slice(0, 5).map((l, i) => (
+            <span key={`${l.zone}${i}`} className="mdx-agent-chip">
+              {l.region ? `${REGION_LABEL[l.region] ?? l.region} ` : ''}
+              {l.agentId ? (agentNameKo?.(l.agentId) ?? l.agentId) : (l.abilityKind ? '미상' : '?')}
+              {l.abilityKind ? ` ${EFFECT_LABEL[l.abilityKind] ?? l.abilityKind}` : ''}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** The coach order in force for the round on screen (set during a tactical timeout). */
 export function OrderChip({ t, order }: { t: TFn; order: { strategy?: string; economy?: string; tempo?: string } | null }) {
   if (!order) return null;

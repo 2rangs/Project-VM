@@ -159,9 +159,10 @@ export function plantSpotRefOf(spatial: SpatialEngine): (point: { x: number; y: 
  */
 export class WrappedTeamPolicy implements DecisionPolicy {
   private readonly inner: TeamDecisionPolicy;
-  constructor(private readonly sq: SpatialQuery, abilityEffect?: (abilityId: string) => string | undefined, spatial?: SpatialEngine, tactics?: MapTactics, plantTactics = false, midControl = false, information = false, ecoDefenseStack = false, saverHunt = false) {
+  constructor(private readonly sq: SpatialQuery, abilityEffect?: (abilityId: string) => string | undefined, spatial?: SpatialEngine, tactics?: MapTactics, plantTactics = false, midControl = false, information = false, ecoDefenseStack = false, saverHunt = false, utilityIntel = false) {
     this.inner = new TeamDecisionPolicy(sq, {
       ...(information ? { information: true } : {}),
+      ...(utilityIntel ? { utilityIntel: true } : {}),
       ...(tactics ? { tactics } : {}),
       ...(ecoDefenseStack ? { ecoDefenseStack: true } : {}),
       ...(saverHunt ? { saverHunt: true } : {}),
@@ -259,8 +260,9 @@ export function makeSimPolicies(
   information = false,
   ecoDefenseStack = false,
   saverHunt = false,
+  utilityIntel = false,
 ): Readonly<Record<Side, WrappedTeamPolicy>> {
-  return { attack: new WrappedTeamPolicy(sq, abilityEffect, spatial, tactics, plantTactics, midControl, information, ecoDefenseStack, saverHunt), defense: new WrappedTeamPolicy(sq, abilityEffect, spatial, tactics, plantTactics, midControl, information, ecoDefenseStack, saverHunt) };
+  return { attack: new WrappedTeamPolicy(sq, abilityEffect, spatial, tactics, plantTactics, midControl, information, ecoDefenseStack, saverHunt, utilityIntel), defense: new WrappedTeamPolicy(sq, abilityEffect, spatial, tactics, plantTactics, midControl, information, ecoDefenseStack, saverHunt, utilityIntel) };
 }
 
 /** Cast the wrapped policies to the round-simulator's DecisionPolicy record (R2-B brand bridge). */

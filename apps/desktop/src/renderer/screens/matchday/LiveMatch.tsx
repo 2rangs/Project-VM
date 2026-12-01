@@ -37,7 +37,7 @@ import { createCamStage3D } from './cams3d-loader.ts';
 import { useGraphics } from '../../settings/graphics.tsx';
 import { preloadMatchAssets, preparedMesh, preparedMinimapUrl, useMatchAssets } from './assets.ts';
 import { loadMapGeometry, preparedMapGeometry } from './map-geometry.ts';
-import { AgentTag, AllyPanel, Banners, BuyReasonPanel, BottomBar, EnemyPanel, IntelPanel, KillFeed, MatchupStrip, OrderChip, RoundResult, TopHud, WinProbBar, statusText } from './Hud.tsx';
+import { AgentTag, AllyPanel, Banners, BuyReasonPanel, BottomBar, EnemyPanel, HypothesisPanel, IntelPanel, KillFeed, MatchupStrip, OrderChip, RoundResult, TopHud, WinProbBar, statusText } from './Hud.tsx';
 import { Icon, STATE_ICON } from './Icons.tsx';
 import { LoadingInline } from '../../loading/Loading.tsx';
 import './matchday.css';
@@ -501,6 +501,7 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
               focusId={highlightId} onPick={(u) => setSelSlot((c) => (c === u.slot ? null : u.slot))}>
               <OrderChip t={t} order={activeOrder} />
               {viewTeam === OUR_TEAM && <BuyReasonPanel t={t} frame={frame} nameOf={nameOf} />}
+              <HypothesisPanel frame={frame} />
               <IntelPanel t={t} frame={frame} nameOf={nameOf} zoneName={zoneName} />
             </AllyPanel>
             <div className="mdx-mapcol">

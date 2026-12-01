@@ -572,3 +572,21 @@
 .mdx-swing i { font-style: normal; font-size: 10px; color: var(--mx-muted); font-variant-numeric: tabular-nums; }
 .mdx-swing b { font-family: var(--mx-font); }
 .mdx-swing.up b { color: var(--mx-ally); } .mdx-swing.down b { color: var(--mx-enemy, #ff4655); }
+
+/* ── utility-intel: IGL hypothesis / call panel ─────────────────────────────────────────── */
+.mdx-hypothesis { border-left: 2px solid var(--mx-ally, #16b8a6); }
+.mdx-hypothesis .mdx-feedhead { display: flex; align-items: center; gap: 6px; }
+.mdx-plan-badge { background: var(--mx-ally, #16b8a6); color: #06110f; font-weight: 700; font-size: 10px; padding: 1px 6px; border-radius: 3px; }
+.mdx-hypothesis .mdx-conf { margin-left: auto; font-size: 10px; color: var(--mx-muted); font-variant-numeric: tabular-nums; }
+.mdx-hypo-call { margin: 4px 0; font-size: 12px; line-height: 1.4; color: var(--mx-fg, #e7eef5); white-space: normal; }
+.mdx-hypo-counts { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+.mdx-count { font-size: 11px; padding: 1px 6px; border-radius: 3px; background: #10202cb0; color: var(--mx-muted); font-variant-numeric: tabular-nums; }
+.mdx-count b { margin-right: 3px; color: var(--mx-fg, #e7eef5); }
+.mdx-count.stacked { background: #3a1116c0; color: #ff8a93; } .mdx-count.stacked b { color: #ff4655; }
+.mdx-count.target { outline: 1px solid var(--mx-ally, #16b8a6); }
+.mdx-hypo-agents { display: flex; flex-wrap: wrap; gap: 4px; }
+.mdx-agent-chip { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: #0e1a24; color: var(--mx-muted); border: 1px solid #1d2c38; }
+/* heard-ability marker on the 2D tactical map (dashed + confidence alpha = inferred, not deployed) */
+.mdx-heard-ability { position: absolute; transform: translate(-50%, -50%); pointer-events: none; border: 1px dashed var(--mx-ally, #16b8a6); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.mdx-heard-ability img { width: 70%; height: 70%; object-fit: contain; }
+.mdx-heard-ability.evidence { box-shadow: 0 0 0 2px #16b8a644; }

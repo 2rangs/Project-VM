@@ -38,10 +38,10 @@ import type {
   RetakePlans,
 } from "@pv/shared-types";
 import { planForSpot } from "@pv/shared-types";
-import { buildTeamBelief, enemyPressureOnZone, InformationLayer, type CommsLedger, type InfoProfile, type InformationTrace } from "@pv/decision-engine";
+import { buildTeamBelief, enemyPressureOnZone, InformationLayer, buildUtilityIntelHypothesis, type CommsLedger, type InfoProfile, type InformationTrace, type UtilityIntelHypothesis, type HypothesisPriors } from "@pv/decision-engine";
 import { generateActions, type GenerationResult } from "@pv/action-generator";
 import { synthContextFromView } from "./view.js";
-import { assignRoles, enemySiteBias, isEco, isPartialBuy, profileFor, reconsider, selectStrategy } from "./igl.js";
+import { assignRoles, enemySiteBias, isEco, isPartialBuy, profileFor, reconsider, selectStrategy, type SiteLetter, type StrategyHint } from "./igl.js";
 import { DEFAULT_MID_CONTROL_TUNING, decideMidCall, midCallWeight, midControlState, ownControl, stepMidControl, type MidCall } from "./mid-control.js";
 import { tendencyLean, type OpponentRead } from "./opponent-model.js";
 import { choosePlayerCommand, type PlayerChoice } from "./player-policy.js";
@@ -121,6 +121,14 @@ export interface TeamPolicyOptions {
   readonly information?: boolean;
   /** Test hook: replace the information layer's deterministic draws (salt → u in [0,1)). */
   readonly informationDraw?: (salt: string) => number;
+  /**
+   * Utility-intel (docs/handoff/utility-intel.md): the IGL forms an explicit hypothesis from heard
+   * skill sounds (identity-tiered), footsteps, sight and the opponent read, then nudges the opening
+   * call and mid-round swing toward the thin site it reads (fake the stacked one, hit the thin one,
+   * split on a mid read). Default OFF — with it off no hypothesis is built and the call is
+   * byte-identical to the pooled engine. Builds on `information` where that is also on.
+   */
+  readonly utilityIntel?: boolean;
   /**
    * Eco-defence stack (docs/handoff/attack-closing.md): on a save/eco defence, group a stack onto
    * the site the attack is likeliest to hit BEFORE contact, so the cheap guns meet the entry in a
@@ -462,6 +470,41 @@ export interface PolicyOrder {
   readonly asOpening?: boolean;
 }
 
+const EXECUTE_STRATEGY_OF: Readonly<Record<SiteLetter, TeamStrategy>> = { A: "aExecute", B: "bExecute", C: "cExecute" };
+
+/**
+ * Turn a utility-intel hypothesis into the IGL's {@link StrategyHint}: boost the strategy the read
+ * argues for (execute the thin site, fake the stacked one toward the thin one, or split on a mid
+ * read), scaled by how confident the read is, and lower the mid-round swing bar by that confidence.
+ */
+function strategyHintFrom(h: UtilityIntelHypothesis): StrategyHint {
+  const boosts: Partial<Record<TeamStrategy, number>> = {};
+  const BOOST = 1 + 2 * h.confidence; // up to 3× at full confidence
+  const asSite = (r: UtilityIntelHypothesis["targetRegion"]): SiteLetter | undefined =>
+    r === "A" || r === "B" || r === "C" ? r : undefined;
+  const thin = asSite(h.targetRegion);
+  const stacked = asSite(h.stackedRegion);
+  switch (h.planHint) {
+    case "executeA": boosts.aExecute = BOOST; break;
+    case "executeB": boosts.bExecute = BOOST; break;
+    case "executeC": boosts.cExecute = BOOST; break;
+    case "split": boosts.midControl = BOOST; break;
+    case "fakeThenRotate":
+      if (stacked === "A" && thin === "B") boosts.fakeAtoB = BOOST;
+      else if (stacked === "B" && thin === "A") boosts.fakeBtoA = BOOST;
+      else if (thin) boosts[EXECUTE_STRATEGY_OF[thin]] = BOOST;
+      break;
+    default: break; // defaultLateExecute / midControl-on-defence: no boost, let the base call stand
+  }
+  return {
+    boosts,
+    ...(thin ? { thinSite: thin } : {}),
+    ...(stacked ? { stackedSite: stacked } : {}),
+    swingBias: Number((h.confidence).toFixed(3)),
+    confidence: h.confidence,
+  };
+}
+
 export class TeamDecisionPolicy implements DecisionPolicy {
   private order: PolicyOrder | null = null;
   private profiles: ReadonlyMap<string, PlayerProfile> | undefined;
@@ -472,6 +515,8 @@ export class TeamDecisionPolicy implements DecisionPolicy {
   private opponentRead: OpponentRead | undefined;
   /** The standing plan for the round in progress. */
   private plan: StandingPlan | null = null;
+  /** The most recent utility-intel hypothesis this side formed (for the trace / desktop panel). */
+  private lastHypo: UtilityIntelHypothesis | null = null;
   /** The team's pre-match mid plan for this side (see setMidPlan). */
   private midPlan: ResolvedMidSidePlan | null = null;
   private throwFloors: ReadonlyMap<string, number> | undefined;
@@ -628,6 +673,51 @@ export class TeamDecisionPolicy implements DecisionPolicy {
    * The round's standing plan. A new round (new context id, or the round clock jumping back up)
    * starts a new plan with one opening call; within a round the same plan object is returned.
    */
+  /** The most recent utility-intel hypothesis (null when utility-intel is off or none formed yet). */
+  utilityHypothesis(): UtilityIntelHypothesis | null {
+    return this.lastHypo;
+  }
+
+  /**
+   * Build the utility-intel hypothesis for this decision and turn it into a {@link StrategyHint}
+   * (utility-intel, docs/handoff/utility-intel.md). Returns undefined when the flag is off, so the
+   * opening call and swing are byte-identical to the pooled engine. Called when the plan is
+   * (re)decided — event-driven, not per tick.
+   */
+  private utilityHint(view: PolicyView): StrategyHint | undefined {
+    if (this.options.utilityIntel !== true) return undefined;
+    const priors = this.hypothesisPriors(view.side);
+    const h = buildUtilityIntelHypothesis(
+      {
+        observation: view.observation,
+        belief: view.belief,
+        side: view.side,
+        spikePlanted: view.spike.phase === "planted",
+        knownEnemyAlive: view.knownEnemyAliveCount,
+        ...(priors ? { priors } : {}),
+        roundNumber: view.roundNumber ?? 1,
+      },
+      this.spatial,
+    );
+    this.lastHypo = h;
+    return strategyHintFrom(h);
+  }
+
+  /** Cross-round lean for the hypothesis priors, from the opponent read (null = no memory). */
+  private hypothesisPriors(side: PolicyView["side"]): HypothesisPriors | undefined {
+    const read = this.opponentRead;
+    if (!read) return undefined;
+    // On attack we care where the DEFENCE sets up; on defence, where they ATTACK.
+    const t = side === "attack" ? read.defenseSite : read.attackSite;
+    const c = t.confidence;
+    if (c <= 0) return undefined;
+    const regionLean: Partial<Record<"A" | "B" | "C" | "mid", number>> = {};
+    for (const [k, p] of Object.entries(t.probability)) {
+      if (k === "A" || k === "B" || k === "C") regionLean[k] = p * c;
+    }
+    return { regionLean };
+  }
+
   private currentPlan(view: PolicyView, rng: RandomSource): StandingPlan {
     const p = this.plan;
     const sameRound = p && p.contextId === view.contextId && p.side === view.side && view.timeRemainingMs <= p.lastSeenClockMs;
@@ -640,7 +730,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     // before, the order only relabelled a plan bound to the IGL's own call. No order → unchanged.
     // Only for orders that ask for it (asOpening) — other orders keep the old relabel-only behaviour.
     const forced = this.order?.asOpening ? this.order.strategy : undefined;
-    const opening = forced && strategySide(forced) === view.side ? forced : selectStrategy(view, this.spatial, rng, this.opponentRead, this.siteLetters(), this.midEnabled() ? midCallWeight(this.options.tactics?.midArea) : undefined);
+    const opening = forced && strategySide(forced) === view.side ? forced : selectStrategy(view, this.spatial, rng, this.opponentRead, this.siteLetters(), this.midEnabled() ? midCallWeight(this.options.tactics?.midArea) : undefined, this.utilityHint(view));
     this.plan = {
       contextId: view.contextId, side: view.side, opening, strategy: opening,
       objective: null, feint: null, executeGo: false, uncommitted: false, slowSide: null, savedFrom: null, chasers: new Set<string>(),
@@ -659,7 +749,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
    */
   private revisePlan(view: PolicyView, plan: StandingPlan, rng: RandomSource): { reason: string } {
     if (plan.savedFrom) return { reason: "round called lost — saving" };
-    const recon = reconsider(view, this.spatial, plan.strategy, rng, this.siteLetters());
+    const recon = reconsider(view, this.spatial, plan.strategy, rng, this.siteLetters(), this.utilityHint(view));
     if (!recon.changed) return { reason: recon.reason };
     // An execute that has been called is committed: the enemies now seen on the site are the fight
     // the team came for, not a reason to leave it (and never to walk off a half-taken site).

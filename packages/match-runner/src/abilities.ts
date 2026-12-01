@@ -8,7 +8,7 @@
  * Ascent composition (a richer per-roster comp selection is a later pass). Abilities give the
  * policy real utility (smokes/flashes/recon) to deploy on execute and retake.
  */
-import { getAbilityEffects } from "@pv/game-data";
+import { getAbilityEffects, getAgent } from "@pv/game-data";
 import {
   abilitySpecFromCatalog,
   buildAbilityCatalog,
@@ -18,6 +18,14 @@ import type { RoundAbilityLoadout, LoadoutAbilitySlot } from "@pv/round-simulato
 
 /** A standard Ascent comp (controller/initiator×2/sentinel/duelist); all exist in game-data. */
 export const ASCENT_COMP: readonly string[] = ["omen", "sova", "kayo", "killjoy", "jett"];
+
+/**
+ * Agent-slug → lowercased tactical role (controller / initiator / duelist / sentinel) from
+ * game-data, for the identity a heard ability cast carries (utility-intel). null when unknown.
+ */
+export function agentRoleOf(agentId: string): string | null {
+  return getAgent(agentId)?.role?.toLowerCase() ?? null;
+}
 
 type RawEffect = { abilityId: string; slot: string; charges?: number };
 
