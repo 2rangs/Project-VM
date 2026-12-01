@@ -139,3 +139,21 @@ Root vitest 313 pass (4 todo); team-engine 181; round-simulator 166 (+1 skip); m
 - **Desktop goldens (session R):** flipping the own-geometry default changes every non-Ascent match's `runMatch` output, so any desktop engine golden that runs a non-Ascent map on own geometry will shift. Not re-baselined here (desktop is session R's scope).
 - **Robustness:** 100 matches/map (~2.1k rounds) is firmer than §3's 60, but confirm the headline maps (Split, Fracture, Haven) at 160 before trusting a third decimal.
 - **Bigger levers unchanged:** retake-execution map-awareness and three-site pre-plant defence (§5) remain the way to bring the residual 0.20–0.30 detonation and the attack over-performance into the VCT band.
+
+## 7. Bind placement sweep (session pv6-map-bind, 2026-12-01, post-34차 main, own geometry, 100 matches, seeds 1..100)
+
+Saver hunt on = default. Baseline (`b-teleporter` single rotator): atk 0.434 / elim 0.711 / det **0.161** / defuse 0.061 / time 0.068 (saver hunt off: 0.438 / 0.697 / 0.185 / 0.060 / 0.058).
+
+Authored `defenderStarts` variants (a-site, a-site, b-site, b-site + one rotator unless noted), all worse than the baseline on detonation:
+
+| Rotator | atk | elim | det | defuse |
+|---|---|---|---|---|
+| b-hall | 0.517 | 0.615 | 0.238 | 0.110 |
+| a-teleporter | 0.435 | 0.650 | 0.242 | 0.050 |
+| b-link | 0.556 | 0.623 | 0.281 | 0.058 |
+| a-link | 0.522 | 0.626 | 0.243 | 0.075 |
+| 2×b-teleporter (A,B,B,T,T) | 0.405 | 0.690 | 0.173 | 0.066 |
+| A,B,B,T(b)+a-teleporter | 0.386 | 0.728 | 0.177 | 0.039 |
+| A,A,B,b-teleporter,b-hall | 0.520 | 0.652 | 0.228 | 0.068 |
+
+**Verdict:** `b-teleporter` single rotator is the local optimum for map data alone; detonation 0.161 does not reach ≤0.15 by placement. Remaining lever is shared retake/post-plant logic (no-mid retake distance, 0.068 timeouts), to be coordinated via @parent.
