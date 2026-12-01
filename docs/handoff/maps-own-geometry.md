@@ -153,3 +153,62 @@ Derived start was `[a-site ×2, b-site ×2, mid-pallet]`; `mid-pallet` is 5.1 s 
 | after, `--no-saver-hunt` | 0.484 | 0.504 | 0.227 | 0.262 | 0.006 | 0.709 | 0.630 |
 
 Tried and rejected: `b-hut` alone (det 0.144, atk 0.453, opening 0.399), mid-boiler+b-hut (det 0.111, atk 0.410), pallet+hut (det 0.190), a-screen+hut (0.182), mid-boiler (0.194), hall+pallet (0.202). Map data only; Ascent unaffected.
+
+## 8. Shared retake / pre-plant defence logic — investigation (session Q, branch `claude/pv6-retake-exec`, 2026-12-01)
+
+Follow-up to §5/§6 and the 34th-merge map sessions (their per-map data sweeps are §7). The orchestrator assigned the shared logic levers — the defence save↔retake decision, map-aware retake execution, and `deriveSiteSpots` entry diversification — to one owner (session Q). All three were tried and measured; the result is **negative / marginal**, confirming §5's "retaker/save logic is not a lever" and the map sessions' convergent diagnosis that the big-map detonation over-shoot is structural, not a retake bug.
+
+### 8.1 Entry diversification / auto-split retake — REJECTED (makes it worse)
+
+Hypothesis: every retaker funnels through the one least-exposed entry (`retakeApproach`), so the holders pre-aim one angle; splitting the retake across the two safest entries would divide their attention. Implemented as a default **auto-split** in `retakeDecisionFor` (the `split` assignment that already existed behind `plantTactics`, made the default for ≥2 defenders & ≥2 entries).
+
+Measured (own geometry, 100 matches/map), detonation **before → after**: Split 0.301 → **0.331**, Sunset 0.258 → **0.291**, Haven 0.203 → **0.229**, Lotus 0.239 → **0.271**. Every map **worse**. Cause: splitting dilutes the retake — by Lanchester's square law two guns together beat one holder far better than 1 + 1 split, so each thinned prong loses its duel and the site is retaken less often. **Concentration beats dilution; the funnel is not the problem.** Reverted. `deriveSiteSpots` entry diversification is rejected for the same reason (more entries ⇒ more dilution, not better retakes).
+
+### 8.2 Pre-plant defence site-contest guard (aggroPush) — marginal, not kept
+
+Hypothesis (from the Split session's diagnosis): the detonations are downstream of **uncontested plants** — on an `aggroPush` round the whole defence pushes to `sites[0]` (`action-generator` AGGRO_PUSH moves the team to one site), leaving the other plantable site able to be planted 5v5 uncontested, which no retake can win back. A parameter-free `commitDefenseGuard` kept one anchor on any plantable site the pushers could not rotate back to before the attack's own arrival (map-aware: rotation vs `attackTravelMs`).
+
+Measured (own, 100 matches): Split detonation 0.301 → **0.280** (−0.021), Sunset attack 0.572 → 0.558 (good direction) but detonation flat 0.258 → 0.263; Abyss 0.128 → 0.126 and Haven 0.203 → 0.208 unchanged. **Ascent gate held core 8/8 both halves** (s1 15/15, s161 14/15 = the known semi/eco cell) — but the Ascent **attack win drifted up 0.510 → 0.521 / 0.530** (still in band): the guard also fires on Ascent and thins the push there for no benefit, eroding the reference margin. A single anchor cannot stop a 5-man execute in the sim (it dies and the plant proceeds), so the gain is small and comes with a reference-side nudge. Making it fire only on the big maps would need an exposure/margin **constant** (forbidden). **Not kept** (reverted) — the gain does not justify perturbing the Ascent reference.
+
+### 8.3 Conclusion — the big-map detonation is structural
+
+Three shared-logic levers (retake split, entry diversification, pre-plant guard) all give marginal-or-negative results. Combined with every map session's finding that `defenderStarts` / `aim` / `forward-holds` map data is exhausted (only **Icebox** moved into band, 0.190 → 0.138, via a roadmap-time `defenderStarts` override — a genuine per-map data win), the big-map detonation over-shoot is **not a single-lever bug**. Its two real drivers are both outside retake execution:
+
+1. **Pre-plant attack over-performance.** These maps have the attack winning the pre-plant fight too much (Sunset 0.57 vs community 0.40, Split 0.66, Haven 0.65), so man-advantage plants are frequent and the few surviving defenders **correctly** save → detonation. Fixing this is pre-plant defence strength (the forward-holds / pre-plant-gaze work), not post-plant retake.
+2. **Abilities-off ceiling.** Real big-map retakes rely on utility (smokes/flashes) to erase the holders' pre-aim; with abilities off the naked retake correctly fails on the bigger, more open maps. Ascent is short and covered enough that naked retakes work, which is why it is calibrated. So part of the over-shoot is a fundamental limit of abilities-off play.
+
+**What does help, and is kept:** `saverHunt` (§6, converts some save-round detonations to eliminations on every map) and per-map `defenderStarts` where a map has the geometry for it (Icebox). **What is next:** defence **retake utility coordination** (abilities-on only; see `docs/research/ABILITY_USAGE.md`, `utility.ts` `stallWants`) — the one retake-execution lever that can move the big-map numbers, because it supplies the utility the naked retake lacks. Default (abilities-off) stays byte-identical.
+
+### 8.4 CORRECTION — the dominant lever is a mover bug (Pearl), not structural
+
+§8.3 called the over-shoot "structural". That was measured on a **buggy base**: the Pearl map session found a `round-simulator/mover.ts` `setGoal` bug where a defuser that stopped short of the spike's "at" node (claimed by the planter) stays put once the node frees — `setGoal` returns SUCCESS ("already standing there") and the defender sits outside `DEFUSE_REACH` for the rest of the round, so the spike detonates even with a defender alive and time on the clock. **~40% of detonations were this bug.** The fix (re-pick the freed at-node for that one stopped player, O(zone nodes), no new constant) passes the Ascent gate (Pearl: core 8/8 both halves, detonation 0.085 / 0.080).
+
+Re-measured on the fix (own, 100 matches, detonation and attack — base = saver-hunt on → + mover fix):
+
+| Map | det base → fix | attack base → fix | community attack |
+|---|---|---|---|
+| Abyss | 0.128 → **0.089** | 0.659 → 0.619 | 0.579 |
+| Fracture | 0.260 → **0.173** | 0.593 → **0.497** | — |
+| Haven | 0.203 → **0.151** | 0.649 → 0.600 | 0.577 |
+| Sunset | 0.258 → **0.162** | 0.572 → **0.464** | 0.396 |
+| Lotus | 0.239 → **0.220** | 0.613 → 0.592 | 0.510 |
+| Split | 0.301 → **0.250** | 0.660 → 0.602 | — |
+
+Detonation falls on **every** map and the attack over-performance corrects at the same time (defenders that actually defuse win more planted rounds back). So the big-map over-shoot was dominated by **a movement bug**, not retake logic (§8.1–8.2) and not an irreducible structural limit. After the fix most maps sit near or in band (Abyss 0.089, Haven 0.151, Sunset 0.162, Fracture 0.173); only Lotus (0.220) and Split (0.250) stay elevated, and those are the candidates for any further policy lever — to be re-evaluated **on top of** the mover fix, not under it. The mover fix belongs in `round-simulator` as one shared merge; saver-hunt (§6) and per-map `defenderStarts` (Icebox 0.138, Haven attack 0.581) stack on it.
+
+### 8.5 Retake lever on the plantTactics+gaze bundle — confirmed global trade (no fix)
+
+After the mover fix merged, session V re-calibrated the `plantTactics`+`gaze` bundle (round-simulator holder crosshair floor) on top of it and handed the remaining miss to the retake side: on that bundle base the Ascent gate's **defuse(round) is 0.214/0.217 (> 0.200 band)** — `defuse/plant` bottoms at ~0.33 vs VCT 0.266, and V's guard/floor levers can't lower it (the guards already win the winnable duels). V asked for a team-engine retake-execution lever to weaken the retake (lower `defuse/plant` to ~0.30).
+
+Measured the other side of that trade first — the big maps on the **same bundle base** (`--plant-tactics --gaze`, own, 100 matches):
+
+| Map | det (bundle) | defuse/plant |
+|---|---|---|
+| Split | **0.186** | ~0.40 |
+| Lotus | **0.217** | ~0.40 |
+
+Both are **already above the ≤0.15 detonation band** on the bundle base. So the retake does NOT globally over-succeed: it over-succeeds on **Ascent** (short, covered — defuse 0.214) and still under-succeeds on the **big maps** (long, open — det 0.19–0.22). Because the retake execution is a single global path in `policy.ts`:
+- weakening it (to pull Ascent `defuse/plant` down) raises the big maps' detonation further out of band — **no headroom**;
+- strengthening it (to pull big-map detonation down) raises Ascent defuse further over the band.
+
+**There is no global, principled retake lever that satisfies both** (the save↔retake threshold is a tuning constant — forbidden; the approach already minimises exposure; the exposure→duel resolution is round-simulator, not policy). This is the §5 "retake execution is Ascent-tuned" conclusion, now shown to block the bundle's Ascent gate specifically. The two real options are **(A) map-aware retake execution** (session C's unfinished, hard lever — weaker on Ascent-like geometry, stronger on open maps) or **(B) fix the over-defuse on the bundle (gaze/plantTactics) side** by reducing the Ascent defensive over-strengthening. As-is, `plantTactics+gaze` does not pass the Ascent defuse gate, and the retake side cannot rescue it without regressing the big maps — so it stays flag-OFF unless (A) or (B) is done.
