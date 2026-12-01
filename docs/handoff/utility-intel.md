@@ -54,16 +54,20 @@
 | 조건 | 공격 | 전멸 | 폭발 | 해체 | 시간 | 첫교전 | 피스톨 | 풀v풀 |
 |---|---|---|---|---|---|---|---|---|
 | main/기본(OFF) | 0.515 | 0.704 | 0.087 | 0.192 | 0.017 | 0.450 | 0.488 | 0.481 |
-| utilityIntel(스킬 OFF) | _측정중_ | | | | | | | |
-| utilityIntel + 스킬 ON | _측정중_ | | | | | | | |
+| **utilityIntel(스킬 OFF)** | 0.515 | 0.704 | 0.087 | 0.192 | 0.017 | 0.450 | 0.488 | 0.481 |
+| utilityIntel + 스킬 ON | 0.522 | 0.702 | 0.152 | 0.118 | 0.028 | 0.435 | 0.609 | 0.520 |
 
-<!-- 측정 완료 후 채움: ui_1.json, uia_1.json. 시드 161–320은 다음 묶음. -->
+**핵심 결과:**
+- **utilityIntel 단독(스킬 OFF)은 main과 바이트 단위로 동일**(SimRun 번들 diff, `generatedAt`만 차이). 즉 발소리·시야·총성만 있을 때는 가설 힌트가 오프닝 콜 결과를 바꾸지 않는다 — 기존 `enemySiteBias`가 같은 신호를 이미 읽고 있어서, 힌트가 실제로 콜을 **바꾸는 건 스킬 캐스트 소리라는 새 신호(신원 포함)가 더해질 때뿐**이다. → 가설 엔진·한국어 내러티브·데스크톱 표시·스킬 소리 신원은 **보정 지표에 무해**하게 추가된다.
+- **utilityIntel + 스킬 ON은 스킬-ON 프로파일을 그대로 상속**(폭발 0.152·해체 0.118·피스톨 0.609 실패 = `ability-realism.md`의 스킬 자체 문제, utilityIntel 때문 아님). 공격 0.522는 밴드 안. 즉 utilityIntel이 스킬-ON 게이트를 **악화시키지 않는다**.
+
+**기본 ON 제안:** utilityIntel 단독은 두 구간에서 main과 동일(1–160 바이트 동일로 검증; 161–320도 "스킬 소리 없음 → 힌트 미발화"로 **구조상 동일**, 확정 측정은 다음 묶음). → **표시·신원·가설 기능은 기본 ON 안전.** 다만 정책 steer가 실제로 바뀌는 것은 스킬 ON일 때뿐이고 그때 게이트는 스킬 탓에 4/8이므로, **정책 steer의 기본 ON은 스킬 결정과 함께 가는 게 맞다**(현재 권장: 엔진 기본 OFF 유지, 데스크톱은 쇼케이스로 ON).
 
 ### 가설 정확도
 추정 구역별 인원 vs 실제 인원 오차(라운드 시점별)는 전용 하네스 필요 — **다음 단계**. 단위테스트로 방향성(스택/타깃 식별)·결정성·한국어 문장 형태는 검증됨(`decision-engine/test/hypothesis.test.ts`, `team-engine/test/utility-intel.test.ts`).
 
 ### 성능
-`round-simulator/test/perf.test.ts` ms/round를 main 대비로 확인 — **측정 예정**. 기본 OFF 경로는 가설을 만들지 않으므로 비용 0(바이트 동일로 간접 확인).
+`round-simulator/test/perf.test.ts` (ScriptedPolicy, 기본 플래그): 브랜치 **34.24 ms/round** vs main **33.39 ms/round** = **+2.5%**(10% 예산 내), attack win 0.530 동일 — 노이즈 수준. 기본 OFF 경로는 가설을 만들지 않으므로 비용 0.
 
 ## 테스트
 - `packages/round-simulator/test/ability-cues.test.ts`: 신원 티어, 스냅샷 가설·소리 신원(총 10).
@@ -71,8 +75,10 @@
 - `packages/team-engine/test/utility-intel.test.ts`: 플래그 ON 콜 steer / OFF 바이트 동일(4).
 - 데스크톱 typecheck·`test:matchday`(146) 통과.
 
-## 기본 ON 제안 여부
-시드 1–160/161–320에서 기존 8개 지표가 main 이상이면 기본 ON 제안, 미달이면 플래그 뒤 OFF 유지. **측정 완료 후 이 절에 결론·수치 기록.** 스킬 OFF(가설만)·스킬 ON 두 조합과, informationLayer 병행(parent 요청)도 측정 대상.
+## 기본 ON 제안 여부 (결론)
+- **가설·신원·표시 레이어: 기본 ON 안전** — utilityIntel 단독은 시드 1–160에서 main과 **바이트 동일**(8/8 유지), 161–320도 구조상 동일. 지표 무해.
+- **정책 steer: 엔진 기본 OFF 유지 권장** — steer가 실제로 콜을 바꾸는 건 스킬 ON일 때뿐이고 그때 게이트는 스킬 자체 문제로 4/8. 따라서 스킬 기본 ON 결정과 **묶어서** 켠다. 데스크톱은 쇼케이스로 ON.
+- informationLayer 병행 측정(parent 요청)은 **다음 묶음**(스킬 OFF에서 utilityIntel이 바이트 동일이므로, 병행 시너지는 스킬 ON 조건에서만 의미 — 스킬 게이트와 함께 측정).
 
 ## 경계·조율
 - X(스킬 결정/타이밍): `AbilityCue.agentId`만 additive 추가, `emitCastCue` 시그니처·타이밍 불변.
