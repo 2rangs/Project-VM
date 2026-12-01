@@ -168,3 +168,19 @@ Other placements with sharedDefuse on: a,b,c,mid,c-window 0.542/0.177; a,b,c,c,m
 Result: detonation 0.203 -> 0.148/0.151 (target <= 0.15), elimination 0.584 -> 0.589/0.573, attack 0.649 -> 0.506/0.511 (band 0.42-0.58, but below the community 0.577). Plant rate fell 0.80 -> 0.73-0.75.
 - `--forward-holds` gives bit-identical results on Haven (eco-only budget).
 - Gates: Ascent seeds 1-160 15/15 and 161-320 13/15 (same fails as before: semi/eco, eco/full) with the fix forced on; with the geometry coupling Ascent is unchanged. round-simulator 166, match-runner 140 tests pass.
+
+### 7.3 sharedDefuse on the other nine own-geometry maps (100 matches, seeds 1-100, saver hunt ON, off -> on)
+
+| Map | attack | det | defuse | elim |
+|---|---|---|---|---|
+| Abyss | 0.659 -> 0.656 | 0.128 -> 0.124 | 0.128 -> 0.132 | 0.713 -> 0.713 |
+| Bind | 0.434 -> 0.427 | 0.161 -> 0.153 | 0.061 -> 0.070 | 0.711 -> 0.710 |
+| Breeze | 0.581 -> 0.570 | 0.152 -> 0.144 | 0.142 -> 0.149 | 0.684 -> 0.684 |
+| Fracture | 0.593 -> 0.565 | 0.260 -> 0.241 | 0.103 -> 0.124 | 0.615 -> 0.611 |
+| Icebox | 0.515 -> 0.514 | 0.190 -> 0.189 | 0.219 -> 0.221 | 0.580 -> 0.579 |
+| Lotus | 0.613 -> 0.588 | 0.239 -> 0.219 | 0.241 -> 0.268 | 0.503 -> 0.496 |
+| Pearl | 0.543 -> 0.532 | 0.190 -> 0.176 | 0.175 -> 0.190 | 0.590 -> 0.591 |
+| Split | 0.660 -> 0.640 | 0.301 -> 0.286 | 0.101 -> 0.121 | 0.570 -> 0.564 |
+| Sunset | 0.572 -> 0.544 | 0.258 -> 0.235 | 0.109 -> 0.132 | 0.599 -> 0.599 |
+
+Detonation falls on all nine (-0.001 to -0.023), attack falls 0.001-0.028; no map changes class. The effect is much smaller than on Haven (det -0.03 on the derived placement, then -0.055 with the new placement) because most maps rarely have a teammate on the only in-reach node. Largest gains: Fracture, Lotus, Sunset, Pearl.
