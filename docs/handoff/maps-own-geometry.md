@@ -139,3 +139,16 @@ Root vitest 313 pass (4 todo); team-engine 181; round-simulator 166 (+1 skip); m
 - **Desktop goldens (session R):** flipping the own-geometry default changes every non-Ascent match's `runMatch` output, so any desktop engine golden that runs a non-Ascent map on own geometry will shift. Not re-baselined here (desktop is session R's scope).
 - **Robustness:** 100 matches/map (~2.1k rounds) is firmer than §3's 60, but confirm the headline maps (Split, Fracture, Haven) at 160 before trusting a third decimal.
 - **Bigger levers unchanged:** retake-execution map-awareness and three-site pre-plant defence (§5) remain the way to bring the residual 0.20–0.30 detonation and the attack over-performance into the VCT band.
+
+### Breeze 맵 데이터 튜닝 (pv6-map-breeze, own, 세이버 사냥 ON, 160경기 seed 1–160)
+
+| 구성 | 공격승률 | 폭발 | 해체 | 전멸 |
+|---|---|---|---|---|
+| 파생 기본 `[a-site×2, b-site×2, mid-top]` (사냥 ON) | 0.564 | **0.151** | 0.148 | 0.678 |
+| 같은 구성, 사냥 OFF | 0.579 | 0.170 | 0.143 | 0.665 |
+| V2 `[a-site×2, b-site, mid-top, b-tunnel]` | 0.646 | 0.154 | 0.152 | 0.669 |
+| V3 `[a-site, b-site×2, mid-top, a-ramp]` | 0.655 | 0.349 | 0.129 | 0.503 |
+
+- `mid-top`은 두 사이트까지 최대 이동시간(10.4 s)이 최소인 구역이라 파생 로테이터가 이미 최적이다.
+- 사이트 수비수를 off-site로 빼면(V2·V3) 공격승률이 0.65로 오르고 폭발도 줄지 않는다(V3는 0.349). 저술(authoring) 오버라이드는 채택하지 않았고 `breeze.tactics.json`은 추가하지 않았다.
+- 결론: 파생 기본이 현재 최선이며 폭발 0.151은 밴드 경계(≤~0.15)에 걸려 있다. 더 내리려면 공유 로직(리테이크 실행)이 필요해 @parent 조율 대상이다.
