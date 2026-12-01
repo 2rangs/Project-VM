@@ -30,6 +30,7 @@ import type {
   ZoneType,
 } from "./policy-contract.js";
 import type { AbilityCue, PerceptionSnapshot, ShotCue, SimPlayer, SimState, Side } from "./types.js";
+import { abilityIdentityTier } from "./situational.js";
 
 /**
  * Adapter exposing PV-4's SpatialEngine as PV-3's SpatialQuery (the dependency-inversion
@@ -177,6 +178,12 @@ export interface BuildViewOptions {
   readonly extraSounds?: NonNullable<PWorldExtras["extraSounds"]>;
   /** Loud sounds in the masking window (gunfire), for sound masking (sound detail). */
   readonly maskers?: NonNullable<PWorldExtras["maskers"]>;
+  /**
+   * Agent-slug → tactical role (controller / initiator / duelist / sentinel), for the identity a
+   * heard cast carries (utility-intel). Supplied by the match runner from game-data; absent in the
+   * bare simulator, where a heard cast's `role` stays null and the agent/kind tiers still apply.
+   */
+  readonly roleOf?: (agentId: string) => string | null | undefined;
 }
 type PWorldExtras = { extraSounds?: ReadonlyArray<{ kind: "landing" | "traversal"; position: { x: number; y: number; z: number }; teamId?: string; radiusUnits: number; levelDb: number }>; maskers?: ReadonlyArray<{ position: { x: number; y: number; z: number }; levelDb: number }> };
 
@@ -256,18 +263,45 @@ function shotCueObservations(side: Side, state: SimState, opts: BuildViewOptions
  */
 function abilityCueObservations(side: Side, state: SimState, opts: BuildViewOptions): SoundObservation[] {
   if (!opts.abilityCues || opts.abilityCues.length === 0 || opts.elapsedMs === undefined) return [];
-  const best = new Map<string, SoundObservation>();
+  const roleOf = (agentId: string | null | undefined): string | null =>
+    agentId ? (opts.roleOf?.(agentId) ?? null) : null;
+  const best = new Map<string, { obs: SoundObservation; cue: AbilityCue }>();
   for (const c of opts.abilityCues) {
     const age = opts.elapsedMs - c.elapsedMs;
     if (c.observerSide !== side || age < 0 || age > CUE_OBSERVATION_WINDOW_MS) continue;
     const key = `${c.zoneId}:${c.channel}`;
     const prev = best.get(key);
     const heardAtMs = state.timeRemainingMs - age;
-    if (!prev || heardAtMs > prev.heardAtMs || (heardAtMs === prev.heardAtMs && c.confidence > prev.confidence)) {
-      best.set(key, { kind: "abilityCast", approxPosition: { ...c.zonePosition }, heardAtMs, confidence: c.confidence });
+    if (!prev || heardAtMs > prev.obs.heardAtMs || (heardAtMs === prev.obs.heardAtMs && c.confidence > prev.obs.confidence)) {
+      best.set(key, { obs: { kind: "abilityCast", approxPosition: { ...c.zonePosition }, heardAtMs, confidence: c.confidence }, cue: c });
     }
   }
-  return [...best.values()];
+  return [...best.values()].map(({ obs, cue }) => ({ ...obs, identity: abilityCueIdentity(cue, roleOf(cue.agentId)) }));
+}
+
+/**
+ * What a heard / seen ability cue reveals about its caster (utility-intel). A SEEN deployed effect
+ * (`sight`) is identifiable utility — the effect family and the agent that owns it register in full.
+ * A HEARD cast (`sound`) degrades by how clear it was (situational.abilityIdentityTier): close → the
+ * exact agent and ability; nearby → the effect family and the agent's role; faint → only that
+ * someone cast something in that zone. Localisation stays zone-level either way (DECISION-004: this
+ * is only what the cue carries, never ground truth).
+ */
+function abilityCueIdentity(cue: AbilityCue, role: string | null): SoundObservation["identity"] {
+  const kind = cue.effectType || null;
+  const agentId = cue.agentId ?? null;
+  const abilityId = cue.abilityId || null;
+  if (cue.channel === "sight") {
+    return { abilityKind: kind, role, agentId, abilityId };
+  }
+  switch (abilityIdentityTier(cue.confidence)) {
+    case "agent":
+      return { abilityKind: kind, role, agentId, abilityId };
+    case "role":
+      return { abilityKind: kind, role, agentId: null, abilityId: null };
+    default: // "cast" / "none": a faint cast says only that something was used here
+      return { abilityKind: null, role: null, agentId: null, abilityId: null };
+  }
 }
 
 /**

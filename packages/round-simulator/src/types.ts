@@ -379,6 +379,8 @@ export interface AbilityCue {
   readonly casterId: PlayerId;
   readonly abilityId: string;
   readonly effectType: string;
+  /** The caster's agent (utility-intel): the audio's identity, degraded by clarity when heard. */
+  readonly agentId?: string | null;
   readonly zoneId: string;
   readonly zonePosition: Vector3;
   readonly observerSide: Side;

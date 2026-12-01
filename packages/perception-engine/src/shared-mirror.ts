@@ -60,11 +60,21 @@ export type SoundKind =
   | "traversal"
   | "other";
 
+/** Identification a heard ability cast reveals, by confidence tier (shared-types SoundIdentity). */
+export interface SoundIdentity {
+  readonly abilityKind: string | null;
+  readonly role: string | null;
+  readonly agentId: AgentId | null;
+  readonly abilityId: AbilityId | null;
+}
+
 export interface SoundObservation {
   readonly kind: SoundKind;
   readonly approxPosition: Vector3; // zone-level localisation, not exact source
   readonly heardAtMs: number;
   readonly confidence: number; // 0..1
+  /** For kind `abilityCast`: what the cast's audio reveals (utility-intel). */
+  readonly identity?: SoundIdentity;
 }
 
 export interface TeamReport {

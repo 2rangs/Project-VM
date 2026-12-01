@@ -38,7 +38,7 @@ import {
   NO_ABILITIES,
   loadUltOrbs,
 } from "./setup.js";
-import { loadAbilityCatalog, agentAbilityLoadout, ASCENT_COMP } from "./abilities.js";
+import { loadAbilityCatalog, agentAbilityLoadout, agentRoleOf, ASCENT_COMP } from "./abilities.js";
 import {
   newTeamEconomy,
   decideTeamBuy,
@@ -847,6 +847,7 @@ export class MatchEngine {
       spatial: this.spatial,
       weapons: this.weapons,
       abilities: this.abilities,
+      roleOf: agentRoleOf,
       policies: toSimPolicies(this.policies),
       attackers,
       defenders,
