@@ -160,3 +160,20 @@ Lever tried: `lotus.tactics.json defenderStarts` (map data only). Derived defaul
 ### 7.1 Lotus aim override + forward-holds (after merging main 2c234fa)
 
 100 matches, own, saver hunt ON: base atk 0.613 / plant 0.828 / det 0.239; `--forward-holds` atk 0.649 / plant 0.835 / det 0.270 (worse). `aim` overrides (50 matches): `a-site→a-stairs` 0.700/0.843/0.334; `c-site→c-bend` 0.654/0.831/0.251; all three 0.668/0.838/0.310 — all worse than the derived aim. Map data (starts, aim) and forward-holds are exhausted for Lotus; the plant rate (~0.83) needs shared pre-plant 3-site defence logic or door mechanics.
+
+### 7.2 Lotus — existing opt-in flags (shared logic, no code change), 50 matches, own, saver hunt ON
+
+Base (100): atk 0.613 / plant 0.828 / det 0.239 / defuse 0.241.
+
+| Flags | atk | plant | det | defuse |
+|---|---|---|---|---|
+| `--plant-tactics` | 0.528 | 0.829 | 0.228 | 0.326 |
+| `--information` | 0.614 | 0.796 | 0.210 | 0.216 |
+| `--sound` | 0.630 | 0.817 | 0.260 | 0.213 |
+| `--gaze` | 0.455 | 0.815 | 0.220 | 0.406 |
+| `--plant-tactics --information` | **0.501** | 0.797 | 0.212 | 0.335 |
+| `--plant-tactics --information --sound` | 0.475 | 0.780 | 0.203 | 0.344 |
+| `--plant-tactics --gaze` | 0.479 | 0.809 | 0.203 | 0.382 |
+| `--plant-tactics --information --forward-holds` | 0.501 | 0.765 | 0.215 | 0.304 |
+
+`--plant-tactics` (+`--information`) brings the attack rate onto the community 0.510 (goal 2), but detonation only reaches ~0.20–0.21 (goal ≤0.15 not met): the plant rate stays ~0.78–0.80 and ~0.26 of plants still detonate (Ascent 0.15). The pre-plant hold/rotation code (`decideDefenseRotation` / `updateHitBelief`) is already K-site-general with no map constant, so no principled fix was found there; further gains need retake/post-plant work, not Lotus data.
