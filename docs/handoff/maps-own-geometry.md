@@ -139,3 +139,23 @@ Root vitest 313 pass (4 todo); team-engine 181; round-simulator 166 (+1 skip); m
 - **Desktop goldens (session R):** flipping the own-geometry default changes every non-Ascent match's `runMatch` output, so any desktop engine golden that runs a non-Ascent map on own geometry will shift. Not re-baselined here (desktop is session R's scope).
 - **Robustness:** 100 matches/map (~2.1k rounds) is firmer than §3's 60, but confirm the headline maps (Split, Fracture, Haven) at 160 before trusting a third decimal.
 - **Bigger levers unchanged:** retake-execution map-awareness and three-site pre-plant defence (§5) remain the way to bring the residual 0.20–0.30 detonation and the attack over-performance into the VCT band.
+
+## 7. Haven three-site placement (session map-haven, branch `claude/pv6-map-haven`, 2026-12-01)
+
+Authored `datasets/spatial/haven/haven.tactics.json`: `defenderStarts` = a-site, b-site, c-site, mid-courtyard, c-window (derived default was 1A/2B/2C, no rotator). Map data only, so Ascent is unaffected. 100 matches per row, own geometry, saver hunt ON unless noted.
+
+| Placement | attack | plant | elim | det | defuse |
+|---|---|---|---|---|---|
+| derived (seeds 1-100) | 0.649 | 0.801 | 0.584 | 0.203 | 0.187 |
+| derived (seeds 101-200) | 0.615 | 0.788 | 0.590 | 0.188 | 0.196 |
+| **chosen (seeds 1-100)** | **0.581** | 0.792 | 0.551 | 0.209 | 0.219 |
+| **chosen (seeds 101-200)** | **0.574** | 0.801 | 0.535 | 0.214 | 0.233 |
+| chosen, saver hunt OFF | 0.576 | 0.792 | 0.482 | 0.272 | 0.225 |
+| A+C link rotators | 0.660 | 0.865 | 0.541 | 0.209 | 0.228 |
+| B-back + mid-courtyard | 0.555 | 0.780 | 0.534 | 0.202 | 0.238 |
+| 2 at mid-courtyard | 0.473 | 0.656 | 0.589 | 0.161 | 0.192 |
+| mid-courtyard + a-link | 0.579 | 0.785 | 0.543 | 0.199 | 0.215 |
+
+- Attack moves to the 0.577 community value (about -0.07). Plant rate does not move (0.79-0.80) and detonation stays at 0.20-0.21. Placement of the sort measured here shifts who wins, not how planted rounds end. Getting detonation to 0.15 needs retake or post-plant logic, which is shared and out of scope for map data.
+- Only the two-at-mid stack lowered plant rate (0.656) and detonation (0.161), but it overshoots attack to 0.473 and raises time-outs to 0.058.
+- `--forward-holds` gives bit-identical results on Haven (it is an eco-only budget).
