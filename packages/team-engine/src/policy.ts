@@ -2280,7 +2280,12 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     // (the saver would re-peek 1v3 and die) — only an even-or-better man count reopens it.
     const attackersAlive = view.knownEnemyAliveCount;
     if (this.saveCommitted && attackersAlive != null && attackersAlive <= defenders.length) this.saveCommitted = false;
-    if (this.saveCommitted || !this.retakeOn(view, defenders, bestMs, rt.plan)) {
+    // With every attacker dead the gunfight is already won: the defence goes for the defuse (or
+    // loses to the detonation timer), it never flees. A round whose defuse can no longer finish in
+    // time is lost to the spike, but it is NOT a save — there is nobody to flee from and no gear to
+    // keep — so it must not be recorded as one (savedAtMs) or send the defenders off the site. Only
+    // a round with a live attacker can be saved.
+    if (attackersAlive !== 0 && (this.saveCommitted || !this.retakeOn(view, defenders, bestMs, rt.plan))) {
       if (!this.saveCommitted && this.retake && this.retake.decision.savedAtMs === null) this.retake.decision = { ...this.retake.decision, savedAtMs: view.timeRemainingMs };
       this.saveCommitted = true;
       return this.postPlantSave(view, plantZone, out);
