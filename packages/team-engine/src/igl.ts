@@ -119,6 +119,28 @@ export function enemySiteBias(view: PolicyView, spatial: SpatialQuery): SiteBias
   return bias;
 }
 
+/**
+ * A nudge to the opening call and the mid-round swing from the utility-intel hypothesis
+ * (policy.ts builds it; see strategyHintFromHypothesis). Everything is OPTIONAL and multiplicative,
+ * so with no hint the call is byte-identical to the pooled engine.
+ */
+export interface StrategyHint {
+  /** Multiplicative boosts to specific strategies' pick weights (≥1 boosts). */
+  readonly boosts: Partial<Record<TeamStrategy, number>>;
+  /** The site the read calls thin (swing/execute target) and the one it calls stacked. */
+  readonly thinSite?: SiteLetter;
+  readonly stackedSite?: SiteLetter;
+  /** Evidence (seen-enemy units) the read is worth toward a mid-round swing; lowers the threshold. */
+  readonly swingBias?: number;
+  readonly confidence: number;
+}
+
+/** Apply a hint's multiplicative boosts to weightedPick entries (identity map with no hint). */
+function boosted<T extends TeamStrategy>(entries: ReadonlyArray<readonly [T, number]>, hint?: StrategyHint): ReadonlyArray<readonly [T, number]> {
+  if (!hint) return entries;
+  return entries.map(([s, w]) => [s, w * (hint.boosts[s] ?? 1)] as const);
+}
+
 function weightedPick<T>(rng: RandomSource, entries: ReadonlyArray<readonly [T, number]>): T {
   const total = entries.reduce((s, [, w]) => s + Math.max(0, w), 0);
   if (total <= 0) return entries[0]![0];
@@ -140,6 +162,8 @@ export function selectStrategy(
   view: PolicyView, spatial: SpatialQuery, rng: RandomSource, read?: OpponentRead, sites: readonly string[] = ["A", "B"],
   /** Weight of the mid-control call (mid-control.ts midCallWeight: what mid is worth on this map). */
   midWeight = 0.8,
+  /** Utility-intel hint (default off → unchanged). Nudges a full-buy attack toward the read's call. */
+  hint?: StrategyHint,
 ): TeamStrategy {
   const planted = view.spike.phase === "planted";
   const bias = enemySiteBias(view, spatial);
@@ -182,22 +206,22 @@ export function selectStrategy(
     // Three sites: each is weighted by how much thinner it looks than the most defended of the
     // other two. The cross-round read still only knows A and B, so C carries no tendency factor.
     const thin = (k: SiteLetter): number => 1 + Math.max(0, Math.max(...letters.filter((o) => o !== k).map(of)) - of(k));
-    return weightedPick(rng, [
+    return weightedPick(rng, boosted([
       ["aExecute", thin("A") * (1 + TENDENCY_WEIGHT * Math.max(0, -defA))],
       ["bExecute", thin("B") * (1 + TENDENCY_WEIGHT * Math.max(0, defA))],
       ["midControl", midWeight],
       ["fakeAtoB", (bias.A > bias.B ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, defA))],
       ["fakeBtoA", (bias.B > bias.A ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, -defA))],
       ["cExecute", thin("C")],
-    ] as const);
+    ] as const, hint));
   }
-  return weightedPick(rng, [
+  return weightedPick(rng, boosted([
     ["aExecute", aWeight],
     ["bExecute", bWeight],
     ["midControl", 0.8],
     ["fakeAtoB", (bias.A > bias.B ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, defA))],
     ["fakeBtoA", (bias.B > bias.A ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, -defA))],
-  ] as const);
+  ] as const, hint));
 }
 
 export interface Reconsideration {
@@ -217,13 +241,16 @@ export function reconsider(
   prev: TeamStrategy,
   rng: RandomSource,
   sites: readonly string[] = ["A", "B"],
+  /** Utility-intel hint (default off → unchanged): lowers the swing threshold toward the thin site. */
+  hint?: StrategyHint,
 ): Reconsideration {
   const planted = view.spike.phase === "planted";
   const bias = enemySiteBias(view, spatial);
   const lean = bias.A - bias.B;
   // How decisive the read must be to change the call: two enemies' worth of evidence on one
   // side (two seen, or one seen plus noise). One sighting is a lurker or a fake until proven.
-  const strong = ROTATE_EVIDENCE;
+  // A utility-intel read that already points off the stacked site lowers that bar by its worth.
+  const strong = Math.max(1, ROTATE_EVIDENCE - (hint?.swingBias ?? 0));
 
   if (view.side === "defense") {
     if (planted && prev !== "retake") {

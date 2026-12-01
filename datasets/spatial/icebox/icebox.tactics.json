@@ -11,5 +11,14 @@
       "b-hall"
     ]
   },
-  "forwardHoldsNote": "Forward defensive hold candidates per site (open-aim attacker drills), ordered best-first. Engine derives each zone's aim (the way in it is reached through); selection in team-engine (forwardHoldStarts) picks per round by role/economy/count/opponent. tools/open-aim-import/gen_forward_holds.mts."
+  "forwardHoldsNote": "Forward defensive hold candidates per site (open-aim attacker drills), ordered best-first. Engine derives each zone's aim (the way in it is reached through); selection in team-engine (forwardHoldStarts) picks per round by role/economy/count/opponent. tools/open-aim-import/gen_forward_holds.mts.",
+  "defenderStartsNote": "Authored defender placement for Icebox own-geometry. Derived setup is 2A/2B + mid-pallet, but mid-pallet is 5.1 s from A and 10.2 s from B, so a B-side retake is far. b-hut is the balanced central rotator (8.4 s to A, 7.3 s to B, 6.9 s from defender spawn, 17.7 s from attacker spawn) and b-hall is the second B-side position from behind (3.1 s to B site) so B anchors are not both on the site.",
+  "defenderStartsProvenance": "manual-approx (positions chosen from roadmap travel times to both sites; not validated against pro VOD)",
+  "defenderStarts": [
+    "a-site",
+    "a-site",
+    "b-site",
+    "b-hall",
+    "b-hut"
+  ]
 }

@@ -177,3 +177,17 @@ Base (100): atk 0.613 / plant 0.828 / det 0.239 / defuse 0.241.
 | `--plant-tactics --information --forward-holds` | 0.501 | 0.765 | 0.215 | 0.304 |
 
 `--plant-tactics` (+`--information`) brings the attack rate onto the community 0.510 (goal 2), but detonation only reaches ~0.20–0.21 (goal ≤0.15 not met): the plant rate stays ~0.78–0.80 and ~0.26 of plants still detonate (Ascent 0.15). The pre-plant hold/rotation code (`decideDefenseRotation` / `updateHitBelief`) is already K-site-general with no map constant, so no principled fix was found there; further gains need retake/post-plant work, not Lotus data.
+
+## 7. Icebox — authored defender starts (map session, `claude/pv6-map-icebox`)
+
+Derived start was `[a-site ×2, b-site ×2, mid-pallet]`; `mid-pallet` is 5.1 s from A but 10.2 s from B, so B-side retakes were far. Authored `datasets/spatial/icebox/icebox.tactics.json` `defenderStarts = [a-site, a-site, b-site, b-hall, b-hut]` (`b-hut` is the balanced rotator: 8.4 s to A / 7.3 s to B; `b-hall` is a B back anchor, 3.1 s to the site). Chosen from roadmap travel times, no constants fitted. 100 matches, own geometry, saver hunt on:
+
+| arm | atk | elim | det | defuse | time | plant | postPlant |
+|---|---|---|---|---|---|---|---|
+| before, seeds 1–100 | 0.515 | 0.580 | 0.190 | 0.219 | 0.011 | 0.700 | 0.687 |
+| after, seeds 1–100 | 0.475 | 0.588 | **0.138** | 0.268 | 0.005 | 0.707 | 0.620 |
+| before, seeds 101–200 | 0.529 | 0.583 | 0.188 | 0.218 | 0.011 | 0.705 | 0.691 |
+| after, seeds 101–200 | 0.481 | 0.587 | **0.138** | 0.267 | 0.008 | 0.710 | 0.624 |
+| after, `--no-saver-hunt` | 0.484 | 0.504 | 0.227 | 0.262 | 0.006 | 0.709 | 0.630 |
+
+Tried and rejected: `b-hut` alone (det 0.144, atk 0.453, opening 0.399), mid-boiler+b-hut (det 0.111, atk 0.410), pallet+hut (det 0.190), a-screen+hut (0.182), mid-boiler (0.194), hall+pallet (0.202). Map data only; Ascent unaffected.

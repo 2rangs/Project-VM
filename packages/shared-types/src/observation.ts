@@ -37,11 +37,33 @@ export type SoundKind =
   | "traversal"
   | "other";
 
+/**
+ * Identification carried by a heard ABILITY cast (PROJECT V utility-intel).
+ *
+ * VALORANT ability casts have distinct audio, so a cast heard loud and close can be pinned to a
+ * specific agent, a fainter one to "someone used a utility of THIS KIND", and a very faint one to
+ * nothing but "a cast happened somewhere". The fields are filled by CONFIDENCE TIER (the cue's
+ * propagation strength / distance fall-off): the firmer the cue, the more it says. This is only
+ * what the sound itself reveals — never ground truth (DECISION-004).
+ */
+export interface SoundIdentity {
+  /** The ability's effect family (smoke/flash/recon/molly/wall/...) once the cast is clear enough. */
+  readonly abilityKind: string | null;
+  /** The agent's tactical role (controller/initiator/duelist/sentinel) at mid confidence or better. */
+  readonly role: string | null;
+  /** The exact agent, only when the cast is heard loud and close (high confidence). */
+  readonly agentId: AgentId | null;
+  /** The exact ability id (`<agent-slug>:<slot>`), high confidence only. */
+  readonly abilityId: AbilityId | null;
+}
+
 export interface SoundObservation {
   readonly kind: SoundKind;
   readonly approxPosition: Vector3; // localisation is approximate by nature
   readonly heardAtMs: number;
   readonly confidence: number; // 0..1
+  /** For an {@link SoundKind} of `abilityCast`: what the cast's audio reveals, by confidence tier. */
+  readonly identity?: SoundIdentity;
 }
 
 /** Information relayed by a teammate (subject to comms quality — Handoff §24.2). */
