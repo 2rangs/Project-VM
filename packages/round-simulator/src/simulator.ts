@@ -123,6 +123,16 @@ interface GuardPost {
   readonly within: string | null;
 }
 
+/** A lane of the post-plant crossfire arc (crossfireArcFor): one retake way and the guards' posts on it. */
+interface GuardLane {
+  readonly entry: string;
+  readonly weight: number;
+  readonly posts: ReadonlyArray<{ readonly position: { x: number; y: number; z: number }; readonly show: { x: number; y: number; z: number }; readonly zoneId: string }>;
+}
+
+/** How many distinct hold posts a crossfire lane keeps, so guards doubling up on a lane still spread. */
+const GUARD_POSTS_PER_LANE = 1;
+
 /** A guard this close (uu) to its post stands on it (the mover's "at" tolerance). */
 const GUARD_POST_TOLERANCE_UNITS = 100;
 
@@ -331,6 +341,7 @@ export class RoundSimulator {
     this.plantPlans.clear();
     this.guardPosts.clear();
     this.guardPostZone.clear();
+    this.crossfireArc.clear();
     this.plantRecord = null;
     this.publishZones(state);
     const navEvents: NavTraceEvent[] = [];
@@ -1472,63 +1483,109 @@ export class RoundSimulator {
     if (known !== undefined && (known === null ? this.guardPostZone.get(p.id) === within : known.within === within)) return known;
     this.guardPostZone.set(p.id, within);
     if (known) this.guardPosts.delete(p.id);
+    const lanes = this.crossfireArcFor(sp.zoneId, within, sp.position);
+    if (lanes.length === 0) { this.guardPosts.set(p.id, null); return null; }
+    // Fan the guards out across the ways in: take the lane with the fewest guards on it (ties to the
+    // heavier weight), and its slot-th ranked post. So a few guards hold distinct angles — a crossfire
+    // the retaker cannot clear with one swing — rather than stacking the single fastest entry.
+    const perLane = new Map<string, number>();
+    for (const [id, gpst] of this.guardPosts) if (id !== p.id && gpst) perLane.set(gpst.entry, (perLane.get(gpst.entry) ?? 0) + 1);
+    let pick = lanes[0]!;
+    for (const lane of lanes) {
+      const c = perLane.get(lane.entry) ?? 0, pc = perLane.get(pick.entry) ?? 0;
+      if (c < pc || (c === pc && (lane.weight > pick.weight || (lane.weight === pick.weight && lane.entry < pick.entry)))) pick = lane;
+    }
+    const slot = Math.min(perLane.get(pick.entry) ?? 0, pick.posts.length - 1);
+    const spot = pick.posts[slot]!;
+    const post: GuardPost = { entry: pick.entry, zoneId: spot.zoneId, position: spot.position, show: spot.show, within };
+    this.guardPosts.set(p.id, post);
+    return post;
+  }
+
+  /**
+   * The crossfire arc for a spike zone (and the hold zone an order named, if any): the retake ways the
+   * guards fan out across, each with its weight and its ranked hold posts. Built once per round and
+   * cached (the spike is fixed once down), so this is pre-match-style precompute, not per-tick O(n²).
+   * open-aim's retake drills show the guards a retaker faces spread ~50–130° across the site's hold
+   * zones; a guard on a lane pre-aims the SWING POINT — the node of its way in nearest the spike it can
+   * see, where a retaker shows itself clearing the corner onto the site — rather than a generic
+   * fastest-route point.
+   */
+  private crossfireArcFor(zone: string, within: string | null, spike: { x: number; y: number; z: number }): GuardLane[] {
+    const key = `${zone}|${within ?? ""}`;
+    const hit = this.crossfireArc.get(key);
+    if (hit) return hit;
     const nav = this.spatial.nav;
-    const site = plantSpotsOf(this.spatial).get(sp.zoneId);
-    const spikeNode = nav && nav.hasVisibility ? nav.locate(sp.position) : null;
-    if (!nav || !site || spikeNode === null) { this.guardPosts.set(p.id, null); return null; }
-    const spike = sp.position;
-    const entries = this.spatial.zones.map((z) => z.id).filter((z) => z !== sp.zoneId && z !== "attacker-spawn" && this.adjacent(z, sp.zoneId!));
-    const tR = entries.map((r) => {
+    const site = plantSpotsOf(this.spatial).get(zone);
+    const spikeNode = nav && nav.hasVisibility ? nav.locate(spike) : null;
+    if (!nav || !site || spikeNode === null) { this.crossfireArc.set(key, []); return []; }
+    const entries = (site.retakeEntries.length > 0 ? site.retakeEntries
+      : this.spatial.zones.map((z) => z.id).filter((z) => z !== zone && z !== "attacker-spawn" && this.adjacent(z, zone)))
+      .filter((r) => r !== zone && r !== "attacker-spawn");
+    const tR = new Map(entries.map((r) => {
       const a = r === "defender-spawn" ? 0 : this.spatial.shortestTravelTimeMs("defender-spawn", r, "run");
-      const b = this.spatial.shortestTravelTimeMs(r, sp.zoneId!, "run");
-      return a == null || b == null ? Infinity : a + b + 1;
-    });
-    const tmin = Math.min(...tR);
+      const b = this.spatial.shortestTravelTimeMs(r, zone, "run");
+      return [r, a == null || b == null ? Infinity : a + b + 1] as const;
+    }));
+    const tmin = Math.min(...tR.values());
     const threat = new Map((this.beliefNow.attack?.threatZones ?? []).map((t) => [t.zoneId, t.threatLevel]));
-    const w = entries.map((r, i) => (Number.isFinite(tR[i]!) ? tmin / tR[i]! : 0) + (threat.get(r) ?? 0));
-    const count = entries.map((r) => [...this.guardPosts.values()].filter((g) => g?.entry === r).length);
-    const order = entries.map((_, i) => i).filter((i) => w[i]! > 0)
-      .sort((a, b) => count[a]! / w[a]! - count[b]! / w[b]! || w[b]! - w[a]!);
-    const g = (p.traits ?? AVERAGE_TRAITS).gameSense;
-    const pool = (within ? [within] : [...new Set([sp.zoneId, ...site.attackEntries])]).flatMap((z) => [...nav.zoneNodes(z)]).filter((n) => nav.nodesVisible(n, spikeNode));
-    for (const i of order) {
-      const r = entries[i]!;
-      const anchor = nav.anchorNode(r);
-      if (anchor === undefined) continue;
-      const route = nav.findPath({ actorId: `route:${r}`, start: nav.nodePosition(anchor), destination: spike, movementMode: "run", routePreference: "FASTEST" });
-      if (route.status !== "SUCCESS") continue;
-      const steps = route.waypoints.filter((wp) => wp.node >= 0).map((wp) => wp.node);
-      if (steps.length === 0) continue;
-      const others = (n: number): number => entries.reduce((a, q) => (q === r ? a : a + nav.sightInto(n, q)), 0);
-      let maxO = 1;
-      const cands: Array<{ n: number; k: number; o: number }> = [];
+    const pool = (within ? [within] : [...new Set([zone, ...site.attackEntries])]).flatMap((z) => [...nav.zoneNodes(z)]).filter((n) => nav.nodesVisible(n, spikeNode));
+    const lanes: GuardLane[] = [];
+    for (const r of entries) {
+      const rNodes = [...nav.zoneNodes(r)];
+      // candidate posts: spike-seeing nodes that also look into r; the swing point is the node of r
+      // they see nearest the SPIKE (the corner the retaker clears onto the site).
+      const cands: Array<{ n: number; show: number; sight: number; expo: number }> = [];
       for (const n of pool) {
-        const k = steps.findIndex((m) => nav.nodesVisible(n, m));
-        if (k < 0) continue;
-        const o = others(n);
-        maxO = Math.max(maxO, o);
-        cands.push({ n, k, o });
+        if (nav.sightInto(n, r) <= 0) continue;
+        let swing = -1, sd = Infinity;
+        for (const c of rNodes) {
+          if (!nav.nodesVisible(n, c)) continue;
+          const q = nav.nodePosition(c), d = Math.hypot(q.x - spike.x, q.y - spike.y, q.z - spike.z);
+          if (d < sd) { sd = d; swing = c; }
+        }
+        if (swing < 0) continue;
+        cands.push({ n, show: swing, sight: nav.sightInto(n, r), expo: nav.exposure(n, zone) });
       }
       if (cands.length === 0) continue;
-      const budget = Math.max(1000, tR[i]!);
-      let best = cands[0]!, bestC = Infinity;
-      for (const c of cands) {
-        const q = nav.nodePosition(c.n);
-        const cost = g * (c.o / maxO + c.k / steps.length) / 2 + Math.hypot(q.x - p.position.x, q.y - p.position.y) / 0.675 / budget;
-        if (cost < bestC || (cost === bestC && c.n < best.n)) { bestC = cost; best = c; }
-      }
-      const position = nav.nodePosition(best.n);
-      const post: GuardPost = { entry: r, zoneId: nav.zoneAt(position) ?? sp.zoneId, position, show: nav.nodePosition(steps[best.k]!), within };
-      this.guardPosts.set(p.id, post);
-      return post;
+      // watch the way in best, then be the least exposed, then nearest the spike; overlap onto other
+      // ways in (the crossfire) is allowed, not penalised.
+      cands.sort((a, b) => b.sight - a.sight || a.expo - b.expo || a.n - b.n);
+      const posts = cands.slice(0, GUARD_POSTS_PER_LANE).map((c) => {
+        const position = nav.nodePosition(c.n);
+        return { position, show: nav.nodePosition(c.show), zoneId: nav.zoneAt(position) ?? zone };
+      });
+      const reach = Number.isFinite(tR.get(r)!) ? tmin / tR.get(r)! : 0;
+      const weight = reach + (threat.get(r) ?? 0);
+      if (weight <= 0) continue;
+      lanes.push({ entry: r, weight, posts });
     }
-    this.guardPosts.set(p.id, null);
-    return null;
+    lanes.sort((a, b) => b.weight - a.weight || (a.entry < b.entry ? -1 : 1));
+    // One guard ANCHORS the spike itself — it watches the defuse point, so a retaker that reaches the
+    // spike from an angle no entry-watcher covers (the on-site defuser that caught the entry guards
+    // 100°+ off) is still in a guard's cone. The entry lanes crossfire the ways in; the anchor closes
+    // the middle. Its weight sits between the heaviest way in and the next, so a lone guard still takes
+    // the main way in and the anchor is the SECOND guard's post.
+    if (lanes.length > 0) {
+      const anchor = pool
+        .map((n) => ({ n, expo: nav.exposure(n, zone), d: Math.hypot(nav.nodePosition(n).x - spike.x, nav.nodePosition(n).y - spike.y) }))
+        .filter((c) => c.d > GUARD_POST_TOLERANCE_UNITS)
+        .sort((a, b) => a.expo - b.expo || a.d - b.d || a.n - b.n)[0];
+      if (anchor) {
+        const position = nav.nodePosition(anchor.n);
+        const top = lanes[0]!.weight, second = lanes[1]?.weight ?? 0;
+        lanes.splice(1, 0, { entry: `${zone}#anchor`, weight: (top + second) / 2, posts: [{ position, show: spike, zoneId: nav.zoneAt(position) ?? zone }] });
+      }
+    }
+    this.crossfireArc.set(key, lanes);
+    return lanes;
   }
   /** Post-plant guard posts this round (null: none found for that guard). */
   private readonly guardPosts = new Map<string, GuardPost | null>();
   /** The zone each guard's post was chosen within (null: on the spike or off it, by cost). */
   private readonly guardPostZone = new Map<string, string | null>();
+  /** The crossfire arc per spike zone (and named hold zone), built once per round. */
+  private readonly crossfireArc = new Map<string, GuardLane[]>();
 
   /** Plant decision per site zone this round (null: no candidates there). */
   private readonly plantPlans = new Map<string, PlantDecision | null>();
