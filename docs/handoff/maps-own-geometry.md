@@ -139,3 +139,20 @@ Root vitest 313 pass (4 todo); team-engine 181; round-simulator 166 (+1 skip); m
 - **Desktop goldens (session R):** flipping the own-geometry default changes every non-Ascent match's `runMatch` output, so any desktop engine golden that runs a non-Ascent map on own geometry will shift. Not re-baselined here (desktop is session R's scope).
 - **Robustness:** 100 matches/map (~2.1k rounds) is firmer than §3's 60, but confirm the headline maps (Split, Fracture, Haven) at 160 before trusting a third decimal.
 - **Bigger levers unchanged:** retake-execution map-awareness and three-site pre-plant defence (§5) remain the way to bring the residual 0.20–0.30 detonation and the attack over-performance into the VCT band.
+
+## 7. Pearl (pv6 map session) — defender placement is not the lever
+
+Pearl, own geometry, saver hunt default ON, 100 matches (2,151 rounds), seeds 1–100. Derived start = 2 A / 3 B, no rotator (A↔B 17–19 s). Authored `defenderStarts` overrides tried via a temporary `pearl.tactics.json` (not kept):
+
+| arm | atk win | elim | defused | detonation | timeExpired |
+|---|---|---|---|---|---|
+| derived (baseline) | 0.543 | 0.590 | 0.175 | **0.190** | 0.045 |
+| 2A·2B + `defender-water` (≤9.6 s to both sites) | 0.601 | 0.579 | 0.145 | 0.248 | 0.028 |
+| 2A·2B + `defender-spawn` | 0.598 | 0.583 | 0.134 | 0.248 | 0.035 |
+| 2A·2B + `b-tunnel` | 0.542 | 0.573 | 0.164 | 0.216 | 0.047 |
+| 3A·2B | 0.538 | 0.572 | 0.179 | 0.205 | 0.044 |
+| 1A·4B | 0.598 | 0.632 | 0.145 | 0.190 | 0.033 |
+| baseline, `--no-saver-hunt` | 0.558 | 0.586 | 0.167 | 0.205 | 0.042 |
+| baseline, `--forward-holds` | 0.580 | 0.573 | 0.162 | 0.234 | 0.032 |
+
+Findings: none beats the derived start on detonation, so no `pearl.tactics.json` is committed. A central rotator takes a body off a site, so the pre-plant gets weaker (attack 0.54 → 0.60) and detonation *rises* — the opposite of Bind, whose rotator sat on a fast teleport link. `--forward-holds` (open-aim off-site holds) also raises detonation (0.190 → 0.234) on Pearl. Saver hunt still helps (0.205 → 0.190). Pearl's post-plant is already ~normal, so the remaining 0.19 → ≤0.15 is the shared retake-execution lever (§5), not map data; it needs a shared-logic change coordinated with the orchestrator.
