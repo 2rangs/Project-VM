@@ -1,0 +1,1592 @@
+{
+ "mapId": "icebox",
+ "openAimCode": "port",
+ "scenarios": [
+  {
+   "shareCode": "fe3d754fd25c37d1",
+   "name": "Icebox drill A PRE AIM",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     -5060,
+     -860,
+     94
+    ],
+    "zone": "a-pipes",
+    "yawRad": 4.66
+   },
+   "enemyCount": 33,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      -6910,
+      1460,
+      124
+     ],
+     "zone": "a-nest",
+     "zoneDistM": 6.2,
+     "bearingDeg": 128.6,
+     "rangeM": 29.7
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      -6190,
+      790,
+      605
+     ],
+     "zone": "a-pipes",
+     "zoneDistM": 3.4,
+     "bearingDeg": 124.4,
+     "rangeM": 20.0
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      -5750,
+      1200,
+      124
+     ],
+     "zone": "a-pipes",
+     "zoneDistM": 8.5,
+     "bearingDeg": 108.5,
+     "rangeM": 21.7
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      -7900,
+      1410,
+      124
+     ],
+     "zone": "a-nest",
+     "zoneDistM": 13.5,
+     "bearingDeg": 141.4,
+     "rangeM": 36.4
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      -7820,
+      380,
+      124
+     ],
+     "zone": "a-nest",
+     "zoneDistM": 12.8,
+     "bearingDeg": 155.8,
+     "rangeM": 30.3
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      -7020,
+      3520,
+      594
+     ],
+     "zone": "a-site",
+     "zoneDistM": 7.0,
+     "bearingDeg": 114.1,
+     "rangeM": 48.0
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      -6130,
+      3480,
+      594
+     ],
+     "zone": "a-site",
+     "zoneDistM": 3.9,
+     "bearingDeg": 103.8,
+     "rangeM": 44.7
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      -7910,
+      3300,
+      224
+     ],
+     "zone": "a-site",
+     "zoneDistM": 15.1,
+     "bearingDeg": 124.4,
+     "rangeM": 50.4
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      -8260,
+      3270,
+      224
+     ],
+     "zone": "a-site",
+     "zoneDistM": 18.6,
+     "bearingDeg": 127.8,
+     "rangeM": 52.2
+    },
+    {
+     "label": "Holder 10",
+     "uu": [
+      -8250,
+      4350,
+      524
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 18.0,
+     "bearingDeg": 121.5,
+     "rangeM": 61.1
+    },
+    {
+     "label": "Holder 11",
+     "uu": [
+      -6300,
+      4530,
+      525
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 3.2,
+     "bearingDeg": 103.0,
+     "rangeM": 55.3
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      -4860,
+      4330,
+      124
+     ],
+     "zone": "a-screen",
+     "zoneDistM": 10.3,
+     "bearingDeg": 87.8,
+     "rangeM": 51.9
+    },
+    {
+     "label": "Holder 13",
+     "uu": [
+      -6362,
+      1724,
+      708
+     ],
+     "zone": "a-nest",
+     "zoneDistM": 8.7,
+     "bearingDeg": 116.7,
+     "rangeM": 28.9
+    },
+    {
+     "label": "Holder 14",
+     "uu": [
+      -6160,
+      1570,
+      480
+     ],
+     "zone": "a-nest",
+     "zoneDistM": 8.3,
+     "bearingDeg": 114.4,
+     "rangeM": 26.7
+    },
+    {
+     "label": "Holder 15",
+     "uu": [
+      -6130,
+      2050,
+      480
+     ],
+     "zone": "a-site",
+     "zoneDistM": 11.8,
+     "bearingDeg": 110.2,
+     "rangeM": 31.0
+    },
+    {
+     "label": "Holder 16",
+     "uu": [
+      -6390,
+      3530,
+      605
+     ],
+     "zone": "a-site",
+     "zoneDistM": 3.3,
+     "bearingDeg": 106.9,
+     "rangeM": 45.9
+    },
+    {
+     "label": "Holder 17",
+     "uu": [
+      -7940,
+      3120,
+      623
+     ],
+     "zone": "a-site",
+     "zoneDistM": 15.4,
+     "bearingDeg": 125.9,
+     "rangeM": 49.1
+    },
+    {
+     "label": "Holder 18",
+     "uu": [
+      -5670,
+      2920,
+      730
+     ],
+     "zone": "a-screen",
+     "zoneDistM": 7.0,
+     "bearingDeg": 99.2,
+     "rangeM": 38.3
+    },
+    {
+     "label": "Holder 19",
+     "uu": [
+      -7245,
+      2555,
+      579
+     ],
+     "zone": "a-site",
+     "zoneDistM": 10.6,
+     "bearingDeg": 122.6,
+     "rangeM": 40.5
+    },
+    {
+     "label": "Holder 20",
+     "uu": [
+      -6850,
+      2260,
+      130
+     ],
+     "zone": "a-site",
+     "zoneDistM": 10.4,
+     "bearingDeg": 119.8,
+     "rangeM": 36.0
+    },
+    {
+     "label": "Holder 21",
+     "uu": [
+      -7560,
+      2110,
+      130
+     ],
+     "zone": "a-nest",
+     "zoneDistM": 15.1,
+     "bearingDeg": 130.1,
+     "rangeM": 38.8
+    },
+    {
+     "label": "Holder 22",
+     "uu": [
+      -7330,
+      2920,
+      230
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.7,
+     "bearingDeg": 121.0,
+     "rangeM": 44.1
+    },
+    {
+     "label": "Holder 23",
+     "uu": [
+      -6100,
+      3850,
+      230
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 5.3,
+     "bearingDeg": 102.5,
+     "rangeM": 48.2
+    },
+    {
+     "label": "Holder 24",
+     "uu": [
+      -6270,
+      2500,
+      230
+     ],
+     "zone": "a-site",
+     "zoneDistM": 7.1,
+     "bearingDeg": 109.8,
+     "rangeM": 35.7
+    },
+    {
+     "label": "Holder 25",
+     "uu": [
+      -5710,
+      3490,
+      230
+     ],
+     "zone": "a-screen",
+     "zoneDistM": 6.3,
+     "bearingDeg": 98.5,
+     "rangeM": 44.0
+    },
+    {
+     "label": "Holder 26",
+     "uu": [
+      -6310,
+      2900,
+      230
+     ],
+     "zone": "a-site",
+     "zoneDistM": 3.1,
+     "bearingDeg": 108.4,
+     "rangeM": 39.6
+    },
+    {
+     "label": "Holder 27",
+     "uu": [
+      -7690,
+      3880,
+      230
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 12.9,
+     "bearingDeg": 119.0,
+     "rangeM": 54.2
+    },
+    {
+     "label": "Holder 28",
+     "uu": [
+      -7310,
+      3810,
+      230
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 9.7,
+     "bearingDeg": 115.7,
+     "rangeM": 51.8
+    },
+    {
+     "label": "Holder 29",
+     "uu": [
+      -6210,
+      1090,
+      130
+     ],
+     "zone": "a-nest",
+     "zoneDistM": 4.8,
+     "bearingDeg": 120.5,
+     "rangeM": 22.6
+    },
+    {
+     "label": "Holder 30",
+     "uu": [
+      -6761,
+      4341,
+      230
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 3.2,
+     "bearingDeg": 108.1,
+     "rangeM": 54.7
+    },
+    {
+     "label": "Holder 31",
+     "uu": [
+      -4864,
+      4337,
+      528
+     ],
+     "zone": "a-screen",
+     "zoneDistM": 10.4,
+     "bearingDeg": 87.8,
+     "rangeM": 52.0
+    },
+    {
+     "label": "Holder 32",
+     "uu": [
+      -5739,
+      2192,
+      132
+     ],
+     "zone": "a-site",
+     "zoneDistM": 12.1,
+     "bearingDeg": 102.5,
+     "rangeM": 31.3
+    },
+    {
+     "label": "Holder 33",
+     "uu": [
+      -8264,
+      2313,
+      288
+     ],
+     "zone": "a-site",
+     "zoneDistM": 20.6,
+     "bearingDeg": 135.3,
+     "rangeM": 45.1
+    }
+   ]
+  },
+  {
+   "shareCode": "a2e2559855580291",
+   "name": "Icebox drill B PRE AIM 2",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     -2020,
+     -1330,
+     100
+    ],
+    "zone": "b-garage",
+    "yawRad": 4.765
+   },
+   "enemyCount": 27,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      -40,
+      300,
+      130
+     ],
+     "zone": "b-green",
+     "zoneDistM": 10.8,
+     "bearingDeg": 39.5,
+     "rangeM": 25.6
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      640,
+      -390,
+      130
+     ],
+     "zone": "b-cubby",
+     "zoneDistM": 7.1,
+     "bearingDeg": 19.5,
+     "rangeM": 28.2
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      485,
+      -440,
+      330
+     ],
+     "zone": "b-cubby",
+     "zoneDistM": 7.8,
+     "bearingDeg": 19.6,
+     "rangeM": 26.6
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      860,
+      -1030,
+      130
+     ],
+     "zone": "b-cubby",
+     "zoneDistM": 2.0,
+     "bearingDeg": 5.9,
+     "rangeM": 29.0
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      3030,
+      -703,
+      329
+     ],
+     "zone": "b-yellow",
+     "zoneDistM": 11.9,
+     "bearingDeg": 7.1,
+     "rangeM": 50.9
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      2151,
+      -128,
+      632
+     ],
+     "zone": "b-yellow",
+     "zoneDistM": 1.4,
+     "bearingDeg": 16.1,
+     "rangeM": 43.4
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      2050,
+      610,
+      114
+     ],
+     "zone": "b-yellow",
+     "zoneDistM": 6.3,
+     "bearingDeg": 25.5,
+     "rangeM": 45.1
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      2890,
+      450,
+      122
+     ],
+     "zone": "b-yellow",
+     "zoneDistM": 9.6,
+     "bearingDeg": 19.9,
+     "rangeM": 52.2
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      2502,
+      888,
+      132
+     ],
+     "zone": "b-yellow",
+     "zoneDistM": 10.2,
+     "bearingDeg": 26.1,
+     "rangeM": 50.4
+    },
+    {
+     "label": "Holder 10",
+     "uu": [
+      1634,
+      2039,
+      550
+     ],
+     "zone": "b-site",
+     "zoneDistM": 5.4,
+     "bearingDeg": 42.7,
+     "rangeM": 49.7
+    },
+    {
+     "label": "Holder 11",
+     "uu": [
+      1318,
+      1406,
+      136
+     ],
+     "zone": "b-site",
+     "zoneDistM": 12.4,
+     "bearingDeg": 39.3,
+     "rangeM": 43.2
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      1760,
+      2390,
+      124
+     ],
+     "zone": "b-site",
+     "zoneDistM": 1.9,
+     "bearingDeg": 44.5,
+     "rangeM": 53.0
+    },
+    {
+     "label": "Holder 13",
+     "uu": [
+      2263,
+      3158,
+      131
+     ],
+     "zone": "b-site",
+     "zoneDistM": 7.9,
+     "bearingDeg": 46.3,
+     "rangeM": 62.0
+    },
+    {
+     "label": "Holder 14",
+     "uu": [
+      1560,
+      3990,
+      124
+     ],
+     "zone": "b-snowman",
+     "zoneDistM": 6.9,
+     "bearingDeg": 56.1,
+     "rangeM": 64.1
+    },
+    {
+     "label": "Holder 15",
+     "uu": [
+      -430,
+      1450,
+      124
+     ],
+     "zone": "b-orange",
+     "zoneDistM": 3.2,
+     "bearingDeg": 60.2,
+     "rangeM": 32.0
+    },
+    {
+     "label": "Holder 16",
+     "uu": [
+      511,
+      1951,
+      132
+     ],
+     "zone": "b-hall",
+     "zoneDistM": 11.2,
+     "bearingDeg": 52.4,
+     "rangeM": 41.4
+    },
+    {
+     "label": "Holder 17",
+     "uu": [
+      1434,
+      2103,
+      131
+     ],
+     "zone": "b-site",
+     "zoneDistM": 5.5,
+     "bearingDeg": 44.8,
+     "rangeM": 48.7
+    },
+    {
+     "label": "Holder 18",
+     "uu": [
+      -36,
+      1901,
+      130
+     ],
+     "zone": "b-orange",
+     "zoneDistM": 6.3,
+     "bearingDeg": 58.4,
+     "rangeM": 37.9
+    },
+    {
+     "label": "Holder 19",
+     "uu": [
+      -665,
+      1477,
+      537
+     ],
+     "zone": "b-orange",
+     "zoneDistM": 2.3,
+     "bearingDeg": 64.2,
+     "rangeM": 31.2
+    },
+    {
+     "label": "Holder 20",
+     "uu": [
+      780,
+      2980,
+      500
+     ],
+     "zone": "b-hall",
+     "zoneDistM": 4.9,
+     "bearingDeg": 57.0,
+     "rangeM": 51.4
+    },
+    {
+     "label": "Holder 21",
+     "uu": [
+      970,
+      2806,
+      130
+     ],
+     "zone": "b-hall",
+     "zoneDistM": 7.1,
+     "bearingDeg": 54.1,
+     "rangeM": 51.0
+    },
+    {
+     "label": "Holder 22",
+     "uu": [
+      1042,
+      -166,
+      476
+     ],
+     "zone": "b-cubby",
+     "zoneDistM": 8.1,
+     "bearingDeg": 20.8,
+     "rangeM": 32.8
+    },
+    {
+     "label": "Holder 23",
+     "uu": [
+      2547,
+      -151,
+      132
+     ],
+     "zone": "b-yellow",
+     "zoneDistM": 5.1,
+     "bearingDeg": 14.5,
+     "rangeM": 47.2
+    },
+    {
+     "label": "Holder 24",
+     "uu": [
+      1350,
+      -357,
+      131
+     ],
+     "zone": "b-cubby",
+     "zoneDistM": 6.9,
+     "bearingDeg": 16.1,
+     "rangeM": 35.1
+    },
+    {
+     "label": "Holder 25",
+     "uu": [
+      1893,
+      903,
+      130
+     ],
+     "zone": "b-yellow",
+     "zoneDistM": 9.4,
+     "bearingDeg": 29.7,
+     "rangeM": 45.1
+    },
+    {
+     "label": "Holder 26",
+     "uu": [
+      -270,
+      -1308,
+      136
+     ],
+     "zone": "b-green",
+     "zoneDistM": 6.3,
+     "bearingDeg": 0.7,
+     "rangeM": 17.5
+    },
+    {
+     "label": "Holder 27",
+     "uu": [
+      -779,
+      234,
+      477
+     ],
+     "zone": "b-green",
+     "zoneDistM": 9.9,
+     "bearingDeg": 51.6,
+     "rangeM": 20.0
+    }
+   ]
+  },
+  {
+   "shareCode": "f759aee0c2371d94",
+   "name": "Icebox drill B PRE AIM",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     -1260,
+     -1190,
+     100
+    ],
+    "zone": "b-garage",
+    "yawRad": 0
+   },
+   "enemyCount": 25,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      -40,
+      300,
+      130
+     ],
+     "zone": "b-green",
+     "zoneDistM": 10.8,
+     "bearingDeg": 50.7,
+     "rangeM": 19.3
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      330,
+      70,
+      130
+     ],
+     "zone": "b-green",
+     "zoneDistM": 11.0,
+     "bearingDeg": 38.4,
+     "rangeM": 20.3
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      640,
+      -390,
+      130
+     ],
+     "zone": "b-cubby",
+     "zoneDistM": 7.1,
+     "bearingDeg": 22.8,
+     "rangeM": 20.6
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      485,
+      -440,
+      330
+     ],
+     "zone": "b-cubby",
+     "zoneDistM": 7.8,
+     "bearingDeg": 23.3,
+     "rangeM": 19.0
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      860,
+      -1030,
+      130
+     ],
+     "zone": "b-cubby",
+     "zoneDistM": 2.0,
+     "bearingDeg": 4.3,
+     "rangeM": 21.3
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      3030,
+      -703,
+      329
+     ],
+     "zone": "b-yellow",
+     "zoneDistM": 11.9,
+     "bearingDeg": 6.5,
+     "rangeM": 43.2
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      2216,
+      -19,
+      628
+     ],
+     "zone": "b-yellow",
+     "zoneDistM": 1.7,
+     "bearingDeg": 18.6,
+     "rangeM": 36.7
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      2050,
+      610,
+      114
+     ],
+     "zone": "b-yellow",
+     "zoneDistM": 6.3,
+     "bearingDeg": 28.5,
+     "rangeM": 37.7
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      2890,
+      450,
+      122
+     ],
+     "zone": "b-yellow",
+     "zoneDistM": 9.6,
+     "bearingDeg": 21.6,
+     "rangeM": 44.6
+    },
+    {
+     "label": "Holder 10",
+     "uu": [
+      2502,
+      888,
+      132
+     ],
+     "zone": "b-yellow",
+     "zoneDistM": 10.2,
+     "bearingDeg": 28.9,
+     "rangeM": 43.0
+    },
+    {
+     "label": "Holder 11",
+     "uu": [
+      1634,
+      2039,
+      550
+     ],
+     "zone": "b-site",
+     "zoneDistM": 5.4,
+     "bearingDeg": 48.1,
+     "rangeM": 43.4
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      1318,
+      1406,
+      136
+     ],
+     "zone": "b-site",
+     "zoneDistM": 12.4,
+     "bearingDeg": 45.2,
+     "rangeM": 36.6
+    },
+    {
+     "label": "Holder 13",
+     "uu": [
+      1760,
+      2390,
+      124
+     ],
+     "zone": "b-site",
+     "zoneDistM": 1.9,
+     "bearingDeg": 49.8,
+     "rangeM": 46.8
+    },
+    {
+     "label": "Holder 14",
+     "uu": [
+      2263,
+      3158,
+      131
+     ],
+     "zone": "b-site",
+     "zoneDistM": 7.9,
+     "bearingDeg": 51.0,
+     "rangeM": 56.0
+    },
+    {
+     "label": "Holder 15",
+     "uu": [
+      1560,
+      3990,
+      124
+     ],
+     "zone": "b-snowman",
+     "zoneDistM": 6.9,
+     "bearingDeg": 61.4,
+     "rangeM": 59.0
+    },
+    {
+     "label": "Holder 16",
+     "uu": [
+      -430,
+      1450,
+      124
+     ],
+     "zone": "b-orange",
+     "zoneDistM": 3.2,
+     "bearingDeg": 72.5,
+     "rangeM": 27.7
+    },
+    {
+     "label": "Holder 17",
+     "uu": [
+      511,
+      1951,
+      132
+     ],
+     "zone": "b-hall",
+     "zoneDistM": 11.2,
+     "bearingDeg": 60.6,
+     "rangeM": 36.1
+    },
+    {
+     "label": "Holder 18",
+     "uu": [
+      1434,
+      2103,
+      131
+     ],
+     "zone": "b-site",
+     "zoneDistM": 5.5,
+     "bearingDeg": 50.7,
+     "rangeM": 42.5
+    },
+    {
+     "label": "Holder 19",
+     "uu": [
+      -36,
+      1901,
+      130
+     ],
+     "zone": "b-orange",
+     "zoneDistM": 6.3,
+     "bearingDeg": 68.4,
+     "rangeM": 33.2
+    },
+    {
+     "label": "Holder 20",
+     "uu": [
+      -665,
+      1477,
+      537
+     ],
+     "zone": "b-orange",
+     "zoneDistM": 2.3,
+     "bearingDeg": 77.4,
+     "rangeM": 27.3
+    },
+    {
+     "label": "Holder 21",
+     "uu": [
+      780,
+      2980,
+      500
+     ],
+     "zone": "b-hall",
+     "zoneDistM": 4.9,
+     "bearingDeg": 63.9,
+     "rangeM": 46.4
+    },
+    {
+     "label": "Holder 22",
+     "uu": [
+      970,
+      2806,
+      130
+     ],
+     "zone": "b-hall",
+     "zoneDistM": 7.1,
+     "bearingDeg": 60.8,
+     "rangeM": 45.8
+    },
+    {
+     "label": "Holder 23",
+     "uu": [
+      -348,
+      327,
+      131
+     ],
+     "zone": "b-green",
+     "zoneDistM": 10.3,
+     "bearingDeg": 59.0,
+     "rangeM": 17.7
+    },
+    {
+     "label": "Holder 24",
+     "uu": [
+      406,
+      -267,
+      476
+     ],
+     "zone": "b-cubby",
+     "zoneDistM": 9.6,
+     "bearingDeg": 29.0,
+     "rangeM": 19.0
+    },
+    {
+     "label": "Holder 25",
+     "uu": [
+      2547,
+      -151,
+      132
+     ],
+     "zone": "b-yellow",
+     "zoneDistM": 5.1,
+     "bearingDeg": 15.3,
+     "rangeM": 39.5
+    }
+   ]
+  },
+  {
+   "shareCode": "fe8b1eeba462f3bd",
+   "name": "Icebox HOLD SITE",
+   "openAimType": "hold",
+   "playerRole": "defender-hold",
+   "enemyMeaning": "attacker-peekers",
+   "playCount": 0,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     2030,
+     2300,
+     96
+    ],
+    "zone": "b-site",
+    "yawRad": 1.571
+   },
+   "enemyCount": 1,
+   "enemies": [
+    {
+     "label": "Copycat 1",
+     "uu": [
+      2014,
+      565,
+      132
+     ],
+     "zone": "b-yellow",
+     "zoneDistM": 5.9,
+     "bearingDeg": -90.5,
+     "rangeM": 17.4
+    }
+   ]
+  },
+  {
+   "shareCode": "89d81a46dc1e4352",
+   "name": "Icebox mid to a",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     -3890,
+     -1310,
+     100
+    ],
+    "zone": "mid-blue",
+    "yawRad": 4.677
+   },
+   "enemyCount": 25,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      -2641,
+      -563,
+      131
+     ],
+     "zone": "mid-blue",
+     "zoneDistM": 15.5,
+     "bearingDeg": 30.9,
+     "rangeM": 14.6
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      -2189,
+      -175,
+      132
+     ],
+     "zone": "mid-blue",
+     "zoneDistM": 13.1,
+     "bearingDeg": 33.7,
+     "rangeM": 20.4
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      -2415,
+      274,
+      139
+     ],
+     "zone": "mid-blue",
+     "zoneDistM": 8.1,
+     "bearingDeg": 47.0,
+     "rangeM": 21.6
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      -2093,
+      1415,
+      132
+     ],
+     "zone": "b-tube",
+     "zoneDistM": 2.5,
+     "bearingDeg": 56.6,
+     "rangeM": 32.6
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      -2555,
+      1947,
+      132
+     ],
+     "zone": "b-tube",
+     "zoneDistM": 7.2,
+     "bearingDeg": 67.7,
+     "rangeM": 35.2
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      -2497,
+      2017,
+      605
+     ],
+     "zone": "b-tube",
+     "zoneDistM": 7.7,
+     "bearingDeg": 67.3,
+     "rangeM": 36.1
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      -3031,
+      3062,
+      482
+     ],
+     "zone": "mid-boiler",
+     "zoneDistM": 3.7,
+     "bearingDeg": 78.9,
+     "rangeM": 44.6
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      -3198,
+      3369,
+      414
+     ],
+     "zone": "mid-boiler",
+     "zoneDistM": 4.8,
+     "bearingDeg": 81.6,
+     "rangeM": 47.3
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      -4651,
+      1567,
+      327
+     ],
+     "zone": "mid-pallet",
+     "zoneDistM": 2.9,
+     "bearingDeg": 104.8,
+     "rangeM": 29.8
+    },
+    {
+     "label": "Holder 10",
+     "uu": [
+      -4090,
+      2247,
+      131
+     ],
+     "zone": "mid-pallet",
+     "zoneDistM": 5.9,
+     "bearingDeg": 93.2,
+     "rangeM": 35.6
+    },
+    {
+     "label": "Holder 11",
+     "uu": [
+      -3557,
+      2479,
+      130
+     ],
+     "zone": "mid-boiler",
+     "zoneDistM": 4.8,
+     "bearingDeg": 85.0,
+     "rangeM": 38.0
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      -3538,
+      2855,
+      130
+     ],
+     "zone": "mid-boiler",
+     "zoneDistM": 1.8,
+     "bearingDeg": 85.2,
+     "rangeM": 41.8
+    },
+    {
+     "label": "Holder 13",
+     "uu": [
+      -4683,
+      4547,
+      131
+     ],
+     "zone": "a-screen",
+     "zoneDistM": 12.9,
+     "bearingDeg": 97.7,
+     "rangeM": 59.1
+    },
+    {
+     "label": "Holder 14",
+     "uu": [
+      -3367,
+      6239,
+      386
+     ],
+     "zone": "defender-spawn",
+     "zoneDistM": 9.2,
+     "bearingDeg": 86.0,
+     "rangeM": 75.7
+    },
+    {
+     "label": "Holder 15",
+     "uu": [
+      -3354,
+      3298,
+      297
+     ],
+     "zone": "mid-boiler",
+     "zoneDistM": 3.7,
+     "bearingDeg": 83.4,
+     "rangeM": 46.4
+    },
+    {
+     "label": "Holder 16",
+     "uu": [
+      -5453,
+      2926,
+      130
+     ],
+     "zone": "a-screen",
+     "zoneDistM": 5.3,
+     "bearingDeg": 110.3,
+     "rangeM": 45.2
+    },
+    {
+     "label": "Holder 17",
+     "uu": [
+      -4841,
+      4330,
+      130
+     ],
+     "zone": "a-screen",
+     "zoneDistM": 10.4,
+     "bearingDeg": 99.6,
+     "rangeM": 57.2
+    },
+    {
+     "label": "Holder 18",
+     "uu": [
+      -5539,
+      3359,
+      728
+     ],
+     "zone": "a-screen",
+     "zoneDistM": 4.4,
+     "bearingDeg": 109.5,
+     "rangeM": 49.5
+    },
+    {
+     "label": "Holder 19",
+     "uu": [
+      -6158,
+      3646,
+      600
+     ],
+     "zone": "a-site",
+     "zoneDistM": 5.1,
+     "bearingDeg": 114.6,
+     "rangeM": 54.5
+    },
+    {
+     "label": "Holder 20",
+     "uu": [
+      -6330,
+      4385,
+      530
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 1.8,
+     "bearingDeg": 113.2,
+     "rangeM": 62.0
+    },
+    {
+     "label": "Holder 21",
+     "uu": [
+      -6742,
+      4193,
+      230
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 3.0,
+     "bearingDeg": 117.4,
+     "rangeM": 62.0
+    },
+    {
+     "label": "Holder 22",
+     "uu": [
+      -7934,
+      3813,
+      230
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 15.5,
+     "bearingDeg": 128.3,
+     "rangeM": 65.3
+    },
+    {
+     "label": "Holder 23",
+     "uu": [
+      -5575,
+      3506,
+      199
+     ],
+     "zone": "a-screen",
+     "zoneDistM": 5.1,
+     "bearingDeg": 109.3,
+     "rangeM": 51.0
+    },
+    {
+     "label": "Holder 24",
+     "uu": [
+      -7011,
+      3328,
+      477
+     ],
+     "zone": "a-site",
+     "zoneDistM": 6.2,
+     "bearingDeg": 123.9,
+     "rangeM": 55.9
+    },
+    {
+     "label": "Holder 25",
+     "uu": [
+      -8034,
+      3112,
+      624
+     ],
+     "zone": "a-site",
+     "zoneDistM": 16.4,
+     "bearingDeg": 133.1,
+     "rangeM": 60.6
+    }
+   ]
+  },
+  {
+   "shareCode": "1ceb0b5173a1e0b1",
+   "name": "Icebox \u2014 B attack, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     -200,
+     -700,
+     101
+    ],
+    "zone": "b-green",
+    "yawRad": 0
+   },
+   "enemyCount": 10,
+   "enemies": [
+    {
+     "label": "Yellow corner",
+     "uu": [
+      2875,
+      -560,
+      219
+     ],
+     "zone": "b-yellow",
+     "zoneDistM": 9.8,
+     "bearingDeg": 2.6,
+     "rangeM": 30.8
+    },
+    {
+     "label": "Yellow box",
+     "uu": [
+      2713,
+      322,
+      195
+     ],
+     "zone": "b-yellow",
+     "zoneDistM": 7.5,
+     "bearingDeg": 19.3,
+     "rangeM": 30.9
+    },
+    {
+     "label": "Yellow right",
+     "uu": [
+      2900,
+      800,
+      199
+     ],
+     "zone": "b-yellow",
+     "zoneDistM": 11.8,
+     "bearingDeg": 25.8,
+     "rangeM": 34.4
+    },
+    {
+     "label": "Site entry",
+     "uu": [
+      2100,
+      1400,
+      193
+     ],
+     "zone": "b-site",
+     "zoneDistM": 12.3,
+     "bearingDeg": 42.4,
+     "rangeM": 31.1
+    },
+    {
+     "label": "Site middle",
+     "uu": [
+      1817,
+      2289,
+      199
+     ],
+     "zone": "b-site",
+     "zoneDistM": 3.0,
+     "bearingDeg": 56.0,
+     "rangeM": 36.1
+    },
+    {
+     "label": "Site deep",
+     "uu": [
+      2100,
+      2700,
+      204
+     ],
+     "zone": "b-site",
+     "zoneDistM": 4.0,
+     "bearingDeg": 55.9,
+     "rangeM": 41.0
+    },
+    {
+     "label": "Snowman",
+     "uu": [
+      2252,
+      3957,
+      205
+     ],
+     "zone": "b-snowman",
+     "zoneDistM": 0.0,
+     "bearingDeg": 62.2,
+     "rangeM": 52.6
+    },
+    {
+     "label": "Back site",
+     "uu": [
+      1180,
+      4188,
+      203
+     ],
+     "zone": "b-back",
+     "zoneDistM": 9.3,
+     "bearingDeg": 74.2,
+     "rangeM": 50.8
+    },
+    {
+     "label": "Site default",
+     "uu": [
+      637,
+      1746,
+      201
+     ],
+     "zone": "b-orange",
+     "zoneDistM": 12.7,
+     "bearingDeg": 71.1,
+     "rangeM": 25.9
+    },
+    {
+     "label": "Hall (high)",
+     "uu": [
+      163,
+      3075,
+      571
+     ],
+     "zone": "b-hall",
+     "zoneDistM": 1.4,
+     "bearingDeg": 84.5,
+     "rangeM": 37.9
+    }
+   ]
+  }
+ ]
+}

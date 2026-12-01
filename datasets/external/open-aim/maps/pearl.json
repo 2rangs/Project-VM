@@ -1,0 +1,1446 @@
+{
+ "mapId": "pearl",
+ "openAimCode": "pitt",
+ "scenarios": [
+  {
+   "shareCode": "4d3463ed551be971",
+   "name": "Pearl drill A",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [
+    "easy"
+   ],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     4410,
+     5233,
+     607
+    ],
+    "zone": "a-art",
+    "yawRad": 6.266
+   },
+   "enemyCount": 21,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      5824,
+      4672,
+      514
+     ],
+     "zone": "a-link",
+     "zoneDistM": 9.2,
+     "bearingDeg": -21.7,
+     "rangeM": 15.2
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      5995,
+      5003,
+      630
+     ],
+     "zone": "a-site",
+     "zoneDistM": 8.4,
+     "bearingDeg": -8.3,
+     "rangeM": 16.0
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      6436,
+      4150,
+      330
+     ],
+     "zone": "a-main",
+     "zoneDistM": 3.3,
+     "bearingDeg": -28.1,
+     "rangeM": 23.0
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      6998,
+      4050,
+      330
+     ],
+     "zone": "a-main",
+     "zoneDistM": 6.7,
+     "bearingDeg": -24.6,
+     "rangeM": 28.5
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      8001,
+      4872,
+      330
+     ],
+     "zone": "a-dugout",
+     "zoneDistM": 10.4,
+     "bearingDeg": -5.7,
+     "rangeM": 36.1
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      7319,
+      5605,
+      330
+     ],
+     "zone": "a-dugout",
+     "zoneDistM": 4.2,
+     "bearingDeg": 7.3,
+     "rangeM": 29.3
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      6436,
+      5625,
+      330
+     ],
+     "zone": "a-site",
+     "zoneDistM": 1.9,
+     "bearingDeg": 10.9,
+     "rangeM": 20.6
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      7570,
+      4361,
+      605
+     ],
+     "zone": "a-main",
+     "zoneDistM": 13.1,
+     "bearingDeg": -15.4,
+     "rangeM": 32.8
+    },
+    {
+     "label": "Holder 11",
+     "uu": [
+      7509,
+      5364,
+      230
+     ],
+     "zone": "a-dugout",
+     "zoneDistM": 5.1,
+     "bearingDeg": 2.4,
+     "rangeM": 31.0
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      7640,
+      4521,
+      330
+     ],
+     "zone": "a-dugout",
+     "zoneDistM": 13.3,
+     "bearingDeg": -12.4,
+     "rangeM": 33.1
+    },
+    {
+     "label": "Holder 13",
+     "uu": [
+      8171,
+      3859,
+      330
+     ],
+     "zone": "a-flowers",
+     "zoneDistM": 17.4,
+     "bearingDeg": -20.1,
+     "rangeM": 40.0
+    },
+    {
+     "label": "Holder 14",
+     "uu": [
+      8623,
+      5404,
+      230
+     ],
+     "zone": "a-dugout",
+     "zoneDistM": 10.6,
+     "bearingDeg": 2.3,
+     "rangeM": 42.2
+    },
+    {
+     "label": "Holder 15",
+     "uu": [
+      7529,
+      3067,
+      530
+     ],
+     "zone": "defender-water",
+     "zoneDistM": 13.0,
+     "bearingDeg": -34.8,
+     "rangeM": 38.0
+    },
+    {
+     "label": "Holder 16",
+     "uu": [
+      6928,
+      3007,
+      931
+     ],
+     "zone": "a-main",
+     "zoneDistM": 9.9,
+     "bearingDeg": -41.5,
+     "rangeM": 33.6
+    },
+    {
+     "label": "Holder 18",
+     "uu": [
+      8793,
+      3358,
+      330
+     ],
+     "zone": "a-flowers",
+     "zoneDistM": 9.7,
+     "bearingDeg": -23.2,
+     "rangeM": 47.7
+    },
+    {
+     "label": "Holder 19",
+     "uu": [
+      7961,
+      4561,
+      330
+     ],
+     "zone": "a-dugout",
+     "zoneDistM": 13.3,
+     "bearingDeg": -10.7,
+     "rangeM": 36.1
+    },
+    {
+     "label": "Holder 20",
+     "uu": [
+      8874,
+      4963,
+      230
+     ],
+     "zone": "a-dugout",
+     "zoneDistM": 15.1,
+     "bearingDeg": -3.5,
+     "rangeM": 44.7
+    },
+    {
+     "label": "Holder 21",
+     "uu": [
+      9425,
+      4080,
+      230
+     ],
+     "zone": "a-secret",
+     "zoneDistM": 10.6,
+     "bearingDeg": -13.0,
+     "rangeM": 51.5
+    },
+    {
+     "label": "Holder 22",
+     "uu": [
+      10027,
+      3789,
+      330
+     ],
+     "zone": "a-secret",
+     "zoneDistM": 4.3,
+     "bearingDeg": -14.4,
+     "rangeM": 58.0
+    },
+    {
+     "label": "Holder 23",
+     "uu": [
+      7489,
+      5274,
+      530
+     ],
+     "zone": "a-dugout",
+     "zoneDistM": 6.1,
+     "bearingDeg": 0.7,
+     "rangeM": 30.8
+    },
+    {
+     "label": "Holder 24",
+     "uu": [
+      5132,
+      6076,
+      630
+     ],
+     "zone": "a-site",
+     "zoneDistM": 15.7,
+     "bearingDeg": 49.4,
+     "rangeM": 11.1
+    }
+   ]
+  },
+  {
+   "shareCode": "47ef9984f3c96e96",
+   "name": "Pearl drill B",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     2394,
+     -4206,
+     500
+    ],
+    "zone": "b-ramp",
+    "yawRad": 0
+   },
+   "enemyCount": 21,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      4600,
+      -5038,
+      280
+     ],
+     "zone": "b-main",
+     "zoneDistM": 8.6,
+     "bearingDeg": -20.7,
+     "rangeM": 23.6
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      4269,
+      -5690,
+      280
+     ],
+     "zone": "b-main",
+     "zoneDistM": 13.3,
+     "bearingDeg": -38.4,
+     "rangeM": 23.9
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      4129,
+      -6041,
+      280
+     ],
+     "zone": "b-main",
+     "zoneDistM": 16.7,
+     "bearingDeg": -46.6,
+     "rangeM": 25.3
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      5293,
+      -4477,
+      280
+     ],
+     "zone": "b-screen",
+     "zoneDistM": 11.0,
+     "bearingDeg": -5.3,
+     "rangeM": 29.1
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      5543,
+      -4567,
+      630
+     ],
+     "zone": "b-screen",
+     "zoneDistM": 8.4,
+     "bearingDeg": -6.5,
+     "rangeM": 31.7
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      6526,
+      -5530,
+      480
+     ],
+     "zone": "b-screen",
+     "zoneDistM": 5.9,
+     "bearingDeg": -17.8,
+     "rangeM": 43.4
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      6346,
+      -5149,
+      585
+     ],
+     "zone": "b-screen",
+     "zoneDistM": 1.7,
+     "bearingDeg": -13.4,
+     "rangeM": 40.6
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      7259,
+      -4346,
+      680
+     ],
+     "zone": "b-hall",
+     "zoneDistM": 6.5,
+     "bearingDeg": -1.7,
+     "rangeM": 48.7
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      7529,
+      -5550,
+      280
+     ],
+     "zone": "b-hall",
+     "zoneDistM": 6.0,
+     "bearingDeg": -14.7,
+     "rangeM": 53.1
+    },
+    {
+     "label": "Holder 10",
+     "uu": [
+      6727,
+      -5540,
+      280
+     ],
+     "zone": "b-screen",
+     "zoneDistM": 7.1,
+     "bearingDeg": -17.1,
+     "rangeM": 45.3
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      7349,
+      -3965,
+      280
+     ],
+     "zone": "b-hall",
+     "zoneDistM": 10.0,
+     "bearingDeg": 2.8,
+     "rangeM": 49.6
+    },
+    {
+     "label": "Holder 13",
+     "uu": [
+      5894,
+      -3694,
+      280
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.5,
+     "bearingDeg": 8.3,
+     "rangeM": 35.4
+    },
+    {
+     "label": "Holder 14",
+     "uu": [
+      5814,
+      -4015,
+      280
+     ],
+     "zone": "b-screen",
+     "zoneDistM": 10.8,
+     "bearingDeg": 3.2,
+     "rangeM": 34.3
+    },
+    {
+     "label": "Holder 15",
+     "uu": [
+      5945,
+      -3845,
+      603
+     ],
+     "zone": "b-site",
+     "zoneDistM": 10.1,
+     "bearingDeg": 5.8,
+     "rangeM": 35.7
+    },
+    {
+     "label": "Holder 16",
+     "uu": [
+      6697,
+      -3453,
+      720
+     ],
+     "zone": "b-site",
+     "zoneDistM": 10.8,
+     "bearingDeg": 9.9,
+     "rangeM": 43.7
+    },
+    {
+     "label": "Strafer 1",
+     "uu": [
+      6667,
+      -2741,
+      730
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.7,
+     "bearingDeg": 18.9,
+     "rangeM": 45.2
+    },
+    {
+     "label": "Holder 17",
+     "uu": [
+      7409,
+      -2059,
+      280
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 13.8,
+     "bearingDeg": 23.2,
+     "rangeM": 54.6
+    },
+    {
+     "label": "Holder 18",
+     "uu": [
+      6827,
+      -3473,
+      280
+     ],
+     "zone": "b-site",
+     "zoneDistM": 12.0,
+     "bearingDeg": 9.4,
+     "rangeM": 44.9
+    },
+    {
+     "label": "Holder 19",
+     "uu": [
+      7439,
+      -3193,
+      280
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 11.5,
+     "bearingDeg": 11.4,
+     "rangeM": 51.5
+    },
+    {
+     "label": "Holder 20",
+     "uu": [
+      7880,
+      -4436,
+      280
+     ],
+     "zone": "b-hall",
+     "zoneDistM": 6.5,
+     "bearingDeg": -2.4,
+     "rangeM": 54.9
+    },
+    {
+     "label": "Holder 21",
+     "uu": [
+      5182,
+      -2852,
+      380
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.2,
+     "bearingDeg": 25.9,
+     "rangeM": 31.0
+    }
+   ]
+  },
+  {
+   "shareCode": "891be5d04b309a89",
+   "name": "Pearl drill mid to a",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     1491,
+     2425,
+     1000
+    ],
+    "zone": "mid-top",
+    "yawRad": 0
+   },
+   "enemyCount": 37,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      3708,
+      -414,
+      830
+     ],
+     "zone": "b-link",
+     "zoneDistM": 8.2,
+     "bearingDeg": -52.0,
+     "rangeM": 36.0
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      4691,
+      348,
+      830
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 2.5,
+     "bearingDeg": -33.0,
+     "rangeM": 38.1
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      4530,
+      780,
+      1080
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 2.5,
+     "bearingDeg": -28.4,
+     "rangeM": 34.6
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      5152,
+      1050,
+      1130
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 6.4,
+     "bearingDeg": -20.6,
+     "rangeM": 39.1
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      4781,
+      1582,
+      830
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 9.9,
+     "bearingDeg": -14.4,
+     "rangeM": 34.0
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      4189,
+      1963,
+      830
+     ],
+     "zone": "a-restaurant",
+     "zoneDistM": 8.8,
+     "bearingDeg": -9.7,
+     "rangeM": 27.4
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      3166,
+      1933,
+      830
+     ],
+     "zone": "a-restaurant",
+     "zoneDistM": 15.4,
+     "bearingDeg": -16.4,
+     "rangeM": 17.5
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      5202,
+      1923,
+      830
+     ],
+     "zone": "mid-connector",
+     "zoneDistM": 8.5,
+     "bearingDeg": -7.7,
+     "rangeM": 37.5
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      5272,
+      2395,
+      730
+     ],
+     "zone": "a-restaurant",
+     "zoneDistM": 9.4,
+     "bearingDeg": -0.5,
+     "rangeM": 37.8
+    },
+    {
+     "label": "Holder 10",
+     "uu": [
+      4921,
+      2706,
+      955
+     ],
+     "zone": "a-restaurant",
+     "zoneDistM": 5.0,
+     "bearingDeg": 4.7,
+     "rangeM": 34.4
+    },
+    {
+     "label": "Holder 11",
+     "uu": [
+      4901,
+      2876,
+      730
+     ],
+     "zone": "a-restaurant",
+     "zoneDistM": 4.8,
+     "bearingDeg": 7.5,
+     "rangeM": 34.4
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      6135,
+      2485,
+      530
+     ],
+     "zone": "mid-connector",
+     "zoneDistM": 6.9,
+     "bearingDeg": 0.7,
+     "rangeM": 46.4
+    },
+    {
+     "label": "Holder 13",
+     "uu": [
+      6697,
+      3107,
+      530
+     ],
+     "zone": "a-main",
+     "zoneDistM": 7.9,
+     "bearingDeg": 7.5,
+     "rangeM": 52.5
+    },
+    {
+     "label": "Holder 14",
+     "uu": [
+      6757,
+      3027,
+      931
+     ],
+     "zone": "a-main",
+     "zoneDistM": 8.9,
+     "bearingDeg": 6.5,
+     "rangeM": 53.0
+    },
+    {
+     "label": "Holder 15",
+     "uu": [
+      6998,
+      2946,
+      530
+     ],
+     "zone": "a-main",
+     "zoneDistM": 10.8,
+     "bearingDeg": 5.4,
+     "rangeM": 55.3
+    },
+    {
+     "label": "Holder 16",
+     "uu": [
+      6095,
+      1291,
+      730
+     ],
+     "zone": "mid-connector",
+     "zoneDistM": 5.1,
+     "bearingDeg": -13.8,
+     "rangeM": 47.4
+    },
+    {
+     "label": "Holder 17",
+     "uu": [
+      6456,
+      1512,
+      730
+     ],
+     "zone": "mid-connector",
+     "zoneDistM": 5.0,
+     "bearingDeg": -10.4,
+     "rangeM": 50.5
+    },
+    {
+     "label": "Holder 18",
+     "uu": [
+      7519,
+      3889,
+      330
+     ],
+     "zone": "a-main",
+     "zoneDistM": 11.5,
+     "bearingDeg": 13.7,
+     "rangeM": 62.0
+    },
+    {
+     "label": "Holder 19",
+     "uu": [
+      7479,
+      4481,
+      330
+     ],
+     "zone": "a-main",
+     "zoneDistM": 12.9,
+     "bearingDeg": 19.0,
+     "rangeM": 63.3
+    },
+    {
+     "label": "Holder 20",
+     "uu": [
+      7339,
+      5635,
+      330
+     ],
+     "zone": "a-dugout",
+     "zoneDistM": 3.9,
+     "bearingDeg": 28.8,
+     "rangeM": 66.7
+    },
+    {
+     "label": "Holder 21",
+     "uu": [
+      6446,
+      5605,
+      330
+     ],
+     "zone": "a-site",
+     "zoneDistM": 1.7,
+     "bearingDeg": 32.7,
+     "rangeM": 58.9
+    },
+    {
+     "label": "Holder 22",
+     "uu": [
+      5684,
+      4772,
+      532
+     ],
+     "zone": "a-link",
+     "zoneDistM": 10.6,
+     "bearingDeg": 29.2,
+     "rangeM": 48.1
+    },
+    {
+     "label": "Holder 23",
+     "uu": [
+      5694,
+      4180,
+      530
+     ],
+     "zone": "a-link",
+     "zoneDistM": 5.4,
+     "bearingDeg": 22.7,
+     "rangeM": 45.5
+    },
+    {
+     "label": "Holder 24",
+     "uu": [
+      8011,
+      4260,
+      330
+     ],
+     "zone": "a-dugout",
+     "zoneDistM": 16.3,
+     "bearingDeg": 15.7,
+     "rangeM": 67.7
+    },
+    {
+     "label": "Holder 25",
+     "uu": [
+      8191,
+      3739,
+      330
+     ],
+     "zone": "a-flowers",
+     "zoneDistM": 16.3,
+     "bearingDeg": 11.1,
+     "rangeM": 68.3
+    },
+    {
+     "label": "Holder 26",
+     "uu": [
+      8743,
+      3418,
+      330
+     ],
+     "zone": "a-flowers",
+     "zoneDistM": 10.5,
+     "bearingDeg": 7.8,
+     "rangeM": 73.2
+    },
+    {
+     "label": "Holder 27",
+     "uu": [
+      9425,
+      2986,
+      330
+     ],
+     "zone": "a-flowers",
+     "zoneDistM": 5.1,
+     "bearingDeg": 4.0,
+     "rangeM": 79.5
+    },
+    {
+     "label": "Holder 28",
+     "uu": [
+      7489,
+      5354,
+      230
+     ],
+     "zone": "a-dugout",
+     "zoneDistM": 5.3,
+     "bearingDeg": 26.0,
+     "rangeM": 66.8
+    },
+    {
+     "label": "Holder 29",
+     "uu": [
+      7810,
+      4922,
+      330
+     ],
+     "zone": "a-dugout",
+     "zoneDistM": 9.4,
+     "bearingDeg": 21.6,
+     "rangeM": 68.0
+    },
+    {
+     "label": "Strafer 1",
+     "uu": [
+      7600,
+      4331,
+      605
+     ],
+     "zone": "a-main",
+     "zoneDistM": 13.3,
+     "bearingDeg": 17.3,
+     "rangeM": 64.0
+    },
+    {
+     "label": "Holder 30",
+     "uu": [
+      7469,
+      5263,
+      530
+     ],
+     "zone": "a-dugout",
+     "zoneDistM": 6.2,
+     "bearingDeg": 25.4,
+     "rangeM": 66.2
+    },
+    {
+     "label": "Holder 31",
+     "uu": [
+      6576,
+      4140,
+      330
+     ],
+     "zone": "a-main",
+     "zoneDistM": 3.8,
+     "bearingDeg": 18.6,
+     "rangeM": 53.7
+    },
+    {
+     "label": "Holder 32",
+     "uu": [
+      7720,
+      2344,
+      530
+     ],
+     "zone": "defender-water",
+     "zoneDistM": 5.5,
+     "bearingDeg": -0.7,
+     "rangeM": 62.3
+    },
+    {
+     "label": "Holder 33",
+     "uu": [
+      6386,
+      2214,
+      530
+     ],
+     "zone": "mid-connector",
+     "zoneDistM": 5.4,
+     "bearingDeg": -2.5,
+     "rangeM": 49.0
+    },
+    {
+     "label": "Holder 34",
+     "uu": [
+      5383,
+      3067,
+      730
+     ],
+     "zone": "a-art",
+     "zoneDistM": 8.9,
+     "bearingDeg": 9.4,
+     "rangeM": 39.4
+    },
+    {
+     "label": "Holder 35",
+     "uu": [
+      3868,
+      689,
+      830
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 8.4,
+     "bearingDeg": -36.1,
+     "rangeM": 29.4
+    },
+    {
+     "label": "Holder 36",
+     "uu": [
+      8492,
+      4150,
+      330
+     ],
+     "zone": "a-flowers",
+     "zoneDistM": 18.1,
+     "bearingDeg": 13.8,
+     "rangeM": 72.1
+    }
+   ]
+  },
+  {
+   "shareCode": "376ddd3c727bef50",
+   "name": "Pearl drill MID TO B",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     1350,
+     2375,
+     1000
+    ],
+    "zone": "mid-top",
+    "yawRad": 0
+   },
+   "enemyCount": 30,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      4661,
+      368,
+      830
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 2.3,
+     "bearingDeg": -31.2,
+     "rangeM": 38.7
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      4490,
+      790,
+      1080
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 2.9,
+     "bearingDeg": -26.8,
+     "rangeM": 35.2
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      5212,
+      1050,
+      1130
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 6.8,
+     "bearingDeg": -18.9,
+     "rangeM": 40.8
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      4169,
+      1943,
+      830
+     ],
+     "zone": "a-restaurant",
+     "zoneDistM": 9.1,
+     "bearingDeg": -8.7,
+     "rangeM": 28.5
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      4781,
+      1582,
+      830
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 9.9,
+     "bearingDeg": -13.0,
+     "rangeM": 35.2
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      3738,
+      -464,
+      830
+     ],
+     "zone": "b-link",
+     "zoneDistM": 7.8,
+     "bearingDeg": -49.9,
+     "rangeM": 37.1
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      5754,
+      549,
+      830
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 10.5,
+     "bearingDeg": -22.5,
+     "rangeM": 47.7
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      5774,
+      308,
+      928
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 11.1,
+     "bearingDeg": -25.0,
+     "rangeM": 48.8
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      5834,
+      -274,
+      730
+     ],
+     "zone": "b-link",
+     "zoneDistM": 13.7,
+     "bearingDeg": -30.6,
+     "rangeM": 52.1
+    },
+    {
+     "label": "Holder 10",
+     "uu": [
+      5744,
+      -1337,
+      730
+     ],
+     "zone": "b-link",
+     "zoneDistM": 14.5,
+     "bearingDeg": -40.2,
+     "rangeM": 57.5
+    },
+    {
+     "label": "Holder 11",
+     "uu": [
+      4951,
+      -1237,
+      555
+     ],
+     "zone": "b-link",
+     "zoneDistM": 7.9,
+     "bearingDeg": -45.1,
+     "rangeM": 51.0
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      4610,
+      -1277,
+      555
+     ],
+     "zone": "b-link",
+     "zoneDistM": 6.9,
+     "bearingDeg": -48.2,
+     "rangeM": 48.9
+    },
+    {
+     "label": "Holder 13",
+     "uu": [
+      5232,
+      -2922,
+      380
+     ],
+     "zone": "b-site",
+     "zoneDistM": 5.7,
+     "bearingDeg": -53.8,
+     "rangeM": 65.7
+    },
+    {
+     "label": "Holder 14",
+     "uu": [
+      5904,
+      -3845,
+      603
+     ],
+     "zone": "b-site",
+     "zoneDistM": 10.0,
+     "bearingDeg": -53.8,
+     "rangeM": 77.1
+    },
+    {
+     "label": "Holder 15",
+     "uu": [
+      5894,
+      -3674,
+      280
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.3,
+     "bearingDeg": -53.1,
+     "rangeM": 75.7
+    },
+    {
+     "label": "Holder 16",
+     "uu": [
+      5794,
+      -3975,
+      280
+     ],
+     "zone": "b-site",
+     "zoneDistM": 11.3,
+     "bearingDeg": -55.0,
+     "rangeM": 77.5
+    },
+    {
+     "label": "Holder 17",
+     "uu": [
+      7570,
+      -5560,
+      280
+     ],
+     "zone": "b-hall",
+     "zoneDistM": 6.1,
+     "bearingDeg": -51.9,
+     "rangeM": 100.8
+    },
+    {
+     "label": "Holder 18",
+     "uu": [
+      7018,
+      -4075,
+      480
+     ],
+     "zone": "b-hall",
+     "zoneDistM": 10.0,
+     "bearingDeg": -48.7,
+     "rangeM": 85.9
+    },
+    {
+     "label": "Holder 19",
+     "uu": [
+      7369,
+      -3955,
+      280
+     ],
+     "zone": "b-hall",
+     "zoneDistM": 10.1,
+     "bearingDeg": -46.4,
+     "rangeM": 87.3
+    },
+    {
+     "label": "Holder 20",
+     "uu": [
+      7870,
+      -3253,
+      280
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 7.7,
+     "bearingDeg": -40.8,
+     "rangeM": 86.1
+    },
+    {
+     "label": "Holder 21",
+     "uu": [
+      6486,
+      -2872,
+      730
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.9,
+     "bearingDeg": -45.6,
+     "rangeM": 73.4
+    },
+    {
+     "label": "Holder 22",
+     "uu": [
+      6968,
+      -2882,
+      280
+     ],
+     "zone": "b-site",
+     "zoneDistM": 11.7,
+     "bearingDeg": -43.1,
+     "rangeM": 76.9
+    },
+    {
+     "label": "Holder 23",
+     "uu": [
+      8131,
+      -4908,
+      280
+     ],
+     "zone": "b-hall",
+     "zoneDistM": 6.4,
+     "bearingDeg": -47.0,
+     "rangeM": 99.5
+    },
+    {
+     "label": "Holder 24",
+     "uu": [
+      7840,
+      -4477,
+      280
+     ],
+     "zone": "b-hall",
+     "zoneDistM": 5.9,
+     "bearingDeg": -46.6,
+     "rangeM": 94.4
+    },
+    {
+     "label": "Holder 25",
+     "uu": [
+      7399,
+      -2089,
+      280
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 13.7,
+     "bearingDeg": -36.4,
+     "rangeM": 75.2
+    },
+    {
+     "label": "Holder 26",
+     "uu": [
+      3156,
+      1923,
+      830
+     ],
+     "zone": "a-restaurant",
+     "zoneDistM": 15.5,
+     "bearingDeg": -14.0,
+     "rangeM": 18.6
+    },
+    {
+     "label": "Holder 27",
+     "uu": [
+      4661,
+      -233,
+      830
+     ],
+     "zone": "b-link",
+     "zoneDistM": 3.9,
+     "bearingDeg": -38.2,
+     "rangeM": 42.1
+    },
+    {
+     "label": "Holder 28",
+     "uu": [
+      6436,
+      -213,
+      730
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 19.1,
+     "bearingDeg": -27.0,
+     "rangeM": 57.1
+    },
+    {
+     "label": "Holder 29",
+     "uu": [
+      7138,
+      -4467,
+      280
+     ],
+     "zone": "b-hall",
+     "zoneDistM": 6.0,
+     "bearingDeg": -49.8,
+     "rangeM": 89.6
+    },
+    {
+     "label": "Holder 30",
+     "uu": [
+      5955,
+      -3293,
+      342
+     ],
+     "zone": "b-site",
+     "zoneDistM": 4.7,
+     "bearingDeg": -50.9,
+     "rangeM": 73.0
+    }
+   ]
+  },
+  {
+   "shareCode": "ba57eaef9806416c",
+   "name": "Pearl hold a",
+   "openAimType": "aim",
+   "playerRole": "defender-hold",
+   "enemyMeaning": "attacker-peekers",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     8001,
+     5063,
+     300
+    ],
+    "zone": "a-dugout",
+    "yawRad": 2.985
+   },
+   "enemyCount": 0,
+   "enemies": []
+  },
+  {
+   "shareCode": "65780d893975285c",
+   "name": "pearl hold b",
+   "openAimType": "aim",
+   "playerRole": "defender-hold",
+   "enemyMeaning": "attacker-peekers",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     6928,
+     -3825,
+     250
+    ],
+    "zone": "b-hall",
+    "yawRad": 2.042
+   },
+   "enemyCount": 0,
+   "enemies": []
+  }
+ ]
+}
