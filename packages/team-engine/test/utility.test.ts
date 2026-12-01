@@ -184,6 +184,18 @@ describe("stall — utility on the door the enemy is coming through (counterfact
     const v = view("defense", [holder], { heard: [STEPS_AT_A_MAIN] });
     expect(casts(planUtility(v, "save", holds(v), spatial, effectOf))).toEqual([]);
   });
+
+  it("counterfactual — the attack AFTER the plant does not wall off the retake, but the defense still stalls", () => {
+    const plantedAtA: PolicyView["spike"] = { phase: "planted", position: AT["a-site"]!, holderId: null, detonationInMs: 30_000 };
+    // Defense holding A with fire and footsteps on A main: the stall goes (unchanged behaviour).
+    const def = view("defense", [holder], { heard: [STEPS_AT_A_MAIN], spike: plantedAtA });
+    expect(casts(plan(def))).toEqual([`${FIRE}→a-main`]);
+    // The SAME situation for the attack post-plant (its own spike down on A, defenders stepping into
+    // A main to retake): it does NOT fire on the retake lane — that would turn the retake into a save.
+    const atk = view("attack", [holder], { heard: [STEPS_AT_A_MAIN], spike: plantedAtA });
+    expect(casts(plan(atk))).toEqual([]);
+    expect(utilityWants(atk, spatial, effectOf).some((w) => w.purpose === "stall")).toBe(false);
+  });
 });
 
 describe("cover — a smoke that hides the lane a teammate is about to step into from the zone watching it", () => {

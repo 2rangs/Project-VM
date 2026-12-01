@@ -507,6 +507,18 @@ export class MovementExecutor {
       m.goal = goal; // refresh the cost callbacks
       if (m.index < m.waypoints.length) return "SUCCESS";
       if (m.failure) return m.blockersVersion === this.blockers.version ? "UNREACHABLE" : this.plan(p, m, "replanned", hooks);
+      // A player who stopped short of an "at" point because the nodes nearest it were claimed then
+      // (the planter's own, say) takes the point's node once it is free, instead of standing out of
+      // reach of it for the rest of the round (a defuser 2.5 m off the spike with nobody left to stop it).
+      const at = goal.spot?.kind === "at" ? goal.spot : null;
+      if (at && !m.failure && Math.hypot(p.position.x - at.position.x, p.position.y - at.position.y) > AT_SPOT_TOLERANCE_UNITS) {
+        const better = this.pickSpot(p.id, goal.zoneId, { intent: at });
+        const gap = (n: number): number => { const q = this.nav.nodePosition(n); return Math.hypot(q.x - at.position.x, q.y - at.position.y, q.z - at.position.z); };
+        if (better >= 0 && better !== m.spot && (m.spot < 0 || gap(better) < gap(m.spot))) {
+          m.spot = -1; // spotFor keeps the old node while it is free; this one must be re-picked
+          return this.plan(p, m, "replanned", hooks);
+        }
+      }
       if (p.zoneId === goal.zoneId) return "SUCCESS"; // already standing there
     }
     m.goal = goal;

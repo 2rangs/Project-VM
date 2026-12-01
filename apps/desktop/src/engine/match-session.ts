@@ -58,6 +58,8 @@ export function createMatchSessionHost(cfg: MatchSessionCfg): CommandHost {
       seed: cfg.seed ?? 1,
       recordPerception: true,
       recordTracks: true, // player positions + the navigation trace (see run-match.ts)
+      utilityIntel: true, // the IGL skill-sound hypothesis: steers the attack call and feeds the intel panel / 2D map
+
       ...(cfg.options?.opponentMemory !== undefined ? { opponentMemory: cfg.options.opponentMemory } : {}),
       ...(cfg.options?.minThrowRates ? { minThrowRates: cfg.options.minThrowRates } : {}),
     },

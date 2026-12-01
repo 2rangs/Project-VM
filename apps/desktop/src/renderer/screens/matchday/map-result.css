@@ -1,0 +1,81 @@
+/* Map (set) result — VCT broadcast style. Black field, gold rules; our own tokens (no .mdx scope).
+   Three bands: teams + score, the two MVPs facing across a centred label column, then the rest of
+   the line-ups in facing rows under the map splash with an original tournament mark. */
+.mr {
+  --mr-gold: #e7c86a; --mr-ink: #ece8e1; --mr-dim: #9aa4ac; --mr-muted: #6f7a83;
+  --mr-a: #4be3c9; --mr-b: #ff4655; --mr-line: #2c3a47; --mr-bg: #070b0f;
+  --mr-font: "DIN Condensed", "Bahnschrift SemiCondensed", "Roboto Condensed", "Arial Narrow", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  display: flex; flex-direction: column; gap: 10px; padding: 16px; background: radial-gradient(120% 90% at 50% 0%, #0d141b, var(--mr-bg) 70%);
+  border: 1px solid var(--mr-line); color: var(--mr-ink); container-type: inline-size;
+}
+.mr b, .mr strong { font-weight: 700; }
+
+/* ── teams + score ── */
+.mr-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--mr-gold); }
+.mr-team { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mr-team.s-A { justify-content: flex-end; text-align: right; } .mr-team.s-B { justify-content: flex-start; }
+.mr-team-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mr-team-id b { font-family: var(--mr-font); font-size: 24px; letter-spacing: .04em; text-transform: uppercase; line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mr-outcome { font-family: var(--mr-font); font-size: 13px; letter-spacing: .18em; text-transform: uppercase; }
+.mr-outcome.win { color: var(--mr-gold); } .mr-outcome.loss { color: var(--mr-muted); }
+.mr-score { font-family: var(--mr-font); font-size: 56px; line-height: .9; font-variant-numeric: tabular-nums; color: var(--mr-dim); }
+.mr-team.won .mr-score { color: var(--mr-gold); text-shadow: 0 0 18px #e7c86a44; }
+.mr-crest { flex: none; display: grid; place-items: center; width: 54px; height: 54px; font-family: var(--mr-font); font-size: 18px; letter-spacing: .02em; color: var(--mr-ink);
+  background: #10181f; border: 1px solid var(--mr-line); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.mr-crest.s-A { box-shadow: inset 0 0 0 2px #4be3c955; } .mr-crest.s-B { box-shadow: inset 0 0 0 2px #ff465555; }
+.mr-top-mid { display: grid; place-items: center; color: var(--mr-gold); }
+.mr-emblem { color: inherit; }
+
+/* ── MVP band ── */
+.mr-mvps { display: grid; grid-template-columns: 1fr minmax(120px, 200px) 1fr; align-items: stretch; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--mr-gold); }
+.mr-mvp { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mr-mvp.s-B { flex-direction: row-reverse; }
+.mr-mvp-art { position: relative; flex: none; width: 92px; height: 92px; background: linear-gradient(180deg, #16212c, #0b131b); border: 1px solid var(--mr-line); overflow: hidden; }
+.mr-mvp-art img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+.mr-mvp-art .mdx-icon { position: absolute; inset: 0; margin: auto; color: var(--mr-dim); }
+.mr-mvp-badge { position: absolute; left: 0; bottom: 0; padding: 1px 6px; font-family: var(--mr-font); font-size: 12px; letter-spacing: .14em; color: #0b131b; background: var(--mr-gold); }
+.mr-mvp-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mr-mvp.s-B .mr-mvp-id { text-align: right; }
+.mr-mvp-id b { font-family: var(--mr-font); font-size: 22px; letter-spacing: .03em; text-transform: uppercase; line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mr-mvp-id span { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--mr-dim); }
+.mr-mvp-labels { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; }
+.mr-mvp-kicker { text-align: center; font-family: var(--mr-font); font-size: 12px; letter-spacing: .2em; color: var(--mr-gold); margin-bottom: 2px; }
+.mr-mvp-statrow { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 8px; }
+.mr-mvp-statrow span { font-family: var(--mr-font); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--mr-muted); text-align: center; white-space: nowrap; }
+.mr-mvp-statrow b { font-family: var(--mr-font); font-size: 20px; font-variant-numeric: tabular-nums; }
+.mr-mvp-statrow b.a { text-align: right; color: var(--mr-a); } .mr-mvp-statrow b.b { text-align: left; color: var(--mr-b); }
+
+/* ── bottom: splash + facing rows + mark ── */
+.mr-bottom { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr) auto; align-items: stretch; gap: 12px; }
+.mr-mapsplash { position: relative; min-height: 120px; border: 1px solid var(--mr-line); overflow: hidden; background: #0b131b; }
+.mr-mapsplash img { width: 100%; height: 100%; object-fit: cover; }
+.mr-mapfallback { position: absolute; inset: 0; background: repeating-linear-gradient(45deg, #11202a 0 10px, #0c1821 10px 20px); }
+.mr-maplabel { position: absolute; left: 8px; bottom: 6px; font-family: var(--mr-font); font-size: 20px; letter-spacing: .12em; color: var(--mr-ink); text-shadow: 0 1px 4px #000; }
+.mr-rows { display: flex; flex-direction: column; gap: 4px; }
+.mr-rowhead { display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 0 6px 2px; border-bottom: 1px solid var(--mr-line); }
+.mr-rowhead .lab { font-family: var(--mr-font); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--mr-muted); min-width: 40px; text-align: center; }
+.mr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 3px 6px; background: linear-gradient(90deg, #0d151d, #0b131b); }
+.mr-player { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mr-player.s-B { flex-direction: row-reverse; text-align: right; }
+.mr-player.empty { opacity: 0; }
+.mr-player-ic { flex: none; width: 30px; height: 30px; background: #05090d; border: 1px solid var(--mr-line); display: grid; place-items: center; overflow: hidden; }
+.mr-player-ic img { width: 100%; height: 100%; object-fit: cover; }
+.mr-player-ic .mdx-icon { color: var(--mr-dim); }
+.mr-player-id { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.mr-player-id b { font-family: var(--mr-font); font-size: 15px; letter-spacing: .03em; text-transform: uppercase; line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mr-player-id span { font-size: 10px; text-transform: uppercase; color: var(--mr-muted); }
+.mr-row-vals { display: flex; gap: 10px; }
+.mr-row-vals b { font-family: var(--mr-font); font-size: 16px; font-variant-numeric: tabular-nums; min-width: 40px; text-align: center; }
+.mr-row-vals.a { justify-content: flex-end; color: var(--mr-a); } .mr-row-vals.b { justify-content: flex-start; color: var(--mr-b); }
+.mr-bottom-mark { display: grid; place-items: center; color: var(--mr-gold); opacity: .8; }
+
+.mr-details { margin-top: 2px; }
+.mr-details summary { cursor: pointer; font-family: var(--mr-font); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--mr-dim); padding: 6px 0; }
+.mr-details[open] summary { color: var(--mr-ink); }
+
+@container (max-width: 760px) {
+  .mr-bottom { grid-template-columns: 1fr; } .mr-bottom-mark { display: none; } .mr-mapsplash { min-height: 80px; }
+  .mr-mvps { grid-template-columns: 1fr auto 1fr; }
+  .mr-score { font-size: 42px; } .mr-team-id b { font-size: 19px; } .mr-mvp-art { width: 72px; height: 72px; }
+}
+@media (prefers-reduced-motion: reduce) { .mr * { animation: none !important; transition: none !important; } }

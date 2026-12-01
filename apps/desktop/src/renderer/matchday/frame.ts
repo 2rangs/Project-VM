@@ -53,6 +53,8 @@ export interface Frame {
   readonly ghosts: readonly FrameEnemy[];
   readonly sounds: readonly IntelSound[];
   readonly belief: ReadonlyArray<{ zone: string; p: number }>;
+  /** The IGL's utility-intel hypothesis for the followed team this instant (undefined when off). */
+  readonly hypothesis?: TeamIntel['hypothesis'];
   readonly situation: Situation;
   /** Kills so far this round (public information). */
   readonly kills: readonly KillEvent[];
@@ -120,6 +122,7 @@ export function computeFrame(replay: Replay, tl: MatchTimeline, nav: NavModel, t
   return {
     tMs: t, round, team, units, seen, ghosts,
     sounds: intel.sounds, belief: intel.belief,
+    ...(intel.hypothesis ? { hypothesis: intel.hypothesis } : {}),
     situation: situationAt(round, t),
     kills: round.kills.filter((k) => k.tMs <= t),
     lastKnown,

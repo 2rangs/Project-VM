@@ -457,6 +457,20 @@
 - 검증: 시드 1–160 15/15·161–320 13/15, 핵심 8/8 둘 다 — main과 동일. 루트 313, match-runner 140, round-sim 166, 데스크톱 unit 80·matchday 150·engine 10.
 - 진행 중: 맵 전담 세션 10개(Q 산하, 사용자 확인), V(설치 후 가드 아크), W(요원별 연막), X(스킬), Y(스킬 소리 정보전·IGL 가설), Z(중계식 HUD·맵 결과 화면).
 
+### 35차 main 머지 (2026-12-01) — 요원별 유틸 표시, 가드 크로스파이어·스킬(플래그), 중계식 UI, Icebox, mover 수정, 유틸 정보전(플래그)
+- `claude/pv6-agent-utility-visuals`: 요원별 연막·벽·몰리 표시와 스킬 id 해석. 2D·3D 오버레이에 valorant-api 스킬 아이콘(런타임 로드, git 미포함).
+- `claude/pv6-guard-crossfire`: 설치 후 가드 크로스파이어 아크. `plantTactics` 뒤에 있어 기본 OFF.
+- `claude/pv6-abilities`: 커뮤니티 스킬 사용 조사와 설치 후 정체 수정. `enableAbilities` ON에서만 적용되며 ON은 아직 제안하지 않음(수비가 리테이크 대신 세이브하는 문제로 막힘).
+- `claude/pv6-broadcast-ui`: VCT 중계식 공·수 선수 카드 HUD와 세트(맵) 결과 화면.
+- `claude/pv6-map-icebox`: Icebox 수비 시작 위치(맵 데이터만). own 지형 폭발 0.190→0.138.
+- `claude/pv6-mover-fix` @ `5e47ba3`: 멈춘 해체자가 노드가 비면 스파이크 지점을 다시 고르도록 수정. 공격 전멸 후에는 세이브를 기록하지 않음(Q 정책 수정).
+  - 큰 맵 폭발 과다의 주원인이었다. 수정 후 Abyss 0.089, Fracture 0.173, Haven 0.151, Sunset 0.162, Split 0.250, Lotus 0.220.
+  - 게이트: 1–160 14/15(semi/eco 0.981, 비핵심), 161–320 13/15, 핵심 8/8 둘 다, 해체율 0.196/0.199(밴드 상한 0.200 바로 아래).
+- `claude/pv6-utility-intel` → `0258519`: 스킬 소리로 상대 위치를 파악하고 IGL이 "이 스킬 쓰는 걸 보니~" 가설로 공격 플랜을 짜는 기능. `MatchConfig.utilityIntel`, **기본 OFF**, sim-batch `--utility-intel`. 직렬화된 가설은 ASCII 전용(번들·tsx 결과 일치).
+- 오케스트레이터: `engine-bundle.test.ts`가 자식 stdout을 청크별 `String(d)`로 읽어 청크 경계에서 멀티바이트 문자가 깨질 수 있었다 → `setEncoding('utf8')`로 수정(`68bb33f`).
+- 검증(`68bb33f`): 루트 typecheck, 테스트 324(4 todo), match-runner 140. 데스크톱 typecheck·build·unit 80·matchday 163·engine 10/10(2회)·e2e 통과.
+- 다음: V 번들 재보정(gaze+plantTactics, FLOOR, 가드 강도, 해체율 ≤ 0.200), Lotus·Split 맵 세션 재측정, midControl·forwardHolds 기본 ON 후보 검토.
+
 ## 6. 다음 단계
 
 1. PV-4 라운드 엔진 개선분과 PV-2 시나리오 v2를 통합 브랜치에 반영.
