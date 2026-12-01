@@ -171,3 +171,5 @@ Derived start was `[a-site ×2, b-site ×2, mid-pallet]`; `mid-pallet` is 5.1 s 
 | after, `--no-saver-hunt` | 0.484 | 0.504 | 0.227 | 0.262 | 0.006 | 0.709 | 0.630 |
 
 Tried and rejected: `b-hut` alone (det 0.144, atk 0.453, opening 0.399), mid-boiler+b-hut (det 0.111, atk 0.410), pallet+hut (det 0.190), a-screen+hut (0.182), mid-boiler (0.194), hall+pallet (0.202). Map data only; Ascent unaffected.
+
+**Abyss with `plantTactics` (V crossfire arc), 100 matches, saver hunt ON, own geometry** (main 0726bae+): default 0.659 atk / 0.128 det; `--plant-tactics` **0.536 / 0.082** (def 0.225, elim 0.654, win|plant 0.664); `--plant-tactics --gaze` 0.623 / 0.085 (win|plant 0.755). Plant-tactics alone puts Abyss's attack win inside the 0.42–0.58 band and near the community 0.579 (slightly under), with detonation well inside ≤0.15 — but the flag is OFF by default (Ascent gate 7/8 and 4/8 per HANDOFF §28), so this is a measurement, not a default change. 160-match / second-range confirmation not yet done.
