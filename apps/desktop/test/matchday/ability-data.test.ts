@@ -31,9 +31,13 @@ test('classifyKind uses effectTypes first (smoke > wall > area > flash > orb)', 
   assert.equal(classifyKind(['recon'], 'Spycam', null), 'orb');
 });
 
-test('classifyKind falls back to the name where game-data effectTypes are empty', () => {
+test('classifyKind falls back to the name ONLY when effectTypes are empty', () => {
   // Cypher's Cyber Cage ships [] effectTypes but is a vision cage.
   assert.equal(classifyKind([], 'Cyber Cage', null), 'smoke');
+  // Omen's Shrouded Step is a movement teleport: its name says "shroud" but effectTypes=['movement'],
+  // so it must stay 'orb' (the name must not override a present, non-smoke effect type).
+  assert.equal(classifyKind(['movement'], 'Shrouded Step', null), 'orb');
+  assert.equal(classifyKind(['recon'], 'Owl Drone', null), 'orb');
 });
 
 // The task's named utility, resolved from the real bundle: kind + metre radius + ms duration.

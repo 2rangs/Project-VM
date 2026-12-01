@@ -74,12 +74,17 @@ export function classifyKind(effectTypes: readonly string[] | undefined, name: s
   if (t.has('wall')) return 'wall';
   if (t.has('molly')) return 'area';
   if (t.has('flash')) return 'flash';
-  // data gaps: classify by the ability's display name
-  const n = (name ?? '').toLowerCase();
-  if (/cage|cove|cloud|smoke|screen|dome|veil|nebula|shroud|mist|ruse/.test(n)) return 'smoke';
-  if (/wall|barrier|divide|fortif|curtain|tide/.test(n)) return 'wall';
-  if (/molly|incend|snake|fire|burn|hot.?hand|blaze|mosh|frag|nade/.test(n)) return 'area';
-  if (/flash|blind|dazzle|curveball|paranoia|flashpoint/.test(n)) return 'flash';
+  // Name fallback ONLY when the data gives NO classifying effect type at all (e.g. Cypher's Cyber Cage
+  // ships empty effectTypes but is a vision cage). An ability that HAS other effect types (movement,
+  // recon, slow, heal, …) is a device/utility → 'orb'; we must not let its name (e.g. Omen's "Shrouded
+  // Step") override that, so the name is only consulted for a truly empty effect list.
+  if (t.size === 0) {
+    const n = (name ?? '').toLowerCase();
+    if (/cage|cove|cloud|smoke|screen|dome|nebula|ruse/.test(n)) return 'smoke';
+    if (/wall|barrier|divide|curtain|tide/.test(n)) return 'wall';
+    if (/molly|incend|snake|fire|burn|hot.?hand|blaze|mosh/.test(n)) return 'area';
+    if (/flash|blind|dazzle|curveball|paranoia|flashpoint/.test(n)) return 'flash';
+  }
   return 'orb';
 }
 
