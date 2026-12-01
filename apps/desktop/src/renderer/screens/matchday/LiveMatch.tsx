@@ -30,6 +30,7 @@ import { swingMoments, teamWinProb } from '../../matchday/winprob.ts';
 import { rosterHandles, COMP_SLUGS } from '../../matchday/roster.ts';
 import { usePlayback } from '../../matchday/usePlayback.ts';
 import { MatchStage, type StageView } from './MatchStage.ts';
+import { AbilityIcons2D } from './ability-icons-2d.ts';
 import type { CamStage3D } from './CamStage3D.ts';
 import type { CamView } from './cams3d-loader.ts';
 import { createCamStage3D } from './cams3d-loader.ts';
@@ -97,6 +98,17 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
   const nav = geo.nav;
   const roadmap = geo.roadmap;
   const PLANT_ZONES = geo.plantZones;
+  // The spike sites this map actually loaded, as the A/B/C letters its plant zones ("a-site" …)
+  // carry — a DOM-queryable truth for the all-maps e2e smoke (minimap/site-label correctness) and
+  // harmless otherwise. Distinct per map (Haven/Lotus have C); an Ascent fallback would read "A,B".
+  const siteLetters = useMemo(() => {
+    const seen = new Set<string>();
+    for (const z of PLANT_ZONES) {
+      const m = /^([a-c])-site/i.exec(z.zoneId);
+      if (m) seen.add(m[1].toUpperCase());
+    }
+    return [...seen].sort().join(',');
+  }, [PLANT_ZONES]);
   const [prefs, setPrefs] = useState<MatchPrefs>(loadPrefs);
   const [pov, setPov] = useState<TeamSlot>(OUR_TEAM);
   const [focus, setFocus] = useState<string | null>(null);
@@ -272,8 +284,13 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
     const stage = new MatchStage(nav, replay?.meta.coordinateTransform ?? mapTransform(mapId));
     stage.setMapId(mapId); // map palette for the no-minimap fallback + wall-mask sight
     stage.setRoadmap(roadmap);
+    stage.setTraversals(geo.traversals); // teleporter / zipline / rope / jump links on the 2D map
     stageRef.current = stage;
     let alive = true;
+    // real per-skill ability icons on the 2D smokes/walls/mollies (valorant-api, runtime; glyphs if offline)
+    const abilityIcons = new AbilityIcons2D();
+    stage.setAbilityIcons(abilityIcons);
+    void abilityIcons.prime(COMP_SLUGS);
     void stage.init(host, { dprMax: gfx.dprMax, antialias: !gfx.minAnim }).then(async () => {
       await preloadMatchAssets(mapId, 20000, gfx.cams3d); // normally already settled: the loading screen waited for it
       const ok = await stage.setMap(preparedMinimapUrl());
@@ -285,6 +302,9 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
     // The stage is created once per screen; the transform does not change within a match.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // If the map geometry finished loading after the stage was built (preload timed out), push the
+  // traversal links once they arrive — the stage itself is created once, above.
+  useEffect(() => { stageRef.current?.setTraversals(geo.traversals); }, [geo.traversals]);
 
   // three.js stage for the cams. The whole 3D stack (three.js, models, blockout) is lazily imported
   // and the stage is built only when the graphics quality offers the cams — on low it never loads.
@@ -308,6 +328,10 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
       void stage.useValorantApiIcons(); // real agent / weapon icons from valorant-api (runtime, not in git); glyphs if offline
       camStageRef.current = stage;
       (window as unknown as { __mdxPerf?: unknown }).__mdxPerf = stage.perf;
+      (window as unknown as { __mdxFpArms?: () => unknown }).__mdxFpArms = () => stage.fpArmsDebug();
+      (window as unknown as { __mdxSpike?: () => unknown }).__mdxSpike = () => stage.spikeModelDebug();
+      (window as unknown as { __mdxAbilities?: () => number }).__mdxAbilities = () => stage.abilityCount;
+      (window as unknown as { __mdxPerfProbe?: (n: number) => unknown }).__mdxPerfProbe = (n: number) => stage.perfProbeUtility(n);
       void preloadMatchAssets(mapId, 20000, true); // covers re-opening the view
       ro = new ResizeObserver(() => stage.resize(host.clientWidth, host.clientHeight));
       ro.observe(host);
@@ -458,7 +482,8 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
   ) : null;
 
   return (
-    <div className={`mdx mode-${mode}`} data-testid="live-match" data-mode={mode}>
+    <div className={`mdx mode-${mode}`} data-testid="live-match" data-mode={mode}
+      data-map-id={mapId} data-sites={siteLetters} data-zones={roadmap.zones.length} data-links={geo.traversals.length}>
       <TopHud
         t={t} mode={mode} onMode={(m) => update({ mode: m })} onExit={onExit} onReview={onReview}
         teams={teams} viewTeam={viewTeam} score={score} frame={frame} round={round} nextRound={nextRound}

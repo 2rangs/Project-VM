@@ -106,10 +106,15 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
     const teams: Record<string, number> = {};
     if (minThrow.A > 0) teams[refOf(teamA).id] = minThrow.A;
     if (minThrow.B > 0) teams[refOf(teamB).id] = minThrow.B;
+    // demo toggle (localStorage 'pv-demo-abilities'): simulate utility so the match screen shows the
+    // per-agent smokes/walls/mollies. Off by default, so a normal match keeps the engine's default config.
+    let demoAbilities = false;
+    try { demoAbilities = localStorage.getItem('pv-demo-abilities') === '1'; } catch { /* no storage */ }
     const o: MatchOptions = {
       ...(opponentMemory ? {} : { opponentMemory: false }),
       ...(mgrExperimental ? { moodEffects: true, aiManager: true, timeoutsPerHalf: 1 } : {}),
       ...(Object.keys(teams).length > 0 ? { minThrowRates: { teams } } : {}),
+      ...(demoAbilities ? { enableAbilities: true } : {}),
     };
     return Object.keys(o).length > 0 ? o : undefined;
   };

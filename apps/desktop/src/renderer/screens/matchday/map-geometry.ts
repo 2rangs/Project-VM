@@ -10,21 +10,25 @@ import { buildRoadmap, type RoadmapData, type Roadmap } from '../../matchday/nav
 import type { PlantZone } from './cams3d-loader.ts';
 import { bridge } from '../../platform.ts';
 import { toMapId } from '../../../shared/maps.ts';
+import type { MapTraversal } from '../../../shared/ipc.ts';
 
 export interface MapGeometry {
   mapId: string;
   nav: NavModel;
   plantZones: PlantZone[];
   roadmap: Roadmap;
+  /** Gameplay traversal links shown on the 2D map (teleporter / zipline / rope / jump). */
+  traversals: MapTraversal[];
 }
 
-function build(mapId: string, navgraph: unknown, roadmapData: unknown): MapGeometry {
+function build(mapId: string, navgraph: unknown, roadmapData: unknown, traversals: MapTraversal[] = []): MapGeometry {
   const ng = navgraph as NavData & { plantZones?: PlantZone[] };
   return {
     mapId,
     nav: buildNav(ng),
     plantZones: ng.plantZones ?? [],
     roadmap: buildRoadmap(roadmapData as RoadmapData),
+    traversals,
   };
 }
 
@@ -45,7 +49,7 @@ export function loadMapGeometry(mapId: string | null | undefined): Promise<MapGe
       let geo = ASCENT_GEOMETRY;
       try {
         const data = await bridge.loadMapData(id);
-        if (data) geo = build(id, data.navgraph, data.roadmap);
+        if (data) geo = build(id, data.navgraph, data.roadmap, data.traversals ?? []);
         else console.warn(`[map-geometry] no committed geometry for "${id}" — using Ascent blockout`);
       } catch (e) {
         console.warn(`[map-geometry] failed to load "${id}" — using Ascent blockout`, e);

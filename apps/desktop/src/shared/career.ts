@@ -2,6 +2,8 @@
 // background simulation of a day's AI fixtures (whole series through @pv/match-runner, one at a
 // time, in a separate process) and the save slots.
 
+import type { PlayerMatchStats } from '../../../../packages/match-runner/src/box-score.ts';
+
 /** A game-data-shaped player as match-runner `MatchConfig.rosters` takes it. */
 export interface SimRosterPlayer { playerId: string; attributes: unknown; hasRatings: boolean }
 
@@ -29,6 +31,8 @@ export interface CareerSimMap {
   overtime?: boolean;
   /** Kills / deaths per player id (from the engine's kill events). */
   players?: Record<string, { k: number; d: number }>;
+  /** Full post-match box score per real player id (engine `boxScore`), for the season box line. */
+  box?: Record<string, PlayerMatchStats>;
 }
 
 export interface CareerSimOutcome {

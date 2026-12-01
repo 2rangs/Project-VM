@@ -1,0 +1,1464 @@
+{
+ "mapId": "abyss",
+ "openAimCode": "infinity",
+ "scenarios": [
+  {
+   "shareCode": "36afa3da2e3134c5",
+   "name": "Easy-Abyss \u2014 A Main, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 45532,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     2240,
+     3650,
+     800
+    ],
+    "zone": "a-lobby",
+    "yawRad": 0
+   },
+   "enemyCount": 20,
+   "enemies": [
+    {
+     "label": "A Main 1",
+     "uu": [
+      3610,
+      1930,
+      800
+     ],
+     "zone": "a-main",
+     "zoneDistM": 3.4,
+     "bearingDeg": -51.5,
+     "rangeM": 22.0
+    },
+    {
+     "label": "A Main 2",
+     "uu": [
+      3080,
+      1610,
+      800
+     ],
+     "zone": "a-main",
+     "zoneDistM": 7.2,
+     "bearingDeg": -67.6,
+     "rangeM": 22.1
+    },
+    {
+     "label": "A Main 3",
+     "uu": [
+      5440,
+      2190,
+      1000
+     ],
+     "zone": "a-main",
+     "zoneDistM": 17.3,
+     "bearingDeg": -24.5,
+     "rangeM": 35.2
+    },
+    {
+     "label": "A Main 4",
+     "uu": [
+      5020,
+      950,
+      800
+     ],
+     "zone": "a-site",
+     "zoneDistM": 13.6,
+     "bearingDeg": -44.2,
+     "rangeM": 38.8
+    },
+    {
+     "label": "A Main 5",
+     "uu": [
+      4040,
+      2350,
+      800
+     ],
+     "zone": "a-main",
+     "zoneDistM": 7.4,
+     "bearingDeg": -35.8,
+     "rangeM": 22.2
+    },
+    {
+     "label": "A Main 6",
+     "uu": [
+      5560,
+      1590,
+      800
+     ],
+     "zone": "a-main",
+     "zoneDistM": 17.6,
+     "bearingDeg": -31.8,
+     "rangeM": 39.1
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      5940,
+      750,
+      1000
+     ],
+     "zone": "a-bridge",
+     "zoneDistM": 11.5,
+     "bearingDeg": -38.1,
+     "rangeM": 47.0
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      4550,
+      -840,
+      1199
+     ],
+     "zone": "a-site",
+     "zoneDistM": 6.9,
+     "bearingDeg": -62.8,
+     "rangeM": 50.5
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      4550,
+      -480,
+      799
+     ],
+     "zone": "a-site",
+     "zoneDistM": 3.8,
+     "bearingDeg": -60.8,
+     "rangeM": 47.3
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      5550,
+      -1110,
+      799
+     ],
+     "zone": "a-bridge",
+     "zoneDistM": 7.5,
+     "bearingDeg": -55.2,
+     "rangeM": 58.0
+    },
+    {
+     "label": "A Site 5",
+     "uu": [
+      3650,
+      340,
+      800
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 7.8,
+     "bearingDeg": -66.9,
+     "rangeM": 36.0
+    },
+    {
+     "label": "A Site 6",
+     "uu": [
+      4130,
+      480,
+      800
+     ],
+     "zone": "a-site",
+     "zoneDistM": 7.0,
+     "bearingDeg": -59.2,
+     "rangeM": 36.9
+    },
+    {
+     "label": "A Site 7",
+     "uu": [
+      4090,
+      -910,
+      799
+     ],
+     "zone": "a-site",
+     "zoneDistM": 7.4,
+     "bearingDeg": -67.9,
+     "rangeM": 49.2
+    },
+    {
+     "label": "A Site 8",
+     "uu": [
+      3370,
+      20,
+      1200
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 3.7,
+     "bearingDeg": -72.7,
+     "rangeM": 38.0
+    },
+    {
+     "label": "A Site 9",
+     "uu": [
+      5170,
+      300,
+      801
+     ],
+     "zone": "a-bridge",
+     "zoneDistM": 8.6,
+     "bearingDeg": -48.8,
+     "rangeM": 44.5
+    },
+    {
+     "label": "A Site 10",
+     "uu": [
+      3430,
+      -340,
+      1200
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 4.6,
+     "bearingDeg": -73.4,
+     "rangeM": 41.6
+    },
+    {
+     "label": "A Site 11",
+     "uu": [
+      2650,
+      360,
+      1200
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 6.1,
+     "bearingDeg": -82.9,
+     "rangeM": 33.2
+    },
+    {
+     "label": "A Site 12",
+     "uu": [
+      4680,
+      -1490,
+      799
+     ],
+     "zone": "a-site",
+     "zoneDistM": 13.4,
+     "bearingDeg": -64.6,
+     "rangeM": 56.9
+    },
+    {
+     "label": "ACT1",
+     "uu": [
+      5190,
+      -2650,
+      800
+     ],
+     "zone": "a-security",
+     "zoneDistM": 4.4,
+     "bearingDeg": -64.9,
+     "rangeM": 69.6
+    },
+    {
+     "label": "A Main 7",
+     "uu": [
+      4310,
+      1320,
+      1197
+     ],
+     "zone": "a-main",
+     "zoneDistM": 6.1,
+     "bearingDeg": -48.4,
+     "rangeM": 31.2
+    }
+   ]
+  },
+  {
+   "shareCode": "bcc026278b45c206",
+   "name": "Hard-Abyss \u2014 A Main, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 618830,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     2240,
+     3650,
+     800
+    ],
+    "zone": "a-lobby",
+    "yawRad": 0
+   },
+   "enemyCount": 20,
+   "enemies": [
+    {
+     "label": "A Main 1",
+     "uu": [
+      3610,
+      1930,
+      800
+     ],
+     "zone": "a-main",
+     "zoneDistM": 3.4,
+     "bearingDeg": -51.5,
+     "rangeM": 22.0
+    },
+    {
+     "label": "A Main 2",
+     "uu": [
+      3080,
+      1610,
+      800
+     ],
+     "zone": "a-main",
+     "zoneDistM": 7.2,
+     "bearingDeg": -67.6,
+     "rangeM": 22.1
+    },
+    {
+     "label": "A Main 3",
+     "uu": [
+      5440,
+      2190,
+      1000
+     ],
+     "zone": "a-main",
+     "zoneDistM": 17.3,
+     "bearingDeg": -24.5,
+     "rangeM": 35.2
+    },
+    {
+     "label": "A Main 4",
+     "uu": [
+      5020,
+      950,
+      800
+     ],
+     "zone": "a-site",
+     "zoneDistM": 13.6,
+     "bearingDeg": -44.2,
+     "rangeM": 38.8
+    },
+    {
+     "label": "A Main 5",
+     "uu": [
+      4040,
+      2350,
+      800
+     ],
+     "zone": "a-main",
+     "zoneDistM": 7.4,
+     "bearingDeg": -35.8,
+     "rangeM": 22.2
+    },
+    {
+     "label": "A Main 6",
+     "uu": [
+      5560,
+      1590,
+      800
+     ],
+     "zone": "a-main",
+     "zoneDistM": 17.6,
+     "bearingDeg": -31.8,
+     "rangeM": 39.1
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      5940,
+      750,
+      1000
+     ],
+     "zone": "a-bridge",
+     "zoneDistM": 11.5,
+     "bearingDeg": -38.1,
+     "rangeM": 47.0
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      4550,
+      -840,
+      1199
+     ],
+     "zone": "a-site",
+     "zoneDistM": 6.9,
+     "bearingDeg": -62.8,
+     "rangeM": 50.5
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      4550,
+      -480,
+      799
+     ],
+     "zone": "a-site",
+     "zoneDistM": 3.8,
+     "bearingDeg": -60.8,
+     "rangeM": 47.3
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      5550,
+      -1110,
+      799
+     ],
+     "zone": "a-bridge",
+     "zoneDistM": 7.5,
+     "bearingDeg": -55.2,
+     "rangeM": 58.0
+    },
+    {
+     "label": "A Site 5",
+     "uu": [
+      3650,
+      340,
+      800
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 7.8,
+     "bearingDeg": -66.9,
+     "rangeM": 36.0
+    },
+    {
+     "label": "A Site 6",
+     "uu": [
+      4130,
+      480,
+      800
+     ],
+     "zone": "a-site",
+     "zoneDistM": 7.0,
+     "bearingDeg": -59.2,
+     "rangeM": 36.9
+    },
+    {
+     "label": "A Site 7",
+     "uu": [
+      4090,
+      -910,
+      799
+     ],
+     "zone": "a-site",
+     "zoneDistM": 7.4,
+     "bearingDeg": -67.9,
+     "rangeM": 49.2
+    },
+    {
+     "label": "A Site 8",
+     "uu": [
+      3370,
+      20,
+      1200
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 3.7,
+     "bearingDeg": -72.7,
+     "rangeM": 38.0
+    },
+    {
+     "label": "A Site 9",
+     "uu": [
+      5170,
+      300,
+      801
+     ],
+     "zone": "a-bridge",
+     "zoneDistM": 8.6,
+     "bearingDeg": -48.8,
+     "rangeM": 44.5
+    },
+    {
+     "label": "A Site 10",
+     "uu": [
+      3430,
+      -340,
+      1200
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 4.6,
+     "bearingDeg": -73.4,
+     "rangeM": 41.6
+    },
+    {
+     "label": "A Site 11",
+     "uu": [
+      2650,
+      360,
+      1200
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 6.1,
+     "bearingDeg": -82.9,
+     "rangeM": 33.2
+    },
+    {
+     "label": "A Site 12",
+     "uu": [
+      4680,
+      -1490,
+      799
+     ],
+     "zone": "a-site",
+     "zoneDistM": 13.4,
+     "bearingDeg": -64.6,
+     "rangeM": 56.9
+    },
+    {
+     "label": "ACT1",
+     "uu": [
+      5190,
+      -2650,
+      800
+     ],
+     "zone": "a-security",
+     "zoneDistM": 4.4,
+     "bearingDeg": -64.9,
+     "rangeM": 69.6
+    },
+    {
+     "label": "A Main 7",
+     "uu": [
+      4310,
+      1320,
+      1197
+     ],
+     "zone": "a-main",
+     "zoneDistM": 6.1,
+     "bearingDeg": -48.4,
+     "rangeM": 31.2
+    }
+   ]
+  },
+  {
+   "shareCode": "becafa3cd2560b03",
+   "name": "Hard-Abyss \u2014 B Main cliff route, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 373362,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     -3200,
+     2850,
+     400
+    ],
+    "zone": "b-lobby",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 18,
+   "enemies": [
+    {
+     "label": "A Main 1",
+     "uu": [
+      -4230,
+      1730,
+      400
+     ],
+     "zone": "b-main",
+     "zoneDistM": 3.0,
+     "bearingDeg": -132.6,
+     "rangeM": 15.2
+    },
+    {
+     "label": "A Main 2",
+     "uu": [
+      -4240,
+      1330,
+      400
+     ],
+     "zone": "b-main",
+     "zoneDistM": 2.9,
+     "bearingDeg": -124.4,
+     "rangeM": 18.4
+    },
+    {
+     "label": "A Main 4",
+     "uu": [
+      -5140,
+      1870,
+      400
+     ],
+     "zone": "b-nest",
+     "zoneDistM": 3.2,
+     "bearingDeg": -153.2,
+     "rangeM": 21.7
+    },
+    {
+     "label": "A Main 5",
+     "uu": [
+      -5910,
+      1340,
+      400
+     ],
+     "zone": "b-danger",
+     "zoneDistM": 6.4,
+     "bearingDeg": -150.9,
+     "rangeM": 31.0
+    },
+    {
+     "label": "A Main 3",
+     "uu": [
+      -5940,
+      1850,
+      400
+     ],
+     "zone": "b-nest",
+     "zoneDistM": 10.1,
+     "bearingDeg": -159.9,
+     "rangeM": 29.2
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      -5260,
+      -390,
+      1003
+     ],
+     "zone": "b-site",
+     "zoneDistM": 11.5,
+     "bearingDeg": -122.4,
+     "rangeM": 38.4
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      -5130,
+      -1130,
+      798
+     ],
+     "zone": "b-site",
+     "zoneDistM": 7.1,
+     "bearingDeg": -115.9,
+     "rangeM": 44.2
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      -5760,
+      -2080,
+      1002
+     ],
+     "zone": "b-site",
+     "zoneDistM": 16.1,
+     "bearingDeg": -117.4,
+     "rangeM": 55.6
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      -3950,
+      -2390,
+      1002
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 1.1,
+     "bearingDeg": -98.1,
+     "rangeM": 52.9
+    },
+    {
+     "label": "A Site 5",
+     "uu": [
+      -3930,
+      -460,
+      611
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.7,
+     "bearingDeg": -102.4,
+     "rangeM": 33.9
+    },
+    {
+     "label": "A Site 6",
+     "uu": [
+      -5930,
+      -2050,
+      600
+     ],
+     "zone": "b-site",
+     "zoneDistM": 17.4,
+     "bearingDeg": -119.1,
+     "rangeM": 56.1
+    },
+    {
+     "label": "A Site 7",
+     "uu": [
+      -5590,
+      -310,
+      992
+     ],
+     "zone": "b-danger",
+     "zoneDistM": 10.4,
+     "bearingDeg": -127.1,
+     "rangeM": 39.6
+    },
+    {
+     "label": "A Site 8",
+     "uu": [
+      -5320,
+      30,
+      597
+     ],
+     "zone": "b-danger",
+     "zoneDistM": 8.5,
+     "bearingDeg": -126.9,
+     "rangeM": 35.3
+    },
+    {
+     "label": "A Site 9",
+     "uu": [
+      -2550,
+      -970,
+      700
+     ],
+     "zone": "b-link",
+     "zoneDistM": 14.9,
+     "bearingDeg": -80.3,
+     "rangeM": 38.7
+    },
+    {
+     "label": "A Site 10",
+     "uu": [
+      -3630,
+      -1190,
+      597
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.0,
+     "bearingDeg": -96.1,
+     "rangeM": 40.6
+    },
+    {
+     "label": "A Site 11",
+     "uu": [
+      -4170,
+      -460,
+      1000
+     ],
+     "zone": "b-site",
+     "zoneDistM": 7.6,
+     "bearingDeg": -106.3,
+     "rangeM": 34.5
+    },
+    {
+     "label": "A Site 12",
+     "uu": [
+      -4640,
+      -2040,
+      597
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 8.5,
+     "bearingDeg": -106.4,
+     "rangeM": 51.0
+    },
+    {
+     "label": "A Site 13",
+     "uu": [
+      -3410,
+      -2550,
+      1000
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 5.2,
+     "bearingDeg": -92.2,
+     "rangeM": 54.0
+    }
+   ]
+  },
+  {
+   "shareCode": "10d043eea1794c53",
+   "name": "Easy-Abyss \u2014 B Main to site, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 26916,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     -3200,
+     2850,
+     400
+    ],
+    "zone": "b-lobby",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 18,
+   "enemies": [
+    {
+     "label": "A Main 1",
+     "uu": [
+      -4230,
+      1730,
+      400
+     ],
+     "zone": "b-main",
+     "zoneDistM": 3.0,
+     "bearingDeg": -132.6,
+     "rangeM": 15.2
+    },
+    {
+     "label": "A Main 2",
+     "uu": [
+      -4240,
+      1330,
+      400
+     ],
+     "zone": "b-main",
+     "zoneDistM": 2.9,
+     "bearingDeg": -124.4,
+     "rangeM": 18.4
+    },
+    {
+     "label": "A Main 4",
+     "uu": [
+      -5140,
+      1870,
+      400
+     ],
+     "zone": "b-nest",
+     "zoneDistM": 3.2,
+     "bearingDeg": -153.2,
+     "rangeM": 21.7
+    },
+    {
+     "label": "A Main 5",
+     "uu": [
+      -5910,
+      1340,
+      400
+     ],
+     "zone": "b-danger",
+     "zoneDistM": 6.4,
+     "bearingDeg": -150.9,
+     "rangeM": 31.0
+    },
+    {
+     "label": "A Main 3",
+     "uu": [
+      -5940,
+      1850,
+      400
+     ],
+     "zone": "b-nest",
+     "zoneDistM": 10.1,
+     "bearingDeg": -159.9,
+     "rangeM": 29.2
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      -5260,
+      -390,
+      1003
+     ],
+     "zone": "b-site",
+     "zoneDistM": 11.5,
+     "bearingDeg": -122.4,
+     "rangeM": 38.4
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      -5130,
+      -1130,
+      798
+     ],
+     "zone": "b-site",
+     "zoneDistM": 7.1,
+     "bearingDeg": -115.9,
+     "rangeM": 44.2
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      -5760,
+      -2080,
+      1002
+     ],
+     "zone": "b-site",
+     "zoneDistM": 16.1,
+     "bearingDeg": -117.4,
+     "rangeM": 55.6
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      -3950,
+      -2390,
+      1002
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 1.1,
+     "bearingDeg": -98.1,
+     "rangeM": 52.9
+    },
+    {
+     "label": "A Site 5",
+     "uu": [
+      -3930,
+      -460,
+      611
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.7,
+     "bearingDeg": -102.4,
+     "rangeM": 33.9
+    },
+    {
+     "label": "A Site 6",
+     "uu": [
+      -5930,
+      -2050,
+      600
+     ],
+     "zone": "b-site",
+     "zoneDistM": 17.4,
+     "bearingDeg": -119.1,
+     "rangeM": 56.1
+    },
+    {
+     "label": "A Site 7",
+     "uu": [
+      -5590,
+      -310,
+      992
+     ],
+     "zone": "b-danger",
+     "zoneDistM": 10.4,
+     "bearingDeg": -127.1,
+     "rangeM": 39.6
+    },
+    {
+     "label": "A Site 8",
+     "uu": [
+      -5320,
+      30,
+      597
+     ],
+     "zone": "b-danger",
+     "zoneDistM": 8.5,
+     "bearingDeg": -126.9,
+     "rangeM": 35.3
+    },
+    {
+     "label": "A Site 9",
+     "uu": [
+      -2550,
+      -970,
+      700
+     ],
+     "zone": "b-link",
+     "zoneDistM": 14.9,
+     "bearingDeg": -80.3,
+     "rangeM": 38.7
+    },
+    {
+     "label": "A Site 10",
+     "uu": [
+      -3630,
+      -1190,
+      597
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.0,
+     "bearingDeg": -96.1,
+     "rangeM": 40.6
+    },
+    {
+     "label": "A Site 11",
+     "uu": [
+      -4170,
+      -460,
+      1000
+     ],
+     "zone": "b-site",
+     "zoneDistM": 7.6,
+     "bearingDeg": -106.3,
+     "rangeM": 34.5
+    },
+    {
+     "label": "A Site 12",
+     "uu": [
+      -4640,
+      -2040,
+      597
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 8.5,
+     "bearingDeg": -106.4,
+     "rangeM": 51.0
+    },
+    {
+     "label": "A Site 13",
+     "uu": [
+      -3410,
+      -2550,
+      1000
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 5.2,
+     "bearingDeg": -92.2,
+     "rangeM": 54.0
+    }
+   ]
+  },
+  {
+   "shareCode": "c0002648f8a2d1e4",
+   "name": "Easy-Abyss \u2014 Mid to B, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 21834,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     1550,
+     3520,
+     800
+    ],
+    "zone": "attacker-spawn",
+    "yawRad": 3.141592653589793
+   },
+   "enemyCount": 17,
+   "enemies": [
+    {
+     "label": "Mid 1",
+     "uu": [
+      590,
+      -40,
+      1250
+     ],
+     "zone": "mid-catwalk",
+     "zoneDistM": 5.7,
+     "bearingDeg": -105.1,
+     "rangeM": 36.9
+    },
+    {
+     "label": "Mid 2",
+     "uu": [
+      -410,
+      -260,
+      800
+     ],
+     "zone": "mid-library",
+     "zoneDistM": 3.5,
+     "bearingDeg": -117.4,
+     "rangeM": 42.6
+    },
+    {
+     "label": "Mid 3",
+     "uu": [
+      -870,
+      -1930,
+      800
+     ],
+     "zone": "b-link",
+     "zoneDistM": 12.1,
+     "bearingDeg": -113.9,
+     "rangeM": 59.6
+    },
+    {
+     "label": "Mid 4",
+     "uu": [
+      -30,
+      -2460,
+      1000
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 8.1,
+     "bearingDeg": -104.8,
+     "rangeM": 61.9
+    },
+    {
+     "label": "Mid 5",
+     "uu": [
+      1290,
+      -2100,
+      1000
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 5.8,
+     "bearingDeg": -92.6,
+     "rangeM": 56.3
+    },
+    {
+     "label": "Mid 6",
+     "uu": [
+      -1810,
+      740,
+      900
+     ],
+     "zone": "mid-bend",
+     "zoneDistM": 3.5,
+     "bearingDeg": -140.4,
+     "rangeM": 43.6
+    },
+    {
+     "label": "Mid 7",
+     "uu": [
+      -2250,
+      -1930,
+      800
+     ],
+     "zone": "b-link",
+     "zoneDistM": 4.9,
+     "bearingDeg": -124.9,
+     "rangeM": 66.4
+    },
+    {
+     "label": "Mid 8",
+     "uu": [
+      -1550,
+      -3990,
+      800
+     ],
+     "zone": "b-link",
+     "zoneDistM": 17.0,
+     "bearingDeg": -112.4,
+     "rangeM": 81.2
+    },
+    {
+     "label": "Mid 9",
+     "uu": [
+      -2630,
+      -2700,
+      803
+     ],
+     "zone": "b-link",
+     "zoneDistM": 7.2,
+     "bearingDeg": -123.9,
+     "rangeM": 74.9
+    },
+    {
+     "label": "Mid 10",
+     "uu": [
+      -730,
+      -230,
+      800
+     ],
+     "zone": "mid-library",
+     "zoneDistM": 5.5,
+     "bearingDeg": -121.3,
+     "rangeM": 43.9
+    },
+    {
+     "label": "B Site 1",
+     "uu": [
+      -2410,
+      -730,
+      700
+     ],
+     "zone": "b-link",
+     "zoneDistM": 16.7,
+     "bearingDeg": -133.0,
+     "rangeM": 58.1
+    },
+    {
+     "label": "B Site 2",
+     "uu": [
+      -2070,
+      -1140,
+      700
+     ],
+     "zone": "b-link",
+     "zoneDistM": 12.1,
+     "bearingDeg": -127.8,
+     "rangeM": 59.0
+    },
+    {
+     "label": "Mid 11",
+     "uu": [
+      0,
+      1160,
+      865
+     ],
+     "zone": "mid-bottom",
+     "zoneDistM": 7.1,
+     "bearingDeg": -123.3,
+     "rangeM": 28.2
+    },
+    {
+     "label": "Mid 12",
+     "uu": [
+      -1460,
+      -1750,
+      800
+     ],
+     "zone": "b-link",
+     "zoneDistM": 8.1,
+     "bearingDeg": -119.7,
+     "rangeM": 60.7
+    },
+    {
+     "label": "Mid 13",
+     "uu": [
+      -790,
+      720,
+      800
+     ],
+     "zone": "mid-bottom",
+     "zoneDistM": 4.2,
+     "bearingDeg": -129.9,
+     "rangeM": 36.5
+    },
+    {
+     "label": "Mid 14",
+     "uu": [
+      340,
+      2340,
+      900
+     ],
+     "zone": "mid-catwalk",
+     "zoneDistM": 18.3,
+     "bearingDeg": -135.7,
+     "rangeM": 16.9
+    },
+    {
+     "label": "Mid 15",
+     "uu": [
+      1750,
+      2540,
+      802
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 17.3,
+     "bearingDeg": -78.5,
+     "rangeM": 10.0
+    }
+   ]
+  },
+  {
+   "shareCode": "5e7181a5a97d2a8e",
+   "name": "Hard-Abyss \u2014 Mid to B, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 227263,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     1550,
+     3520,
+     800
+    ],
+    "zone": "attacker-spawn",
+    "yawRad": 3.141592653589793
+   },
+   "enemyCount": 17,
+   "enemies": [
+    {
+     "label": "Mid 1",
+     "uu": [
+      590,
+      -40,
+      1250
+     ],
+     "zone": "mid-catwalk",
+     "zoneDistM": 5.7,
+     "bearingDeg": -105.1,
+     "rangeM": 36.9
+    },
+    {
+     "label": "Mid 2",
+     "uu": [
+      -410,
+      -260,
+      800
+     ],
+     "zone": "mid-library",
+     "zoneDistM": 3.5,
+     "bearingDeg": -117.4,
+     "rangeM": 42.6
+    },
+    {
+     "label": "Mid 3",
+     "uu": [
+      -870,
+      -1930,
+      800
+     ],
+     "zone": "b-link",
+     "zoneDistM": 12.1,
+     "bearingDeg": -113.9,
+     "rangeM": 59.6
+    },
+    {
+     "label": "Mid 4",
+     "uu": [
+      -30,
+      -2460,
+      1000
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 8.1,
+     "bearingDeg": -104.8,
+     "rangeM": 61.9
+    },
+    {
+     "label": "Mid 5",
+     "uu": [
+      1290,
+      -2100,
+      1000
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 5.8,
+     "bearingDeg": -92.6,
+     "rangeM": 56.3
+    },
+    {
+     "label": "Mid 6",
+     "uu": [
+      -1810,
+      740,
+      900
+     ],
+     "zone": "mid-bend",
+     "zoneDistM": 3.5,
+     "bearingDeg": -140.4,
+     "rangeM": 43.6
+    },
+    {
+     "label": "Mid 7",
+     "uu": [
+      -2250,
+      -1930,
+      800
+     ],
+     "zone": "b-link",
+     "zoneDistM": 4.9,
+     "bearingDeg": -124.9,
+     "rangeM": 66.4
+    },
+    {
+     "label": "Mid 8",
+     "uu": [
+      -1550,
+      -3990,
+      800
+     ],
+     "zone": "b-link",
+     "zoneDistM": 17.0,
+     "bearingDeg": -112.4,
+     "rangeM": 81.2
+    },
+    {
+     "label": "Mid 9",
+     "uu": [
+      -2630,
+      -2700,
+      803
+     ],
+     "zone": "b-link",
+     "zoneDistM": 7.2,
+     "bearingDeg": -123.9,
+     "rangeM": 74.9
+    },
+    {
+     "label": "Mid 10",
+     "uu": [
+      -730,
+      -230,
+      800
+     ],
+     "zone": "mid-library",
+     "zoneDistM": 5.5,
+     "bearingDeg": -121.3,
+     "rangeM": 43.9
+    },
+    {
+     "label": "B Site 1",
+     "uu": [
+      -2410,
+      -730,
+      700
+     ],
+     "zone": "b-link",
+     "zoneDistM": 16.7,
+     "bearingDeg": -133.0,
+     "rangeM": 58.1
+    },
+    {
+     "label": "B Site 2",
+     "uu": [
+      -2070,
+      -1140,
+      700
+     ],
+     "zone": "b-link",
+     "zoneDistM": 12.1,
+     "bearingDeg": -127.8,
+     "rangeM": 59.0
+    },
+    {
+     "label": "Mid 11",
+     "uu": [
+      0,
+      1160,
+      865
+     ],
+     "zone": "mid-bottom",
+     "zoneDistM": 7.1,
+     "bearingDeg": -123.3,
+     "rangeM": 28.2
+    },
+    {
+     "label": "Mid 12",
+     "uu": [
+      -1460,
+      -1750,
+      800
+     ],
+     "zone": "b-link",
+     "zoneDistM": 8.1,
+     "bearingDeg": -119.7,
+     "rangeM": 60.7
+    },
+    {
+     "label": "Mid 13",
+     "uu": [
+      -790,
+      720,
+      800
+     ],
+     "zone": "mid-bottom",
+     "zoneDistM": 4.2,
+     "bearingDeg": -129.9,
+     "rangeM": 36.5
+    },
+    {
+     "label": "Mid 14",
+     "uu": [
+      340,
+      2340,
+      900
+     ],
+     "zone": "mid-catwalk",
+     "zoneDistM": 18.3,
+     "bearingDeg": -135.7,
+     "rangeM": 16.9
+    },
+    {
+     "label": "Mid 15",
+     "uu": [
+      1750,
+      2540,
+      802
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 17.3,
+     "bearingDeg": -78.5,
+     "rangeM": 10.0
+    }
+   ]
+  }
+ ]
+}
