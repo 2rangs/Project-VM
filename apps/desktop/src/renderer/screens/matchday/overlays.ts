@@ -48,7 +48,9 @@ const FULL_UV: UVRect = { offset: [0, 0], repeat: [1, 1] };
 export interface IconProvider {
   agent(agentId: string | undefined, role: Role): IconHandle;
   weapon(cls: WeaponClass): IconHandle;
-  ability(kind: AbilityKind): IconHandle;
+  /** Icon for an ability. A provider with per-skill art (e.g. valorant-api) keys on the casting agent
+   *  slug + game-data slot ("Ability2"/"Grenade"/…); the default atlas uses only the kind glyph. */
+  ability(kind: AbilityKind, agentSlug?: string, slot?: string): IconHandle;
 }
 
 /** Grid layout of the atlas: pure (no canvas), so the region maths is unit-testable. */
@@ -102,7 +104,7 @@ export class IconAtlas implements IconProvider {
   // IconProvider: the default maps agents to their role glyph (it ships no per-agent art).
   agent(_agentId: string | undefined, role: Role): IconHandle { return { texture: this.texture, uv: this.uv(`role:${role}`) }; }
   weapon(cls: WeaponClass): IconHandle { return { texture: this.texture, uv: this.uv(`weapon:${cls}`) }; }
-  ability(kind: AbilityKind): IconHandle { return { texture: this.texture, uv: this.uv(`ability:${kind}`) }; }
+  ability(kind: AbilityKind, _agentSlug?: string, _slot?: string): IconHandle { return { texture: this.texture, uv: this.uv(`ability:${kind}`) }; }
 
   private readonly shared = new Map<string, THREE.SpriteMaterial>();
   /** A sprite reusing a cached material per (glyph, colour) — for the many transient ability badges,

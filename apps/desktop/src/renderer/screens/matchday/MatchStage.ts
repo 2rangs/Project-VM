@@ -23,7 +23,9 @@ import type { NavDebugFrame, Roadmap } from '../../matchday/navdebug.ts';
 import { HeadingSmoother } from '../../matchday/heading.ts';
 import type { MapTraversal } from '../../../shared/ipc.ts';
 import { buildWalkIndex, maskFloor, maskFromRgba, sightFan, unitsPerPixel, type FloorTest, type WalkIndex } from '../../matchday/sightline.ts';
-import { roleForSlot, type Role } from './models.ts';
+import { abilityKindOf, roleForSlot, type Role } from './models.ts';
+import { resolveAbility } from './ability-data-bundle.ts';
+import type { AbilityIcons2D } from './ability-icons-2d.ts';
 
 export interface StageView {
   readonly key: string;
@@ -73,12 +75,16 @@ class ViewNode {
   schematicSig = '';
   readonly under = new Graphics();
   readonly over = new Graphics();
+  /** Pooled real per-skill ability icons (valorant-api textures), above the ability shapes. */
+  readonly abilityIconLayer = new Container();
   readonly labels = new Container();
   private readonly pool = new Map<string, Text>();
   private used = new Set<string>();
+  private readonly sprites = new Map<string, Sprite>();
+  private usedSprites = new Set<string>();
 
   constructor(readonly resolution: number) {
-    this.root.addChild(this.clip, this.mapDim, this.litMask, this.mapLit, this.schematic, this.floor, this.road, this.under, this.over, this.labels);
+    this.root.addChild(this.clip, this.mapDim, this.litMask, this.mapLit, this.schematic, this.floor, this.road, this.under, this.over, this.abilityIconLayer, this.labels);
     this.floor.alpha = 0.3;
     this.floor.visible = false;
     this.root.mask = this.clip;
@@ -87,8 +93,23 @@ class ViewNode {
     this.mapLit.alpha = 0.95;
   }
 
-  beginLabels(): void { this.used = new Set(); }
-  endLabels(): void { for (const [k, t] of this.pool) t.visible = this.used.has(k); }
+  beginLabels(): void { this.used = new Set(); this.usedSprites = new Set(); }
+  endLabels(): void {
+    for (const [k, t] of this.pool) t.visible = this.used.has(k);
+    for (const [k, s] of this.sprites) s.visible = this.usedSprites.has(k);
+  }
+
+  /** Place a pooled ability icon sprite (shares the texture; one display object per ability instance). */
+  abilityIcon(key: string, texture: Texture, x: number, y: number, size: number, alpha: number): void {
+    let s = this.sprites.get(key);
+    if (!s) { s = new Sprite(texture); s.anchor.set(0.5); this.sprites.set(key, s); this.abilityIconLayer.addChild(s); }
+    if (s.texture !== texture) s.texture = texture;
+    const w = texture.width || 1;
+    s.scale.set(size / w);
+    s.position.set(Math.round(x), Math.round(y));
+    s.alpha = alpha;
+    this.usedSprites.add(key);
+  }
 
   label(key: string, text: string, x: number, y: number, size: number, fill: number, alpha = 1, anchorX = 0.5, anchorY = 0.5): void {
     let t = this.pool.get(key);
@@ -121,6 +142,9 @@ export class MatchStage {
   private sightMask: { test: FloorTest; step: number } | null = null;
   private readonly fanCache = new Map<string, { k: string; pts: Array<{ x: number; y: number }> }>();
   private readonly heading = new HeadingSmoother();
+  /** Optional real per-skill ability icons (valorant-api); without it the ability layer uses glyphs only. */
+  private abilityIcons: AbilityIcons2D | null = null;
+  setAbilityIcons(icons: AbilityIcons2D | null): void { this.abilityIcons = icons; }
 
   /** The engine's navigation roadmap, for the developer overlay. */
   setRoadmap(roadmap: Roadmap | null): void {
@@ -360,6 +384,10 @@ export class MatchStage {
       }
     }
 
+    // deployed utility (smokes / walls / mollies): our team's always, an enemy's only while that
+    // caster is visible — drawn under the players, styled per agent, sized by the game-data radius.
+    if (frame) this.drawAbilities(node, over, cam, frame, follow, compact, t);
+
     if (frame && !lost) {
       const round = frame.round;
       // kill markers — the kill feed is public, and a kill happens in front of both players
@@ -551,6 +579,112 @@ export class MatchStage {
       // kind tag just off the entry pad
       node.label(`tr:${tr.id}`, MatchStage.traversalTag(tr.kind), a.x, a.y - 10, 9, C.link, 0.95);
     }
+  }
+
+  /**
+   * Deployed utility on the 2D map. Each use is classified from game-data (resolveAbility): the kind
+   * picks the shape (smoke/area = a sized disc, wall = an oriented slab), the per-agent style picks the
+   * colour and border pattern, and the game-data radius / duration size and fade it. A real per-skill
+   * icon (valorant-api) sits on top when loaded, else a small kind glyph.
+   */
+  private drawAbilities(node: ViewNode, over: Graphics, cam: Camera, frame: Frame, follow: FrameUnit | null, compact: boolean, t: number): void {
+    const uses = frame.round.abilities ?? [];
+    if (!uses.length) return;
+    const ourIds = new Set(frame.units.map((u) => u.id));
+    const seenIds = new Set(frame.seen.map((e) => e.id));
+    uses.forEach((a, i) => {
+      if (!a.pos) return;
+      const res = resolveAbility(a.abilityId, undefined, abilityKindOf(a.abilityId));
+      const age = t - a.tMs;
+      if (age < 0 || age >= res.lifeMs) return;
+      if (!ourIds.has(a.playerId) && !seenIds.has(a.playerId)) return; // enemy utility only while seen
+      const p = this.toScreen(cam, a.pos);
+      const grow = Math.min(1, age / (res.kind === 'wall' ? 400 : 600));
+      const fade = Math.min(1, (res.lifeMs - age) / Math.min(1200, res.lifeMs * 0.3));
+      const st = res.style;
+      const rr = this.px(cam, res.radiusM * 100) * (0.4 + 0.6 * grow);
+      if (res.kind === 'wall') {
+        const facing = frame.units.find((u) => u.id === a.playerId)?.facingRad ?? 0;
+        this.drawAbilityWall(over, p, this.screenAngle(cam, facing), this.px(cam, 900), Math.max(2, this.px(cam, 70)), st, fade);
+      } else if (res.kind === 'flash' || res.kind === 'orb') {
+        over.circle(p.x, p.y, Math.max(3, rr * 0.3)).fill({ color: st.color, alpha: 0.5 * fade }).stroke({ color: st.edge, width: 1.5, alpha: 0.9 * fade });
+      } else {
+        this.drawAbilityDisc(over, p, Math.max(4, rr), res.kind, st, fade, t);
+      }
+      // real per-skill icon on top, else a small kind glyph
+      const slot = res.info?.slot ?? (a.abilityId.includes(':') ? a.abilityId.slice(a.abilityId.lastIndexOf(':') + 1) : '');
+      const slug = res.info?.agentSlug ?? '';
+      const tex = slug && slot ? this.abilityIcons?.textureFor(slug, slot) ?? null : null;
+      const key = `ab:${frame.round.roundNum}:${i}`;
+      if (tex) node.abilityIcon(key, tex, p.x, p.y, Math.max(compact ? 11 : 14, Math.min(32, rr * 0.9)), Math.min(1, fade + 0.1));
+      else this.abilityGlyph(over, p.x, p.y, res.kind, st.edge, Math.max(4, Math.min(10, rr * 0.3)), Math.min(1, fade + 0.1));
+    });
+  }
+
+  /** A filled disc for a smoke / molly, with a per-texture border pattern (toxic double ring, water
+   *  droplet ticks, nebula specks, cage corner brackets, wind wispy dashes, fire jagged rim). */
+  private drawAbilityDisc(g: Graphics, p: { x: number; y: number }, r: number, kind: 'smoke' | 'area', st: { color: number; edge: number; texture: string; opacity: number }, fade: number, t: number): void {
+    const a = st.opacity * fade;
+    g.circle(p.x, p.y, r).fill({ color: st.color, alpha: a });
+    const ew = kind === 'area' ? 2.5 : 2;
+    switch (st.texture) {
+      case 'toxic':
+        g.circle(p.x, p.y, r).stroke({ color: st.edge, width: ew, alpha: 0.9 * fade });
+        g.circle(p.x, p.y, r * 0.7).stroke({ color: st.edge, width: 1, alpha: 0.5 * fade });
+        break;
+      case 'water':
+        g.circle(p.x, p.y, r).stroke({ color: st.edge, width: ew, alpha: 0.85 * fade });
+        for (let k = 0; k < 8; k++) { const ang = (k / 8) * Math.PI * 2; g.circle(p.x + Math.cos(ang) * r, p.y + Math.sin(ang) * r, 1.6).fill({ color: st.edge, alpha: 0.8 * fade }); }
+        break;
+      case 'nebula':
+        g.circle(p.x, p.y, r).stroke({ color: st.edge, width: ew, alpha: 0.85 * fade });
+        for (let k = 0; k < 6; k++) { const ang = k * 2.3, rad = r * (0.2 + 0.6 * ((k % 3) / 3)); g.circle(p.x + Math.cos(ang) * rad, p.y + Math.sin(ang) * rad, 1.4).fill({ color: st.edge, alpha: 0.9 * fade }); }
+        break;
+      case 'cage': {
+        const b = r * 0.82;
+        for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+          g.moveTo(p.x + sx * b, p.y + sy * b - sy * r * 0.35).lineTo(p.x + sx * b, p.y + sy * b).lineTo(p.x + sx * b - sx * r * 0.35, p.y + sy * b).stroke({ color: st.edge, width: 2, alpha: 0.9 * fade });
+        }
+        g.circle(p.x, p.y, r).stroke({ color: st.edge, width: 1, alpha: 0.4 * fade });
+        break;
+      }
+      case 'wind': {
+        const n = 18;
+        for (let k = 0; k < n; k += 2) { const a0 = (k / n) * Math.PI * 2, a1 = ((k + 1) / n) * Math.PI * 2; this.arc(g, p.x, p.y, r, a0, a1).stroke({ color: st.edge, width: 1.5, alpha: 0.7 * fade }); }
+        break;
+      }
+      case 'fire': {
+        const n = 20;
+        for (let k = 0; k < n; k++) { const ang = (k / n) * Math.PI * 2, jag = r * (k % 2 ? 1 : 0.86); const x = p.x + Math.cos(ang) * jag, y = p.y + Math.sin(ang) * jag; k ? g.lineTo(x, y) : g.moveTo(x, y); }
+        g.closePath().stroke({ color: st.edge, width: ew, alpha: 0.95 * fade });
+        break;
+      }
+      case 'shadow':
+        g.circle(p.x, p.y, r).stroke({ color: st.edge, width: ew, alpha: 0.7 * fade });
+        g.circle(p.x, p.y, r * 1.04).stroke({ color: st.color, width: 3, alpha: 0.25 * fade });
+        break;
+      default:
+        g.circle(p.x, p.y, r).stroke({ color: st.edge, width: ew, alpha: 0.85 * fade });
+    }
+  }
+
+  /** An oriented translucent slab for a wall ability (length along the caster's facing). */
+  private drawAbilityWall(g: Graphics, p: { x: number; y: number }, ang: number, len: number, thick: number, st: { color: number; edge: number; opacity: number }, fade: number): void {
+    const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx;
+    const hl = len / 2, ht = thick / 2;
+    const corner = (s1: number, s2: number): [number, number] => [p.x + dx * hl * s1 + nx * ht * s2, p.y + dy * hl * s1 + ny * ht * s2];
+    const [ax, ay] = corner(-1, -1), [bx, by] = corner(1, -1), [cx, cy] = corner(1, 1), [ex, ey] = corner(-1, 1);
+    g.poly([ax, ay, bx, by, cx, cy, ex, ey]).fill({ color: st.color, alpha: (st.opacity + 0.1) * fade });
+    g.moveTo(p.x - dx * hl, p.y - dy * hl).lineTo(p.x + dx * hl, p.y + dy * hl).stroke({ color: st.edge, width: 2.5, alpha: 0.95 * fade });
+  }
+
+  /** A tiny kind glyph used when no real icon is loaded (cloud / slab / hazard ring / burst / dot). */
+  private abilityGlyph(g: Graphics, x: number, y: number, kind: string, color: number, r: number, alpha: number): void {
+    if (kind === 'smoke') { for (const [dx, dy, s] of [[-0.5, 0, 0.6], [0.5, 0, 0.6], [0, -0.4, 0.7], [0, 0.4, 0.8]] as const) g.circle(x + dx * r, y + dy * r, r * s).stroke({ color, width: 1.5, alpha }); }
+    else if (kind === 'wall') { g.rect(x - r, y - r, r * 2, r * 2).stroke({ color, width: 1.5, alpha }); g.moveTo(x, y - r).lineTo(x, y + r).stroke({ color, width: 1.5, alpha }); }
+    else if (kind === 'area') { g.circle(x, y, r).stroke({ color, width: 1.5, alpha }); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r).lineTo(x + Math.cos(a) * r * 1.4, y + Math.sin(a) * r * 1.4).stroke({ color, width: 1.5, alpha }); } }
+    else if (kind === 'flash') { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.moveTo(x + Math.cos(a) * r * 0.4, y + Math.sin(a) * r * 0.4).lineTo(x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 1.3).stroke({ color, width: 1.5, alpha }); } }
+    else g.circle(x, y, r * 0.7).fill({ color, alpha });
   }
 
   /** A small arrowhead at `to`, pointing along from→to. */

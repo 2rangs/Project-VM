@@ -16,11 +16,12 @@ import type { Frame } from '../../matchday/frame.ts';
 import { EYE_HEIGHT_M, firstPersonPose, toScene, type Blockout } from '../../matchday/world3d.ts';
 import { HeadingSmoother } from '../../matchday/heading.ts';
 import {
-  ABILITY_LIFE_MS, FirstPersonRig, abilityKindOf, animInputFor, applyMapLighting, buildAbilityProp, buildOperator, buildSpike, buildWeapon, poseOperator, pulseSpike,
+  FirstPersonRig, abilityKindOf, animInputFor, applyMapLighting, buildAbilityProp, buildOperator, buildSpike, buildWeapon, poseOperator, pulseSpike,
   roleForSlot, selectAnimState, setOperatorWeapon, updateAbilityProp, weaponClassOf,
   type AbilityKind, type AnimState, type Operator, type ProceduralDetail, type Role, type WeaponClass,
 } from './models.ts';
 import { ModelRegistry, proceduralDetailFor, type GraphicsQuality } from './models-registry.ts';
+import { resolveAbility } from './ability-data-bundle.ts';
 import { IconAtlas, FigureOverlay, type IconProvider } from './overlays.ts';
 import { characterFor, weaponFor, propFor, firstPersonFor, PROP_SLOT_KEYS, type ModelPack, type PropKind } from './model-packs.ts';
 import { instanceCharacter, loadWeapon, loadFirstPerson, loadProp, parseGltf, type PackCharacter, type PackWeapon, type PackFirstPerson, type PackProp } from './model-pack-loader.ts';
@@ -252,6 +253,9 @@ export class CamStage3D {
   private carriedSpike: THREE.Group | null = null; // carried spike (pack model, else procedural)
   private mapId = 'ascent';
   private readonly abilityProps = new Map<string, { g: THREE.Group; seen: number; pack?: boolean }>();
+  /** Cached tinted sprite materials for the real per-skill ability icons (valorant-api), keyed by
+   *  (agent, slot, colour) so repeated utility never churns textures. Cleared on provider swap / destroy. */
+  private readonly abilityBadgeMats = new Map<string, THREE.SpriteMaterial>();
   private abilitySweep = 0;
   private glb: THREE.Object3D | null = null;
   private readonly ray = new THREE.Raycaster();
@@ -387,6 +391,8 @@ export class CamStage3D {
    *  overlays, keeping each figure's role/weapon state. Pass null to drop overlays. */
   setIconProvider(provider: IconProvider | null): void {
     this.iconProvider = provider;
+    for (const m of this.abilityBadgeMats.values()) { m.map?.dispose(); m.dispose(); }
+    this.abilityBadgeMats.clear();
     for (const f of [...this.allies, ...this.enemies]) f.setIconProvider(provider);
   }
 
@@ -602,6 +608,7 @@ export class CamStage3D {
     this.fpBySlot.clear();
     disposeScene(this.fpPackScene);
     for (const p of this.packProps.values()) p.dispose(); this.packProps.clear();
+    for (const m of this.abilityBadgeMats.values()) { m.map?.dispose(); m.dispose(); } this.abilityBadgeMats.clear();
     this.renderer?.dispose();
     this.renderer?.domElement.remove();
     this.renderer = null;
@@ -987,28 +994,31 @@ export class CamStage3D {
     const sweep = ++this.abilitySweep;
     const visibleEnemy = new Set(frame.seen.map((e) => e.id));
     uses.forEach((a, i) => {
-      const kind: AbilityKind = abilityKindOf(a.abilityId);
+      const caster = frame.units.find((u) => u.id === a.playerId);
+      const casterSlot = caster?.slot ?? frame.seen.find((e) => e.id === a.playerId)?.slot;
+      const agentSlug = casterSlot != null ? this.agentSlugOfSlot(casterSlot) : undefined;
+      // precise kind / per-agent style / radius / lifetime from game-data (keyword abilityKindOf only
+      // as a fallback for ids the bundle does not know); size and fade follow the data.
+      const resolved = resolveAbility(a.abilityId, agentSlug, abilityKindOf(a.abilityId));
+      const kind: AbilityKind = resolved.kind;
       const age = t - a.tMs;
-      if (age < 0 || age >= ABILITY_LIFE_MS[kind] || !a.pos) return;
+      if (age < 0 || age >= resolved.lifeMs || !a.pos) return;
       const ours = frame.units.some((u) => u.id === a.playerId);
       if (!ours && !visibleEnemy.has(a.playerId)) return;
       const key = `${frame.round.roundNum}:${i}`;
       let rec = this.abilityProps.get(key);
       if (!rec) {
-        const caster = frame.units.find((u) => u.id === a.playerId);
-        // per-agent skill model from the user's pack (caster's agent → kind), else the procedural prop
-        const casterSlot = caster?.slot ?? frame.seen.find((e) => e.id === a.playerId)?.slot;
-        const agentSlug = casterSlot != null ? this.agentSlugOfSlot(casterSlot) : undefined;
+        // per-agent skill model from the user's pack (caster's agent → kind), else our procedural prop
         const packProp = (PROP_SLOT_KEYS as readonly string[]).includes(kind) ? this.packPropFor(agentSlug, kind as PropKind) : null;
         let g: THREE.Group; let isPack = false;
-        if (packProp) { g = new THREE.Group(); g.add(packProp.root.clone(true)); g.userData.packProp = true; isPack = true; }
-        else g = buildAbilityProp(kind, ours ? C.ally : C.enemy);
+        if (packProp) { g = new THREE.Group(); g.add(packProp.root.clone(true)); g.userData.packProp = true; isPack = true; g.userData.kind = kind; }
+        else g = buildAbilityProp(kind, ours ? C.ally : C.enemy, { style: resolved.style, radiusM: resolved.radiusM, detail: this.detail });
         const s = toScene(a.pos);
         g.position.set(s.x, this.groundY(a.pos) + (kind === 'orb' || kind === 'flash' ? 1.2 : 0), s.z);
         g.userData.baseY = g.position.y;
         if (caster) g.rotation.y = Math.atan2(-Math.sin(caster.facingRad), Math.cos(caster.facingRad));
-        if (this.iconAtlas) { // original glyph above the utility so the viewer can read which it is
-          const badge = this.iconAtlas.sharedSprite(`ability:${kind}`, ours ? C.ally : C.enemy);
+        if (this.iconAtlas) { // icon above the utility so the viewer can read which skill it is
+          const badge = this.abilityBadge(agentSlug, a.abilityId, kind, ours ? C.ally : C.enemy);
           badge.scale.set(0.6, 0.6, 1); badge.position.set(0, kind === 'smoke' || kind === 'wall' ? 4.4 : 1.3, 0);
           g.add(badge);
         }
@@ -1016,7 +1026,7 @@ export class CamStage3D {
         rec = { g, seen: sweep, pack: isPack }; this.abilityProps.set(key, rec);
       }
       rec.seen = sweep;
-      if (!rec.pack) updateAbilityProp(rec.g, age); // procedural props pulse/fade; pack props sit (geometry shared with the source)
+      if (!rec.pack) updateAbilityProp(rec.g, age, resolved.lifeMs); // procedural props pulse/fade; pack props sit (geometry shared with the source)
     });
     for (const [key, rec] of this.abilityProps) {
       if (rec.seen !== sweep) { // out of its lifetime or scrubbed away: drop it
@@ -1026,6 +1036,26 @@ export class CamStage3D {
         this.abilityProps.delete(key);
       }
     }
+  }
+
+  /** A billboard icon over an ability prop: the casting agent's real per-skill icon when the provider
+   *  has one (valorant-api), else the original kind glyph. Materials are cached and tinted by team. */
+  private abilityBadge(agentSlug: string | undefined, abilityId: string, kind: AbilityKind, color: number): THREE.Sprite {
+    const i = abilityId.lastIndexOf(':');
+    const slot = i >= 0 ? abilityId.slice(i + 1) : '';
+    const handle = this.iconProvider?.ability(kind, agentSlug, slot);
+    if (handle && this.iconAtlas && handle.texture !== this.iconAtlas.texture) {
+      const ck = `${agentSlug ?? ''}:${slot}:${color}`;
+      let mat = this.abilityBadgeMats.get(ck);
+      if (!mat) {
+        const view = handle.texture.clone(); view.needsUpdate = true;
+        view.offset.set(handle.uv.offset[0], handle.uv.offset[1]); view.repeat.set(handle.uv.repeat[0], handle.uv.repeat[1]);
+        mat = new THREE.SpriteMaterial({ map: view, transparent: true, depthWrite: false, color, fog: false });
+        this.abilityBadgeMats.set(ck, mat);
+      }
+      return new THREE.Sprite(mat);
+    }
+    return this.iconAtlas!.sharedSprite(`ability:${kind}`, color);
   }
 
   private sample(ms: number, renderer: THREE.WebGLRenderer): void {

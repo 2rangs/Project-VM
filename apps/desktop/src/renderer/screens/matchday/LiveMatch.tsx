@@ -30,6 +30,7 @@ import { swingMoments, teamWinProb } from '../../matchday/winprob.ts';
 import { rosterHandles, COMP_SLUGS } from '../../matchday/roster.ts';
 import { usePlayback } from '../../matchday/usePlayback.ts';
 import { MatchStage, type StageView } from './MatchStage.ts';
+import { AbilityIcons2D } from './ability-icons-2d.ts';
 import type { CamStage3D } from './CamStage3D.ts';
 import type { CamView } from './cams3d-loader.ts';
 import { createCamStage3D } from './cams3d-loader.ts';
@@ -286,6 +287,10 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
     stage.setTraversals(geo.traversals); // teleporter / zipline / rope / jump links on the 2D map
     stageRef.current = stage;
     let alive = true;
+    // real per-skill ability icons on the 2D smokes/walls/mollies (valorant-api, runtime; glyphs if offline)
+    const abilityIcons = new AbilityIcons2D();
+    stage.setAbilityIcons(abilityIcons);
+    void abilityIcons.prime(COMP_SLUGS);
     void stage.init(host, { dprMax: gfx.dprMax, antialias: !gfx.minAnim }).then(async () => {
       await preloadMatchAssets(mapId, 20000, gfx.cams3d); // normally already settled: the loading screen waited for it
       const ok = await stage.setMap(preparedMinimapUrl());

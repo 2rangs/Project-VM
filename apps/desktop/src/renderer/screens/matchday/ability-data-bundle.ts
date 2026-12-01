@@ -23,8 +23,13 @@ export function abilityRadiusM(info: AbilityInfo | null, kind: AbilityKind): num
   return info?.radiusM ?? RADIUS_FALLBACK_M[kind];
 }
 
-/** Effect lifetime in ms: the game-data duration when present, else the per-kind placeholder default. */
+/**
+ * Prop lifetime in ms. For smoke / wall / area the game-data duration IS the on-map lifetime, so we use
+ * it. For flash / orb the game-data "duration" is a gameplay effect (blind / device time), not how long
+ * the burst should be drawn, so those keep the short placeholder default.
+ */
 export function abilityLifeMs(info: AbilityInfo | null, kind: AbilityKind): number {
+  if (kind === 'flash' || kind === 'orb') return ABILITY_LIFE_MS[kind];
   return info?.durationMs ?? ABILITY_LIFE_MS[kind];
 }
 
