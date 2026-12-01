@@ -447,6 +447,7 @@
 - `claude/pv6-open-aim-analysis` @ `82999a2`: open-aim(MIT, unkwsr) 프리에임·홀드·리테이크 드릴을 우리 uu·zone으로 변환(9개 맵, 90드릴·~1,345지점, 8개 맵 오차 1cm 미만), `docs/research/OPEN_AIM_ANALYSIS.md`, `tools/open-aim-import/`. 오케스트레이터가 상류 MIT LICENSE 본문을 `datasets/external/open-aim/LICENSE`로 동봉.
 - `claude/pv6-stats` @ `2624083`: 경기 후 박스스코어(`MatchConfig.boxScore`, 경기 후 집계·틱 비용 0 — K/D/A·KAST·ADR·HS%·첫킬/첫데스·멀티킬·클러치·트레이드·이코노미), 결과·시리즈·선수 화면 표, 커리어 시즌 누적, sim-batch reported-only 분포. runMatch 해시 동일, sim-batch 1–160 15/15(이 통합 세션).
 - 수정(오케스트레이터): 3D 팀 캠 모드에서 감독 지시 버튼·서랍이 경기 화면 오버레이(z-index 40) 아래에 깔려 클릭 불가 → `manager.css` z-index 45. 시리즈 e2e가 그래픽 품질 자동 감지에 따라 간헐 실패하던 원인. 수정 후 시리즈 e2e 3회 중 3회 통과(첫 1회는 수정 전 빌드 캐시).
+- 후속 머지 `claude/pv6-desktop-finish`: `test:e2e:maps`(11개 맵 빠른 경기·사이트 라벨(Haven/Lotus C)·링크 수 대조·연속 3맵 힙 −2MB), `test:e2e:fp`, 맵별 2D 스크린샷 11장(`docs/screenshots/pv5-all-maps/`), 2D 전술맵 traversal 표시(텔레포터·짚라인·로프·점프), 요원별 1인칭 팔·FP 이벤트(fire/reload/ability/equip/inspect), 스파이크 모델 슬롯. 합성 GLB 픽스처 3개(각 ~2KB). 엔진 무변경. 시리즈 e2e는 무거운 e2e 직후 가끔 실패(5회 중 1회) — 원인 로그 미확보, 관찰 중.
 - 진행 중: Q(세이버 사냥 맵별 게이트 — Ascent 두 구간 8/8 통과, Abyss 폭발 0.243→0.165), R(데스크톱 마무리), U(전진 수비 홀드), V(설치 후 가드 크로스파이어).
 
 ## 6. 다음 단계
