@@ -164,3 +164,20 @@ Three shared-logic levers (retake split, entry diversification, pre-plant guard)
 2. **Abilities-off ceiling.** Real big-map retakes rely on utility (smokes/flashes) to erase the holders' pre-aim; with abilities off the naked retake correctly fails on the bigger, more open maps. Ascent is short and covered enough that naked retakes work, which is why it is calibrated. So part of the over-shoot is a fundamental limit of abilities-off play.
 
 **What does help, and is kept:** `saverHunt` (§6, converts some save-round detonations to eliminations on every map) and per-map `defenderStarts` where a map has the geometry for it (Icebox). **What is next:** defence **retake utility coordination** (abilities-on only; see `docs/research/ABILITY_USAGE.md`, `utility.ts` `stallWants`) — the one retake-execution lever that can move the big-map numbers, because it supplies the utility the naked retake lacks. Default (abilities-off) stays byte-identical.
+
+### 8.4 CORRECTION — the dominant lever is a mover bug (Pearl), not structural
+
+§8.3 called the over-shoot "structural". That was measured on a **buggy base**: the Pearl map session found a `round-simulator/mover.ts` `setGoal` bug where a defuser that stopped short of the spike's "at" node (claimed by the planter) stays put once the node frees — `setGoal` returns SUCCESS ("already standing there") and the defender sits outside `DEFUSE_REACH` for the rest of the round, so the spike detonates even with a defender alive and time on the clock. **~40% of detonations were this bug.** The fix (re-pick the freed at-node for that one stopped player, O(zone nodes), no new constant) passes the Ascent gate (Pearl: core 8/8 both halves, detonation 0.085 / 0.080).
+
+Re-measured on the fix (own, 100 matches, detonation and attack — base = saver-hunt on → + mover fix):
+
+| Map | det base → fix | attack base → fix | community attack |
+|---|---|---|---|
+| Abyss | 0.128 → **0.089** | 0.659 → 0.619 | 0.579 |
+| Fracture | 0.260 → **0.173** | 0.593 → **0.497** | — |
+| Haven | 0.203 → **0.151** | 0.649 → 0.600 | 0.577 |
+| Sunset | 0.258 → **0.162** | 0.572 → **0.464** | 0.396 |
+| Lotus | 0.239 → **0.220** | 0.613 → 0.592 | 0.510 |
+| Split | 0.301 → **0.250** | 0.660 → 0.602 | — |
+
+Detonation falls on **every** map and the attack over-performance corrects at the same time (defenders that actually defuse win more planted rounds back). So the big-map over-shoot was dominated by **a movement bug**, not retake logic (§8.1–8.2) and not an irreducible structural limit. After the fix most maps sit near or in band (Abyss 0.089, Haven 0.151, Sunset 0.162, Fracture 0.173); only Lotus (0.220) and Split (0.250) stay elevated, and those are the candidates for any further policy lever — to be re-evaluated **on top of** the mover fix, not under it. The mover fix belongs in `round-simulator` as one shared merge; saver-hunt (§6) and per-map `defenderStarts` (Icebox 0.138, Haven attack 0.581) stack on it.
