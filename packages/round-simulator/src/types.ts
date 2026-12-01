@@ -231,11 +231,44 @@ export interface ZoneBelief {
   readonly p: number;
 }
 
-/** A sound contact localized to a zone. */
+/** A sound contact localized to a zone. For an ability cast (utility-intel) it may carry identity. */
 export interface SoundCue {
   readonly zone: string;
   readonly kind?: string | null;
   readonly tMsAgo?: number;
+  /** For a heard ability cast: the agent (if the cast was clear enough), else null. */
+  readonly agentId?: string | null;
+  /** For a heard ability cast: the effect family (smoke/flash/recon/...), else null. */
+  readonly abilityKind?: string | null;
+  /** 0..1 confidence of the cue (drives the icon's alpha on the 2D map). */
+  readonly confidence?: number;
+}
+
+/** One region's estimated enemy headcount in a {@link TeamHypothesis}. */
+export interface HypothesisHeadcount {
+  readonly region: string;
+  readonly low: number;
+  readonly high: number;
+  readonly estimate: number;
+}
+/** An agent the hypothesis located to a region from a heard / seen cast. */
+export interface HypothesisLocatedAgent {
+  readonly agentId: string | null;
+  readonly abilityKind: string | null;
+  readonly region: string | null;
+  readonly zone: string;
+}
+/** The IGL's explicit utility-intel read for display (DECISION-004: observation/belief only). */
+export interface TeamHypothesis {
+  readonly narrativeKo: string;
+  readonly planHint: string | null;
+  readonly targetRegion: string | null;
+  readonly stackedRegion: string | null;
+  readonly confidence: number;
+  readonly headcounts: readonly HypothesisHeadcount[];
+  readonly located: readonly HypothesisLocatedAgent[];
+  /** Zones of the evidence behind the read (for the UI to highlight). */
+  readonly evidenceZones: readonly string[];
 }
 
 /** One team's belief at one sampled instant. tMs is round-relative (the match merger offsets it). */
@@ -245,6 +278,8 @@ export interface PerceptionSnapshot {
   readonly observedEnemies: readonly PerceptionObservedEnemy[];
   readonly beliefZones: readonly ZoneBelief[];
   readonly sounds?: readonly SoundCue[];
+  /** The utility-intel hypothesis this team held at this instant (only when utility-intel is on). */
+  readonly hypothesis?: TeamHypothesis;
 }
 
 /**
@@ -513,6 +548,11 @@ export interface SimConfig {
   readonly recordTracks: boolean;
   /** Record per-team observation/belief snapshots (PV-6 fog-of-war). Off by default (cost). */
   readonly recordPerception: boolean;
+  /**
+   * Attach the utility-intel hypothesis (IGL skill-sound read) to each recorded perception snapshot
+   * for the desktop intel panel / 2D map. Only matters with recordPerception on. Off by default.
+   */
+  readonly utilityIntel?: boolean;
   /** Record a command→execution trace (policy debugging for PV-3). Off by default. */
   readonly traceCommands: boolean;
   /** Collect report-only movement / crowd measurements (RoundResult.stats). Off by default; passive. */

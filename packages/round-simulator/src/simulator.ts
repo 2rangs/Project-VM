@@ -405,7 +405,7 @@ export class RoundSimulator {
           prevBelief[side] = view.belief;
           // PV-6 fog-of-war / belief heatmap: sample per-team observation+belief (opt-in).
           if (this.cfg.recordPerception && state.tick % perceptionInterval === 0) {
-            perceptionSnaps[side].push(toPerceptionSnapshot(view, spatialQuery, state.elapsedMs));
+            perceptionSnaps[side].push(toPerceptionSnapshot(view, spatialQuery, state.elapsedMs, { utilityIntel: this.cfg.utilityIntel === true }));
           }
           const decision = state.tick === 0 && opening[side] ? opening[side]!.decision : this.policies[side].decide(view, rngOf[side]);
           decided.push(decision);

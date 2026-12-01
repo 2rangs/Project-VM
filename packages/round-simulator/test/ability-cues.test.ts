@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { RoundSimulator, type AbilityCue, type PolicyView } from "../src/index.js";
+import { RoundSimulator, toPerceptionSnapshot, type AbilityCue, type PolicyView } from "../src/index.js";
+import { SpatialQueryAdapter } from "../src/view.js";
 import { abilityCastCueConfidence, abilityIdentityTier, ABILITY_CAST_CONFIDENCE_CEIL, DEPLOYED_EFFECT_CUE_CONFIDENCE } from "../src/situational.js";
 import { catalog, charges, player, scene, scripted, spatial, weapons, SMOKE } from "./fixtures/ability-scenes.js";
 
@@ -105,6 +106,21 @@ describe("ability cues: a cast leaves evidence for whoever can physically observ
     expect(abilityIdentityTier(ceil * 0.8)).toBe("agent"); // ≥ 0.78
     expect(abilityIdentityTier(ceil * 0.6)).toBe("role"); // ≥ 0.5, < 0.78
     expect(abilityIdentityTier(ceil * 0.45)).toBe("cast"); // < 0.5 → "someone cast something"
+  });
+
+  it("the perception snapshot carries the utility-intel hypothesis + heard-cast identity (desktop feed)", () => {
+    // A main → A site: the defence hears the smoke cast; its snapshot (utility-intel on) gets the read.
+    const { views } = run("a-main", "a-site");
+    const defView = [...views].reverse().find((v) => v.side === "defense" && v.observation.audibleEvents.some((s) => s.kind === "abilityCast"))!;
+    const sq = new SpatialQueryAdapter(spatial);
+    const snap = toPerceptionSnapshot(defView, sq, 1000, { utilityIntel: true });
+    // sound identity survives into the snapshot's SoundCue
+    const castCue = snap.sounds?.find((s) => s.kind === "abilityCast");
+    expect(castCue?.abilityKind ?? castCue?.agentId).toBeTruthy();
+    // and an explicit hypothesis is attached (off without the flag)
+    expect(snap.hypothesis).toBeTruthy();
+    expect(typeof snap.hypothesis!.narrativeKo).toBe("string");
+    expect(toPerceptionSnapshot(defView, sq, 1000).hypothesis).toBeUndefined();
   });
 
   it("a heard cast carries identity by its clarity; a SEEN effect names the utility in full", () => {

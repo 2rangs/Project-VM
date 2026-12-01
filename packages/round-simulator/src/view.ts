@@ -3,7 +3,7 @@ import type { AbilityState, MapObservation, ObservationState, ObservedEnemy, Sou
 import { DEFAULT_PARAMS, type PerceptionEngine, type PerceptionParams } from "@pv/perception-engine";
 import { spikeBlastRadiusUnits } from "@pv/game-rules";
 import { revealedEnemies, activeAreaDenials, deployedEffects, type AbilityCatalog, type AbilityEngine } from "@pv/ability-engine";
-import { buildBelief } from "@pv/decision-engine";
+import { buildBelief, buildUtilityIntelHypothesis } from "@pv/decision-engine";
 import { asAbilityId } from "@pv/shared-types";
 import type {
   AbilityInventory,
@@ -29,7 +29,7 @@ import type {
   ZonePath,
   ZoneType,
 } from "./policy-contract.js";
-import type { AbilityCue, PerceptionSnapshot, ShotCue, SimPlayer, SimState, Side } from "./types.js";
+import type { AbilityCue, PerceptionSnapshot, ShotCue, SimPlayer, SimState, Side, TeamHypothesis } from "./types.js";
 import { abilityIdentityTier } from "./situational.js";
 
 /**
@@ -464,7 +464,7 @@ function economyStub(teamId: string, side: Side): TeamEconomyState {
  * Observation/belief only — never ground truth (DECISION-004). `tMs` is round-relative; the
  * match merger offsets it onto the match timeline (as it does for event timeMs).
  */
-export function toPerceptionSnapshot(view: PolicyView, spatial: SpatialQuery, tMs: number): PerceptionSnapshot {
+export function toPerceptionSnapshot(view: PolicyView, spatial: SpatialQuery, tMs: number, opts: { utilityIntel?: boolean } = {}): PerceptionSnapshot {
   const obs = view.observation;
   const observedEnemies = obs.visibleEnemies.map((e) => ({
     enemyId: e.playerId ?? null,
@@ -486,8 +486,42 @@ export function toPerceptionSnapshot(view: PolicyView, spatial: SpatialQuery, tM
     zone: spatial.nearestZone(a.approxPosition),
     kind: a.kind,
     tMsAgo: Math.max(0, obs.timestampMs - a.heardAtMs),
+    ...(a.identity ? { agentId: a.identity.agentId, abilityKind: a.identity.abilityKind, confidence: a.confidence } : {}),
   }));
-  return { tMs, roundNum: view.roundNumber ?? null, observedEnemies, beliefZones, sounds };
+  const hypothesis = opts.utilityIntel ? snapshotHypothesis(view, spatial) : undefined;
+  return { tMs, roundNum: view.roundNumber ?? null, observedEnemies, beliefZones, sounds, ...(hypothesis ? { hypothesis } : {}) };
+}
+
+/**
+ * Build the serialisable {@link TeamHypothesis} for a perception snapshot from the side's live
+ * observation + belief (decision-engine buildUtilityIntelHypothesis). Rebuilt here from the view
+ * (not read out of the policy) so the snapshot has no dependency on policy internals; priors
+ * (opponent read) are not available at this seam, so the read is from live cues only.
+ */
+function snapshotHypothesis(view: PolicyView, spatial: SpatialQuery): TeamHypothesis | undefined {
+  const h = buildUtilityIntelHypothesis(
+    {
+      observation: view.observation as unknown as SharedObservationState,
+      belief: view.belief as unknown as SharedBeliefState,
+      side: view.side,
+      spikePlanted: view.spike.phase === "planted",
+      knownEnemyAlive: view.knownEnemyAliveCount,
+      roundNumber: view.roundNumber ?? 1,
+    },
+    spatial as unknown as SharedSpatialQuery,
+  );
+  if (h.evidence.length === 0 && h.headcounts.length === 0) return undefined;
+  const evidenceZones = [...new Set(h.evidence.map((e) => e.zone).filter((z) => z.length > 0))].slice(0, 8);
+  return {
+    narrativeKo: h.narrativeKo,
+    planHint: h.planHint,
+    targetRegion: h.targetRegion,
+    stackedRegion: h.stackedRegion,
+    confidence: h.confidence,
+    headcounts: h.headcounts.map((c) => ({ region: c.region, low: c.low, high: c.high, estimate: c.estimate })),
+    located: h.locatedAgents.map((l) => ({ agentId: l.agentId, abilityKind: l.abilityKind, region: l.region, zone: l.zone })),
+    evidenceZones,
+  };
 }
 
 // Local perception-world builder (mirror of simulator's; kept here so view is self-contained).
