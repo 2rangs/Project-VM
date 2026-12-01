@@ -39,10 +39,18 @@
 //   --abilities        agent abilities on (default off — as the desktop game plays today)
 //   --information      information layer on (MatchConfig.informationLayer; default off)
 //   --eco-stack        eco-defence pre-contact stack on (MatchConfig.ecoDefenseStack; default off)
+<<<<<<< HEAD
 //   --saver-hunt       force attack post-plant saver hunt ON (MatchConfig.saverHunt): 1-2 guns
 //                      leave the spike to dig out a hidden saver when a retake is read as abandoned.
 //                      Unset, the engine defaults it ON for own geometry and OFF on Ascent.
 //   --no-saver-hunt    force saver hunt OFF (the pre-gate behaviour on every map)
+=======
+//   --saver-hunt       attack post-plant saver hunt on (MatchConfig.saverHunt; default off): 1-2 guns
+//                      leave the spike to dig out a hidden saver when a retake is read as abandoned
+//   --forward-holds    forward defensive holds on (MatchConfig.forwardHolds; default off): a subset
+//                      of defenders start on a forward off-site angle (open-aim) instead of stacking
+//                      on the site, chosen per round by role / economy / count / opponent
+>>>>>>> origin/claude/pv6-forward-holds
 //   --teams-only       print the paired teams' first-five combat skills as JSON and exit (the
 //                      roster check in tests/test_sim_batch_runner.py uses it)
 //   --mirror           both teams league-average players (every attribute and trait at the
@@ -209,7 +217,11 @@ async function main(): Promise<void> {
   const t0 = Date.now();
   for (let i = 0; i < matches; i++) {
     const [teamA, teamB] = pairFor(i);
+<<<<<<< HEAD
     const config: MatchConfig = { teamA, teamB, map, seed: seedStart + i, collectStats: true, boxScore: true, ...(args["gaze"] === true ? { gaze: true } : {}), ...(args["mid-control"] === true ? { midControl: true } : {}), ...(args["plant-tactics"] === true ? { plantTactics: true } : {}), ...(args["sound"] === true ? { soundDetail: true } : {}), ...(args["no-buy-phase"] === true ? { buyPhase: false } : {}), ...(args["style"] === true ? { movementStyle: true } : args["no-style"] === true ? { movementStyle: false } : args["style-off"] ? { movementStyle: Object.fromEntries(String(args["style-off"]).split(",").map((k) => [k.trim(), false])) } : {}), ...(tuning ? { tuning } : {}), ...(maxRounds ? { maxRounds } : {}), ...(enableAbilities ? { enableAbilities: true } : {}), ...(args["ult-orbs"] === true ? { ultOrbs: true } : {}), ...(ownGeometry ? { geometry: "own" as const } : {}), ...(economy ? { economy } : {}), ...(args["no-weapon-modes"] === true ? { weaponModes: false } : args["weapon-modes"] === true ? { weaponModes: true } : {}), ...(args["information"] === true ? { informationLayer: true } : {}), ...(args["eco-stack"] === true ? { ecoDefenseStack: true } : {}), ...(args["saver-hunt"] === true ? { saverHunt: true } : args["no-saver-hunt"] === true ? { saverHunt: false } : {}) };
+=======
+    const config: MatchConfig = { teamA, teamB, map, seed: seedStart + i, collectStats: true, ...(args["gaze"] === true ? { gaze: true } : {}), ...(args["mid-control"] === true ? { midControl: true } : {}), ...(args["plant-tactics"] === true ? { plantTactics: true } : {}), ...(args["sound"] === true ? { soundDetail: true } : {}), ...(args["no-buy-phase"] === true ? { buyPhase: false } : {}), ...(args["style"] === true ? { movementStyle: true } : args["no-style"] === true ? { movementStyle: false } : args["style-off"] ? { movementStyle: Object.fromEntries(String(args["style-off"]).split(",").map((k) => [k.trim(), false])) } : {}), ...(tuning ? { tuning } : {}), ...(maxRounds ? { maxRounds } : {}), ...(enableAbilities ? { enableAbilities: true } : {}), ...(args["ult-orbs"] === true ? { ultOrbs: true } : {}), ...(ownGeometry ? { geometry: "own" as const } : {}), ...(economy ? { economy } : {}), ...(args["no-weapon-modes"] === true ? { weaponModes: false } : args["weapon-modes"] === true ? { weaponModes: true } : {}), ...(args["information"] === true ? { informationLayer: true } : {}), ...(args["eco-stack"] === true ? { ecoDefenseStack: true } : {}), ...(args["saver-hunt"] === true ? { saverHunt: true } : {}), ...(args["forward-holds"] === true ? { forwardHolds: true } : {}) };
+>>>>>>> origin/claude/pv6-forward-holds
     const m = runMatch(config);
     if (m.wentToOvertime) otMatches++;
     metrics.addMatch(m.boxScore); // report-only per-player box-score distributions
