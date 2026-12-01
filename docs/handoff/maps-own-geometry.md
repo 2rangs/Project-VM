@@ -158,3 +158,16 @@ Authored `abyss.tactics.json` variants (all reverted — within noise of 0.659, 
 Why placement cannot help: the derived `mid-top` is already the min-max rotator (8.6 s to A, 10.3 s to B), and first-kill is even (0.49). The over-win is **post-plant**: win|plant 0.81 vs Ascent 0.69. In free plants (5v5 at plant, ~12% of rounds both maps) attack wins 0.75 on Abyss vs 0.56 on Ascent, and the first post-plant kill comes a median 22.9 s after the plant vs 12.0 s on Ascent, with the attack scoring it first 58% vs 42%. So the defence reaches/engages the retake about 11 s later — retake approach (`retakeApproach`, `enemyGround` avoid set from `attackerGround`, staging margin) on Abyss's open platform layout, i.e. shared retake logic, not map data. Next lever needs coordination (policy.ts retake execution).
 
 **Retake-logic probes (Abyss, 100 matches, reverted).** (a) approach choice by fastest travel instead of least exposure: attack 0.640, det 0.112, win|plant 0.795; (b) go when 60% of the defenders are staged instead of all: 0.650, det 0.135, win|plant 0.806. Both within noise of the 0.659 baseline; first post-plant kill still ~23 s. Post-plant `retakeApproach` is called without the `avoid` set, and the nearest-defender retake time (10.3 s) is close to Ascent's (9.6 s) — so the latency is not routing or staging. In free 5v5 plants the attack ends the round by elimination 60% (Ascent 46%) and defuses fall 0.44→0.25: the retake *fights* are lost, i.e. the holders' post-plant angles on Abyss's open layout (guard/crossfire, session V's area), not retake travel.
+## 8. Icebox — authored defender starts (map session, `claude/pv6-map-icebox`)
+
+Derived start was `[a-site ×2, b-site ×2, mid-pallet]`; `mid-pallet` is 5.1 s from A but 10.2 s from B, so B-side retakes were far. Authored `datasets/spatial/icebox/icebox.tactics.json` `defenderStarts = [a-site, a-site, b-site, b-hall, b-hut]` (`b-hut` is the balanced rotator: 8.4 s to A / 7.3 s to B; `b-hall` is a B back anchor, 3.1 s to the site). Chosen from roadmap travel times, no constants fitted. 100 matches, own geometry, saver hunt on:
+
+| arm | atk | elim | det | defuse | time | plant | postPlant |
+|---|---|---|---|---|---|---|---|
+| before, seeds 1–100 | 0.515 | 0.580 | 0.190 | 0.219 | 0.011 | 0.700 | 0.687 |
+| after, seeds 1–100 | 0.475 | 0.588 | **0.138** | 0.268 | 0.005 | 0.707 | 0.620 |
+| before, seeds 101–200 | 0.529 | 0.583 | 0.188 | 0.218 | 0.011 | 0.705 | 0.691 |
+| after, seeds 101–200 | 0.481 | 0.587 | **0.138** | 0.267 | 0.008 | 0.710 | 0.624 |
+| after, `--no-saver-hunt` | 0.484 | 0.504 | 0.227 | 0.262 | 0.006 | 0.709 | 0.630 |
+
+Tried and rejected: `b-hut` alone (det 0.144, atk 0.453, opening 0.399), mid-boiler+b-hut (det 0.111, atk 0.410), pallet+hut (det 0.190), a-screen+hut (0.182), mid-boiler (0.194), hall+pallet (0.202). Map data only; Ascent unaffected.

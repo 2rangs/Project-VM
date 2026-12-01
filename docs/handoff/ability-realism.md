@@ -3,6 +3,14 @@
 Written 2026-11-24 at wrap-up. On top of main `65180b9`, **not pushed, not merged**.
 Details, formulas and measurements: `docs/CONTINUOUS_TACTICAL_INTELLIGENCE.md` §8 (round 1) and §10 (this round).
 
+> **Update — session X (`claude/pv6-abilities`, 2026-12-01). 스킬 사용 실측 분석 + 1차 반영. 전문: `docs/research/ABILITY_USAGE.md`, 데이터 `datasets/community/abilities.json`.**
+> - **현재 main 권위 측정(스킬 ON, Ascent):** 시드 1–160 10/15. 기존8 중 깨지는 건 **설치 후 쌍**(detonated 0.152 vs 0.082, defuse 0.118 vs 0.160) + pistol/pistol 0.609 + 경제셀. 전멸·공격승률(0.522)·오프닝(0.435)은 통과.
+> - **지배 원인은 스킬 사용(X)이 아니다:** 수비가 리테이크 대신 **세이브**한다(report-only post_plant_detonation 0.270 vs 0.140; 수비 설치 후 유틸 0.00). → 세이버 사냥/리테이크(Q·V).
+> - **1차 반영(유지):** `team-engine/src/utility.ts` `stallWants` — 공격은 설치 후 리테이크 경로를 stall로 막지 않는다(자기 리테이크 저지는 자멸). 원리적·OFF 바이트 동일·공격 승률 밴드 유지, 1–160 10→11. 단 폭발/해체는 사실상 불변(지배 원인 밖).
+> - **보류(측정 후 되돌림):** 실측 충전수(연막·몰리·플래시 2충전)를 넣으면 캐스트는 현실화되나 게이트 악화(공격 0.522→0.555 밴드초과) — 엔진 플래시 전투가 과결정적(188/188)이라 플래시↑=공격 과강. **플래시 비결정화 선행 필요.** `abilities.ts`는 flat 1 유지.
+> - **궁:** 엔진은 궁 0.00/라운드. 단 이 comp 5개 궁 전부 효과 미지원이라 궁경제는 효과 구현 뒤 백로그.
+> - **스킬 ON 기본화:** 아직 **제안 안 함** — 설치 후 쌍이 밴드 밖. Q·V의 수비 세이브→리테이크 전환 뒤 재측정 권장(기준은 ABILITY_USAGE §4).
+
 ## Default-on vs behind a flag
 
 **Everything here sits behind the existing `MatchConfig.enableAbilities` (default `false`; `sim-batch --abilities`).**
