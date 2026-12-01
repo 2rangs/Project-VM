@@ -507,10 +507,11 @@ export class CamStage3D {
 
   /** Attach the FP weapon for a slot's arms (once per class change): the pack weapon's fp mount if the
    *  pack has one for this class, else our procedural weapon on the arms' weapon bone. */
-  private ensureFpArmsWeapon(st: FpSlotArms, cls: WeaponClass): void {
+  private ensureFpArmsWeapon(st: FpSlotArms, cls: WeaponClass, tMs: number): void {
     if (!st.rig || !this.pack || st.wcls === cls) return;
     st.wcls = cls;
     const rig = st.rig;
+    rig.triggerEquip(tMs); // weapon swap → equip transition (no-op if the arms have no equip clip)
     const slotDef = weaponFor(this.pack, undefined, cls);
     if (!slotDef) { rig.attachWeapon(buildWeapon(cls, C.ally)); return; } // no pack weapon → procedural arms gun
     const token = this.packToken;
@@ -892,9 +893,9 @@ export class CamStage3D {
       renderer.clearDepth();
       const arms = this.fpArmsForSlot(me.slot);
       if (arms.rig) {
-        this.ensureFpArmsWeapon(arms, mineCls);
+        this.ensureFpArmsWeapon(arms, mineCls, t);
         for (const st of this.fpBySlot.values()) if (st.rig) st.rig.root.visible = st === arms; // show only this monitor's arms
-        arms.rig.driveState(mineSt, t);
+        arms.rig.driveState(mineSt, t, { buyPhase: t < frame.round.startMs });
         this.fpPackCamera.fov = arms.rig.fov;
         this.fpPackCamera.aspect = view.w / view.h; this.fpPackCamera.updateProjectionMatrix();
         renderer.render(this.fpPackScene, this.fpPackCamera);
