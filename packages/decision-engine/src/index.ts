@@ -46,3 +46,18 @@ export type {
   InformationInput,
   InformationOutput,
 } from "./information.js";
+export {
+  buildUtilityIntelHypothesis,
+  toTacticalHypotheses,
+  regionOfZone,
+} from "./hypothesis.js";
+export type {
+  Region,
+  IntelEvidence,
+  LocatedAgent,
+  RegionHeadcount,
+  AttackPlanHint,
+  UtilityIntelHypothesis,
+  HypothesisPriors,
+  BuildHypothesisInput,
+} from "./hypothesis.js";
