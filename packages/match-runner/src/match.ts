@@ -251,6 +251,14 @@ export interface MatchConfig {
    */
   readonly saverHunt?: boolean;
   /**
+   * Utility-intel (docs/handoff/utility-intel.md): the IGL forms an explicit hypothesis from heard
+   * skill sounds (identity-tiered), footsteps and sight, then steers the pre-plant attack call
+   * toward the thin site it reads (fake the stacked one, hit the thin one, split on a mid read).
+   * Default false — off, no hypothesis is built and matches are byte-identical. Most informative
+   * with `enableAbilities` on (then casts carry identity); on its own it reads footsteps and sight.
+   */
+  readonly utilityIntel?: boolean;
+  /**
    * Minimum throw rates (throws per second of holding a post-plant posture). A player's floor is
    * the larger of their team's and their own entry; nobody throws less often than their floor,
    * however disciplined their ratings. Keys are game-data team ids / player ids.
@@ -527,7 +535,7 @@ export class MatchEngine {
     this.abilitiesOn = config.enableAbilities ?? false;
     this.abilities = this.abilitiesOn ? loadAbilityCatalog() : NO_ABILITIES;
     const abilityEffect = this.abilitiesOn ? (id: string): string | undefined => this.abilities[id]?.effectType : undefined;
-    this.policies = makeSimPolicies(this.sq, abilityEffect, this.spatial, this.tactics, config.plantTactics === true, config.midControl === true, config.informationLayer === true, config.ecoDefenseStack === true, config.saverHunt === true);
+    this.policies = makeSimPolicies(this.sq, abilityEffect, this.spatial, this.tactics, config.plantTactics === true, config.midControl === true, config.informationLayer === true, config.ecoDefenseStack === true, config.saverHunt === true, config.utilityIntel === true);
     this.playerIdsBySlot = { A: rosterPlayerIds(config.teamA.id, 5, ro.A), B: rosterPlayerIds(config.teamB.id, 5, ro.B) };
     this.matchId = `${config.teamA.id}-vs-${config.teamB.id}`;
     const { crossfireMsPerBit, infoHalfLifeMs, formSigmaMax, damageCarryover, movingStopScale, peekerAdvantageMs, defuseHalfwayMs, ...policyTuning } = config.tuning ?? {};
