@@ -1,9 +1,9 @@
-// E2E: per-agent first-person pack arms in-match. Loads the committed synthetic pack (which has a
-// per-agent `omen` first-person slot and a `default`), runs a real match at medium quality, opens
-// the 3D team cams (each monitor is a first-person view of one of our five), and verifies the FP
-// arms loaded PER FOLLOWED SLOT — the slot playing Omen gets the per-agent arms, the others the
-// default — all with zero page errors. The synthetic fixture is original/abstract; the app ships no
-// models.
+// E2E: in-match pack model features. Loads a synthetic pack (a per-agent `omen` first-person slot +
+// a `default`, a weapon, and a `spike` prop), runs a real match at medium quality, opens the 3D team
+// cams (each monitor is a first-person view of one of our five), and verifies (a) the FP arms loaded
+// PER FOLLOWED SLOT — the slot playing Omen gets the per-agent arms, the others the default — and
+// (b) the planted and carried spike swapped to the pack's spike model, all with zero page errors.
+// The synthetic fixtures are original/abstract; the app ships no models.
 //   After `npm run build`:  xvfb-run -a node test/e2e.fp-pack.test.mjs
 import path from 'node:path';
 import fs from 'node:fs';
@@ -29,6 +29,8 @@ const PACK = {
     omen: { file: 'synthetic-fp.glb', camOffset: [0, -0.12, -0.28], fov: 74, weaponBone: 'Hand_R', clips: { idle: 'Idle', fire: 'Fire', reload: 'Reload' } },
   },
   weapons: { rifle: { file: 'synthetic-weapon.glb', muzzle: { pos: [0.3, 0.9, 0] }, clips: { fire: 'Fire', reload: 'Reload' } } },
+  // a spike prop so the planted + carried spike swap to the pack model (synthetic stand-in mesh)
+  props: { spike: { file: 'synthetic-weapon.glb', scale: 0.5 } },
 };
 
 async function main() {
@@ -95,6 +97,12 @@ async function main() {
   // The slot playing Omen must have resolved the per-agent slot, proving per-agent arms (not a single
   // shared rig): at least one followed slot is Omen in the fixed demo comp.
   assert.ok(arms.some((a) => a.agent === 'omen'), `a monitor follows Omen → its per-agent FP arms (agents: ${arms.map((a) => a.agent).join(',')})`);
+
+  // Spike model swap: the pack has a 'spike' prop, so the planted and carried spike use it.
+  const spike = await page.evaluate(() => (typeof window.__mdxSpike === 'function' ? window.__mdxSpike() : null));
+  console.log('[spike]', JSON.stringify(spike));
+  assert.ok(spike && spike.packSpike, `planted spike uses the pack model (${JSON.stringify(spike)})`);
+  assert.ok(spike.carriedIsPack, `carried spike uses the pack model (${JSON.stringify(spike)})`);
   await page.screenshot({ path: path.join(appDir, 'docs', 'desktop-fp-pack.png') }).catch(() => {});
   assert.equal(errors.length, 0, `0 page errors during the FP pack match (${errors.join(' | ')})`);
 

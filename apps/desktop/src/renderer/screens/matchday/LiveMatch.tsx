@@ -324,6 +324,7 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
       camStageRef.current = stage;
       (window as unknown as { __mdxPerf?: unknown }).__mdxPerf = stage.perf;
       (window as unknown as { __mdxFpArms?: () => unknown }).__mdxFpArms = () => stage.fpArmsDebug();
+      (window as unknown as { __mdxSpike?: () => unknown }).__mdxSpike = () => stage.spikeModelDebug();
       void preloadMatchAssets(mapId, 20000, true); // covers re-opening the view
       ro = new ResizeObserver(() => stage.resize(host.clientWidth, host.clientHeight));
       ro.observe(host);

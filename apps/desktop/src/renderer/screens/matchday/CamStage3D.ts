@@ -245,6 +245,11 @@ export class CamStage3D {
   private readonly beacons: THREE.Mesh[] = [];
   private readonly spikeProp = buildSpike(C.enemy);
   private readonly spike: THREE.Group = this.spikeProp.group;
+  // Spike models swapped to the user pack's `spike` prop when it has one: the planted charge and the
+  // one carried on the planter's back before the plant. Rebuilt when the pack's spike prop changes.
+  private lastSpikeSrc: PackProp | null = null;
+  private packSpike: THREE.Group | null = null;   // planted spike, pack model (null → procedural `spike`)
+  private carriedSpike: THREE.Group | null = null; // carried spike (pack model, else procedural)
   private mapId = 'ascent';
   private readonly abilityProps = new Map<string, { g: THREE.Group; seen: number; pack?: boolean }>();
   private abilitySweep = 0;
@@ -365,6 +370,12 @@ export class CamStage3D {
 
   /** Diagnostics for the per-slot first-person pack arms (e2e / dev): which agent each followed slot
    *  loaded and whether it got pack arms (vs the procedural fallback). */
+  /** Diagnostics for the spike model swap (e2e / dev): whether the planted and carried spike are using
+   *  the user pack's spike prop (vs the procedural charge). syncSpikeModels must have run (in render). */
+  spikeModelDebug(): { packSpike: boolean; carriedIsPack: boolean; carriedPresent: boolean } {
+    return { packSpike: !!this.packSpike, carriedIsPack: !!this.carriedSpike && !this.carriedSpikeIsProcedural, carriedPresent: !!this.carriedSpike };
+  }
+
   fpArmsDebug(): { pack: boolean; slots: Array<{ slot: number; agent: string; file: string | null; hasPackArms: boolean; loading: boolean }> } {
     return {
       pack: !!this.pack,
@@ -455,6 +466,39 @@ export class CamStage3D {
   private packPropFor(agentSlug: string | undefined, kind: PropKind): PackProp | null {
     if (agentSlug && this.packProps.has(`${agentSlug}:${kind}`)) return this.packProps.get(`${agentSlug}:${kind}`)!;
     return this.packProps.get(kind) ?? null;
+  }
+
+  /** Rebuild the planted / carried spike models when the pack's `spike` prop appears, changes or is
+   *  cleared. With a pack spike: the planted charge and the carried one both use it; otherwise the
+   *  planted spike stays the procedural `this.spike` and the carried one is a procedural spike. */
+  private carriedSpikeIsProcedural = false;
+  private syncSpikeModels(): void {
+    const src = this.packProps.get('spike') ?? null;
+    if (src === this.lastSpikeSrc) return;
+    this.lastSpikeSrc = src;
+    // Pack clones share geometry/materials with the loaded source (disposed on pack swap), so only
+    // remove them from the scene — don't dispose. The procedural carried spike owns its geometry.
+    if (this.packSpike) { this.scene.remove(this.packSpike); this.packSpike = null; }
+    if (this.carriedSpike) { this.scene.remove(this.carriedSpike); if (this.carriedSpikeIsProcedural) this.disposeGroup(this.carriedSpike); this.carriedSpike = null; }
+    if (src) {
+      this.packSpike = new THREE.Group(); this.packSpike.add(src.root.clone(true)); this.packSpike.visible = false; this.scene.add(this.packSpike);
+      this.carriedSpike = new THREE.Group(); this.carriedSpike.add(src.root.clone(true)); this.carriedSpike.visible = false; this.scene.add(this.carriedSpike);
+      this.carriedSpikeIsProcedural = false;
+    } else {
+      this.carriedSpike = buildSpike(C.enemy).group; this.carriedSpike.visible = false; this.scene.add(this.carriedSpike); // planted uses this.spike
+      this.carriedSpikeIsProcedural = true;
+    }
+  }
+
+  private disposeGroup(g: THREE.Object3D): void {
+    g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry?.dispose(); const mat = m.material; (Array.isArray(mat) ? mat : [mat]).forEach((x) => x?.dispose()); } });
+  }
+
+  /** A subtle scale blink for the pack planted spike (faster as the timer runs out) — the procedural
+   *  spike has its own pulse (pulseSpike); pack models carry no light, so blink the whole charge. */
+  private blinkSpike(g: THREE.Group, remainingMs: number | null, t: number): void {
+    const hz = remainingMs != null && remainingMs < 10000 ? 6 : 2;
+    g.scale.setScalar(1 + 0.05 * (0.5 + 0.5 * Math.sin((t / 1000) * hz * Math.PI * 2)));
   }
 
   /** Light the FP pack scene once (same mood as the procedural FP rig). */
@@ -831,12 +875,35 @@ export class CamStage3D {
     }
     const { plant } = frame.round;
     const sp = frame.situation.spike;
+    this.syncSpikeModels(); // swap to the pack's spike prop when it has one (planted + carried)
+    // Planted spike: the pack model if present, else the procedural charge.
     const spikeOn = !!plant?.pos && (sp.phase === 'planted' || sp.phase === 'defusing');
-    this.spike.visible = spikeOn;
+    this.spike.visible = spikeOn && !this.packSpike;
+    if (this.packSpike) this.packSpike.visible = spikeOn;
     if (spikeOn) {
       const s = toScene(plant!.pos!);
-      this.spike.position.set(s.x, this.groundY(plant!.pos!), s.z);
-      pulseSpike(this.spikeProp, sp.remainingMs ?? null, t);
+      const y = this.groundY(plant!.pos!);
+      if (this.packSpike) { this.packSpike.position.set(s.x, y, s.z); this.blinkSpike(this.packSpike, sp.remainingMs ?? null, t); }
+      else { this.spike.position.set(s.x, y, s.z); pulseSpike(this.spikeProp, sp.remainingMs ?? null, t); }
+    }
+    // Carried spike: on the eventual planter's back, from the buy phase until the plant begins, while
+    // that player is visible (always for our team; a seen enemy when we defend). Pack model if present.
+    if (this.carriedSpike) {
+      let carried: { x: number; z: number; gy: number; facing: number } | null = null;
+      const carrierId = plant?.playerId ?? null;
+      const prePlant = !plant || t < plant.startMs; // not yet going down
+      if (carrierId && prePlant && sp.phase !== 'planted' && sp.phase !== 'defusing') {
+        const ally = frame.units.find((u) => u.id === carrierId && u.pose.alive);
+        const foe = ally ? null : frame.seen.find((e) => e.id === carrierId);
+        const pos = ally?.pose.pos ?? foe?.pos ?? null;
+        if (pos) { const s = toScene(pos); carried = { x: s.x, z: s.z, gy: this.groundY(pos), facing: ally?.facingRad ?? 0 }; }
+      }
+      this.carriedSpike.visible = !!carried;
+      if (carried) {
+        // ride on the upper back: a little behind the facing direction, chest height
+        this.carriedSpike.position.set(carried.x - Math.cos(carried.facing) * 0.3, carried.gy + 1.3, carried.z - Math.sin(carried.facing) * 0.3);
+        this.carriedSpike.rotation.y = Math.atan2(-Math.sin(carried.facing), Math.cos(carried.facing));
+      }
     }
     this.updateAbilities(frame, t);
 
