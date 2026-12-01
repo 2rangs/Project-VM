@@ -25,13 +25,20 @@ function siteLettersOf(mapId) {
   for (const z of d.plantZones ?? []) { const m = /^([a-c])-site/i.exec(z.zoneId); if (m) seen.add(m[1].toUpperCase()); }
   return [...seen].sort().join(',');
 }
+// The gameplay traversal links (teleporter / zipline / rope / jump) the 2D map should draw for a map.
+function traversalsOf(mapId) {
+  try {
+    const d = JSON.parse(fs.readFileSync(path.join(repoRoot, 'datasets', 'spatial', mapId, `${mapId}.objects.json`), 'utf8'));
+    return Array.isArray(d.traversals) ? d.traversals.length : 0;
+  } catch { return 0; }
+}
 // Ascent is bundled in the renderer; the rest load from datasets/spatial/<id> via IPC.
 const MAPS = [
   { id: 'ascent', name: 'Ascent' }, { id: 'abyss', name: 'Abyss' }, { id: 'bind', name: 'Bind' },
   { id: 'breeze', name: 'Breeze' }, { id: 'fracture', name: 'Fracture' }, { id: 'haven', name: 'Haven' },
   { id: 'icebox', name: 'Icebox' }, { id: 'lotus', name: 'Lotus' }, { id: 'pearl', name: 'Pearl' },
   { id: 'split', name: 'Split' }, { id: 'sunset', name: 'Sunset' },
-].map((m) => ({ ...m, sites: siteLettersOf(m.id) }));
+].map((m) => ({ ...m, sites: siteLettersOf(m.id), links: traversalsOf(m.id) }));
 
 async function main() {
   const app = await electron.launch({
@@ -109,26 +116,30 @@ async function main() {
     if (m.id === 'haven' || m.id === 'lotus') assert.ok((await live.getAttribute('data-sites')).includes('C'), `${m.id}: C site present`);
     const zones = Number(await live.getAttribute('data-zones'));
     assert.ok(zones > 0, `${m.id}: zone graph loaded (${zones} zones)`);
+    // Gameplay traversal links (teleporter/zipline/rope/jump) loaded for the 2D map.
+    const links = Number(await live.getAttribute('data-links'));
+    assert.equal(links, m.links, `${m.id}: ${m.links} traversal links loaded (got ${links})`);
 
     // 7) no new page errors during this map
     assert.equal(pageErrors.length, errBefore, `${m.id}: 0 page errors (new: ${pageErrors.slice(errBefore).join(' | ')})`);
 
     await page.getByTestId('md-exit').click();
     await page.waitForSelector('[data-testid="run-match"]', { timeout: 20000 });
-    return { id: m.id, name: m.name, sites: m.sites, zones };
+    return { id: m.id, name: m.name, sites: m.sites, zones, links };
   };
 
   const results = [];
   for (const m of MAPS) {
     const r = await runOneMap(m);
     results.push(r);
-    console.log(`[maps] ${r.id.padEnd(9)} name=${r.name.padEnd(9)} sites=${r.sites.padEnd(5)} zones=${r.zones}`);
+    console.log(`[maps] ${r.id.padEnd(9)} name=${r.name.padEnd(9)} sites=${r.sites.padEnd(5)} zones=${r.zones} links=${r.links}`);
   }
 
   // Every map must have loaded its OWN geometry: not all 11 can share Ascent's (22 zones, A,B).
   const distinctZoneCounts = new Set(results.map((r) => r.zones));
   assert.ok(distinctZoneCounts.size >= 3, `maps load distinct geometry (zone counts: ${[...distinctZoneCounts].join(',')})`);
   assert.ok(results.some((r) => r.sites === 'A,B,C'), 'at least one 3-site map (Haven/Lotus) loaded');
+  assert.ok(results.some((r) => r.links > 0), 'maps with teleporter/zipline/rope links loaded their traversals');
   assert.equal(pageErrors.length, 0, `0 page errors across all maps (${pageErrors.length}: ${pageErrors.join(' | ')})`);
 
   // Memory leak probe: run 3 maps back-to-back and confirm the renderer heap is not climbing after a

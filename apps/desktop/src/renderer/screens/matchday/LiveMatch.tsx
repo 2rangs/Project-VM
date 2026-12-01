@@ -283,6 +283,7 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
     const stage = new MatchStage(nav, replay?.meta.coordinateTransform ?? mapTransform(mapId));
     stage.setMapId(mapId); // map palette for the no-minimap fallback + wall-mask sight
     stage.setRoadmap(roadmap);
+    stage.setTraversals(geo.traversals); // teleporter / zipline / rope / jump links on the 2D map
     stageRef.current = stage;
     let alive = true;
     void stage.init(host, { dprMax: gfx.dprMax, antialias: !gfx.minAnim }).then(async () => {
@@ -296,6 +297,9 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
     // The stage is created once per screen; the transform does not change within a match.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // If the map geometry finished loading after the stage was built (preload timed out), push the
+  // traversal links once they arrive — the stage itself is created once, above.
+  useEffect(() => { stageRef.current?.setTraversals(geo.traversals); }, [geo.traversals]);
 
   // three.js stage for the cams. The whole 3D stack (three.js, models, blockout) is lazily imported
   // and the stage is built only when the graphics quality offers the cams — on low it never loads.
@@ -470,7 +474,7 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
 
   return (
     <div className={`mdx mode-${mode}`} data-testid="live-match" data-mode={mode}
-      data-map-id={mapId} data-sites={siteLetters} data-zones={roadmap.zones.length}>
+      data-map-id={mapId} data-sites={siteLetters} data-zones={roadmap.zones.length} data-links={geo.traversals.length}>
       <TopHud
         t={t} mode={mode} onMode={(m) => update({ mode: m })} onExit={onExit} onReview={onReview}
         teams={teams} viewTeam={viewTeam} score={score} frame={frame} round={round} nextRound={nextRound}
