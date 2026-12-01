@@ -122,11 +122,41 @@ export interface ZoneBelief {
   readonly p: number;
 }
 
-/** A sound contact localized to a zone (optional). */
+/** A sound contact localized to a zone (optional). For an ability cast it may carry identity. */
 export interface SoundCue {
   readonly zone: string;
   readonly kind?: string | null; // e.g. 'footstep', 'ability', 'spike'
   readonly tMsAgo?: number;
+  /** Heard ability cast identity (utility-intel): the agent (if clear enough), the effect family. */
+  readonly agentId?: string | null;
+  readonly abilityKind?: string | null;
+  readonly confidence?: number;
+}
+
+/** One region's estimated enemy headcount in a {@link TeamHypothesis}. */
+export interface HypothesisHeadcount {
+  readonly region: string;
+  readonly low: number;
+  readonly high: number;
+  readonly estimate: number;
+}
+/** An agent the hypothesis located to a region. */
+export interface HypothesisLocatedAgent {
+  readonly agentId: string | null;
+  readonly abilityKind: string | null;
+  readonly region: string | null;
+  readonly zone: string;
+}
+/** The IGL's explicit utility-intel read for display (observation/belief only). Structured, ASCII-only:
+ *  the Korean sentence is built in the renderer, never serialized (chunk-boundary UTF-8 corruption). */
+export interface TeamHypothesis {
+  readonly planHint: string | null;
+  readonly targetRegion: string | null;
+  readonly stackedRegion: string | null;
+  readonly confidence: number;
+  readonly headcounts: readonly HypothesisHeadcount[];
+  readonly located: readonly HypothesisLocatedAgent[];
+  readonly evidenceZones: readonly string[];
 }
 
 /** One team's belief at an instant (sampled; not every tick). */
@@ -137,6 +167,8 @@ export interface PerceptionSnapshot {
   /** Enemy-location belief as a zone→probability distribution (need not sum to 1). */
   readonly beliefZones: readonly ZoneBelief[];
   readonly sounds?: readonly SoundCue[];
+  /** The utility-intel hypothesis this team held at this instant (only when utility-intel is on). */
+  readonly hypothesis?: TeamHypothesis;
 }
 
 /** A whole team's perception time series. */

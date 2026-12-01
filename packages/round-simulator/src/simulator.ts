@@ -74,6 +74,8 @@ export interface RoundSimulatorDeps {
   readonly policies: Readonly<Record<Side, DecisionPolicy>>;
   readonly weapons: Readonly<Record<string, WeaponSpec>>;
   readonly abilities: AbilityCatalog;
+  /** Agent-slug → tactical role, for the identity a heard ability cast carries (utility-intel). */
+  readonly roleOf?: (agentId: string) => string | null | undefined;
   readonly config?: Partial<SimConfig>;
 }
 
@@ -245,6 +247,7 @@ export class RoundSimulator {
   private readonly policies: Readonly<Record<Side, DecisionPolicy>>;
   private readonly weapons: Readonly<Record<string, WeaponSpec>>;
   private readonly abilitiesCatalog: AbilityCatalog;
+  private readonly roleOf?: (agentId: string) => string | null | undefined;
   private readonly cfg: SimConfig;
   // Round-scoped posture sets (reset in runRound; always empty when no ground patch exists).
   /** Players currently leaving / crossing a fire patch: on the move, and unable to plant or defuse. */
@@ -276,6 +279,7 @@ export class RoundSimulator {
     this.policies = deps.policies;
     this.weapons = deps.weapons;
     this.abilitiesCatalog = deps.abilities;
+    this.roleOf = deps.roleOf;
     this.cfg = { ...DEFAULT_CONFIG, ...deps.config };
   }
 
@@ -378,7 +382,7 @@ export class RoundSimulator {
       for (const side of ["attack", "defense"] as const) {
         const view = buildPolicyView(side, state, perception, spatialQuery, null, 0, {
           activeAbilities: toPerceptionAbilityStates(abilityEngine), abilityEngine, cues, elapsedMs: state.elapsedMs,
-          abilityCues, abilityCatalog: this.abilitiesCatalog, transitOf: (p) => this.transitOf(p), stationaryIds: this.edgeWaiting,
+          abilityCues, abilityCatalog: this.abilitiesCatalog, roleOf: this.roleOf, transitOf: (p) => this.transitOf(p), stationaryIds: this.edgeWaiting,
         });
         opening[side] = { view, decision: this.policies[side].decide(view, rngOf[side]) };
       }
@@ -417,12 +421,12 @@ export class RoundSimulator {
           const view = state.tick === 0 && opening[side] ? opening[side]!.view : buildPolicyView(side, state, perception, spatialQuery, prevBelief[side], dt, {
             ...(sound ? { extraSounds: sound.extraSounds, maskers: sound.maskers } : {}),
             activeAbilities, abilityEngine, cues, elapsedMs: state.elapsedMs,
-            abilityCues, abilityCatalog: this.abilitiesCatalog, transitOf: (p) => this.transitOf(p), stationaryIds: this.edgeWaiting,
+            abilityCues, abilityCatalog: this.abilitiesCatalog, roleOf: this.roleOf, transitOf: (p) => this.transitOf(p), stationaryIds: this.edgeWaiting,
           });
           prevBelief[side] = view.belief;
           // PV-6 fog-of-war / belief heatmap: sample per-team observation+belief (opt-in).
           if (this.cfg.recordPerception && state.tick % perceptionInterval === 0) {
-            perceptionSnaps[side].push(toPerceptionSnapshot(view, spatialQuery, state.elapsedMs));
+            perceptionSnaps[side].push(toPerceptionSnapshot(view, spatialQuery, state.elapsedMs, { utilityIntel: this.cfg.utilityIntel === true }));
           }
           const decision = state.tick === 0 && opening[side] ? opening[side]!.decision : this.policies[side].decide(view, rngOf[side]);
           decided.push(decision);
@@ -1260,6 +1264,7 @@ export class RoundSimulator {
     const zonePosition = { ...(this.spatial.getZone(caster.zoneId)?.position ?? caster.position) };
     out.push({
       tick: state.tick, elapsedMs: state.elapsedMs, casterId: caster.id, abilityId: spec.abilityId, effectType: spec.effectType,
+      agentId: caster.agentId ?? spec.agentId ?? null,
       zoneId: caster.zoneId, zonePosition, observerSide, channel: "sound", confidence,
     });
     let m = intel.get(observerSide);

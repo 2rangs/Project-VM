@@ -87,12 +87,18 @@ export interface IntelSound {
   readonly ageMs: number;
   /** The engine marked this cue as masked (drowned out by louder gunfire); undefined when it does not say. */
   readonly masked?: boolean;
+  /** Heard ability cast identity (utility-intel): the agent (if clear), the effect family, confidence. */
+  readonly agentId?: string | null;
+  readonly abilityKind?: string | null;
+  readonly confidence?: number;
 }
 export interface TeamIntel {
   readonly tMs: number;
   readonly enemies: readonly IntelEnemy[];
   readonly sounds: readonly IntelSound[];
   readonly belief: ReadonlyArray<{ zone: string; p: number }>;
+  /** The IGL's utility-intel hypothesis at this instant (only when utility-intel recorded it). */
+  readonly hypothesis?: PerceptionSnapshot['hypothesis'];
 }
 
 export interface IntelFrame { readonly tMs: number; readonly enemies: readonly IntelEnemy[]; readonly snap: PerceptionSnapshot }
@@ -172,12 +178,20 @@ export function teamIntelAt(track: IntelTrack, round: RoundTimeline, team: TeamS
     const kind = s.kind ?? 'other';
     if (kind === 'footstep' && own.has(s.zone)) continue;
     const ageMs = (s.tMsAgo ?? 0) + (tMs - frame.tMs);
-    const key = `${s.zone}|${kind}`;
+    // Ability casts key by their identity too, so a named cast is not collapsed with a faint one.
+    const sc = s as { masked?: boolean; agentId?: string | null; abilityKind?: string | null; confidence?: number };
+    const key = `${s.zone}|${kind}|${sc.agentId ?? sc.abilityKind ?? ''}`;
     const prev = byKey.get(key);
-    const masked = (s as { masked?: boolean }).masked;
-    if (!prev || ageMs < prev.ageMs) byKey.set(key, { zone: s.zone, kind, ageMs, ...(masked !== undefined ? { masked } : {}) });
+    const masked = sc.masked;
+    if (!prev || ageMs < prev.ageMs) byKey.set(key, {
+      zone: s.zone, kind, ageMs,
+      ...(masked !== undefined ? { masked } : {}),
+      ...(sc.agentId !== undefined ? { agentId: sc.agentId } : {}),
+      ...(sc.abilityKind !== undefined ? { abilityKind: sc.abilityKind } : {}),
+      ...(sc.confidence !== undefined ? { confidence: sc.confidence } : {}),
+    });
   }
-  return { tMs, enemies, sounds: [...byKey.values()], belief: frame.snap.beliefZones };
+  return { tMs, enemies, sounds: [...byKey.values()], belief: frame.snap.beliefZones, ...(frame.snap.hypothesis ? { hypothesis: frame.snap.hypothesis } : {}) };
 }
 
 // ── one player's view ───────────────────────────────────────────────────────────────────────

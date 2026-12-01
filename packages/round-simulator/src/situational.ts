@@ -151,3 +151,33 @@ export function abilityCastCueConfidence(propagatedStrength: number): number {
   const s = propagatedStrength * ABILITY_CAST_LOUDNESS;
   return s >= ABILITY_CAST_AUDIBLE_THRESHOLD ? Math.min(1, SOUND_CUE_CONFIDENCE * s) : 0;
 }
+
+/**
+ * The firmest a heard cast can be: at the caster's own zone the propagation strength is 1, so the
+ * confidence peaks at SOUND_CUE_CONFIDENCE × ABILITY_CAST_LOUDNESS. "Clarity" below re-expresses a
+ * cast's confidence as a fraction of this ceiling, so the identification tiers do not depend on the
+ * raw formula constants.
+ */
+export const ABILITY_CAST_CONFIDENCE_CEIL = SOUND_CUE_CONFIDENCE * ABILITY_CAST_LOUDNESS;
+
+/**
+ * How much a heard cast's audio reveals, by its clarity (confidence ÷ the ceiling, in 0..1):
+ *   - `agent`: loud and close (near the caster's own zone) — the exact agent and ability register,
+ *     and with them the effect family and role;
+ *   - `role`: nearby — the effect family and the agent's role register, but not which agent;
+ *   - `cast`: faint, at the edge of earshot — only that SOMEONE cast SOMETHING in that zone.
+ * VALORANT casts have distinct audio, so this is realism-shaped, not a hard cutoff: the thresholds
+ * are tunable (manual-approx) and localisation stays zone-level throughout.
+ */
+export const ABILITY_IDENTITY_CLARITY = { agent: 0.78, role: 0.5 } as const;
+
+export type AbilityIdentityTier = "agent" | "role" | "cast" | "none";
+
+/** The identity tier a heard cast of the given confidence reaches (see ABILITY_IDENTITY_CLARITY). */
+export function abilityIdentityTier(confidence: number): AbilityIdentityTier {
+  if (confidence <= 0) return "none";
+  const clarity = confidence / ABILITY_CAST_CONFIDENCE_CEIL;
+  if (clarity >= ABILITY_IDENTITY_CLARITY.agent) return "agent";
+  if (clarity >= ABILITY_IDENTITY_CLARITY.role) return "role";
+  return "cast";
+}

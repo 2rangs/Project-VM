@@ -139,3 +139,17 @@ Root vitest 313 pass (4 todo); team-engine 181; round-simulator 166 (+1 skip); m
 - **Desktop goldens (session R):** flipping the own-geometry default changes every non-Ascent match's `runMatch` output, so any desktop engine golden that runs a non-Ascent map on own geometry will shift. Not re-baselined here (desktop is session R's scope).
 - **Robustness:** 100 matches/map (~2.1k rounds) is firmer than §3's 60, but confirm the headline maps (Split, Fracture, Haven) at 160 before trusting a third decimal.
 - **Bigger levers unchanged:** retake-execution map-awareness and three-site pre-plant defence (§5) remain the way to bring the residual 0.20–0.30 detonation and the attack over-performance into the VCT band.
+
+## 7. Icebox — authored defender starts (map session, `claude/pv6-map-icebox`)
+
+Derived start was `[a-site ×2, b-site ×2, mid-pallet]`; `mid-pallet` is 5.1 s from A but 10.2 s from B, so B-side retakes were far. Authored `datasets/spatial/icebox/icebox.tactics.json` `defenderStarts = [a-site, a-site, b-site, b-hall, b-hut]` (`b-hut` is the balanced rotator: 8.4 s to A / 7.3 s to B; `b-hall` is a B back anchor, 3.1 s to the site). Chosen from roadmap travel times, no constants fitted. 100 matches, own geometry, saver hunt on:
+
+| arm | atk | elim | det | defuse | time | plant | postPlant |
+|---|---|---|---|---|---|---|---|
+| before, seeds 1–100 | 0.515 | 0.580 | 0.190 | 0.219 | 0.011 | 0.700 | 0.687 |
+| after, seeds 1–100 | 0.475 | 0.588 | **0.138** | 0.268 | 0.005 | 0.707 | 0.620 |
+| before, seeds 101–200 | 0.529 | 0.583 | 0.188 | 0.218 | 0.011 | 0.705 | 0.691 |
+| after, seeds 101–200 | 0.481 | 0.587 | **0.138** | 0.267 | 0.008 | 0.710 | 0.624 |
+| after, `--no-saver-hunt` | 0.484 | 0.504 | 0.227 | 0.262 | 0.006 | 0.709 | 0.630 |
+
+Tried and rejected: `b-hut` alone (det 0.144, atk 0.453, opening 0.399), mid-boiler+b-hut (det 0.111, atk 0.410), pallet+hut (det 0.190), a-screen+hut (0.182), mid-boiler (0.194), hall+pallet (0.202). Map data only; Ascent unaffected.

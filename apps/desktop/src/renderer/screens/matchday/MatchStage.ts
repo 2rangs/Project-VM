@@ -19,6 +19,12 @@ import { findPlayer, formationOffset } from '../../matchday/timeline.ts';
 import { PERCEPTION } from '../../matchday/visibility.ts';
 import { C, FONT } from '../../matchday/theme.ts';
 import { paletteFor } from './map-visuals-data.ts';
+
+/** Effect-family colours for a HEARD ability cast on the 2D map (utility-intel). */
+const HEARD_ABILITY_COLOR: Record<string, number> = {
+  smoke: 0x9aa7b4, flash: 0xf5f0c0, recon: 0x4bd6e3, molly: 0xff7a3c, wall: 0x6fdc8c,
+  concuss: 0xb98cff, slow: 0x6aa8ff, trap: 0xf2b54c, decoy: 0xd08cff, suppress: 0xff6ba0,
+};
 import type { NavDebugFrame, Roadmap } from '../../matchday/navdebug.ts';
 import { HeadingSmoother } from '../../matchday/heading.ts';
 import type { MapTraversal } from '../../../shared/ipc.ts';
@@ -357,6 +363,15 @@ export class MatchStage {
       }
     }
 
+    // utility-intel: outline the zones the IGL's hypothesis rests on (evidence highlight)
+    if (frame?.hypothesis) {
+      for (const zid of frame.hypothesis.evidenceZones) {
+        const z = nav.zone(zid); if (!z) continue;
+        const p = this.toScreen(cam, z.position);
+        under.circle(p.x, p.y, this.px(cam, 300)).stroke({ color: C.ally, width: 1, alpha: 0.35 });
+      }
+    }
+
     // sound cues: pulsing rings at the zone the sound was localised to
     const sounds = follow ? (lost ? [] : follow.view.sounds) : frame?.sounds ?? [];
     for (const s of sounds) {
@@ -368,6 +383,19 @@ export class MatchStage {
       const p = this.toScreen(cam, z.position);
       const fade = 1 - s.ageMs / life;
       const base = compact ? 9 : 12;
+      // a HEARD ability cast (utility-intel): an effect-coloured diamond inside a dashed ring, its
+      // alpha the cue's confidence — "inferred from sound", visually distinct from deployed utility.
+      if (s.kind === 'abilityCast') {
+        const col = HEARD_ABILITY_COLOR[s.abilityKind ?? ''] ?? C.sound;
+        const a = Math.max(0.3, Math.min(1, (s.confidence ?? 0.4) / 0.42)) * fade;
+        const r = base * 0.9;
+        for (let i = 0; i < 10; i++) { // dashed ring
+          const a0 = (i / 10) * Math.PI * 2, a1 = a0 + Math.PI / 12;
+          over.moveTo(p.x + Math.cos(a0) * (r + 3), p.y + Math.sin(a0) * (r + 3)).lineTo(p.x + Math.cos(a1) * (r + 3), p.y + Math.sin(a1) * (r + 3)).stroke({ color: col, width: 1.3, alpha: 0.7 * a });
+        }
+        over.poly([p.x, p.y - r, p.x + r, p.y, p.x, p.y + r, p.x - r, p.y]).fill({ color: col, alpha: a }); // effect diamond
+        continue;
+      }
       // masked cues (drowned out by louder gunfire) are drawn fainter and thinner; a defuse tap / spike
       // sound uses the spike colour so it reads as the objective, not a footstep
       const masked = s.masked === true;

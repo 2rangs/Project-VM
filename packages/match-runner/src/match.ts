@@ -40,7 +40,7 @@ import {
   NO_ABILITIES,
   loadUltOrbs,
 } from "./setup.js";
-import { loadAbilityCatalog, agentAbilityLoadout, ASCENT_COMP } from "./abilities.js";
+import { loadAbilityCatalog, agentAbilityLoadout, agentRoleOf, ASCENT_COMP } from "./abilities.js";
 import {
   newTeamEconomy,
   decideTeamBuy,
@@ -262,6 +262,14 @@ export interface MatchConfig {
    * and marginally negative); set true/false to force it either way regardless of geometry.
    */
   readonly saverHunt?: boolean;
+  /**
+   * Utility-intel (docs/handoff/utility-intel.md): the IGL forms an explicit hypothesis from heard
+   * skill sounds (identity-tiered), footsteps and sight, then steers the pre-plant attack call
+   * toward the thin site it reads (fake the stacked one, hit the thin one, split on a mid read).
+   * Default false — off, no hypothesis is built and matches are byte-identical. Most informative
+   * with `enableAbilities` on (then casts carry identity); on its own it reads footsteps and sight.
+   */
+  readonly utilityIntel?: boolean;
   /**
    * Forward defensive holds (docs/handoff/forward-holds.md): before the plant, a principled subset
    * of defenders start on a forward (off-site) angle from the map's `forwardHolds` candidates
@@ -560,7 +568,7 @@ export class MatchEngine {
     // geometry map gets it. An explicit config.saverHunt (sim-batch --saver-hunt / --no-saver-hunt)
     // overrides either way. See docs/handoff/maps-own-geometry.md §saver-hunt.
     const saverHunt = config.saverHunt ?? (geometryOf(config) !== "ascent");
-    this.policies = makeSimPolicies(this.sq, abilityEffect, this.spatial, this.tactics, config.plantTactics === true, config.midControl === true, config.informationLayer === true, config.ecoDefenseStack === true, saverHunt);
+    this.policies = makeSimPolicies(this.sq, abilityEffect, this.spatial, this.tactics, config.plantTactics === true, config.midControl === true, config.informationLayer === true, config.ecoDefenseStack === true, saverHunt, config.utilityIntel === true);
     this.playerIdsBySlot = { A: rosterPlayerIds(config.teamA.id, 5, ro.A), B: rosterPlayerIds(config.teamB.id, 5, ro.B) };
     this.matchId = `${config.teamA.id}-vs-${config.teamB.id}`;
     const { crossfireMsPerBit, infoHalfLifeMs, formSigmaMax, damageCarryover, movingStopScale, peekerAdvantageMs, defuseHalfwayMs, ...policyTuning } = config.tuning ?? {};
@@ -890,6 +898,7 @@ export class MatchEngine {
       spatial: this.spatial,
       weapons: this.weapons,
       abilities: this.abilities,
+      roleOf: agentRoleOf,
       policies: toSimPolicies(this.policies),
       attackers,
       defenders,
@@ -899,7 +908,7 @@ export class MatchEngine {
       mapId: config.map,
       matchId: this.matchId,
       roundId: `r${roundNumber}`,
-      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.collectStats ? { collectStats: true } : {}), ...(config.boxScore ? { collectBoxScore: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...this.simTuning },
+      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.utilityIntel ? { utilityIntel: true } : {}), ...(config.collectStats ? { collectStats: true } : {}), ...(config.boxScore ? { collectBoxScore: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...this.simTuning },
     });
     // Clear orders so they do not leak into the next round (the session re-sets them each round).
     this.policies.attack.setOrder(null);

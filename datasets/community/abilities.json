@@ -1,0 +1,293 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-12-01T00:00:00Z",
+  "collector": "session X (claude/pv6-abilities)",
+  "notes": "Real-world ability-USAGE reference for PROJECT V's skill policy (HANDOFF §5 P1-7: analyse skill use from community/public data before deciding default-ON). NOT engine judgement baselines. Clean-source only: no vlr.gg or vlr-derived data, no Reddit (403 from this IP), no Liquipedia scraping (429). Two kinds of value here: (1) HARD GAME FACTS (ability charge counts, ult-point economy, catalogued durations) that set the *envelope* of realistic usage and are fully sourced from official/wiki pages; (2) PUBLIC USAGE STATISTICS (utility kill-share, flash timings, plant times) with provenance, mostly carried over from datasets/community/vct_community_stats.json. Per-round per-agent CAST COUNTS from pro play have NO clean free source (they require vlr/positional feeds); the honest substitute is the charge+economy envelope plus the open-aim positional data (datasets/external/open-aim). Each item carries a confidence. See docs/research/ABILITY_USAGE.md.",
+  "comp": {
+    "note": "match-runner runs a fixed standard Ascent comp for both teams (packages/match-runner/src/abilities.ts ASCENT_COMP). All usage comparison is against these five agents.",
+    "agents": ["omen", "sova", "kayo", "killjoy", "jett"]
+  },
+  "items": [
+    {
+      "id": "charges_omen_dark_cover",
+      "group": "ability_charges",
+      "agent": "omen", "slot": "Ability2", "effect": "smoke",
+      "ability": "Dark Cover",
+      "value": 2,
+      "unit": "max charges",
+      "note": "1 free + 1 purchasable; recharges one charge ~30-40s after use. A controller therefore places up to 2 smokes per execute, not 1.",
+      "source": "VALORANT Wiki (Abilities table)", "host": "valorant.fandom.com / wiki.playvalorant.com",
+      "confidence": "high",
+      "patchSensitive": true
+    },
+    {
+      "id": "charges_sova_shock_bolt",
+      "group": "ability_charges",
+      "agent": "sova", "slot": "Ability1", "effect": "molly",
+      "ability": "Shock Bolt",
+      "value": 2, "unit": "max charges",
+      "note": "2 purchasable damage bolts.",
+      "source": "VALORANT Wiki (Abilities table)", "host": "valorant.fandom.com",
+      "confidence": "high", "patchSensitive": true
+    },
+    {
+      "id": "charges_sova_recon_bolt",
+      "group": "ability_charges",
+      "agent": "sova", "slot": "Ability2", "effect": "recon",
+      "ability": "Recon Bolt",
+      "value": 1, "unit": "max charges",
+      "note": "1 charge, purchasable.",
+      "source": "VALORANT Wiki (Abilities table)", "host": "valorant.fandom.com",
+      "confidence": "high", "patchSensitive": true
+    },
+    {
+      "id": "charges_sova_owl_drone",
+      "group": "ability_charges",
+      "agent": "sova", "slot": "Grenade", "effect": "recon",
+      "ability": "Owl Drone",
+      "value": 1, "unit": "max charges",
+      "source": "VALORANT Wiki (Abilities table)", "host": "valorant.fandom.com",
+      "confidence": "high", "patchSensitive": true
+    },
+    {
+      "id": "charges_kayo_flashdrive",
+      "group": "ability_charges",
+      "agent": "kayo", "slot": "Ability1", "effect": "flash",
+      "ability": "FLASH/drive",
+      "value": 2, "unit": "max charges",
+      "note": "2 purchasable flashes. The entry initiator typically carries 2 flashes per round.",
+      "source": "VALORANT Wiki (Abilities table)", "host": "valorant.fandom.com",
+      "confidence": "high", "patchSensitive": true
+    },
+    {
+      "id": "charges_kayo_fragment",
+      "group": "ability_charges",
+      "agent": "kayo", "slot": "Grenade", "effect": "molly",
+      "ability": "FRAG/ment",
+      "value": 1, "unit": "max charges",
+      "source": "VALORANT Wiki (Abilities table)", "host": "valorant.fandom.com",
+      "confidence": "high", "patchSensitive": true
+    },
+    {
+      "id": "charges_kayo_zeropoint",
+      "group": "ability_charges",
+      "agent": "kayo", "slot": "Ability2", "effect": "recon/suppress",
+      "ability": "ZERO/point",
+      "value": 1, "unit": "max charges",
+      "note": "Signature; recharges (2 kills).",
+      "source": "VALORANT Wiki (Abilities table)", "host": "valorant.fandom.com",
+      "confidence": "high", "patchSensitive": true
+    },
+    {
+      "id": "charges_killjoy_nanoswarm",
+      "group": "ability_charges",
+      "agent": "killjoy", "slot": "Grenade", "effect": "molly",
+      "ability": "Nanoswarm",
+      "value": 2, "unit": "max charges",
+      "note": "2 purchasable stealth grenades; commonly used to deny defuse post-plant and to lock flank.",
+      "source": "VALORANT Wiki (Abilities table); widely documented", "host": "valorant.fandom.com",
+      "confidence": "high", "patchSensitive": true
+    },
+    {
+      "id": "charges_killjoy_turret",
+      "group": "ability_charges",
+      "agent": "killjoy", "slot": "Ability2", "effect": "recon",
+      "ability": "Turret",
+      "value": 1, "unit": "max charges",
+      "note": "Free signature, recallable/redeployable.",
+      "source": "VALORANT Wiki (Abilities table)", "host": "valorant.fandom.com",
+      "confidence": "high", "patchSensitive": true
+    },
+    {
+      "id": "charges_killjoy_alarmbot",
+      "group": "ability_charges",
+      "agent": "killjoy", "slot": "Ability1", "effect": "slow/recon",
+      "ability": "Alarmbot",
+      "value": 1, "unit": "max charges",
+      "note": "Recallable/redeployable.",
+      "source": "VALORANT Wiki (Abilities table)", "host": "valorant.fandom.com",
+      "confidence": "high", "patchSensitive": true
+    },
+    {
+      "id": "charges_jett_cloudburst",
+      "group": "ability_charges",
+      "agent": "jett", "slot": "Grenade", "effect": "smoke",
+      "ability": "Cloudburst",
+      "value": 2, "unit": "max charges",
+      "note": "2 short (~4.5s) one-way-ish smokes; a duelist self-smokes an entry.",
+      "source": "VALORANT Wiki (Abilities table)", "host": "valorant.fandom.com",
+      "confidence": "high", "patchSensitive": true
+    },
+    {
+      "id": "charges_jett_updraft",
+      "group": "ability_charges",
+      "agent": "jett", "slot": "Ability1", "effect": "movement",
+      "ability": "Updraft",
+      "value": 1, "unit": "max charges",
+      "note": "Was 2 in older patches, 1 currently per wiki. Movement — unsupported by PV ability model.",
+      "source": "VALORANT Wiki (Abilities table)", "host": "valorant.fandom.com",
+      "confidence": "med", "patchSensitive": true
+    },
+    {
+      "id": "charges_jett_tailwind",
+      "group": "ability_charges",
+      "agent": "jett", "slot": "Ability2", "effect": "movement",
+      "ability": "Tailwind",
+      "value": 1, "unit": "max charges",
+      "note": "Free signature dash; recharges on 2 kills. Movement — unsupported.",
+      "source": "VALORANT Wiki (Abilities table)", "host": "valorant.fandom.com",
+      "confidence": "high", "patchSensitive": true
+    },
+    {
+      "id": "charges_omen_paranoia",
+      "group": "ability_charges",
+      "agent": "omen", "slot": "Ability1", "effect": "flash",
+      "ability": "Paranoia",
+      "value": 1, "unit": "max charges",
+      "source": "VALORANT Wiki (Abilities table)", "host": "valorant.fandom.com",
+      "confidence": "high", "patchSensitive": true
+    },
+    {
+      "id": "ult_cost_omen",
+      "group": "ult_economy",
+      "agent": "omen", "ability": "From the Shadows",
+      "value": 7, "unit": "ult points",
+      "note": "Patch-varying; wiki lists 7. Teleport ult — unsupported by PV ability model.",
+      "source": "VALORANT Wiki ultimate table; cross-checked mobalytics/boostpirate", "host": "valorant.fandom.com / mobalytics.gg / boostpirate.com",
+      "confidence": "med", "patchSensitive": true
+    },
+    {
+      "id": "ult_cost_sova",
+      "group": "ult_economy",
+      "agent": "sova", "ability": "Hunter's Fury",
+      "value": 8, "unit": "ult points",
+      "note": "3 beam blasts, 80 dmg, wall-piercing + reveal. Beam-damage effect unsupported by PV ability model.",
+      "source": "VALORANT Wiki ultimate table", "host": "valorant.fandom.com",
+      "confidence": "med", "patchSensitive": true
+    },
+    {
+      "id": "ult_cost_kayo",
+      "group": "ult_economy",
+      "agent": "kayo", "ability": "NULL/cmd",
+      "value": 8, "unit": "ult points",
+      "note": "Area suppress pulses + downed/revive. Suppress-state + revive unsupported by PV model. Older sources list 7.",
+      "source": "VALORANT Wiki ultimate table", "host": "valorant.fandom.com",
+      "confidence": "med", "patchSensitive": true
+    },
+    {
+      "id": "ult_cost_killjoy",
+      "group": "ult_economy",
+      "agent": "killjoy", "ability": "Lockdown",
+      "value": 9, "unit": "ult points",
+      "note": "Detain over 32.5u after ~13s windup; destructible. Detain unsupported by PV model.",
+      "source": "VALORANT Wiki ultimate table; cross-checked", "host": "valorant.fandom.com",
+      "confidence": "med", "patchSensitive": true
+    },
+    {
+      "id": "ult_cost_jett",
+      "group": "ult_economy",
+      "agent": "jett", "ability": "Blade Storm",
+      "value": 8, "unit": "ult points",
+      "note": "Weapon ult (throwing knives) -> combat-engine scope, not ability-engine. Older sources list 7.",
+      "source": "VALORANT Wiki ultimate table", "host": "valorant.fandom.com",
+      "confidence": "med", "patchSensitive": true
+    },
+    {
+      "id": "ult_point_sources",
+      "group": "ult_economy",
+      "value": ["kill", "death", "ult orb pickup", "spike plant", "spike defuse"],
+      "perEvent": 1,
+      "unit": "ult points per event",
+      "note": "Each of these grants exactly 1 ult point. Most maps spawn ~2 ult orbs per round (one toward each site), reset each round.",
+      "source": "boostpirate ult-economy guide; gfinityesports; switchbladegaming", "host": "boostpirate.com / gfinityesports.com / switchbladegaming.com",
+      "confidence": "high"
+    },
+    {
+      "id": "ult_ready_cadence_derived",
+      "group": "ult_economy",
+      "value": "~1 point per player per round from combat+orbs; a 7-9 point ult is ready roughly every 5-8 rounds per player",
+      "unit": "derived",
+      "note": "DERIVED, not measured: implies a team typically holds ~1-2 ready ults by mid/late half and ~0 in the opening rounds. A realistic ult-cast rate is therefore roughly 0.3-0.6 ults per team per round across a full half, rising late, ~0 round 1-2. Use as a sanity band only, not a tuning target.",
+      "source": "derived from ult_cost + ult_point_sources", "host": "n/a",
+      "confidence": "low"
+    },
+    {
+      "id": "utility_share_of_kills",
+      "group": "usage_stat",
+      "value": 0.044, "unit": "fraction of kills dealt by utility",
+      "note": "Masters Berlin 2021 (rib.gg via Upcomer). Carried from vct_community_stats.json. Utility is a tiny share of kills -> its role is to enable fights, not to farm them. The engine's utility-damage model is minimal (mollies have no damage field), consistent with this low share.",
+      "source": "Upcomer (crediting rib.gg), Masters Berlin 2021", "host": "upcomer.com",
+      "confidence": "med", "era": "2021"
+    },
+    {
+      "id": "flash_blind_experienced",
+      "group": "usage_stat",
+      "value": [0.56, 0.72], "unit": "seconds of effective blind experienced (pros)",
+      "note": "Riot VCT 2023 Data Drop chart. Pros look away/turn to cut flashes, so the EXPERIENCED blind (0.56-0.72s) is far below the nominal flash duration. Engine currently treats a flashed duel as a near-certain loss (combat-engine flashReactionPenaltyMs=700 + full remaining blind, 188/188 in the ability-realism measurement) -> over-deterministic vs this.",
+      "source": "Riot Games VCT 2023 Data Drop", "host": "playvalorant.com",
+      "confidence": "high", "era": "2023"
+    },
+    {
+      "id": "flash_cast_window",
+      "group": "usage_stat",
+      "value": [1.0, 3.1], "unit": "seconds nominal flash duration range",
+      "source": "Riot Games VCT 2023 Data Drop", "host": "playvalorant.com",
+      "confidence": "high", "era": "2023"
+    },
+    {
+      "id": "plant_time_mean",
+      "group": "usage_stat",
+      "value": {"pacific": 52.3, "emea": 60.4}, "unit": "seconds into round at plant",
+      "note": "Riot VCT 2023 Data Drop (per region). Marks the setup->post-plant boundary: most executes land utility in the 40-60s window, not at round start.",
+      "source": "Riot Games VCT 2023 Data Drop", "host": "playvalorant.com",
+      "confidence": "high", "era": "2023"
+    },
+    {
+      "id": "defender_hold_off_site_share",
+      "group": "placement",
+      "value": [0.61, 0.92], "unit": "fraction of measured defensive holds that are off-site (forward angles), per map",
+      "note": "open-aim hand-placed enemy positions (datasets/external/open-aim). Defenders hold forward angles (main/mix/cover) 61-92% of the time, not deep on-site. Relevant to WHERE defensive setup utility (smokes/mollies/recon) should land. See OPEN_AIM_ANALYSIS.md 5.1.",
+      "source": "open-aim (MIT), converted to our uu/zone ids", "host": "github.com/unkwsr/open-aim",
+      "confidence": "med"
+    },
+    {
+      "id": "postplant_guard_arc",
+      "group": "placement",
+      "value": [50, 130], "unit": "degrees; bearing spread of post-plant guards facing a retaker (median ~84)",
+      "note": "open-aim retake drills. Guards spread across a 50-130 deg crossfire arc, not a single post. Relevant to where attack post-plant hold utility and defense retake utility go. See OPEN_AIM_ANALYSIS.md 5.2.",
+      "source": "open-aim (MIT)", "host": "github.com/unkwsr/open-aim",
+      "confidence": "med"
+    }
+  ],
+  "engineProfile": {
+    "note": "MEASURED from the engine with abilities ON (tools/data-validator/scripts/_ability-usage.mts, 40 matches, Ascent real rosters, seeds 1-40, both teams run ASCENT_COMP). casts/round = mean casts per round by that side. 'setup' = cast before the round's first engage/kill; 'exec' = pre-plant after first contact; 'postAtk' = attacker casts after the plant; 'retakeD' = defender casts after the plant. Round action length ~ matches avg cast times 30-55s.",
+    "attack": {
+      "total_casts_per_round": 3.887,
+      "setup": 2.670, "execute": 0.710, "postplant": 0.507,
+      "ults_per_round": 0.0,
+      "byAbility": {
+        "omen:Ability2:smoke": 0.760, "sova:Grenade:recon": 0.603, "kayo:Ability1:flash": 0.647,
+        "omen:Ability1:flash": 0.511, "sova:Ability2:recon": 0.364, "kayo:Grenade:molly": 0.314,
+        "sova:Ability1:molly": 0.301, "killjoy:Grenade:molly": 0.169, "jett:Grenade:smoke": 0.150,
+        "kayo:Ability2:recon": 0.065, "killjoy:Ability1:slow": 0.001, "killjoy:Ability2:recon": 0.001
+      }
+    },
+    "defense": {
+      "total_casts_per_round": 1.873,
+      "setup": 1.233, "execute": 0.636, "postplant": 0.003,
+      "ults_per_round": 0.0,
+      "byAbility": {
+        "omen:Ability2:smoke": 0.561, "sova:Ability1:molly": 0.413, "kayo:Grenade:molly": 0.327,
+        "killjoy:Grenade:molly": 0.142, "omen:Ability1:flash": 0.091, "sova:Grenade:recon": 0.091,
+        "jett:Grenade:smoke": 0.086, "kayo:Ability2:recon": 0.048, "kayo:Ability1:flash": 0.044,
+        "sova:Ability2:recon": 0.043, "killjoy:Ability1:slow": 0.020, "killjoy:Ability2:recon": 0.008
+      }
+    }
+  },
+  "blockedSources": [
+    {"source": "vlr.gg and vlr-derived datasets (per-round per-agent cast counts, agent-pick rates)", "host": "vlr.gg", "status": "policy", "reason": "EXCLUDED BY TASK POLICY. The only free source of per-round ability-cast telemetry is vlr/positional feeds, which are off-limits. This is why real per-round cast counts are not in this file; the charge+ult envelope and open-aim positions are the clean substitute."},
+    {"source": "Reddit", "host": "reddit.com", "status": "403", "reason": "Blocks unauthenticated access from this cloud IP."},
+    {"source": "Liquipedia", "host": "liquipedia.net", "status": "429", "reason": "Cloudflare anti-scraper; terms forbid bot access. Not bypassed. (VALORANT Wiki / Fandom used instead for charge/ult facts.)"},
+    {"source": "GRID Open Access, IEEE DataPort", "host": "grid.gg / ieee-dataport.org", "status": "pending-user-decision", "reason": "Would give clean positional/event data incl. ability timings, but user decision pending per HANDOFF §6. Not used."}
+  ]
+}
