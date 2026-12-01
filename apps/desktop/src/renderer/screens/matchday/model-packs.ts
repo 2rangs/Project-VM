@@ -247,3 +247,9 @@ export function propFor(p: ModelPack, kind: PropKind, agentId?: string): PropSlo
   if (agentId && p.props[`${agentId}:${kind}`]) return p.props[`${agentId}:${kind}`]!;
   return p.props[kind] ?? null;
 }
+/** Resolve the first-person arms slot for a followed player's agent: the agent's own slot first,
+ *  then 'default', then the first entry (legacy single-slot packs), else null (→ procedural arms). */
+export function firstPersonFor(p: ModelPack, agentId?: string): FirstPersonSlot | null {
+  if (agentId && p.firstPerson[agentId]) return p.firstPerson[agentId]!;
+  return p.firstPerson['default'] ?? Object.values(p.firstPerson)[0] ?? null;
+}

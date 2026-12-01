@@ -21,6 +21,7 @@ import { C, FONT } from '../../matchday/theme.ts';
 import { paletteFor } from './map-visuals-data.ts';
 import type { NavDebugFrame, Roadmap } from '../../matchday/navdebug.ts';
 import { HeadingSmoother } from '../../matchday/heading.ts';
+import type { MapTraversal } from '../../../shared/ipc.ts';
 import { buildWalkIndex, maskFloor, maskFromRgba, sightFan, unitsPerPixel, type FloorTest, type WalkIndex } from '../../matchday/sightline.ts';
 import { roleForSlot, type Role } from './models.ts';
 
@@ -132,6 +133,10 @@ export class MatchStage {
   private mapId = 'ascent';
   /** Which map's palette tints the no-image schematic fallback; match CamStage3D.setMapId. */
   setMapId(id: string): void { if (id && id.toLowerCase() !== this.mapId) { this.mapId = id.toLowerCase(); for (const n of this.nodes.values()) n.schematicSig = ''; } }
+
+  /** Gameplay traversal links drawn persistently on the 2D map (teleporter / zipline / rope / jump). */
+  private traversals: readonly MapTraversal[] = [];
+  setTraversals(list: readonly MapTraversal[] | null | undefined): void { this.traversals = list ?? []; }
 
   constructor(private readonly nav: NavModel, private readonly transform: CoordinateTransform) {
     let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity;
@@ -279,6 +284,8 @@ export class MatchStage {
     // are adjacency, not routes; the routes are the roadmap underneath.
     this.drawRoad(node, cam, opts.showGraph && !view.followId);
     this.drawSchematic(node, cam, !hasMap);
+    // Persistent gameplay traversal links (teleporter / zipline / rope / jump) on the full map.
+    if (!compact) this.drawTraversals(node, over, cam);
 
     const units = frame?.units ?? [];
     const scope: readonly FrameUnit[] = follow ? [follow] : units;
@@ -500,6 +507,62 @@ export class MatchStage {
       g.circle(p.x, p.y, this.px(cam, 420)).fill({ color: z.plantable ? pal.site : pal.room, alpha: z.plantable ? 0.28 : 0.4 });
     }
     g.cacheAsTexture(true);
+  }
+
+  /** Short tag + whether a kind's path is a straight glide (rope/zipline) or a jump; teleporters warp. */
+  private static traversalTag(kind: string): string {
+    switch (kind) {
+      case 'teleporter': return 'TP';
+      case 'zipline': return 'ZIP';
+      case 'rope': return 'ROPE';
+      case 'jump': return 'JUMP';
+      default: return kind.slice(0, 4).toUpperCase();
+    }
+  }
+
+  /**
+   * Gameplay traversal links on the 2D map: teleporters (warp, shown as a dotted link between the
+   * two pads), ziplines/ropes (a solid glide line), jumps (a short hop). Drawn into `over` each
+   * frame (a handful per map — ≤7 ropes on Split), with a kind tag at the entry and a direction
+   * arrow (both ends when bidirectional). Endpoints are the roadmap's world units (game uu).
+   */
+  private drawTraversals(node: ViewNode, over: Graphics, cam: Camera): void {
+    for (const tr of this.traversals) {
+      const a = this.toScreen(cam, tr.from as unknown as Vec3);
+      const b = this.toScreen(cam, tr.to as unknown as Vec3);
+      const glide = tr.kind === 'zipline' || tr.kind === 'rope' || tr.kind === 'jump';
+      if (glide) {
+        over.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ color: C.link, width: 2, alpha: 0.8 });
+      } else {
+        // teleporter: a dotted link (the player warps, so it is not a walked path)
+        const n = 9;
+        for (let i = 0; i < n; i += 2) {
+          const t0 = i / n, t1 = (i + 1) / n;
+          over.moveTo(a.x + (b.x - a.x) * t0, a.y + (b.y - a.y) * t0)
+            .lineTo(a.x + (b.x - a.x) * t1, a.y + (b.y - a.y) * t1)
+            .stroke({ color: C.link, width: 2, alpha: 0.75 });
+        }
+      }
+      // endpoints: entry a filled pad, exit a ring; arrowhead(s) show the direction(s) of travel
+      over.circle(a.x, a.y, 4).fill({ color: C.link, alpha: 0.95 });
+      over.circle(b.x, b.y, 4).stroke({ color: C.link, width: 2, alpha: 0.95 });
+      this.arrowHead(over, a, b, C.link);
+      if (tr.bidirectional) this.arrowHead(over, b, a, C.link);
+      // kind tag just off the entry pad
+      node.label(`tr:${tr.id}`, MatchStage.traversalTag(tr.kind), a.x, a.y - 10, 9, C.link, 0.95);
+    }
+  }
+
+  /** A small arrowhead at `to`, pointing along from→to. */
+  private arrowHead(g: Graphics, from: { x: number; y: number }, to: { x: number; y: number }, color: number): void {
+    const ang = Math.atan2(to.y - from.y, to.x - from.x);
+    const len = 7, spread = 0.5;
+    const tipX = to.x - Math.cos(ang) * 5, tipY = to.y - Math.sin(ang) * 5; // sit just inside the ring
+    g.moveTo(tipX, tipY)
+      .lineTo(tipX - Math.cos(ang - spread) * len, tipY - Math.sin(ang - spread) * len)
+      .moveTo(tipX, tipY)
+      .lineTo(tipX - Math.cos(ang + spread) * len, tipY - Math.sin(ang + spread) * len)
+      .stroke({ color, width: 2, alpha: 0.95 });
   }
 
   private drawRoad(node: ViewNode, cam: Camera, on: boolean): void {

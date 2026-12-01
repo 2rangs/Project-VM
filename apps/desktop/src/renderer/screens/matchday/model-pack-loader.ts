@@ -259,16 +259,60 @@ export class PackFirstPerson {
     for (const [ourClip, glbName] of Object.entries(slot.clips)) { const clip = byName.get(glbName as string); if (clip) this.actions.set(ourClip, this.mixer.clipAction(clip)); }
   }
   get hasClips(): boolean { return this.actions.size > 0; }
+  hasClip(clip: string): boolean { return this.actions.has(clip); }
+  /** The FP clip currently crossfaded in (for tests / diagnostics). */
+  get activeClip(): string { return this.currentName; }
   play(clip: string): void { const a = this.actions.get(clip); if (a && !a.isRunning()) a.reset().play(); }
   update(dtMs: number): void { this.mixer.update(Math.max(0, Math.min(0.1, dtMs / 1000))); }
 
   private lastMs = 0;
-  /** Drive the arms from the match animation state: fire on a shot, reload when reloading, else idle;
-   *  advances the mixer to match time (pauses on scrub). */
-  driveState(st: AnimState, tMs: number): void {
-    if (st.action === 'shoot') this.play('fire');
-    else if (st.action === 'reload') this.play('reload');
-    else if (this.actions.has('idle')) this.play('idle');
+  private current: THREE.AnimationAction | null = null;
+  private currentName = '';
+  private transientUntil = 0; // a one-shot clip (equip / ability / inspect) plays until here
+  private prevAction: AnimState['action'] | '' = '';
+  private lastInspectMs = -1e9;
+
+  /** Crossfade to a clip. Continuous clips loop; `once` plays one shot and clamps. Returns false (no
+   *  change) when the clip is absent, so callers can fall back. Skips a no-op re-activation. */
+  private activate(name: string, once: boolean): boolean {
+    const a = this.actions.get(name);
+    if (!a) return false;
+    if (this.current === a && a.isRunning()) return true;
+    a.reset();
+    a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+    a.clampWhenFinished = once;
+    a.play();
+    if (this.current && this.current !== a) this.current.crossFadeTo(a, 0.1, false);
+    this.current = a; this.currentName = name;
+    return true;
+  }
+
+  /** Play a one-shot clip (equip / ability / inspect) and hold it until it ends. */
+  private playTransient(name: string, tMs: number): boolean {
+    if (!this.activate(name, true)) return false;
+    this.transientUntil = tMs + (this.current?.getClip().duration ?? 0.4) * 1000;
+    return true;
+  }
+
+  /** Weapon-swap transition: play the equip clip once (no-op without one). */
+  triggerEquip(tMs: number): void { this.playTransient('equip', tMs); }
+
+  /**
+   * Drive the arms from the match animation state and round phase, wiring engine events to FP clips:
+   * a shot → fire, reloading → reload, an ability/skill use (throw) → the ability clip (once), and an
+   * idle moment in the buy phase → an occasional inspect. Every clip falls back to idle when absent;
+   * advances the mixer to match time (pauses on scrub). Equip is triggered on a weapon swap via
+   * triggerEquip from the cam stage.
+   */
+  driveState(st: AnimState, tMs: number, opts?: { buyPhase?: boolean }): void {
+    const action = st.action;
+    if (action === 'shoot') { this.transientUntil = 0; if (!this.activate('fire', false)) this.activate('idle', false); }
+    else if (action === 'reload') { this.transientUntil = 0; if (!this.activate('reload', false)) this.activate('idle', false); }
+    else if (action === 'throw') { if (this.prevAction !== 'throw') this.playTransient('ability', tMs); if (tMs >= this.transientUntil) this.activate('idle', false); }
+    else if (tMs < this.transientUntil) { /* let the current one-shot (equip / ability / inspect) finish */ }
+    else if (opts?.buyPhase && tMs - this.lastInspectMs > 7000 && this.actions.has('inspect')) { if (this.playTransient('inspect', tMs)) this.lastInspectMs = tMs; }
+    else this.activate('idle', false);
+    this.prevAction = action;
     this.mixer.update(Math.max(0, Math.min(0.1, (tMs - this.lastMs) / 1000)));
     this.lastMs = tMs;
   }
