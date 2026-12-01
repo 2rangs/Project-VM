@@ -336,11 +336,13 @@ export class MatchStage {
     // sound cues: pulsing rings at the zone the sound was localised to
     const sounds = follow ? (lost ? [] : follow.view.sounds) : frame?.sounds ?? [];
     for (const s of sounds) {
-      if (s.kind !== 'footstep' && s.ageMs > 3000) continue;
+      // every cue fades: footsteps are a moment (1.5 s), louder cues linger a little longer (3 s)
+      const life = s.kind === 'footstep' ? 1500 : 3000;
+      if (s.ageMs > life) continue;
       const z = nav.zone(s.zone); if (!z) continue;
       relevant.add(s.zone);
       const p = this.toScreen(cam, z.position);
-      const fade = s.kind === 'footstep' ? 1 : 1 - s.ageMs / 3000;
+      const fade = 1 - s.ageMs / life;
       const base = compact ? 9 : 12;
       // masked cues (drowned out by louder gunfire) are drawn fainter and thinner; a defuse tap / spike
       // sound uses the spike colour so it reads as the objective, not a footstep
