@@ -22,3 +22,13 @@ None beats the derived setup, so none is committed. (b-stairs is the zone neares
 
 ## 3. Experiment (not committed): site guard
 A `commitDefenseGuard` post-draw filter (a named guard per site holds instead of move/peek/save off its site when the other defenders' run to it is longer than the attack's `attackTravelMs`) did not move Split (det 0.315, 100 matches): the running mid defender counts as "cover" while it too drifts to A. A sound fix needs either (a) the generator's defender objective to be the defender's own post instead of `sites[0]` (changes Ascent aggroPush rounds — needs the 160×2 gate and recalibration), or (b) retake entry/pace changes. Both are shared logic; left for orchestrator coordination.
+
+## 4. Re-measure on main 0f6177e (mover defuser fix), 100 matches, seeds 1..100, own geometry
+
+| arm | det | elim | defuse | time | attack |
+|---|---|---|---|---|---|
+| saver hunt ON (default) | **0.219** | 0.549 | 0.205 | 0.027 | 0.570 |
+| saver hunt OFF | 0.278 | 0.496 | 0.199 | 0.027 | 0.566 |
+| before fix (ON, §1) | 0.301 | 0.570 | 0.101 | 0.029 | 0.660 |
+
+5v5 planted rounds (244): 22% elimination / 50% detonation / 28% defuse (before: 77% / 1% defuse). The mover fix, not map data, moved Split: detonation 0.301 → 0.219 and attack 0.660 → 0.570 (towards defence). Still above the ≤0.15 band; remaining levers are shared (aggroPush defender objective, retake entry), no map-data lever (§1). No engine change in this branch.
