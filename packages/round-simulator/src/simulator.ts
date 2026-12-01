@@ -145,6 +145,12 @@ const GUARD_POST_TOLERANCE_UNITS = 100;
 export const DEFUSE_REACH_UNITS = 150;
 
 const SURPRISE_DELAY_MS = 300; // reaction penalty for the side that did not see first
+// Crosshair placement (gaze model): a stationary holder already pre-aimed on the peeker's line sees
+// the shoulder clear onto its crosshair and clicks — real crosshair placement negates most of the
+// peeker's advantage, which a holder looking away pays in full. A dead-on holder still pays this
+// FLOOR of the peeker advantage (the shoulder does physically clear first); the penalty scales up to
+// the full value as the holder's crosshair strays toward the edge of its field of view.
+const PREAIM_PEEK_FLOOR = 0.8;
 // Passable hazard (molly / area-denial): a fire patch is a disc on the route (situational.ts
 // patchExposureMs). It is priced in TIME only — what it costs is the wait for it to burn out — so
 // no HP↔time exchange rate is needed: a mover waits it out, or goes round when the detour is
@@ -2184,7 +2190,18 @@ export class RoundSimulator {
     // A blinded player first sees the enemy when the blind ends — the combat engine adds that wait
     // itself (flashBlindMs + its re-acquisition penalty), so no separate surprise term is stacked on it.
     const blindMs = abilityEngine.blindRemainingMs(p.id, state.elapsedMs);
-    const base = blindMs > 0 ? 0 : !seesEnemy ? SURPRISE_DELAY_MS * (1 - infoWeight) : stationary && opponentMoving ? this.cfg.peekerAdvantageMs : 0;
+    // A stationary holder reacts late to a peeker (peekerAdvantageMs). With the gaze model, how late
+    // depends on CROSSHAIR PLACEMENT: a holder pre-aimed on the peeker's line negates most of the
+    // advantage (PREAIM_PEEK_FLOOR of it), one looking a field-of-view away pays it in full. Without
+    // gaze (no measured crosshair) the full advantage stands, as before.
+    const peekPenaltyMs = (): number => {
+      if (!(this.cfg.gaze && opponent)) return this.cfg.peekerAdvantageMs;
+      const off = offsetDeg(p.facing, p.position, opponent.position);
+      const fovDeg = (HALF_FOV_RAD * 180) / Math.PI;
+      const t = Math.max(0, Math.min(1, off / fovDeg));
+      return this.cfg.peekerAdvantageMs * (PREAIM_PEEK_FLOOR + (1 - PREAIM_PEEK_FLOOR) * t);
+    };
+    const base = blindMs > 0 ? 0 : !seesEnemy ? SURPRISE_DELAY_MS * (1 - infoWeight) : stationary && opponentMoving ? peekPenaltyMs() : 0;
     const traits = p.traits ?? AVERAGE_TRAITS;
     // Crossfire — Hick–Hyman law: choice reaction time grows with the log of the alternatives,
     // RT = b · log2(n + 1), n = extra enemy guns on this player, b = crossfirePenaltyMs (ms per bit).

@@ -94,6 +94,65 @@ the default game is unchanged"). Typecheck clean.
 
 ---
 
+## §V-b. Opening duel: crosshair placement negates the peeker's advantage (session V, 2026-12-01)
+
+Branch `claude/pv6-preplant-gaze` (from main @0726bae — crossfire arc + U's forwardHolds merged).
+Follow-up assigned by the orchestrator: **opening duel (first kill ~0.54 → band) + attack/elim
+rebalance**. Flags still **OFF** (not 8/8). The headline is a real finding; the rest is a coupled
+recalibration the orchestrator should route.
+
+### What the opening blocker actually is (measured, not assumed)
+§C-3(c) guessed "disperse the pre-plant holder (its 2–6° aim is too perfect)". **The data says the
+opposite.** Pre-plant duel breakdown (gaze+plantTactics): the attacker SWING already beats a holder
+whose crosshair is at **2°** (atkWin 0.561) — the holder is near-perfectly pre-aimed and *still
+loses*. Dispersing it would only raise attack opening. The real cause is in the duel model
+(`toCombatant`): a stationary holder facing a moving peeker pays the **full `peekerAdvantageMs`
+regardless of its crosshair placement**. In real VALORANT, crosshair placement is exactly what
+negates the peeker's advantage — a holder already aimed on the angle clicks as the shoulder clears.
+
+### The fix (committed, gaze-gated → default byte-identical)
+`toCombatant`: when gaze is on, scale the peeker's-advantage penalty a stationary holder pays by its
+**crosshair placement** — `peekerAdvantageMs · (FLOOR + (1−FLOOR)·min(1, offset/halfFOV))`. A holder
+dead on the peeker's line pays `PREAIM_PEEK_FLOOR` of it; one looking a field-of-view away pays it in
+full. `PREAIM_PEEK_FLOOR = 0.8`. This is a **core combat-duel change** (all gaze holder-vs-peeker
+duels, both sides, pre- and post-plant), gaze-gated so the default game is unchanged — **broader than
+"pre-plant holder gaze"; needs the orchestrator's scope sign-off.**
+
+### Measured (gaze+plantTactics, Ascent, 160/range)
+| FLOOR | opening (band ≤0.477) | attack (0.475–0.555) | elim (≥0.674) | defuse (≤0.200) | plant_rate (VCT 0.60) |
+|---|---|---|---|---|---|
+| 1.0 (= no change) | 0.542 / 0.515 ✗ | 0.549 / 0.558 | 0.665 / 0.675 | 0.233 / 0.225 | 0.671 |
+| 0.8 (committed) | **0.483 / 0.490** (edge) | **0.479 / 0.486** ✅ | 0.677 / 0.673 (edge) | 0.230 / 0.226 ✗ | **0.628** |
+| 0.7 | 0.459 / 0.465 ✅ | 0.449 / 0.453 ✗ | 0.676 / 0.677 ✅ | 0.229 / 0.230 ✗ | 0.611 |
+
+The fix **works**: it pulls opening from 0.54 down to the band edge and **lowers plant_rate toward VCT**
+(fewer plants because defenders win the pre-plant duel more). Default path: 8/8, unchanged (verified).
+
+### Why it is not 8/8 — the coupling (this is the §C-2 "recalibrate together", now quantified)
+1. **opening ↔ attack are the same knob.** Both are driven by pre-plant defender strength, so FLOOR
+   moves them together: opening wants FLOOR ≤ ~0.76, attack-win wants FLOOR ≥ ~0.78 — the pass windows
+   barely miss. There is no single FLOOR where both sit comfortably inside; 0.8 puts attack in and
+   opening on the edge, 0.7 the reverse.
+2. **defuse ~0.23 (needs ≤0.20) is the dominant, separate blocker** and does **not** move with FLOOR.
+   It is `plant_rate × defuse/plant`: plant_rate 0.63 (VCT 0.60, **Q's plant-spot scope**) × defuse/plant
+   ~0.37 (VCT 0.27 — post-plant guard wins too few, `post_plant_attack_win` 0.63 vs VCT 0.738). The
+   crossfire arc lifted pp-atk-win to ~0.66 on its own, but the crosshair fix's lower plant_rate changes
+   the retake mix and it settles back ~0.63. Closing defuse needs the **post-plant guard** stronger
+   *and* the **plant_rate** down — i.e. a joint pass across V (guard) + Q (plant spot).
+
+### Recommendation
+- The crosshair-placement fix is correct and valuable (resolves opening, improves plant_rate) but is a
+  core combat change and, alone, trades opening for attack and leaves defuse. **Decision: keep gaze +
+  plantTactics OFF.** Orchestrator to (a) approve/scope the combat change, (b) run the coupled
+  recalibration as one pass: FLOOR (opening/attack) with V's post-plant guard strength (defuse) and
+  Q's plant_rate (defuse), since no one of them closes the gate alone.
+
+### Tests / perf
+`round-simulator` 166 pass (determinism incl.). Default path 8/8 (gaze-gated). Perf unchanged (default
+path untouched; the extra term is one angle compare per duel under gaze).
+
+---
+
 # Handoff — plant tactics & gaze (session C, 2026-11-25)
 
 Branch `claude/pv2-plant-gaze`. Scope: `plantTactics` + `gaze` (round-simulator gaze/post-plant,
