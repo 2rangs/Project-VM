@@ -139,3 +139,22 @@ Root vitest 313 pass (4 todo); team-engine 181; round-simulator 166 (+1 skip); m
 - **Desktop goldens (session R):** flipping the own-geometry default changes every non-Ascent match's `runMatch` output, so any desktop engine golden that runs a non-Ascent map on own geometry will shift. Not re-baselined here (desktop is session R's scope).
 - **Robustness:** 100 matches/map (~2.1k rounds) is firmer than §3's 60, but confirm the headline maps (Split, Fracture, Haven) at 160 before trusting a third decimal.
 - **Bigger levers unchanged:** retake-execution map-awareness and three-site pre-plant defence (§5) remain the way to bring the residual 0.20–0.30 detonation and the attack over-performance into the VCT band.
+
+## 7. Fracture defender placement sweep (session pv6-map-fracture, 2026-12-01)
+
+Own geometry, saver hunt ON (default), 100 matches/arm (~2.0–2.2k rounds), seeds 1..100. Only `defenderStarts` varied (map data). Derived default = 2A/3B on the site zones.
+
+| defenderStarts | atk | elim | det | defuse | plant | postAtk |
+|---|---|---|---|---|---|---|
+| **derived (a,a,b,b,b)** | 0.593 | 0.615 | **0.260** | 0.103 | 0.591 | 0.826 |
+| a,a,b,b + b-generator | 0.560 | 0.631 | 0.264 | 0.077 | 0.578 | 0.866 |
+| a-link,a,b-link,b,b | 0.636 | 0.553 | 0.329 | 0.095 | 0.687 | 0.861 |
+| a-link,a-link,b-link,b-canteen,b-generator (all central) | 0.623 | 0.528 | 0.316 | 0.114 | 0.688 | 0.835 |
+| a,a-link,b,b,b-link | 0.665 | 0.564 | 0.335 | 0.088 | 0.697 | 0.873 |
+| a,a,b,b-link,b-link | 0.714 | 0.569 | 0.348 | 0.066 | 0.730 | 0.910 |
+| a,a,b,b,a-link | 0.606 | 0.594 | 0.291 | 0.088 | 0.626 | 0.860 |
+| a,a,a,b,b | 0.603 | 0.631 | 0.254 | 0.088 | 0.599 | 0.853 |
+| a,a,b-main,b,b | 0.622 | 0.601 | 0.283 | 0.088 | 0.645 | 0.864 |
+| a,b,b,b,b | 0.604 | 0.614 | 0.263 | 0.104 | 0.587 | 0.822 |
+
+Verdict: no placement beats the derived default (best det 0.254 = noise). Central/deep starts raise plant rate (defence stops contesting executes) and post-plant attack win. Placement is not the lever; the derived 2A/3B file is kept (no tactics.json added). Diagnosis (15 matches): on B ~25/174 plants are free (no kill before plant); detonation share is ~45–49% of plants on both sites, so it is not site-specific. The engine has a single attacker spawn (`attacker-spawn`; `attacker-bridge` is only a node) — the real two-sided pincer is unmodelled, which needs shared spawn plumbing (match.ts) plus retake-execution work, not data.
