@@ -323,6 +323,7 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
       void stage.useValorantApiIcons(); // real agent / weapon icons from valorant-api (runtime, not in git); glyphs if offline
       camStageRef.current = stage;
       (window as unknown as { __mdxPerf?: unknown }).__mdxPerf = stage.perf;
+      (window as unknown as { __mdxFpArms?: () => unknown }).__mdxFpArms = () => stage.fpArmsDebug();
       void preloadMatchAssets(mapId, 20000, true); // covers re-opening the view
       ro = new ResizeObserver(() => stage.resize(host.clientWidth, host.clientHeight));
       ro.observe(host);

@@ -22,7 +22,7 @@ import {
 } from './models.ts';
 import { ModelRegistry, proceduralDetailFor, type GraphicsQuality } from './models-registry.ts';
 import { IconAtlas, FigureOverlay, type IconProvider } from './overlays.ts';
-import { characterFor, weaponFor, propFor, PROP_SLOT_KEYS, type ModelPack, type PropKind } from './model-packs.ts';
+import { characterFor, weaponFor, propFor, firstPersonFor, PROP_SLOT_KEYS, type ModelPack, type PropKind } from './model-packs.ts';
 import { instanceCharacter, loadWeapon, loadFirstPerson, loadProp, parseGltf, type PackCharacter, type PackWeapon, type PackFirstPerson, type PackProp } from './model-pack-loader.ts';
 import { loadUserPack, fetchPackFile } from './model-pack-source.ts';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -72,6 +72,10 @@ export interface CamView {
   readonly followId: string;
 }
 export interface CamOptions { readonly nameOf: (id: string) => string }
+/** Per-followed-slot first-person pack arms. `agent`/`file` record what is loaded so the arms swap
+ *  when the slot's followed agent changes; `wcls` tracks the attached FP weapon so it reattaches
+ *  only on a class change. `rig` null means "no pack FP slot for this agent → procedural arms". */
+interface FpSlotArms { agent: string; file: string | null; rig: PackFirstPerson | null; wcls: WeaponClass | null; loading: boolean }
 export interface CamPerf {
   /** CPU time of the last wall render (all monitors), ms. */
   lastMs: number;
@@ -283,12 +287,13 @@ export class CamStage3D {
   private readonly packBytes = new Map<string, Promise<ArrayBuffer | null>>();
   /** Parsed source glTFs per file: a character file is parsed once, then SkeletonUtils-cloned per figure. */
   private readonly packGltf = new Map<string, Promise<GLTF | null>>();
-  /** First-person pack arms (null → procedural FirstPersonRig) and their own small scene/camera. */
-  private packFp: PackFirstPerson | null = null;
+  /** First-person pack arms, one rig per followed slot so each monitor shows ITS player's agent's
+   *  arms (null rig → procedural FirstPersonRig for that slot). All rigs share one small scene; the
+   *  render loop shows only the slot being drawn. */
+  private readonly fpBySlot = new Map<number, FpSlotArms>();
   private readonly fpPackScene = new THREE.Scene();
   private readonly fpPackCamera = new THREE.PerspectiveCamera(70, 1, 0.01, 10);
   private fpPackLit = false;
-  private fpPackWeaponCls: WeaponClass | null = null;
   private readonly figWeaponLoaded = new Map<Figure, WeaponClass>();
   /** Pre-loaded pack ability/skill props by slot key ("smoke" or "jett:smoke"); cloned per use in-match. */
   private readonly packProps = new Map<string, PackProp>();
@@ -358,6 +363,15 @@ export class CamStage3D {
   /** The agent slug a slot plays (for 2D tokens and external-model resolution). */
   agentSlugOfSlot(slot: number): string { return this.slotAgents[(slot - 1) % this.slotAgents.length] ?? ''; }
 
+  /** Diagnostics for the per-slot first-person pack arms (e2e / dev): which agent each followed slot
+   *  loaded and whether it got pack arms (vs the procedural fallback). */
+  fpArmsDebug(): { pack: boolean; slots: Array<{ slot: number; agent: string; file: string | null; hasPackArms: boolean; loading: boolean }> } {
+    return {
+      pack: !!this.pack,
+      slots: [...this.fpBySlot.entries()].map(([slot, st]) => ({ slot, agent: st.agent, file: st.file, hasPackArms: !!st.rig, loading: st.loading })).sort((a, b) => a.slot - b.slot),
+    };
+  }
+
   /** Swap the icon source for the figure overlays (e.g. a valorant-api-backed provider). Rebuilds the
    *  overlays, keeping each figure's role/weapon state. Pass null to drop overlays. */
   setIconProvider(provider: IconProvider | null): void {
@@ -417,7 +431,7 @@ export class CamStage3D {
         try { fig.setPackCharacter(instanceCharacter(gltf, slotDef)); } catch { fig.setPackCharacter(null); }
       }).catch(() => { if (token === this.packToken) fig.setPackCharacter(null); });
     }
-    this.loadPackFirstPerson(token);
+    this.clearFpArms(); // FP arms reload lazily per followed slot/agent in render
     this.loadPackProps(token);
   }
 
@@ -443,47 +457,67 @@ export class CamStage3D {
     return this.packProps.get(kind) ?? null;
   }
 
-  /** Load the pack's first-person arms ('default', else the first entry) for the FP cam, if present. */
-  private loadPackFirstPerson(token: number): void {
-    this.setPackFp(null);
-    if (!this.pack) return;
-    const fpSlot = this.pack.firstPerson['default'] ?? Object.values(this.pack.firstPerson)[0];
-    if (!fpSlot) return;
-    this.packFileBytes(fpSlot.file).then((buf) => {
-      if (token !== this.packToken || !buf) return;
-      return loadFirstPerson(buf, fpSlot).then((fp) => { if (token === this.packToken) this.setPackFp(fp); else fp?.dispose(); });
-    }).catch(() => { /* keep the procedural first-person rig */ });
+  /** Light the FP pack scene once (same mood as the procedural FP rig). */
+  private litFpPackScene(): void {
+    if (this.fpPackLit) return;
+    this.fpPackScene.add(new THREE.HemisphereLight(0xe8f1ff, 0x3a3128, 1.4));
+    const key = new THREE.DirectionalLight(0xffe7cc, 1.6); key.position.set(-1, 2, 1); this.fpPackScene.add(key);
+    this.fpPackLit = true;
   }
 
-  /** Swap the first-person arms (pack arms or null → procedural rig). Owns a small scene/camera. */
-  private setPackFp(fp: PackFirstPerson | null): void {
-    if (this.packFp) { this.fpPackScene.remove(this.packFp.root); this.packFp.dispose(); }
-    this.fpPackWeaponCls = null;
-    this.packFp = fp;
-    if (fp) {
-      if (!this.fpPackLit) { // light the FP pack scene once (same mood as the procedural FP rig)
-        this.fpPackScene.add(new THREE.HemisphereLight(0xe8f1ff, 0x3a3128, 1.4));
-        const key = new THREE.DirectionalLight(0xffe7cc, 1.6); key.position.set(-1, 2, 1); this.fpPackScene.add(key);
-        this.fpPackLit = true;
-      }
-      fp.root.position.set(fp.camOffset[0], fp.camOffset[1], fp.camOffset[2]);
-      this.fpPackCamera.fov = fp.fov; this.fpPackCamera.updateProjectionMatrix();
-      this.fpPackScene.add(fp.root);
-    }
+  /** Drop every loaded FP arm rig (pack change / teardown). */
+  private clearFpArms(): void {
+    for (const st of this.fpBySlot.values()) if (st.rig) { this.fpPackScene.remove(st.rig.root); st.rig.dispose(); }
+    this.fpBySlot.clear();
   }
 
-  /** Attach the first-person weapon for the followed player's class (once per class change): the pack
-   *  weapon's fp mount if the pack has one, else our procedural weapon on the arms' weapon bone. */
-  private ensureFpPackWeapon(cls: WeaponClass): void {
-    if (!this.packFp || !this.pack || this.fpPackWeaponCls === cls) return;
-    this.fpPackWeaponCls = cls;
-    const slotDef = weaponFor(this.pack, undefined, cls);
-    if (!slotDef) { this.packFp.attachWeapon(buildWeapon(cls, C.ally)); return; } // no pack weapon → procedural arms gun
+  /**
+   * Resolve the first-person arms for the slot a monitor is following, by that slot's agent. The
+   * arms swap when the followed agent changes (a different monitor, or the same monitor re-pointed):
+   * load the agent's own `firstPerson` slot, else 'default'/first, else keep procedural arms. One
+   * rig per slot, so five monitors can each show their own player's agent's arms.
+   */
+  private fpArmsForSlot(slot: number): FpSlotArms {
+    let st = this.fpBySlot.get(slot);
+    if (!st) { st = { agent: '', file: null, rig: null, wcls: null, loading: false }; this.fpBySlot.set(slot, st); }
+    const agent = this.agentSlugOfSlot(slot);
+    const slotDef = this.pack ? firstPersonFor(this.pack, agent) : null;
+    const wantFile = slotDef?.file ?? null;
+    if (st.agent === agent && st.file === wantFile && !(wantFile && !st.rig && !st.loading)) return st;
+    // the agent (or the pack) changed: tear the old rig down and load the new arms
+    if (st.rig) { this.fpPackScene.remove(st.rig.root); st.rig.dispose(); st.rig = null; }
+    st.agent = agent; st.file = wantFile; st.wcls = null;
+    if (!this.pack || !slotDef) { st.loading = false; return st; } // procedural arms for this slot
+    st.loading = true;
     const token = this.packToken;
     this.packFileBytes(slotDef.file).then((buf) => {
-      if (token !== this.packToken || !buf || !this.packFp || this.fpPackWeaponCls !== cls) return;
-      return loadWeapon(buf, slotDef).then((w) => { if (token === this.packToken && this.packFp && this.fpPackWeaponCls === cls && w) this.packFp.attachWeapon(w.fpMount); else w?.dispose(); });
-    }).catch(() => { if (this.packFp && this.fpPackWeaponCls === cls) this.packFp.attachWeapon(buildWeapon(cls, C.ally)); });
+      if (token !== this.packToken || !buf) return;
+      return loadFirstPerson(buf, slotDef).then((fp) => {
+        const cur = this.fpBySlot.get(slot);
+        if (token !== this.packToken || !fp || !cur || cur.agent !== agent || cur.file !== wantFile) { fp?.dispose(); return; }
+        this.litFpPackScene();
+        fp.root.position.set(fp.camOffset[0], fp.camOffset[1], fp.camOffset[2]);
+        fp.root.visible = false;
+        this.fpPackScene.add(fp.root);
+        cur.rig = fp; cur.loading = false; cur.wcls = null;
+      });
+    }).catch(() => { const cur = this.fpBySlot.get(slot); if (cur) cur.loading = false; });
+    return st;
+  }
+
+  /** Attach the FP weapon for a slot's arms (once per class change): the pack weapon's fp mount if the
+   *  pack has one for this class, else our procedural weapon on the arms' weapon bone. */
+  private ensureFpArmsWeapon(st: FpSlotArms, cls: WeaponClass): void {
+    if (!st.rig || !this.pack || st.wcls === cls) return;
+    st.wcls = cls;
+    const rig = st.rig;
+    const slotDef = weaponFor(this.pack, undefined, cls);
+    if (!slotDef) { rig.attachWeapon(buildWeapon(cls, C.ally)); return; } // no pack weapon → procedural arms gun
+    const token = this.packToken;
+    this.packFileBytes(slotDef.file).then((buf) => {
+      if (token !== this.packToken || !buf || st.rig !== rig || st.wcls !== cls) return;
+      return loadWeapon(buf, slotDef).then((w) => { if (token === this.packToken && st.rig === rig && st.wcls === cls && w) rig.attachWeapon(w.fpMount); else w?.dispose(); });
+    }).catch(() => { if (st.rig === rig && st.wcls === cls) rig.attachWeapon(buildWeapon(cls, C.ally)); });
   }
 
   /** Attach the pack's weapon for a figure's current class (once per class change); procedural otherwise. */
@@ -519,7 +553,9 @@ export class CamStage3D {
     });
     disposeScene(this.scene);
     disposeScene(this.fp.scene);
-    this.packFp?.dispose(); disposeScene(this.fpPackScene);
+    for (const st of this.fpBySlot.values()) st.rig?.dispose();
+    this.fpBySlot.clear();
+    disposeScene(this.fpPackScene);
     for (const p of this.packProps.values()) p.dispose(); this.packProps.clear();
     this.renderer?.dispose();
     this.renderer?.domElement.remove();
@@ -848,14 +884,18 @@ export class CamStage3D {
       renderer.setClearColor(this.clear, 1);
       renderer.clear();
       renderer.render(this.scene, this.camera);
-      // first-person view model on top (own depth range) — pack arms when the pack has them, else ours
+      // first-person view model on top (own depth range) — the followed player's agent's pack arms
+      // when the pack has them for that agent, else our procedural arms.
       const mine = states.get(me.id);
       const mineCls = mine?.cls ?? 'rifle';
       const mineSt = mine?.st ?? selectAnimState({ tMs: t, alive: true, moving: me.pose.moving, moveMode: me.pose.moveMode });
       renderer.clearDepth();
-      if (this.packFp) {
-        this.ensureFpPackWeapon(mineCls);
-        this.packFp.driveState(mineSt, t);
+      const arms = this.fpArmsForSlot(me.slot);
+      if (arms.rig) {
+        this.ensureFpArmsWeapon(arms, mineCls);
+        for (const st of this.fpBySlot.values()) if (st.rig) st.rig.root.visible = st === arms; // show only this monitor's arms
+        arms.rig.driveState(mineSt, t);
+        this.fpPackCamera.fov = arms.rig.fov;
         this.fpPackCamera.aspect = view.w / view.h; this.fpPackCamera.updateProjectionMatrix();
         renderer.render(this.fpPackScene, this.fpPackCamera);
       } else {
