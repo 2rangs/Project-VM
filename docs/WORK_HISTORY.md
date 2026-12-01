@@ -471,6 +471,10 @@
 - 검증(`68bb33f`): 루트 typecheck, 테스트 324(4 todo), match-runner 140. 데스크톱 typecheck·build·unit 80·matchday 163·engine 10/10(2회)·e2e 통과.
 - 다음: V 번들 재보정(gaze+plantTactics, FLOOR, 가드 강도, 해체율 ≤ 0.200), Lotus·Split 맵 세션 재측정, midControl·forwardHolds 기본 ON 후보 검토.
 
+### 35차 후속 (2026-12-01) — 맵 재검증 결론, 설치 전/후 크로스헤어(gaze 전용)
+- Q 맵 재검증(새 main): Haven은 데이터 없이 균형(공격 0.598·폭발 0.151) → defenderStarts·sharedDefuse(mover 픽스와 중복) 머지 안 함. Icebox defenderStarts 유지(없음 0.160 → 있음 0.125). Lotus 0.220·Split 0.219만 밴드 밖, 맵 데이터 레버 소진. 맵 세션 10개 종료.
+- `claude/pv6-preplant-gaze` @ `58f9f8a`: gaze 경로에서 홀더 크로스헤어 배치가 피커 이점을 줄임(설치 전 FLOOR 0.8, 설치 후 0.55). gaze 기본 OFF라 기본 경로 무변경. gaze+plantTactics 최선 6/6 두 구간, 해체율 0.214/0.217·오프닝 ~0.02 초과로 8/8 불가 → 묶음 OFF 유지. 해체율 바닥은 리테이크 강도(defuse/plant 0.33 vs VCT 0.266) — 다음 레버.
+
 ## 6. 다음 단계
 
 1. PV-4 라운드 엔진 개선분과 PV-2 시나리오 v2를 통합 브랜치에 반영.
