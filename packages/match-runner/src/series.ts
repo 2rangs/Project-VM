@@ -97,7 +97,7 @@ export interface SeriesConfig {
   /** Team A's baseline chance to win a map against B, as both teams estimate it. Default 0.5. */
   readonly baselineWinProbabilityA?: number;
   /** Options passed through to every game. */
-  readonly match?: Pick<MatchConfig, "tuning" | "minThrowRates" | "opponentMemory" | "enableAbilities" | "maxRounds" | "recordPerception" | "recordTracks">;
+  readonly match?: Pick<MatchConfig, "tuning" | "minThrowRates" | "opponentMemory" | "enableAbilities" | "maxRounds" | "recordPerception" | "recordTracks" | "boxScore">;
   /**
    * Simulate each game on its own map geometry (MatchConfig.geometry = "own") when that map has a
    * spatial dataset, instead of borrowing Ascent's. Default false (every game on Ascent geometry —

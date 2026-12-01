@@ -33,6 +33,7 @@ import { allFixtures, eventOf, INTL_EVENTS, isIntl, leaguesOf, newCircuit, resol
 import { circuitProgress, upsetNews } from "./progress.ts";
 import { REGIONS } from "../regions.ts";
 import type { CareerState, CompetitionId, Fixture, Manager, SeasonSummary, SeriesOutcome, SeriesRequest, SimDepth, SimScope, StageId } from "./types.ts";
+import type { PlayerMatchStats } from "@pv/match-runner";
 import { estimateForTeam } from "../knowledge.ts";
 import { scoutingCareerHook } from "../knowledge-hook.ts";
 import { mediaCareerHook } from "../media-hook.ts";
@@ -270,10 +271,46 @@ function creditPlayers(state: CareerState, lineup: readonly string[], f: Fixture
       const share = mine + theirs > 0 ? mine / (mine + theirs) : 0.5;
       const kd = m.players?.[id];
       if (kd) { line.kills += kd.k; line.deaths += kd.d; }
+      // Cumulative season box score (engine path only), for KAST / ADR / HS% / FK/FD / clutch views.
+      const box = m.box?.[id];
+      if (box) line.box = addBox(line.box, box);
       const perf = kd && kd.k + kd.d > 0 ? 0.5 * share + 0.5 * (kd.k / (kd.k + kd.d)) : share;
       line.form = Math.round((line.form + CAREER_MODE.formRate * (perf - line.form)) * 10000) / 10000;
     }
   }
+}
+
+/**
+ * Sum one map's box-score line into the running season total (per @pv/match-runner's
+ * `mergePlayerStats` shape, inlined so the career package keeps no runtime engine dependency).
+ * Identity fields take the latest map's value; every counter adds.
+ */
+function addBox(into: PlayerMatchStats | undefined, line: PlayerMatchStats): PlayerMatchStats {
+  if (!into) {
+    return {
+      ...line,
+      multiKills: { ...line.multiKills },
+      clutch: { attempts: line.clutch.attempts, wins: line.clutch.wins, byX: Object.fromEntries(Object.entries(line.clutch.byX).map(([x, v]) => [x, { ...v }])) },
+    };
+  }
+  into.teamId = line.teamId; into.teamSlot = line.teamSlot; into.agentId = line.agentId;
+  into.roundsPlayed += line.roundsPlayed;
+  into.kills += line.kills; into.deaths += line.deaths; into.assists += line.assists;
+  into.firstKills += line.firstKills; into.firstDeaths += line.firstDeaths;
+  into.tradeKills += line.tradeKills; into.tradedDeaths += line.tradedDeaths;
+  into.multiKills.k2 += line.multiKills.k2; into.multiKills.k3 += line.multiKills.k3;
+  into.multiKills.k4 += line.multiKills.k4; into.multiKills.k5 += line.multiKills.k5;
+  into.kastRounds += line.kastRounds; into.creditsSpent += line.creditsSpent;
+  into.clutch.attempts += line.clutch.attempts; into.clutch.wins += line.clutch.wins;
+  for (const [x, v] of Object.entries(line.clutch.byX)) {
+    const b = (into.clutch.byX[Number(x)] ??= { attempts: 0, wins: 0 });
+    b.attempts += v.attempts; b.wins += v.wins;
+  }
+  into.hasCombat = into.hasCombat || line.hasCombat;
+  into.damageDealt += line.damageDealt; into.headshotHits += line.headshotHits;
+  into.bodyHits += line.bodyHits; into.legHits += line.legHits;
+  into.shotsHit += line.shotsHit; into.shotsFired += line.shotsFired;
+  return into;
 }
 
 /** Record a played series: standings, playing time and form, the bracket, inbox, hooks. */

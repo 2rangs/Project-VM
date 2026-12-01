@@ -5,6 +5,7 @@ import type { Region } from "../regions.ts";
 import type { DifficultyId } from "../difficulty.ts";
 import type { IsoDate } from "./calendar.ts";
 import type { InboxItem } from "./inbox.ts";
+import type { PlayerMatchStats } from "@pv/match-runner";
 
 export type SeriesFormatId = "bo1" | "bo3" | "bo5";
 /** The three regional stages of the circuit, in the order they are played. */
@@ -31,6 +32,8 @@ export interface MapResult {
   readonly overtime?: boolean;
   /** Kills / deaths per player id on this map, when the simulator reports them. */
   readonly players?: Readonly<Record<string, { readonly k: number; readonly d: number }>>;
+  /** Full post-match box score per real player id (engine path only); feeds the season box line. */
+  readonly box?: Readonly<Record<string, PlayerMatchStats>>;
 }
 
 export interface SeriesOutcome {
@@ -143,6 +146,13 @@ export interface PlayerSeasonLine {
   /** Match sharpness after the last map played (career/readiness.ts), and that day. */
   sharpness?: number;
   lastPlayed?: IsoDate;
+  /**
+   * Cumulative post-match box score this season (per the engine's VLR-style line: KAST, ADR, HS%,
+   * FK/FD, multikills, clutches, trades), accumulated across maps whose simulator reported a box
+   * score. `kills`/`deaths` above stay the headline totals; derive display ratios with
+   * @pv/match-runner `deriveRates(box)`.
+   */
+  box?: PlayerMatchStats;
 }
 
 export interface Manager {
