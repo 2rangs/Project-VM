@@ -153,6 +153,66 @@ path untouched; the extra term is one angle compare per duel under gaze).
 
 ---
 
+## §V-c. Bundle recalibration on the mover-fix base — defuse is the floor (session V, 2026-12-01)
+
+Branch `claude/pv6-preplant-gaze`, now on **main 0f6177e** (crossfire + Q's defuser-stuck mover fix
+60e17b8 + utility-intel, merged). Orchestrator approved the core combat change (gaze-only) and handed V
+the bundle recalibration (FLOOR + post-plant guard strength + plant_rate) to hit Ascent 160×2 8/8 with
+**defuse ≤ 0.200**. **Result: 8/8 is not reachable with V's levers — defuse floors at ~0.21.** Proof
+and best config below; the missing piece is Q's retake strength.
+
+### Two floors now (both principled, both committed as literals)
+The crosshair-placement penalty is split by phase: `PREAIM_PEEK_FLOOR = 0.8` pre-plant, and a lower
+`PREAIM_PEEK_FLOOR_POST = 0.55` post-plant — a guard holding a known retake angle with the spike down
+and full set-up time is on its crosshair more tightly than a pre-plant holder reacting to an unknown
+execute, so it negates more of the peeker's advantage. (No per-metric constant fitting: two model
+parameters, chosen by the sweep below.) Gaze-gated; default path byte-identical (verified 8/8).
+
+### Sweep (gaze+plantTactics, Ascent, 160/range; s1 / s161). Bands: opening ≤0.477, attack 0.475–0.555, defuse ≤0.200, elim ≥0.674
+| PRE / POST | opening | attack | elim | defuse | pistol / full-full | plant_rate | judged8 |
+|---|---|---|---|---|---|---|---|
+| 1.0 / 1.0 (no crosshair) | 0.552/0.544 ✗ | 0.564/0.557 ✗ | ✗/✗ | 0.224/0.227 ✗ | ✅ / ✗ | 0.64 | 3 / 4 |
+| 0.8 / 0.8 | 0.495/0.489 ✗ | 0.496/0.485 ✅ | ✅ | 0.226/0.226 ✗ | ✅ / ✅ | 0.64 | 6 / 6 |
+| **0.8 / 0.55 (committed)** | 0.497/0.497 ✗ | 0.506/0.495 ✅ | ✅ | **0.214/0.217** ✗ | ✅ / ✅ | 0.63 | **6 / 6** |
+| 0.8 / 0.40 | 0.505/0.496 ✗ | 0.512/0.496 ✅ | ✅ | 0.212/0.215 ✗ | ✅ / ✅ | 0.64 | 6 / 6 |
+| 0.72 / 0.50 | 0.475/0.472 ✅ | 0.477/0.470 | ✅ | 0.214/0.219 ✗ | ✅ / ✗ | 0.61 | 6 / 6 |
+| 0.68 / 0.50 | 0.470/0.460 ✅ | 0.462/0.451 ✗ | ✅ | 0.218/0.219 ✗ | ✗ / ✗ | 0.60 | 5 / 4 |
+
+### Why defuse can't reach ≤0.200 (the hard finding)
+`defuse(round) = plant_rate × defuse/plant`. Both terms were pushed as far as V can:
+- **defuse/plant floors at ~0.33** (post-plant guard strength, POST floor). Lowering POST 0.55→0.40
+  barely moves it (0.338→0.332, `post_plant_attack_win` 0.66→0.67 vs VCT **0.738**). The guards win the
+  duels they can; the rest are legitimate retakes. **The retake is simply too strong** (VCT defuse/plant
+  0.266) — this is the retake-execution model, **Q's scope**, not the guard's crosshair.
+- **plant_rate ↓ is self-cancelling.** Dropping it toward VCT 0.60 (via a lower PRE floor) makes the
+  plants that still happen *forced* ones, harder to hold, so **defuse/plant rises** (0.33 → 0.36) and
+  defuse(round) stays pinned ~0.21.
+So across the whole sweep defuse never falls below ~0.212. **≤0.200 needs the retake weakened
+(defuse/plant 0.33 → ~0.30), which is Q's retake model, not FLOOR / guard / plant_rate.**
+
+### Second, independent conflict: opening ↔ economy
+opening needs PRE ≤ ~0.74; the economy cells (pistol, full-vs-full) need PRE ≥ ~0.76 (defenders over-win
+economy duels below that). The windows miss by ~0.02, so no PRE passes both on both ranges — 7/8 is out
+of reach too, independently of defuse.
+
+### Decision & recommendation
+- **gaze + plantTactics stay OFF.** 8/8 unreachable with V's levers; best is a clean **6/6** both ranges
+  at PRE 0.8 / POST 0.55 (fails only defuse ~0.215 and opening ~0.497, both within ~0.02). The crosshair
+  fix is kept (it resolved opening from 0.54 to the edge and lifts post-plant guard wins); the two-floor
+  split is the committed state.
+- **Next, routed by the orchestrator:** (a) **Q weakens the retake** so defuse/plant drops 0.33→~0.30
+  (the only lever that moves defuse past 0.21); then re-sweep PRE with V's floors. (b) opening↔economy
+  needs a decoupling beyond a single PRE floor (e.g. the economy duel's defender edge is separate from
+  the opening holder's) — a later pass.
+
+### Tests / perf
+`round-simulator` 169 pass (determinism incl.); default path 8/8 (gaze-gated, byte-identical). Perf: the
+default path is untouched (my change runs only under gaze); the gaze path adds one angle compare + a
+phase check per duel. (`perf.test.ts` default-path figure moved 25→42 ms/round on this tree, but that is
+the 35th-merge main baseline, not this change — the default path executes none of this code.)
+
+---
+
 # Handoff — plant tactics & gaze (session C, 2026-11-25)
 
 Branch `claude/pv2-plant-gaze`. Scope: `plantTactics` + `gaze` (round-simulator gaze/post-plant,

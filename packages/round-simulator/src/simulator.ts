@@ -153,6 +153,10 @@ const SURPRISE_DELAY_MS = 300; // reaction penalty for the side that did not see
 // FLOOR of the peeker advantage (the shoulder does physically clear first); the penalty scales up to
 // the full value as the holder's crosshair strays toward the edge of its field of view.
 const PREAIM_PEEK_FLOOR = 0.8;
+// Post-plant a guard holds a known retake angle with the spike down and full set-up time — its
+// crosshair is on the angle more tightly than a pre-plant holder reacting to an unknown execute — so
+// it negates MORE of the peeker's advantage (a lower floor) than the pre-plant holder.
+const PREAIM_PEEK_FLOOR_POST = 0.55;
 // Passable hazard (molly / area-denial): a fire patch is a disc on the route (situational.ts
 // patchExposureMs). It is priced in TIME only — what it costs is the wait for it to burn out — so
 // no HP↔time exchange rate is needed: a mover waits it out, or goes round when the detour is
@@ -2204,7 +2208,9 @@ export class RoundSimulator {
       const off = offsetDeg(p.facing, p.position, opponent.position);
       const fovDeg = (HALF_FOV_RAD * 180) / Math.PI;
       const t = Math.max(0, Math.min(1, off / fovDeg));
-      return this.cfg.peekerAdvantageMs * (PREAIM_PEEK_FLOOR + (1 - PREAIM_PEEK_FLOOR) * t);
+      const spikeDown = state.spike.phase === "planted" || state.spike.phase === "defusing";
+      const floor = spikeDown ? PREAIM_PEEK_FLOOR_POST : PREAIM_PEEK_FLOOR;
+      return this.cfg.peekerAdvantageMs * (floor + (1 - floor) * t);
     };
     const base = blindMs > 0 ? 0 : !seesEnemy ? SURPRISE_DELAY_MS * (1 - infoWeight) : stationary && opponentMoving ? peekPenaltyMs() : 0;
     const traits = p.traits ?? AVERAGE_TRAITS;
