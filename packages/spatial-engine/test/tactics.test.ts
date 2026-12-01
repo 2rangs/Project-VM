@@ -13,7 +13,16 @@ describe("derived tactics: Ascent reproduces the tables the policy used to carry
   const t = loadMapTactics("ascent");
   it("defender starts, aims and smokes", () => {
     expect(t.defenderStarts).toEqual(["a-site", "a-site", "b-site", "b-site", "mid-courtyard"]);
-    expect(t.aim).toEqual({ "a-site": "a-main", "b-site": "b-main", "mid-courtyard": "mid-top" });
+    // aim carries the sites, the mid anchor, and (authored forwardHolds) each forward hold's way in
+    expect(t.aim).toEqual({
+      "a-site": "a-main", "b-site": "b-main", "mid-courtyard": "mid-top",
+      "a-main": "a-lobby", "a-wine": "a-main", "b-main": "b-lobby",
+    });
+    // b-boathouse is authored but dropped: it has no sightline onto the way in it would watch
+    expect(t.forwardHolds).toEqual([
+      { site: "A", zone: "a-main", aim: "a-lobby" }, { site: "A", zone: "a-wine", aim: "a-main" },
+      { site: "B", zone: "b-main", aim: "b-lobby" },
+    ]);
     expect(t.smokes["a-site"]).toEqual(["a-main", "a-rafters", "a-wine"]);
     expect(t.smokes["b-site"]).toEqual(["b-main", "b-boathouse"]);
     expect(t.smokes["mid-courtyard"]).toEqual(["mid-top"]);
@@ -64,6 +73,23 @@ describe.each(MAP_IDS.map((id) => [id] as const))("derived tactics: %s", (id: Ma
       const aim = t.aim[s.zone]!;
       const spots = nav.zoneNodes(s.zone).filter((n) => nav.sightInto(n, aim) > 0);
       expect(spots.length, `${s.zone}: spots that see ${aim}`).toBeGreaterThan(0);
+    }
+  });
+
+  it("forward holds: an off-site zone with a spot that sees the way in it watches", () => {
+    const siteZones = new Set(t.sites.map((s) => s.zone));
+    const letters = new Set(t.sites.map((s) => s.site));
+    for (const h of t.forwardHolds) {
+      expect(letters.has(h.site), `${h.zone} site ${h.site}`).toBe(true);
+      expect(zoneIds.has(h.zone), h.zone).toBe(true);
+      expect(siteZones.has(h.zone), `${h.zone} is off-site`).toBe(false);
+      expect(nav.zoneNodes(h.zone).length, `${h.zone} standing points`).toBeGreaterThan(0);
+      expect(h.aim, `${h.zone} aim`).not.toBeNull();
+      expect(zoneIds.has(h.aim!), h.aim!).toBe(true);
+      // the policy reads this: a defender holding the forward zone watches its way in
+      expect(t.aim[h.zone], `aim[${h.zone}]`).toBe(h.aim);
+      const spots = nav.zoneNodes(h.zone).filter((n) => nav.sightInto(n, h.aim!) > 0);
+      expect(spots.length, `${h.zone}: spots that see ${h.aim}`).toBeGreaterThan(0);
     }
   });
 

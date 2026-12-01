@@ -20,6 +20,7 @@ import {
   OPEN_POSTURE,
   type Combatant,
   type WeaponSpec,
+  type DuelResult,
 } from "@pv/combat-engine";
 import {
   AbilityEngine,
@@ -42,6 +43,7 @@ import type {
   PerceptionTrack,
   RoundEndReason,
   RoundResult,
+  PlayerCombatTally,
   Side,
   SimEvent,
   SimPlayer,
@@ -317,6 +319,8 @@ export class RoundSimulator {
     const stackStats = { waits: 0, ticks: 0, timeouts: 0 };
     // Report-only round measurements (config.collectStats).
     const collect = this.cfg.collectStats === true;
+    // Report-only per-player gunfire tally (config.collectBoxScore), summed from the duels.
+    this.combatTally = this.cfg.collectBoxScore === true ? new Map() : null;
     let overlapTicks = 0, minPairDistance = Number.POSITIVE_INFINITY;
     const siteArrivals: Array<{ playerId: string; zoneId: string; atMs: number }> = [];
     const zonePresence: Array<{ atMs: number; attack: string[]; defense: string[] }> = [];
@@ -805,6 +809,7 @@ export class RoundSimulator {
             } satisfies RoundStats,
           }
         : {}),
+      ...(this.combatTally ? { combat: Object.fromEntries(this.combatTally) } : {}),
     };
   }
 
@@ -837,6 +842,8 @@ export class RoundSimulator {
   private readonly prevPos = new Map<string, { x: number; y: number }>();
   /** Peeks this round by technique (report-only; RoundStats.peeks). */
   private peekCount: Record<PeekKind | "rePeek" | "disengage", number> = { walkIn: 0, swing: 0, slice: 0, jiggle: 0, rePeek: 0, disengage: 0 };
+  /** Per-player gunfire tally for the round (config.collectBoxScore); null = not collecting. */
+  private combatTally: Map<string, PlayerCombatTally> | null = null;
   /** A jiggler is back behind its cover until this elapsedMs. */
   private readonly coverUntil = new Map<string, number>();
   /** A jiggler's re-peek target: the enemy it disengaged from (its next duel with it is a pre-aimed swing). */
@@ -1733,6 +1740,37 @@ export class RoundSimulator {
     return r.path[r.path.length - 2]; // the choke adjacent to this zone on the enemy's approach
   }
 
+  /**
+   * Sum one resolved duel's gunfire into the round's per-player tally (report-only box score).
+   * A pure read of the already-resolved DuelResult — it never touches state, the RNG or the
+   * outcome, so collecting it cannot change the round. Molly / detonation deaths are not duels and
+   * are counted nowhere here.
+   */
+  private tallyDuel(r: DuelResult, aId: string, bId: string): void {
+    const tally = this.combatTally;
+    if (!tally) return;
+    const slot = (id: string): PlayerCombatTally => {
+      let t = tally.get(id);
+      if (!t) tally.set(id, (t = { damageDealt: 0, headshotHits: 0, bodyHits: 0, legHits: 0, shotsFired: 0, shotsHit: 0 }));
+      return t;
+    };
+    for (const ev of r.events) {
+      if (ev.kind !== "damage" || !ev.amount || ev.amount <= 0) continue;
+      const t = slot(ev.actor);
+      t.damageDealt += ev.amount;
+      if (ev.location === "head") t.headshotHits += 1;
+      else if (ev.location === "leg") t.legHits += 1;
+      else t.bodyHits += 1;
+    }
+    for (const id of [aId, bId]) {
+      const o = r.outcomes[id];
+      if (!o) continue;
+      const t = slot(id);
+      t.shotsFired += o.shotsFired;
+      t.shotsHit += o.shotsHit;
+    }
+  }
+
   private resolveEngagements(
     state: SimState,
     sight: ReturnType<PerceptionEngine["perceive"]>,
@@ -1911,6 +1949,9 @@ export class RoundSimulator {
             if (this.cfg.soundDetail) this.shotLog.push({ position: { ...shooter.position }, elapsedMs: state.elapsedMs });
           }
         }
+        // Report-only box-score tally: sum this duel's gunfire into each shooter's round totals.
+        // Pure read of the already-resolved duel — never touches state, RNG or the outcome.
+        if (this.combatTally) this.tallyDuel(r, a.id, b.id);
         // Attrition: whoever survives the duel keeps a share (cfg.damageCarryover) of the damage it
         // took into the next fight. At 0 a winner re-fights every duel at full health, so one player
         // can chain 1v1s against a group; the carry-over is the Lanchester attrition that makes

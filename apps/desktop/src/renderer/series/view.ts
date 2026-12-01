@@ -3,6 +3,7 @@
 // @pv/match-runner untouched (mastery, scouting, the AI's recommended choice).
 import type { SeriesGameView, SeriesMapView, SeriesTeam, SeriesView, StartSide, VetoActionView } from '../../shared/series.ts';
 import { toMapId } from '../../shared/maps.ts';
+import { mergePlayerStats, type PlayerMatchStats } from '../../../../../packages/match-runner/src/box-score.ts';
 
 // ── how certain a mastery number is ─────────────────────────────────────────────
 // `uncertainty` is one standard deviation of the 0..1 estimate. Below 0.06 the number is read as
@@ -165,6 +166,19 @@ export function vetoBriefing(view: SeriesView): VetoBriefing {
     if (gap < 0 && (!risk || -gap > risk.gap)) risk = { map: m.map, gap: -gap };
   }
   return { games: view.format.games, ourBest, edge, risk };
+}
+
+// ── box score (post-match player stats) ──────────────────────────────────────────
+/** True once at least one played map carries a full box score (engine `boxScore`). */
+export function hasBoxScore(view: SeriesView): boolean {
+  return view.games.some((g) => g.box && Object.keys(g.box).length > 0);
+}
+
+/** Series-wide player box score: every played map's per-player line summed (mergePlayerStats). */
+export function seriesBoxScore(view: SeriesView): Record<string, PlayerMatchStats> {
+  const acc = new Map<string, PlayerMatchStats>();
+  for (const g of view.games) if (g.box) for (const line of Object.values(g.box)) mergePlayerStats(acc, line);
+  return Object.fromEntries(acc);
 }
 
 /** The most recent veto action (highest step), for emphasising the just-happened move. */

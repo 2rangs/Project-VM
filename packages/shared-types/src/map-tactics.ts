@@ -20,6 +20,16 @@ export interface SiteTactics {
   readonly defenseTravelMs: number | null;
 }
 
+/** A forward (off-site) defensive hold: where a defender stands and the way in it watches. */
+export interface ForwardHold {
+  /** Site letter this hold defends ("A", "B", "C"). */
+  readonly site: string;
+  /** The off-site zone the defender holds. */
+  readonly zone: string;
+  /** The way in it watches, or null. */
+  readonly aim: string | null;
+}
+
 export interface MapTactics {
   readonly mapId: string;
   readonly attackerSpawn: string;
@@ -33,6 +43,12 @@ export interface MapTactics {
   readonly smokes: Readonly<Record<string, readonly string[]>>;
   /** Where the five defenders start, by roster index. */
   readonly defenderStarts: readonly string[];
+  /**
+   * Forward (off-site) defensive hold candidates per site, best first: the zone to hold and the
+   * way in it watches (aim). Empty / omitted on a map with no authored list. The per-round choice
+   * of which defenders take one is the policy's (team-engine forwardHoldStarts).
+   */
+  readonly forwardHolds?: readonly ForwardHold[];
   /**
    * Ground the attack holds first: zones the attackers reach from their spawn before the defenders
    * reach them from theirs (spawns and sites excluded). A defender changing position before the

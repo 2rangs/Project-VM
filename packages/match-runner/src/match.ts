@@ -26,7 +26,9 @@ import {
   type NavTraceEvent,
   type RoundStats,
   type EngagementRecord, type PlantRecord,
+  type RoundCombatTally,
 } from "@pv/round-simulator";
+import { computeBoxScore, type MatchBoxScore, type RoundInput, type RoundPlayer } from "./box-score.js";
 import { lossBonusTierFor, type TeamEconomyState } from "@pv/economy-engine";
 import {
   loadSpatial,
@@ -60,7 +62,7 @@ import {
 import { applyRoundForm, rosterConsistency, rosterInfoProfiles, rosterPlayerIds, rosterProfiles, rosterSkills, rosterTraits, type RosterPlayer, type RosterProfile } from "./teams.js";
 import { CommsLedger, type InfoProfile } from "@pv/decision-engine";
 import { resolveMidPlan, type PlayerProfile, type ResolvedMidSidePlan } from "@pv/shared-types";
-import { MidControlTracker, OpponentModel, decideMidCall, defenderStartsFor, type MidControlRecord, type OpponentRead, type PlanSummary, type PolicyTuning, type RoundObservation, type SiteKey } from "@pv/team-engine";
+import { MidControlTracker, OpponentModel, decideMidCall, defenderStartsFor, forwardHoldStarts, type MidControlRecord, type OpponentRead, type PlanSummary, type PolicyTuning, type RoundObservation, type SiteKey } from "@pv/team-engine";
 import { MAP_IDS, isMapId } from "@pv/spatial-engine";
 import { toPolicyOrder, type TeamOrder } from "./orders.js";
 // [series] per-team inputs + series metadata (additive; see ./team-inputs.ts)
@@ -156,6 +158,14 @@ export interface MatchConfig {
   readonly collectStats?: boolean;
   /** Keep every duel's engagement record (RoundRecord.engagements; round-simulator traceCommands). Diagnostics; passive. */
   readonly traceEngagements?: boolean;
+  /**
+   * Compute the post-match player box score (MatchResult.boxScore) and keep each round's gunfire
+   * tally (RoundRecord.combat → round-simulator collectBoxScore): K/D, KAST, ADR, headshot %, first
+   * kills/deaths, multikills, clutches, trades and economy efficiency. Default false. Passive — the
+   * tally only sums already-resolved duels (zero tick cost) and the box score is aggregated once
+   * after the match, so outcomes are byte-identical with and without it.
+   */
+  readonly boxScore?: boolean;
   /**
    * Plant tactics (docs/ENGINE_TRUTH.md §12): the carrier chooses the plant spot (plant-spot.ts),
    * post-plant guards take posts by the spike's position, the retake reads the spike position, and
@@ -253,6 +263,16 @@ export interface MatchConfig {
    */
   readonly saverHunt?: boolean;
   /**
+   * Forward defensive holds (docs/handoff/forward-holds.md): before the plant, a principled subset
+   * of defenders start on a forward (off-site) angle from the map's `forwardHolds` candidates
+   * (open-aim) instead of stacking on the site — catching the attack's entry earlier. Which
+   * defenders go forward is chosen per round by role (aggression), economy (one controlled pick on
+   * an eco), count (more on a full buy) and the opponent's attack-site tendency; a deep anchor is
+   * always kept on each site. Behind a flag; default false until gated. Breeze/Fracture have no
+   * forward-hold data and are unaffected.
+   */
+  readonly forwardHolds?: boolean;
+  /**
    * Minimum throw rates (throws per second of holding a post-plant posture). A player's floor is
    * the larger of their team's and their own entry; nobody throws less often than their floor,
    * however disciplined their ratings. Keys are game-data team ids / player ids.
@@ -315,6 +335,8 @@ export interface RoundRecord {
   readonly navTrace?: readonly NavTraceEvent[];
   /** Report-only movement / crowd measurements of the round; present only when `collectStats` is on. */
   readonly stats?: RoundStats;
+  /** Per-player gunfire tally (damage / headshots / shots) of the round; present only when `boxScore` is on. */
+  readonly combat?: RoundCombatTally;
   /** Every duel of the round (round-simulator EngagementRecord); present only with `traceEngagements`. */
   readonly engagements?: readonly EngagementRecord[];
   /** Where the spike went down: position, site, candidate spot and its kind, who chose it (planted rounds only). */
@@ -346,6 +368,8 @@ export interface MatchResult {
   readonly rounds: readonly RoundRecord[];
   readonly memory: Readonly<Record<TeamSlot, OpponentMemory>>;
   readonly wentToOvertime: boolean;
+  /** Post-match player box score (per real player id); present only when `config.boxScore` is on. */
+  readonly boxScore?: MatchBoxScore;
 }
 
 export interface RunMatchOptions {
@@ -846,7 +870,17 @@ export class MatchEngine {
     this.policies.attack.setMidPlan(midPlans.attack);
     this.policies.defense.setMidPlan(midPlans.defense);
     const defenseEco = !pistol && buys[defender].tier === "eco";
-    const defSpawns = this.defenderStarts(defender, midPlans.defense, defenseEco);
+    let defSpawns = this.defenderStarts(defender, midPlans.defense, defenseEco);
+    // Forward holds: swap a principled subset of the site-stacked starts for forward angles
+    // (role / economy / count / opponent — team-engine forwardHoldStarts). Precomputed candidates
+    // (this.tactics.forwardHolds); the per-round pick is O(defenders).
+    if (config.forwardHolds) {
+      defSpawns = forwardHoldStarts(this.tactics, defSpawns, {
+        aggression: this.profilesBySlot[defender].map((p) => p.aggression),
+        buy: buys[defender].tier,
+        attackSite: readBefore[defender]?.attackSite.probability ?? null,
+      });
+    }
     const defenders: MatchRoundTeam = {
       teamId: this.teamRef(defender).id,
       economy: toEconomyState(preBuy[defender], "defense", buys[defender]),
@@ -865,7 +899,7 @@ export class MatchEngine {
       mapId: config.map,
       matchId: this.matchId,
       roundId: `r${roundNumber}`,
-      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.collectStats ? { collectStats: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...this.simTuning },
+      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.collectStats ? { collectStats: true } : {}), ...(config.boxScore ? { collectBoxScore: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...this.simTuning },
     });
     // Clear orders so they do not leak into the next round (the session re-sets them each round).
     this.policies.attack.setOrder(null);
@@ -967,6 +1001,7 @@ export class MatchEngine {
       }),
       ...(result.navTrace ? { navTrace: result.navTrace } : {}),
       ...(result.stats ? { stats: result.stats } : {}),
+      ...(result.combat ? { combat: result.combat } : {}),
       ...(config.traceEngagements && result.engagementTrace ? { engagements: result.engagementTrace } : {}),
       ...(result.plant ? { plant: result.plant } : {}),
       ...(midTruth ? { mid: midTruth } : {}),
@@ -975,6 +1010,32 @@ export class MatchEngine {
     this.options.onRound?.(record, { ...score });
     this.roundNumber += 1;
     return record;
+  }
+
+  /** Each round as the box score reads it: the ten players with their real identity + this round's events/tally. */
+  private boxScoreRoundInputs(): RoundInput[] {
+    return this.rounds.map((r) => {
+      const defender = other(r.attacker);
+      const players: RoundPlayer[] = [];
+      for (const slot of [r.attacker, defender] as const) {
+        const side: Side = slot === r.attacker ? "attack" : "defense";
+        const prefix = side === "attack" ? "atk" : "def";
+        const ids = this.playerIdsBySlot[slot];
+        const teamId = this.teamRef(slot).id;
+        for (let i = 0; i < 5; i++) {
+          players.push({
+            simId: `${prefix}${i + 1}`,
+            side,
+            playerId: ids[i] ?? `${teamId}:${i + 1}`,
+            teamId,
+            teamSlot: slot,
+            agentId: COMP_LOADOUTS[i]!.agent,
+            creditsSpent: r.buys[slot].players[i]?.spent ?? 0,
+          });
+        }
+      }
+      return { events: r.events, winnerSide: r.winnerSide, players, ...(r.combat ? { combat: r.combat } : {}) };
+    });
   }
 
   result(): MatchResult {
@@ -987,6 +1048,7 @@ export class MatchEngine {
       rounds: this.rounds,
       memory: this.memory,
       wentToOvertime: this.wentToOvertime,
+      ...(this.config.boxScore ? { boxScore: computeBoxScore(this.boxScoreRoundInputs()) } : {}),
     };
   }
 }

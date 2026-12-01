@@ -1,0 +1,2619 @@
+{
+ "mapId": "haven",
+ "openAimCode": "triad",
+ "scenarios": [
+  {
+   "shareCode": "7495fd101ae3bdf1",
+   "name": "Haven A long HOLD",
+   "openAimType": "aim",
+   "playerRole": "defender-hold",
+   "enemyMeaning": "attacker-peekers",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     6790,
+     -7380,
+     103
+    ],
+    "zone": "a-long",
+    "yawRad": 3.7
+   },
+   "enemyCount": 0,
+   "enemies": []
+  },
+  {
+   "shareCode": "a0eabce7d9360791",
+   "name": "Haven C HOLDING IMMORTAL OP",
+   "openAimType": "hold",
+   "playerRole": "defender-hold",
+   "enemyMeaning": "attacker-peekers",
+   "playCount": 0,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     -2730,
+     -9650,
+     203
+    ],
+    "zone": "c-site",
+    "yawRad": 4.677
+   },
+   "enemyCount": 2,
+   "enemies": [
+    {
+     "label": "Copycat 1",
+     "uu": [
+      -2260,
+      -5410,
+      103
+     ],
+     "zone": "c-lobby",
+     "zoneDistM": 6.9,
+     "bearingDeg": 83.7,
+     "rangeM": 42.7
+    },
+    {
+     "label": "Copycat 2",
+     "uu": [
+      -2260,
+      -5410,
+      133
+     ],
+     "zone": "c-lobby",
+     "zoneDistM": 6.9,
+     "bearingDeg": 83.7,
+     "rangeM": 42.7
+    }
+   ]
+  },
+  {
+   "shareCode": "4197c50212e874f1",
+   "name": "Haven mid window peekers",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     1940,
+     -8980,
+     703
+    ],
+    "zone": "b-site",
+    "yawRad": 4.625
+   },
+   "enemyCount": 0,
+   "enemies": []
+  },
+  {
+   "shareCode": "46029355cfd99cf1",
+   "name": "Easy-Haven \u2014 A Long attack, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 42049,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     3040,
+     -4550,
+     300
+    ],
+    "zone": "a-garden",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 19,
+   "enemies": [
+    {
+     "label": "A Long 1",
+     "uu": [
+      4550,
+      -7020,
+      300
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 13.5,
+     "bearingDeg": -58.6,
+     "rangeM": 28.9
+    },
+    {
+     "label": "A Long 2",
+     "uu": [
+      6890,
+      -7510,
+      101
+     ],
+     "zone": "a-long",
+     "zoneDistM": 9.1,
+     "bearingDeg": -37.6,
+     "rangeM": 48.6
+    },
+    {
+     "label": "A Long 3",
+     "uu": [
+      7310,
+      -7290,
+      100
+     ],
+     "zone": "a-long",
+     "zoneDistM": 11.7,
+     "bearingDeg": -32.7,
+     "rangeM": 50.7
+    },
+    {
+     "label": "A Long 4",
+     "uu": [
+      4920,
+      -5920,
+      500
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 15.2,
+     "bearingDeg": -36.1,
+     "rangeM": 23.3
+    },
+    {
+     "label": "A Long 5",
+     "uu": [
+      4180,
+      -7020,
+      300
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 10.6,
+     "bearingDeg": -65.2,
+     "rangeM": 27.2
+    },
+    {
+     "label": "A Long 6",
+     "uu": [
+      4550,
+      -5770,
+      300
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 12.1,
+     "bearingDeg": -38.9,
+     "rangeM": 19.4
+    },
+    {
+     "label": "A Long 7",
+     "uu": [
+      7300,
+      -6780,
+      100
+     ],
+     "zone": "a-long",
+     "zoneDistM": 11.0,
+     "bearingDeg": -27.6,
+     "rangeM": 48.1
+    },
+    {
+     "label": "A Long 8",
+     "uu": [
+      6520,
+      -6770,
+      100
+     ],
+     "zone": "a-long",
+     "zoneDistM": 3.4,
+     "bearingDeg": -32.5,
+     "rangeM": 41.3
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      7230,
+      -8930,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.7,
+     "bearingDeg": -46.3,
+     "rangeM": 60.6
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      6730,
+      -9730,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 6.6,
+     "bearingDeg": -54.5,
+     "rangeM": 63.6
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      7320,
+      -8470,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 12.6,
+     "bearingDeg": -42.5,
+     "rangeM": 58.0
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      5760,
+      -9170,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 5.5,
+     "bearingDeg": -59.5,
+     "rangeM": 53.6
+    },
+    {
+     "label": "A Site 5",
+     "uu": [
+      4880,
+      -8670,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 15.3,
+     "bearingDeg": -65.9,
+     "rangeM": 45.1
+    },
+    {
+     "label": "A Site 6",
+     "uu": [
+      6560,
+      -11020,
+      300
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 5.7,
+     "bearingDeg": -61.5,
+     "rangeM": 73.7
+    },
+    {
+     "label": "A Site 7",
+     "uu": [
+      6080,
+      -9560,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 4.1,
+     "bearingDeg": -58.8,
+     "rangeM": 58.6
+    },
+    {
+     "label": "A Short 1",
+     "uu": [
+      5580,
+      -7680,
+      300
+     ],
+     "zone": "a-long",
+     "zoneDistM": 10.0,
+     "bearingDeg": -50.9,
+     "rangeM": 40.3
+    },
+    {
+     "label": "A Short 2",
+     "uu": [
+      6240,
+      -7700,
+      300
+     ],
+     "zone": "a-long",
+     "zoneDistM": 8.0,
+     "bearingDeg": -44.5,
+     "rangeM": 44.9
+    },
+    {
+     "label": "A Site 8",
+     "uu": [
+      5830,
+      -10750,
+      300
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 9.3,
+     "bearingDeg": -65.8,
+     "rangeM": 68.0
+    },
+    {
+     "label": "A Site 9",
+     "uu": [
+      5240,
+      -10740,
+      300
+     ],
+     "zone": "a-link",
+     "zoneDistM": 10.0,
+     "bearingDeg": -70.4,
+     "rangeM": 65.7
+    }
+   ]
+  },
+  {
+   "shareCode": "afcbc73b0048afcc",
+   "name": "Hard-Haven \u2014 A Long attack, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 327600,
+   "difficulties": [
+    "easy"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     3040,
+     -4550,
+     300
+    ],
+    "zone": "a-garden",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 19,
+   "enemies": [
+    {
+     "label": "A Long 1",
+     "uu": [
+      4550,
+      -7020,
+      300
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 13.5,
+     "bearingDeg": -58.6,
+     "rangeM": 28.9
+    },
+    {
+     "label": "A Long 2",
+     "uu": [
+      6890,
+      -7510,
+      101
+     ],
+     "zone": "a-long",
+     "zoneDistM": 9.1,
+     "bearingDeg": -37.6,
+     "rangeM": 48.6
+    },
+    {
+     "label": "A Long 3",
+     "uu": [
+      7310,
+      -7290,
+      100
+     ],
+     "zone": "a-long",
+     "zoneDistM": 11.7,
+     "bearingDeg": -32.7,
+     "rangeM": 50.7
+    },
+    {
+     "label": "A Long 4",
+     "uu": [
+      4920,
+      -5920,
+      500
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 15.2,
+     "bearingDeg": -36.1,
+     "rangeM": 23.3
+    },
+    {
+     "label": "A Long 5",
+     "uu": [
+      4180,
+      -7020,
+      300
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 10.6,
+     "bearingDeg": -65.2,
+     "rangeM": 27.2
+    },
+    {
+     "label": "A Long 6",
+     "uu": [
+      4550,
+      -5770,
+      300
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 12.1,
+     "bearingDeg": -38.9,
+     "rangeM": 19.4
+    },
+    {
+     "label": "A Long 7",
+     "uu": [
+      7300,
+      -6780,
+      100
+     ],
+     "zone": "a-long",
+     "zoneDistM": 11.0,
+     "bearingDeg": -27.6,
+     "rangeM": 48.1
+    },
+    {
+     "label": "A Long 8",
+     "uu": [
+      6520,
+      -6770,
+      100
+     ],
+     "zone": "a-long",
+     "zoneDistM": 3.4,
+     "bearingDeg": -32.5,
+     "rangeM": 41.3
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      7230,
+      -8930,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.7,
+     "bearingDeg": -46.3,
+     "rangeM": 60.6
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      6730,
+      -9730,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 6.6,
+     "bearingDeg": -54.5,
+     "rangeM": 63.6
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      7320,
+      -8470,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 12.6,
+     "bearingDeg": -42.5,
+     "rangeM": 58.0
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      5760,
+      -9170,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 5.5,
+     "bearingDeg": -59.5,
+     "rangeM": 53.6
+    },
+    {
+     "label": "A Site 5",
+     "uu": [
+      4880,
+      -8670,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 15.3,
+     "bearingDeg": -65.9,
+     "rangeM": 45.1
+    },
+    {
+     "label": "A Site 6",
+     "uu": [
+      6560,
+      -11020,
+      300
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 5.7,
+     "bearingDeg": -61.5,
+     "rangeM": 73.7
+    },
+    {
+     "label": "A Site 7",
+     "uu": [
+      6080,
+      -9560,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 4.1,
+     "bearingDeg": -58.8,
+     "rangeM": 58.6
+    },
+    {
+     "label": "A Short 1",
+     "uu": [
+      5580,
+      -7680,
+      300
+     ],
+     "zone": "a-long",
+     "zoneDistM": 10.0,
+     "bearingDeg": -50.9,
+     "rangeM": 40.3
+    },
+    {
+     "label": "A Short 2",
+     "uu": [
+      6240,
+      -7700,
+      300
+     ],
+     "zone": "a-long",
+     "zoneDistM": 8.0,
+     "bearingDeg": -44.5,
+     "rangeM": 44.9
+    },
+    {
+     "label": "A Site 8",
+     "uu": [
+      5830,
+      -10750,
+      300
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 9.3,
+     "bearingDeg": -65.8,
+     "rangeM": 68.0
+    },
+    {
+     "label": "A Site 9",
+     "uu": [
+      5240,
+      -10740,
+      300
+     ],
+     "zone": "a-link",
+     "zoneDistM": 10.0,
+     "bearingDeg": -70.4,
+     "rangeM": 65.7
+    }
+   ]
+  },
+  {
+   "shareCode": "935efd2987c64ad4",
+   "name": "Hard-Haven \u2014 A Long attack, pre-aim (random)",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 700705,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     3040,
+     -4550,
+     300
+    ],
+    "zone": "a-garden",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 23,
+   "enemies": [
+    {
+     "label": "A Long 1",
+     "uu": [
+      4550,
+      -7020,
+      300
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 13.5,
+     "bearingDeg": -58.6,
+     "rangeM": 28.9
+    },
+    {
+     "label": "A Long 2",
+     "uu": [
+      6890,
+      -7510,
+      101
+     ],
+     "zone": "a-long",
+     "zoneDistM": 9.1,
+     "bearingDeg": -37.6,
+     "rangeM": 48.6
+    },
+    {
+     "label": "A Long 3",
+     "uu": [
+      7310,
+      -7290,
+      100
+     ],
+     "zone": "a-long",
+     "zoneDistM": 11.7,
+     "bearingDeg": -32.7,
+     "rangeM": 50.7
+    },
+    {
+     "label": "A Long 4",
+     "uu": [
+      4920,
+      -5920,
+      500
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 15.2,
+     "bearingDeg": -36.1,
+     "rangeM": 23.3
+    },
+    {
+     "label": "A Long 5",
+     "uu": [
+      4180,
+      -7020,
+      300
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 10.6,
+     "bearingDeg": -65.2,
+     "rangeM": 27.2
+    },
+    {
+     "label": "A Long 6",
+     "uu": [
+      4550,
+      -5770,
+      300
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 12.1,
+     "bearingDeg": -38.9,
+     "rangeM": 19.4
+    },
+    {
+     "label": "A Long 7",
+     "uu": [
+      7300,
+      -6780,
+      100
+     ],
+     "zone": "a-long",
+     "zoneDistM": 11.0,
+     "bearingDeg": -27.6,
+     "rangeM": 48.1
+    },
+    {
+     "label": "A Long 8",
+     "uu": [
+      6520,
+      -6770,
+      100
+     ],
+     "zone": "a-long",
+     "zoneDistM": 3.4,
+     "bearingDeg": -32.5,
+     "rangeM": 41.3
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      7230,
+      -8930,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.7,
+     "bearingDeg": -46.3,
+     "rangeM": 60.6
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      6730,
+      -9730,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 6.6,
+     "bearingDeg": -54.5,
+     "rangeM": 63.6
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      7320,
+      -8470,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 12.6,
+     "bearingDeg": -42.5,
+     "rangeM": 58.0
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      5760,
+      -9170,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 5.5,
+     "bearingDeg": -59.5,
+     "rangeM": 53.6
+    },
+    {
+     "label": "A Site 5",
+     "uu": [
+      4880,
+      -8670,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 15.3,
+     "bearingDeg": -65.9,
+     "rangeM": 45.1
+    },
+    {
+     "label": "A Site 6",
+     "uu": [
+      6560,
+      -11020,
+      300
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 5.7,
+     "bearingDeg": -61.5,
+     "rangeM": 73.7
+    },
+    {
+     "label": "A Site 7",
+     "uu": [
+      6080,
+      -9560,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 4.1,
+     "bearingDeg": -58.8,
+     "rangeM": 58.6
+    },
+    {
+     "label": "A Short 1",
+     "uu": [
+      5580,
+      -7680,
+      300
+     ],
+     "zone": "a-long",
+     "zoneDistM": 10.0,
+     "bearingDeg": -50.9,
+     "rangeM": 40.3
+    },
+    {
+     "label": "A Short 2",
+     "uu": [
+      6240,
+      -7700,
+      300
+     ],
+     "zone": "a-long",
+     "zoneDistM": 8.0,
+     "bearingDeg": -44.5,
+     "rangeM": 44.9
+    },
+    {
+     "label": "A Site 8",
+     "uu": [
+      5830,
+      -10750,
+      300
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 9.3,
+     "bearingDeg": -65.8,
+     "rangeM": 68.0
+    },
+    {
+     "label": "A Site 9",
+     "uu": [
+      5240,
+      -10740,
+      300
+     ],
+     "zone": "a-link",
+     "zoneDistM": 10.0,
+     "bearingDeg": -70.4,
+     "rangeM": 65.7
+    },
+    {
+     "label": "A Short 3",
+     "uu": [
+      3400,
+      -8540,
+      0
+     ],
+     "zone": "a-sewer",
+     "zoneDistM": 6.3,
+     "bearingDeg": -84.8,
+     "rangeM": 40.1
+    },
+    {
+     "label": "A Lobby 1",
+     "uu": [
+      2990,
+      -6700,
+      300
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 6.3,
+     "bearingDeg": -91.3,
+     "rangeM": 21.5
+    },
+    {
+     "label": "A Lobby 2",
+     "uu": [
+      2960,
+      -5600,
+      342
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 8.2,
+     "bearingDeg": -94.4,
+     "rangeM": 10.5
+    },
+    {
+     "label": "A Short 4",
+     "uu": [
+      5450,
+      -8350,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 12.3,
+     "bearingDeg": -57.6,
+     "rangeM": 45.0
+    }
+   ]
+  },
+  {
+   "shareCode": "17b1d2dfe79fd055",
+   "name": "Easy-Haven \u2014 A Short attack, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 45407,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     2970,
+     -4490,
+     300
+    ],
+    "zone": "a-garden",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 23,
+   "enemies": [
+    {
+     "label": "A Short 1",
+     "uu": [
+      3730,
+      -8500,
+      0
+     ],
+     "zone": "a-sewer",
+     "zoneDistM": 6.5,
+     "bearingDeg": -79.3,
+     "rangeM": 40.8
+    },
+    {
+     "label": "A Short 2",
+     "uu": [
+      3100,
+      -7960,
+      0
+     ],
+     "zone": "a-sewer",
+     "zoneDistM": 3.6,
+     "bearingDeg": -87.9,
+     "rangeM": 34.7
+    },
+    {
+     "label": "A Short 3",
+     "uu": [
+      3240,
+      -6850,
+      300
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 6.2,
+     "bearingDeg": -83.5,
+     "rangeM": 23.8
+    },
+    {
+     "label": "A Short 4",
+     "uu": [
+      3050,
+      -8550,
+      203
+     ],
+     "zone": "a-sewer",
+     "zoneDistM": 7.5,
+     "bearingDeg": -88.9,
+     "rangeM": 40.6
+    },
+    {
+     "label": "A Short 5",
+     "uu": [
+      4460,
+      -8510,
+      0
+     ],
+     "zone": "a-sewer",
+     "zoneDistM": 11.7,
+     "bearingDeg": -69.7,
+     "rangeM": 42.9
+    },
+    {
+     "label": "A Short 6",
+     "uu": [
+      4170,
+      -7990,
+      0
+     ],
+     "zone": "a-sewer",
+     "zoneDistM": 7.2,
+     "bearingDeg": -71.1,
+     "rangeM": 37.0
+    },
+    {
+     "label": "A Short 7",
+     "uu": [
+      5550,
+      -8380,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 11.4,
+     "bearingDeg": -56.4,
+     "rangeM": 46.7
+    },
+    {
+     "label": "A Short 8",
+     "uu": [
+      6170,
+      -8340,
+      700
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.0,
+     "bearingDeg": -50.3,
+     "rangeM": 50.1
+    },
+    {
+     "label": "A Short 9",
+     "uu": [
+      6220,
+      -7670,
+      300
+     ],
+     "zone": "a-long",
+     "zoneDistM": 7.7,
+     "bearingDeg": -44.4,
+     "rangeM": 45.5
+    },
+    {
+     "label": "A Short 10",
+     "uu": [
+      5560,
+      -7670,
+      300
+     ],
+     "zone": "a-long",
+     "zoneDistM": 10.1,
+     "bearingDeg": -50.8,
+     "rangeM": 41.0
+    },
+    {
+     "label": "A Short 11",
+     "uu": [
+      5550,
+      -8020,
+      300
+     ],
+     "zone": "a-long",
+     "zoneDistM": 13.0,
+     "bearingDeg": -53.8,
+     "rangeM": 43.7
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      7260,
+      -9160,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.5,
+     "bearingDeg": -47.4,
+     "rangeM": 63.4
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      6760,
+      -9410,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 4.9,
+     "bearingDeg": -52.4,
+     "rangeM": 62.1
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      5750,
+      -9490,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 6.2,
+     "bearingDeg": -60.9,
+     "rangeM": 57.2
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      5830,
+      -10730,
+      300
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 9.3,
+     "bearingDeg": -65.4,
+     "rangeM": 68.6
+    },
+    {
+     "label": "A Site 5",
+     "uu": [
+      5350,
+      -10470,
+      300
+     ],
+     "zone": "a-link",
+     "zoneDistM": 11.3,
+     "bearingDeg": -68.3,
+     "rangeM": 64.4
+    },
+    {
+     "label": "A2L1",
+     "uu": [
+      6650,
+      -10290,
+      900
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 2.0,
+     "bearingDeg": -57.6,
+     "rangeM": 68.7
+    },
+    {
+     "label": "A2L2",
+     "uu": [
+      6870,
+      -10300,
+      900
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 2.3,
+     "bearingDeg": -56.1,
+     "rangeM": 70.0
+    },
+    {
+     "label": "A Site 6",
+     "uu": [
+      4860,
+      -9940,
+      300
+     ],
+     "zone": "a-link",
+     "zoneDistM": 9.9,
+     "bearingDeg": -70.9,
+     "rangeM": 57.7
+    },
+    {
+     "label": "A Site 7",
+     "uu": [
+      4920,
+      -8770,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 14.6,
+     "bearingDeg": -65.5,
+     "rangeM": 47.0
+    },
+    {
+     "label": "A Site 8",
+     "uu": [
+      7280,
+      -8570,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 11.7,
+     "bearingDeg": -43.4,
+     "rangeM": 59.3
+    },
+    {
+     "label": "A Site 9",
+     "uu": [
+      6050,
+      -9560,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 4.2,
+     "bearingDeg": -58.7,
+     "rangeM": 59.3
+    },
+    {
+     "label": "A Site 10",
+     "uu": [
+      6860,
+      -10640,
+      300
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 2.2,
+     "bearingDeg": -57.7,
+     "rangeM": 72.8
+    }
+   ]
+  },
+  {
+   "shareCode": "f4dd449a25c0afdf",
+   "name": "Hard-Haven \u2014 A Short attack, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 401698,
+   "difficulties": [
+    "easy"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     2970,
+     -4490,
+     300
+    ],
+    "zone": "a-garden",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 23,
+   "enemies": [
+    {
+     "label": "A Short 1",
+     "uu": [
+      3730,
+      -8500,
+      0
+     ],
+     "zone": "a-sewer",
+     "zoneDistM": 6.5,
+     "bearingDeg": -79.3,
+     "rangeM": 40.8
+    },
+    {
+     "label": "A Short 2",
+     "uu": [
+      3100,
+      -7960,
+      0
+     ],
+     "zone": "a-sewer",
+     "zoneDistM": 3.6,
+     "bearingDeg": -87.9,
+     "rangeM": 34.7
+    },
+    {
+     "label": "A Short 3",
+     "uu": [
+      3240,
+      -6850,
+      300
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 6.2,
+     "bearingDeg": -83.5,
+     "rangeM": 23.8
+    },
+    {
+     "label": "A Short 4",
+     "uu": [
+      3050,
+      -8550,
+      203
+     ],
+     "zone": "a-sewer",
+     "zoneDistM": 7.5,
+     "bearingDeg": -88.9,
+     "rangeM": 40.6
+    },
+    {
+     "label": "A Short 5",
+     "uu": [
+      4460,
+      -8510,
+      0
+     ],
+     "zone": "a-sewer",
+     "zoneDistM": 11.7,
+     "bearingDeg": -69.7,
+     "rangeM": 42.9
+    },
+    {
+     "label": "A Short 6",
+     "uu": [
+      4170,
+      -7990,
+      0
+     ],
+     "zone": "a-sewer",
+     "zoneDistM": 7.2,
+     "bearingDeg": -71.1,
+     "rangeM": 37.0
+    },
+    {
+     "label": "A Short 7",
+     "uu": [
+      5550,
+      -8380,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 11.4,
+     "bearingDeg": -56.4,
+     "rangeM": 46.7
+    },
+    {
+     "label": "A Short 8",
+     "uu": [
+      6170,
+      -8340,
+      700
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.0,
+     "bearingDeg": -50.3,
+     "rangeM": 50.1
+    },
+    {
+     "label": "A Short 9",
+     "uu": [
+      6220,
+      -7670,
+      300
+     ],
+     "zone": "a-long",
+     "zoneDistM": 7.7,
+     "bearingDeg": -44.4,
+     "rangeM": 45.5
+    },
+    {
+     "label": "A Short 10",
+     "uu": [
+      5560,
+      -7670,
+      300
+     ],
+     "zone": "a-long",
+     "zoneDistM": 10.1,
+     "bearingDeg": -50.8,
+     "rangeM": 41.0
+    },
+    {
+     "label": "A Short 11",
+     "uu": [
+      5550,
+      -8020,
+      300
+     ],
+     "zone": "a-long",
+     "zoneDistM": 13.0,
+     "bearingDeg": -53.8,
+     "rangeM": 43.7
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      7260,
+      -9160,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.5,
+     "bearingDeg": -47.4,
+     "rangeM": 63.4
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      6760,
+      -9410,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 4.9,
+     "bearingDeg": -52.4,
+     "rangeM": 62.1
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      5750,
+      -9490,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 6.2,
+     "bearingDeg": -60.9,
+     "rangeM": 57.2
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      5830,
+      -10730,
+      300
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 9.3,
+     "bearingDeg": -65.4,
+     "rangeM": 68.6
+    },
+    {
+     "label": "A Site 5",
+     "uu": [
+      5350,
+      -10470,
+      300
+     ],
+     "zone": "a-link",
+     "zoneDistM": 11.3,
+     "bearingDeg": -68.3,
+     "rangeM": 64.4
+    },
+    {
+     "label": "A2L1",
+     "uu": [
+      6650,
+      -10290,
+      900
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 2.0,
+     "bearingDeg": -57.6,
+     "rangeM": 68.7
+    },
+    {
+     "label": "A2L2",
+     "uu": [
+      6870,
+      -10300,
+      900
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 2.3,
+     "bearingDeg": -56.1,
+     "rangeM": 70.0
+    },
+    {
+     "label": "A Site 6",
+     "uu": [
+      4860,
+      -9940,
+      300
+     ],
+     "zone": "a-link",
+     "zoneDistM": 9.9,
+     "bearingDeg": -70.9,
+     "rangeM": 57.7
+    },
+    {
+     "label": "A Site 7",
+     "uu": [
+      4920,
+      -8770,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 14.6,
+     "bearingDeg": -65.5,
+     "rangeM": 47.0
+    },
+    {
+     "label": "A Site 8",
+     "uu": [
+      7280,
+      -8570,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 11.7,
+     "bearingDeg": -43.4,
+     "rangeM": 59.3
+    },
+    {
+     "label": "A Site 9",
+     "uu": [
+      6050,
+      -9560,
+      300
+     ],
+     "zone": "a-site",
+     "zoneDistM": 4.2,
+     "bearingDeg": -58.7,
+     "rangeM": 59.3
+    },
+    {
+     "label": "A Site 10",
+     "uu": [
+      6860,
+      -10640,
+      300
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 2.2,
+     "bearingDeg": -57.7,
+     "rangeM": 72.8
+    }
+   ]
+  },
+  {
+   "shareCode": "95db7dec27f4fb1c",
+   "name": "Easy-Haven \u2014 A site hold vs. flashes",
+   "openAimType": "flash",
+   "playerRole": "defender-hold",
+   "enemyMeaning": "attacker-peekers",
+   "playCount": 382660,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     4990,
+     -8780,
+     300
+    ],
+    "zone": "a-site",
+    "yawRad": 0
+   },
+   "enemyCount": 0,
+   "enemies": []
+  },
+  {
+   "shareCode": "6973bd707a594514",
+   "name": "Easy-Haven \u2014 C Long attack",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 36884,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     -1330,
+     -5170,
+     98
+    ],
+    "zone": "c-lobby",
+    "yawRad": 3.141592653589793
+   },
+   "enemyCount": 17,
+   "enemies": [
+    {
+     "label": "C Long 1",
+     "uu": [
+      -2650,
+      -6460,
+      100
+     ],
+     "zone": "c-cubby",
+     "zoneDistM": 5.4,
+     "bearingDeg": -135.7,
+     "rangeM": 18.5
+    },
+    {
+     "label": "C Long 2",
+     "uu": [
+      -1960,
+      -6820,
+      200
+     ],
+     "zone": "c-cubby",
+     "zoneDistM": 3.0,
+     "bearingDeg": -110.9,
+     "rangeM": 17.7
+    },
+    {
+     "label": "C Long 3",
+     "uu": [
+      -1970,
+      -6280,
+      200
+     ],
+     "zone": "c-cubby",
+     "zoneDistM": 3.2,
+     "bearingDeg": -120.0,
+     "rangeM": 12.8
+    },
+    {
+     "label": "C Site 1",
+     "uu": [
+      -3130,
+      -9510,
+      402
+     ],
+     "zone": "c-site",
+     "zoneDistM": 9.0,
+     "bearingDeg": -112.5,
+     "rangeM": 47.0
+    },
+    {
+     "label": "C Site 2",
+     "uu": [
+      -2450,
+      -9290,
+      602
+     ],
+     "zone": "c-site",
+     "zoneDistM": 2.9,
+     "bearingDeg": -105.2,
+     "rangeM": 42.7
+    },
+    {
+     "label": "C Site 3",
+     "uu": [
+      -2580,
+      -9510,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 5.4,
+     "bearingDeg": -106.1,
+     "rangeM": 45.2
+    },
+    {
+     "label": "C Site 4",
+     "uu": [
+      -3630,
+      -9650,
+      295
+     ],
+     "zone": "c-site",
+     "zoneDistM": 14.1,
+     "bearingDeg": -117.2,
+     "rangeM": 50.4
+    },
+    {
+     "label": "C Site 5",
+     "uu": [
+      -1520,
+      -9100,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 8.6,
+     "bearingDeg": -92.8,
+     "rangeM": 39.3
+    },
+    {
+     "label": "C Site 6",
+     "uu": [
+      -1180,
+      -9240,
+      405
+     ],
+     "zone": "c-window",
+     "zoneDistM": 12.0,
+     "bearingDeg": -87.9,
+     "rangeM": 40.7
+    },
+    {
+     "label": "C Site 7",
+     "uu": [
+      -3320,
+      -7850,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 14.9,
+     "bearingDeg": -126.6,
+     "rangeM": 33.4
+    },
+    {
+     "label": "C Site 8",
+     "uu": [
+      -1480,
+      -7870,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 14.5,
+     "bearingDeg": -93.2,
+     "rangeM": 27.0
+    },
+    {
+     "label": "C Garage 1",
+     "uu": [
+      250,
+      -8410,
+      100
+     ],
+     "zone": "c-garage",
+     "zoneDistM": 4.2,
+     "bearingDeg": -64.0,
+     "rangeM": 36.0
+    },
+    {
+     "label": "C Site 9",
+     "uu": [
+      -1160,
+      -9060,
+      405
+     ],
+     "zone": "c-window",
+     "zoneDistM": 11.5,
+     "bearingDeg": -87.5,
+     "rangeM": 38.9
+    },
+    {
+     "label": "C Site 10",
+     "uu": [
+      -3630,
+      -9050,
+      402
+     ],
+     "zone": "c-site",
+     "zoneDistM": 12.5,
+     "bearingDeg": -120.7,
+     "rangeM": 45.1
+    },
+    {
+     "label": "C Site 11",
+     "uu": [
+      -1200,
+      -10770,
+      200
+     ],
+     "zone": "c-link",
+     "zoneDistM": 13.5,
+     "bearingDeg": -88.7,
+     "rangeM": 56.0
+    },
+    {
+     "label": "C Site 12",
+     "uu": [
+      -330,
+      -10780,
+      300
+     ],
+     "zone": "c-link",
+     "zoneDistM": 8.1,
+     "bearingDeg": -79.9,
+     "rangeM": 57.0
+    },
+    {
+     "label": "C Site 13",
+     "uu": [
+      -2090,
+      -9520,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 5.9,
+     "bearingDeg": -99.9,
+     "rangeM": 44.2
+    }
+   ]
+  },
+  {
+   "shareCode": "03fb06bc6f0cfd56",
+   "name": "Hard-Haven \u2014 C Long attack",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 353329,
+   "difficulties": [
+    "easy"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     -1330,
+     -5170,
+     98
+    ],
+    "zone": "c-lobby",
+    "yawRad": 3.141592653589793
+   },
+   "enemyCount": 17,
+   "enemies": [
+    {
+     "label": "C Long 1",
+     "uu": [
+      -2650,
+      -6460,
+      100
+     ],
+     "zone": "c-cubby",
+     "zoneDistM": 5.4,
+     "bearingDeg": -135.7,
+     "rangeM": 18.5
+    },
+    {
+     "label": "C Long 2",
+     "uu": [
+      -1960,
+      -6820,
+      200
+     ],
+     "zone": "c-cubby",
+     "zoneDistM": 3.0,
+     "bearingDeg": -110.9,
+     "rangeM": 17.7
+    },
+    {
+     "label": "C Long 3",
+     "uu": [
+      -1970,
+      -6280,
+      200
+     ],
+     "zone": "c-cubby",
+     "zoneDistM": 3.2,
+     "bearingDeg": -120.0,
+     "rangeM": 12.8
+    },
+    {
+     "label": "C Site 1",
+     "uu": [
+      -3130,
+      -9510,
+      402
+     ],
+     "zone": "c-site",
+     "zoneDistM": 9.0,
+     "bearingDeg": -112.5,
+     "rangeM": 47.0
+    },
+    {
+     "label": "C Site 2",
+     "uu": [
+      -2450,
+      -9290,
+      602
+     ],
+     "zone": "c-site",
+     "zoneDistM": 2.9,
+     "bearingDeg": -105.2,
+     "rangeM": 42.7
+    },
+    {
+     "label": "C Site 3",
+     "uu": [
+      -2580,
+      -9510,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 5.4,
+     "bearingDeg": -106.1,
+     "rangeM": 45.2
+    },
+    {
+     "label": "C Site 4",
+     "uu": [
+      -3630,
+      -9650,
+      295
+     ],
+     "zone": "c-site",
+     "zoneDistM": 14.1,
+     "bearingDeg": -117.2,
+     "rangeM": 50.4
+    },
+    {
+     "label": "C Site 5",
+     "uu": [
+      -1520,
+      -9100,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 8.6,
+     "bearingDeg": -92.8,
+     "rangeM": 39.3
+    },
+    {
+     "label": "C Site 6",
+     "uu": [
+      -1180,
+      -9240,
+      405
+     ],
+     "zone": "c-window",
+     "zoneDistM": 12.0,
+     "bearingDeg": -87.9,
+     "rangeM": 40.7
+    },
+    {
+     "label": "C Site 7",
+     "uu": [
+      -3320,
+      -7850,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 14.9,
+     "bearingDeg": -126.6,
+     "rangeM": 33.4
+    },
+    {
+     "label": "C Site 8",
+     "uu": [
+      -1480,
+      -7870,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 14.5,
+     "bearingDeg": -93.2,
+     "rangeM": 27.0
+    },
+    {
+     "label": "C Garage 1",
+     "uu": [
+      250,
+      -8410,
+      100
+     ],
+     "zone": "c-garage",
+     "zoneDistM": 4.2,
+     "bearingDeg": -64.0,
+     "rangeM": 36.0
+    },
+    {
+     "label": "C Site 9",
+     "uu": [
+      -1160,
+      -9060,
+      405
+     ],
+     "zone": "c-window",
+     "zoneDistM": 11.5,
+     "bearingDeg": -87.5,
+     "rangeM": 38.9
+    },
+    {
+     "label": "C Site 10",
+     "uu": [
+      -3630,
+      -9050,
+      402
+     ],
+     "zone": "c-site",
+     "zoneDistM": 12.5,
+     "bearingDeg": -120.7,
+     "rangeM": 45.1
+    },
+    {
+     "label": "C Site 11",
+     "uu": [
+      -1200,
+      -10770,
+      200
+     ],
+     "zone": "c-link",
+     "zoneDistM": 13.5,
+     "bearingDeg": -88.7,
+     "rangeM": 56.0
+    },
+    {
+     "label": "C Site 12",
+     "uu": [
+      -330,
+      -10780,
+      300
+     ],
+     "zone": "c-link",
+     "zoneDistM": 8.1,
+     "bearingDeg": -79.9,
+     "rangeM": 57.0
+    },
+    {
+     "label": "C Site 13",
+     "uu": [
+      -2090,
+      -9520,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 5.9,
+     "bearingDeg": -99.9,
+     "rangeM": 44.2
+    }
+   ]
+  },
+  {
+   "shareCode": "275f856ff0aadc98",
+   "name": "Easy-Haven \u2014 Mid to Garage attack, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 51326,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     320,
+     -4310,
+     100
+    ],
+    "zone": "mid-doors",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 25,
+   "enemies": [
+    {
+     "label": "Mid 1",
+     "uu": [
+      70,
+      -7130,
+      100
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 8.7,
+     "bearingDeg": -95.1,
+     "rangeM": 28.3
+    },
+    {
+     "label": "Mid 2",
+     "uu": [
+      -330,
+      -6140,
+      114
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 5.0,
+     "bearingDeg": -109.6,
+     "rangeM": 19.4
+    },
+    {
+     "label": "Mid 3",
+     "uu": [
+      -330,
+      -5180,
+      135
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 11.8,
+     "bearingDeg": -126.8,
+     "rangeM": 10.9
+    },
+    {
+     "label": "Mid 4",
+     "uu": [
+      2200,
+      -8100,
+      302
+     ],
+     "zone": "b-site",
+     "zoneDistM": 11.7,
+     "bearingDeg": -63.6,
+     "rangeM": 42.3
+    },
+    {
+     "label": "Mid 5",
+     "uu": [
+      2230,
+      -7180,
+      177
+     ],
+     "zone": "mid-courtyard",
+     "zoneDistM": 6.2,
+     "bearingDeg": -56.4,
+     "rangeM": 34.5
+    },
+    {
+     "label": "Mid 5",
+     "uu": [
+      2760,
+      -5970,
+      132
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 7.4,
+     "bearingDeg": -34.2,
+     "rangeM": 29.5
+    },
+    {
+     "label": "Mid 6",
+     "uu": [
+      -320,
+      -6460,
+      113
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 5.1,
+     "bearingDeg": -106.6,
+     "rangeM": 22.4
+    },
+    {
+     "label": "Garage 1",
+     "uu": [
+      530,
+      -8650,
+      100
+     ],
+     "zone": "c-window",
+     "zoneDistM": 6.4,
+     "bearingDeg": -87.2,
+     "rangeM": 43.5
+    },
+    {
+     "label": "Garage 2",
+     "uu": [
+      380,
+      -8890,
+      300
+     ],
+     "zone": "c-window",
+     "zoneDistM": 4.0,
+     "bearingDeg": -89.2,
+     "rangeM": 45.8
+    },
+    {
+     "label": "Garage 3",
+     "uu": [
+      10,
+      -8510,
+      100
+     ],
+     "zone": "c-window",
+     "zoneDistM": 4.8,
+     "bearingDeg": -94.2,
+     "rangeM": 42.1
+    },
+    {
+     "label": "Garage 4",
+     "uu": [
+      600,
+      -7870,
+      500
+     ],
+     "zone": "c-garage",
+     "zoneDistM": 4.4,
+     "bearingDeg": -85.5,
+     "rangeM": 35.7
+    },
+    {
+     "label": "Garage 5",
+     "uu": [
+      600,
+      -7490,
+      100
+     ],
+     "zone": "c-garage",
+     "zoneDistM": 6.6,
+     "bearingDeg": -85.0,
+     "rangeM": 31.9
+    },
+    {
+     "label": "Garage 6",
+     "uu": [
+      610,
+      -8010,
+      100
+     ],
+     "zone": "c-garage",
+     "zoneDistM": 4.3,
+     "bearingDeg": -85.5,
+     "rangeM": 37.1
+    },
+    {
+     "label": "Garage 7",
+     "uu": [
+      -320,
+      -7380,
+      100
+     ],
+     "zone": "c-garage",
+     "zoneDistM": 8.0,
+     "bearingDeg": -101.8,
+     "rangeM": 31.4
+    },
+    {
+     "label": "Garage 8",
+     "uu": [
+      640,
+      -9210,
+      396
+     ],
+     "zone": "c-window",
+     "zoneDistM": 6.9,
+     "bearingDeg": -86.3,
+     "rangeM": 49.1
+    },
+    {
+     "label": "C Site 1",
+     "uu": [
+      -3540,
+      -9160,
+      402
+     ],
+     "zone": "c-site",
+     "zoneDistM": 11.7,
+     "bearingDeg": -128.5,
+     "rangeM": 62.0
+    },
+    {
+     "label": "C Site 2",
+     "uu": [
+      -3320,
+      -8400,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 11.2,
+     "bearingDeg": -131.7,
+     "rangeM": 54.8
+    },
+    {
+     "label": "C Site 3",
+     "uu": [
+      -1940,
+      -7860,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 12.3,
+     "bearingDeg": -122.5,
+     "rangeM": 42.1
+    },
+    {
+     "label": "C Site 4",
+     "uu": [
+      -1460,
+      -7860,
+      200
+     ],
+     "zone": "c-cubby",
+     "zoneDistM": 14.6,
+     "bearingDeg": -116.6,
+     "rangeM": 39.7
+    },
+    {
+     "label": "C Site 5",
+     "uu": [
+      -3630,
+      -10010,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 16.0,
+     "bearingDeg": -124.7,
+     "rangeM": 69.3
+    },
+    {
+     "label": "C Site 6",
+     "uu": [
+      -1670,
+      -9460,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 8.4,
+     "bearingDeg": -111.1,
+     "rangeM": 55.2
+    },
+    {
+     "label": "C Site 7",
+     "uu": [
+      -1340,
+      -10830,
+      200
+     ],
+     "zone": "c-link",
+     "zoneDistM": 15.0,
+     "bearingDeg": -104.3,
+     "rangeM": 67.3
+    },
+    {
+     "label": "C Site 8",
+     "uu": [
+      -2140,
+      -9470,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 5.2,
+     "bearingDeg": -115.5,
+     "rangeM": 57.2
+    },
+    {
+     "label": "C Site 9",
+     "uu": [
+      -360,
+      -10810,
+      300
+     ],
+     "zone": "c-link",
+     "zoneDistM": 8.5,
+     "bearingDeg": -96.0,
+     "rangeM": 65.4
+    },
+    {
+     "label": "C Site 10",
+     "uu": [
+      -1160,
+      -9100,
+      405
+     ],
+     "zone": "c-window",
+     "zoneDistM": 11.5,
+     "bearingDeg": -107.2,
+     "rangeM": 50.1
+    }
+   ]
+  },
+  {
+   "shareCode": "0d98806d4c5493c2",
+   "name": "Hard-Haven \u2014 Mid to Garage attack, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 1358921,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     320,
+     -4310,
+     100
+    ],
+    "zone": "mid-doors",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 25,
+   "enemies": [
+    {
+     "label": "Mid 1",
+     "uu": [
+      70,
+      -7130,
+      100
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 8.7,
+     "bearingDeg": -95.1,
+     "rangeM": 28.3
+    },
+    {
+     "label": "Mid 2",
+     "uu": [
+      -330,
+      -6140,
+      114
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 5.0,
+     "bearingDeg": -109.6,
+     "rangeM": 19.4
+    },
+    {
+     "label": "Mid 3",
+     "uu": [
+      -330,
+      -5180,
+      135
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 11.8,
+     "bearingDeg": -126.8,
+     "rangeM": 10.9
+    },
+    {
+     "label": "Mid 4",
+     "uu": [
+      2200,
+      -8100,
+      302
+     ],
+     "zone": "b-site",
+     "zoneDistM": 11.7,
+     "bearingDeg": -63.6,
+     "rangeM": 42.3
+    },
+    {
+     "label": "Mid 5",
+     "uu": [
+      2230,
+      -7180,
+      177
+     ],
+     "zone": "mid-courtyard",
+     "zoneDistM": 6.2,
+     "bearingDeg": -56.4,
+     "rangeM": 34.5
+    },
+    {
+     "label": "Mid 5",
+     "uu": [
+      2760,
+      -5970,
+      132
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 7.4,
+     "bearingDeg": -34.2,
+     "rangeM": 29.5
+    },
+    {
+     "label": "Mid 6",
+     "uu": [
+      -320,
+      -6460,
+      113
+     ],
+     "zone": "mid-doors",
+     "zoneDistM": 5.1,
+     "bearingDeg": -106.6,
+     "rangeM": 22.4
+    },
+    {
+     "label": "Garage 1",
+     "uu": [
+      530,
+      -8650,
+      100
+     ],
+     "zone": "c-window",
+     "zoneDistM": 6.4,
+     "bearingDeg": -87.2,
+     "rangeM": 43.5
+    },
+    {
+     "label": "Garage 2",
+     "uu": [
+      380,
+      -8890,
+      300
+     ],
+     "zone": "c-window",
+     "zoneDistM": 4.0,
+     "bearingDeg": -89.2,
+     "rangeM": 45.8
+    },
+    {
+     "label": "Garage 3",
+     "uu": [
+      10,
+      -8510,
+      100
+     ],
+     "zone": "c-window",
+     "zoneDistM": 4.8,
+     "bearingDeg": -94.2,
+     "rangeM": 42.1
+    },
+    {
+     "label": "Garage 4",
+     "uu": [
+      600,
+      -7870,
+      500
+     ],
+     "zone": "c-garage",
+     "zoneDistM": 4.4,
+     "bearingDeg": -85.5,
+     "rangeM": 35.7
+    },
+    {
+     "label": "Garage 5",
+     "uu": [
+      600,
+      -7490,
+      100
+     ],
+     "zone": "c-garage",
+     "zoneDistM": 6.6,
+     "bearingDeg": -85.0,
+     "rangeM": 31.9
+    },
+    {
+     "label": "Garage 6",
+     "uu": [
+      610,
+      -8010,
+      100
+     ],
+     "zone": "c-garage",
+     "zoneDistM": 4.3,
+     "bearingDeg": -85.5,
+     "rangeM": 37.1
+    },
+    {
+     "label": "Garage 7",
+     "uu": [
+      -320,
+      -7380,
+      100
+     ],
+     "zone": "c-garage",
+     "zoneDistM": 8.0,
+     "bearingDeg": -101.8,
+     "rangeM": 31.4
+    },
+    {
+     "label": "Garage 8",
+     "uu": [
+      640,
+      -9210,
+      396
+     ],
+     "zone": "c-window",
+     "zoneDistM": 6.9,
+     "bearingDeg": -86.3,
+     "rangeM": 49.1
+    },
+    {
+     "label": "C Site 1",
+     "uu": [
+      -3540,
+      -9160,
+      402
+     ],
+     "zone": "c-site",
+     "zoneDistM": 11.7,
+     "bearingDeg": -128.5,
+     "rangeM": 62.0
+    },
+    {
+     "label": "C Site 2",
+     "uu": [
+      -3320,
+      -8400,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 11.2,
+     "bearingDeg": -131.7,
+     "rangeM": 54.8
+    },
+    {
+     "label": "C Site 3",
+     "uu": [
+      -1940,
+      -7860,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 12.3,
+     "bearingDeg": -122.5,
+     "rangeM": 42.1
+    },
+    {
+     "label": "C Site 4",
+     "uu": [
+      -1460,
+      -7860,
+      200
+     ],
+     "zone": "c-cubby",
+     "zoneDistM": 14.6,
+     "bearingDeg": -116.6,
+     "rangeM": 39.7
+    },
+    {
+     "label": "C Site 5",
+     "uu": [
+      -3630,
+      -10010,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 16.0,
+     "bearingDeg": -124.7,
+     "rangeM": 69.3
+    },
+    {
+     "label": "C Site 6",
+     "uu": [
+      -1670,
+      -9460,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 8.4,
+     "bearingDeg": -111.1,
+     "rangeM": 55.2
+    },
+    {
+     "label": "C Site 7",
+     "uu": [
+      -1340,
+      -10830,
+      200
+     ],
+     "zone": "c-link",
+     "zoneDistM": 15.0,
+     "bearingDeg": -104.3,
+     "rangeM": 67.3
+    },
+    {
+     "label": "C Site 8",
+     "uu": [
+      -2140,
+      -9470,
+      200
+     ],
+     "zone": "c-site",
+     "zoneDistM": 5.2,
+     "bearingDeg": -115.5,
+     "rangeM": 57.2
+    },
+    {
+     "label": "C Site 9",
+     "uu": [
+      -360,
+      -10810,
+      300
+     ],
+     "zone": "c-link",
+     "zoneDistM": 8.5,
+     "bearingDeg": -96.0,
+     "rangeM": 65.4
+    },
+    {
+     "label": "C Site 10",
+     "uu": [
+      -1160,
+      -9100,
+      405
+     ],
+     "zone": "c-window",
+     "zoneDistM": 11.5,
+     "bearingDeg": -107.2,
+     "rangeM": 50.1
+    }
+   ]
+  }
+ ]
+}
