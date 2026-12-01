@@ -2,6 +2,8 @@
 // The view is a plain-JSON projection of @pv/match-runner's SeriesSession (prepareSeries +
 // VetoProcess state), always from OUR team's seat: series team "A" is the team the user manages
 // and it starts the map selection; "B" is the AI opponent.
+import type { PlayerMatchStats } from '../../../../packages/match-runner/src/box-score.ts';
+
 export type SeriesTeam = 'A' | 'B';
 export type SeriesFormat = 'bo1' | 'bo3' | 'bo5';
 export type StartSide = 'attack' | 'defense';
@@ -86,6 +88,8 @@ export interface SeriesGameView {
   overtime: boolean;
   /** [career] Kills / deaths per player id (only when the series was given rosters). */
   players?: Record<string, { k: number; d: number }>;
+  /** [career] Full post-match box score per real player id (engine `boxScore`), when available. */
+  box?: Record<string, PlayerMatchStats>;
 }
 export interface ScoutedPlayerView { handle: string | null; role: string | null; rating: number | null; threat: number; tag: 'danger' | 'liability' | null }
 export interface SeriesView {
