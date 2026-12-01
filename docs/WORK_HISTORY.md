@@ -474,6 +474,7 @@
 ### 35차 후속 (2026-12-01) — 맵 재검증 결론, 설치 전/후 크로스헤어(gaze 전용)
 - Q 맵 재검증(새 main): Haven은 데이터 없이 균형(공격 0.598·폭발 0.151) → defenderStarts·sharedDefuse(mover 픽스와 중복) 머지 안 함. Icebox defenderStarts 유지(없음 0.160 → 있음 0.125). Lotus 0.220·Split 0.219만 밴드 밖, 맵 데이터 레버 소진. 맵 세션 10개 종료.
 - `claude/pv6-preplant-gaze` @ `58f9f8a`: gaze 경로에서 홀더 크로스헤어 배치가 피커 이점을 줄임(설치 전 FLOOR 0.8, 설치 후 0.55). gaze 기본 OFF라 기본 경로 무변경. gaze+plantTactics 최선 6/6 두 구간, 해체율 0.214/0.217·오프닝 ~0.02 초과로 8/8 불가 → 묶음 OFF 유지. 해체율 바닥은 리테이크 강도(defuse/plant 0.33 vs VCT 0.266) — 다음 레버.
+- 리테이크 조사(Q, `claude/pv6-retake-exec` 문서만 머지): 리테이크 실행은 전 맵 공통이라 약화하면 Ascent 해체율은 내려가도 Split·Lotus 폭발이 올라감(트레이드). 상수 없이 손댈 레버 없음. **결정: 이번 묶음 마감 — gaze·plantTactics 기본 OFF 유지, Lotus·Split ~0.22는 현 최선.** 남은 선택지(맵 인식 리테이크, gaze 쪽 Ascent 수비 완화, opening↔economy 분리)는 백로그.
 
 ## 6. 다음 단계
 
