@@ -139,3 +139,28 @@ Root vitest 313 pass (4 todo); team-engine 181; round-simulator 166 (+1 skip); m
 - **Desktop goldens (session R):** flipping the own-geometry default changes every non-Ascent match's `runMatch` output, so any desktop engine golden that runs a non-Ascent map on own geometry will shift. Not re-baselined here (desktop is session R's scope).
 - **Robustness:** 100 matches/map (~2.1k rounds) is firmer than §3's 60, but confirm the headline maps (Split, Fracture, Haven) at 160 before trusting a third decimal.
 - **Bigger levers unchanged:** retake-execution map-awareness and three-site pre-plant defence (§5) remain the way to bring the residual 0.20–0.30 detonation and the attack over-performance into the VCT band.
+
+## 8. Shared retake / pre-plant defence logic — investigation (session Q, branch `claude/pv6-retake-exec`, 2026-12-01)
+
+Follow-up to §5/§6 and the 34th-merge map sessions (their per-map data sweeps are §7). The orchestrator assigned the shared logic levers — the defence save↔retake decision, map-aware retake execution, and `deriveSiteSpots` entry diversification — to one owner (session Q). All three were tried and measured; the result is **negative / marginal**, confirming §5's "retaker/save logic is not a lever" and the map sessions' convergent diagnosis that the big-map detonation over-shoot is structural, not a retake bug.
+
+### 8.1 Entry diversification / auto-split retake — REJECTED (makes it worse)
+
+Hypothesis: every retaker funnels through the one least-exposed entry (`retakeApproach`), so the holders pre-aim one angle; splitting the retake across the two safest entries would divide their attention. Implemented as a default **auto-split** in `retakeDecisionFor` (the `split` assignment that already existed behind `plantTactics`, made the default for ≥2 defenders & ≥2 entries).
+
+Measured (own geometry, 100 matches/map), detonation **before → after**: Split 0.301 → **0.331**, Sunset 0.258 → **0.291**, Haven 0.203 → **0.229**, Lotus 0.239 → **0.271**. Every map **worse**. Cause: splitting dilutes the retake — by Lanchester's square law two guns together beat one holder far better than 1 + 1 split, so each thinned prong loses its duel and the site is retaken less often. **Concentration beats dilution; the funnel is not the problem.** Reverted. `deriveSiteSpots` entry diversification is rejected for the same reason (more entries ⇒ more dilution, not better retakes).
+
+### 8.2 Pre-plant defence site-contest guard (aggroPush) — marginal, not kept
+
+Hypothesis (from the Split session's diagnosis): the detonations are downstream of **uncontested plants** — on an `aggroPush` round the whole defence pushes to `sites[0]` (`action-generator` AGGRO_PUSH moves the team to one site), leaving the other plantable site able to be planted 5v5 uncontested, which no retake can win back. A parameter-free `commitDefenseGuard` kept one anchor on any plantable site the pushers could not rotate back to before the attack's own arrival (map-aware: rotation vs `attackTravelMs`).
+
+Measured (own, 100 matches): Split detonation 0.301 → **0.280** (−0.021), Sunset attack 0.572 → 0.558 (good direction) but detonation flat 0.258 → 0.263; Abyss 0.128 → 0.126 and Haven 0.203 → 0.208 unchanged. **Ascent gate held core 8/8 both halves** (s1 15/15, s161 14/15 = the known semi/eco cell) — but the Ascent **attack win drifted up 0.510 → 0.521 / 0.530** (still in band): the guard also fires on Ascent and thins the push there for no benefit, eroding the reference margin. A single anchor cannot stop a 5-man execute in the sim (it dies and the plant proceeds), so the gain is small and comes with a reference-side nudge. Making it fire only on the big maps would need an exposure/margin **constant** (forbidden). **Not kept** (reverted) — the gain does not justify perturbing the Ascent reference.
+
+### 8.3 Conclusion — the big-map detonation is structural
+
+Three shared-logic levers (retake split, entry diversification, pre-plant guard) all give marginal-or-negative results. Combined with every map session's finding that `defenderStarts` / `aim` / `forward-holds` map data is exhausted (only **Icebox** moved into band, 0.190 → 0.138, via a roadmap-time `defenderStarts` override — a genuine per-map data win), the big-map detonation over-shoot is **not a single-lever bug**. Its two real drivers are both outside retake execution:
+
+1. **Pre-plant attack over-performance.** These maps have the attack winning the pre-plant fight too much (Sunset 0.57 vs community 0.40, Split 0.66, Haven 0.65), so man-advantage plants are frequent and the few surviving defenders **correctly** save → detonation. Fixing this is pre-plant defence strength (the forward-holds / pre-plant-gaze work), not post-plant retake.
+2. **Abilities-off ceiling.** Real big-map retakes rely on utility (smokes/flashes) to erase the holders' pre-aim; with abilities off the naked retake correctly fails on the bigger, more open maps. Ascent is short and covered enough that naked retakes work, which is why it is calibrated. So part of the over-shoot is a fundamental limit of abilities-off play.
+
+**What does help, and is kept:** `saverHunt` (§6, converts some save-round detonations to eliminations on every map) and per-map `defenderStarts` where a map has the geometry for it (Icebox). **What is next:** defence **retake utility coordination** (abilities-on only; see `docs/research/ABILITY_USAGE.md`, `utility.ts` `stallWants`) — the one retake-execution lever that can move the big-map numbers, because it supplies the utility the naked retake lacks. Default (abilities-off) stays byte-identical.
