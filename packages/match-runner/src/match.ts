@@ -246,8 +246,10 @@ export interface MatchConfig {
    * Saver hunt (docs/handoff/maps-own-geometry.md, HANDOFF §5 P0-4): after the plant, when the
    * attack reads that the defence has given up the retake (no contact + a sub-threshold retake by
    * its own mirror of the give-up line), 1–2 spare guns leave the spike to dig out the hidden saver
-   * — turning a save-round detonation into an elimination. Keeps spike-sightline watchers. Default
-   * false until gated.
+   * (where saveZone hides it — out of the spike's sight, on the defenders' side) — turning a save-
+   * round detonation into an elimination and keeping the spike-sightline watchers. Unset defaults
+   * to ON for a map on its own geometry and OFF on Ascent's default geometry (where it is unneeded
+   * and marginally negative); set true/false to force it either way regardless of geometry.
    */
   readonly saverHunt?: boolean;
   /**
@@ -527,7 +529,14 @@ export class MatchEngine {
     this.abilitiesOn = config.enableAbilities ?? false;
     this.abilities = this.abilitiesOn ? loadAbilityCatalog() : NO_ABILITIES;
     const abilityEffect = this.abilitiesOn ? (id: string): string | undefined => this.abilities[id]?.effectType : undefined;
-    this.policies = makeSimPolicies(this.sq, abilityEffect, this.spatial, this.tactics, config.plantTactics === true, config.midControl === true, config.informationLayer === true, config.ecoDefenseStack === true, config.saverHunt === true);
+    // Saver hunt defaults ON for a map on its OWN geometry and OFF on Ascent's (the default): the
+    // hunt exists to pull the big-map save-round detonation over-shoot back toward VCT, and on
+    // Ascent it is unneeded and marginally negative (detonation +~0.01, the semi/eco cell nudged),
+    // so coupling it to the geometry keeps the Ascent reference byte-identical while every own-
+    // geometry map gets it. An explicit config.saverHunt (sim-batch --saver-hunt / --no-saver-hunt)
+    // overrides either way. See docs/handoff/maps-own-geometry.md §saver-hunt.
+    const saverHunt = config.saverHunt ?? (geometryOf(config) !== "ascent");
+    this.policies = makeSimPolicies(this.sq, abilityEffect, this.spatial, this.tactics, config.plantTactics === true, config.midControl === true, config.informationLayer === true, config.ecoDefenseStack === true, saverHunt);
     this.playerIdsBySlot = { A: rosterPlayerIds(config.teamA.id, 5, ro.A), B: rosterPlayerIds(config.teamB.id, 5, ro.B) };
     this.matchId = `${config.teamA.id}-vs-${config.teamB.id}`;
     const { crossfireMsPerBit, infoHalfLifeMs, formSigmaMax, damageCarryover, movingStopScale, peekerAdvantageMs, defuseHalfwayMs, ...policyTuning } = config.tuning ?? {};

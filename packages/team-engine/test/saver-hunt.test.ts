@@ -19,8 +19,9 @@ const loadView = (s: string): PolicyView =>
   viewFromTeamContext(loadDecisionContext(JSON.parse(readFileSync(join(here, "fixtures", "scenarios", `scenario_${s}.json`), "utf8"))));
 const z = asZoneId;
 
-// A tiny B-site map: the plant sits on b-site; ct both watches it and lies between the site and
-// the defender spawn (a natural saver hide); mid is the attack's own ground.
+// A tiny B-site map: the plant sits on b-site; ct lies between the site and the defender spawn,
+// out of the spike's sight (a natural saver hide — a saving defender breaks LOS with the spike,
+// so a hide is a blind corner, not an overlook); mid is the attack's own ground.
 const zones: GraphZone[] = [
   { id: "b-site", zoneType: "site", site: "B", at: { x: 0, y: 0 } },
   { id: "ct", zoneType: "connector", at: { x: 0, y: 10 } },
@@ -28,7 +29,8 @@ const zones: GraphZone[] = [
   { id: "mid", zoneType: "mid", at: { x: 20, y: 0 } },
 ];
 const edges = [["b-site", "ct", 4000], ["ct", "defender-spawn", 3000], ["b-site", "mid", 3000]] as const;
-const map = () => new GraphStub(zones, edges, [["ct", "b-site"]]);
+// No LOS pair: ct does not see the spike (it is a blind hide), mirroring where saveZone sends savers.
+const map = () => new GraphStub(zones, edges, []);
 
 const SPIKE: Vector3 = { x: 0, y: 0, z: 0 };
 const CT: Vector3 = { x: 0, y: 10, z: 0 };
