@@ -139,3 +139,20 @@ Root vitest 313 pass (4 todo); team-engine 181; round-simulator 166 (+1 skip); m
 - **Desktop goldens (session R):** flipping the own-geometry default changes every non-Ascent match's `runMatch` output, so any desktop engine golden that runs a non-Ascent map on own geometry will shift. Not re-baselined here (desktop is session R's scope).
 - **Robustness:** 100 matches/map (~2.1k rounds) is firmer than §3's 60, but confirm the headline maps (Split, Fracture, Haven) at 160 before trusting a third decimal.
 - **Bigger levers unchanged:** retake-execution map-awareness and three-site pre-plant defence (§5) remain the way to bring the residual 0.20–0.30 detonation and the attack over-performance into the VCT band.
+
+## 7. Abyss (session pv6-map-abyss) — map-data levers measured, none moves attack win
+
+Own geometry, saver hunt ON, 100 matches (seeds 1–100), same engine after merging main 0726bae. Baseline: attack 0.659, det 0.128, elim 0.713, defuse 0.128; saver hunt off 0.644 / det 0.243; `--forward-holds` 0.669 / det 0.138 (no effect on attack).
+
+Authored `abyss.tactics.json` variants (all reverted — within noise of 0.659, ±~0.02):
+
+| variant | attack | det | win\|plant |
+|---|---|---|---|
+| 3A+1B+mid-top | 0.653 | 0.112 | 0.805 |
+| a-site, a-link, 2B, mid-top | 0.678 | 0.141 | 0.815 |
+| 2A, 1B, 2×mid-top | 0.685 | 0.123 | 0.834 |
+| a-site, a-link, b-site, b-link, mid-top | 0.713 | 0.157 | 0.827 |
+| midAnchor mid-library | 0.683 | 0.130 | 0.802 |
+| midAnchor mid-catwalk | 0.693 | 0.139 | 0.814 |
+
+Why placement cannot help: the derived `mid-top` is already the min-max rotator (8.6 s to A, 10.3 s to B), and first-kill is even (0.49). The over-win is **post-plant**: win|plant 0.81 vs Ascent 0.69. In free plants (5v5 at plant, ~12% of rounds both maps) attack wins 0.75 on Abyss vs 0.56 on Ascent, and the first post-plant kill comes a median 22.9 s after the plant vs 12.0 s on Ascent, with the attack scoring it first 58% vs 42%. So the defence reaches/engages the retake about 11 s later — retake approach (`retakeApproach`, `enemyGround` avoid set from `attackerGround`, staging margin) on Abyss's open platform layout, i.e. shared retake logic, not map data. Next lever needs coordination (policy.ts retake execution).
