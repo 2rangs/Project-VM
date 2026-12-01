@@ -347,3 +347,9 @@ h2 { font-size:17px; margin:0 0 10px; } h3 { font-size:14px; margin:0 0 8px; }
 .dev-axis { stroke:#30363d; } .dev-line { fill:none; stroke:#58a6ff; stroke-width:2; } .dev-dot { fill:#58a6ff; } .dev-band { stroke:#58a6ff88; stroke-width:5; stroke-linecap:round; }
 .dev-tick { fill:#8b949e; font-size:9px; }
 .assign-table { width:100%; border-collapse:collapse; font-size:12px; } .assign-table td, .assign-table th { padding:6px; border-bottom:1px solid var(--line); text-align:left; }
+
+/* Season box-score line in the player detail panel (SquadScreen SeasonBox). */
+.pdetail-season { margin: 8px 0; }
+.pdetail-season .season-grid { display:flex; flex-wrap:wrap; gap:6px 14px; }
+.pdetail-season .season-stat { display:flex; flex-direction:column; min-width:52px; font-size:13px; }
+.pdetail-season .season-stat .muted { font-size:11px; }
