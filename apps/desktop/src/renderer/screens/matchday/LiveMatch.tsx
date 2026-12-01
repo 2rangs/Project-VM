@@ -97,6 +97,17 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
   const nav = geo.nav;
   const roadmap = geo.roadmap;
   const PLANT_ZONES = geo.plantZones;
+  // The spike sites this map actually loaded, as the A/B/C letters its plant zones ("a-site" …)
+  // carry — a DOM-queryable truth for the all-maps e2e smoke (minimap/site-label correctness) and
+  // harmless otherwise. Distinct per map (Haven/Lotus have C); an Ascent fallback would read "A,B".
+  const siteLetters = useMemo(() => {
+    const seen = new Set<string>();
+    for (const z of PLANT_ZONES) {
+      const m = /^([a-c])-site/i.exec(z.zoneId);
+      if (m) seen.add(m[1].toUpperCase());
+    }
+    return [...seen].sort().join(',');
+  }, [PLANT_ZONES]);
   const [prefs, setPrefs] = useState<MatchPrefs>(loadPrefs);
   const [pov, setPov] = useState<TeamSlot>(OUR_TEAM);
   const [focus, setFocus] = useState<string | null>(null);
@@ -458,7 +469,8 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
   ) : null;
 
   return (
-    <div className={`mdx mode-${mode}`} data-testid="live-match" data-mode={mode}>
+    <div className={`mdx mode-${mode}`} data-testid="live-match" data-mode={mode}
+      data-map-id={mapId} data-sites={siteLetters} data-zones={roadmap.zones.length}>
       <TopHud
         t={t} mode={mode} onMode={(m) => update({ mode: m })} onExit={onExit} onReview={onReview}
         teams={teams} viewTeam={viewTeam} score={score} frame={frame} round={round} nextRound={nextRound}
