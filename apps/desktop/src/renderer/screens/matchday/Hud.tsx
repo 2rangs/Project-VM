@@ -13,17 +13,15 @@ import { isAlive, teamPlayers, type MatchTimeline, type RoundTimeline, type Team
 import { TEMPOS, HIGHLIGHT_LEVELS, type Tempo, type ViewMode, type HighlightLevel } from '../../matchday/prefs.ts';
 import type { SwingMoment } from '../../matchday/winprob.ts';
 import { agentOfSlot } from '../../matchday/roster.ts';
-import { buyReason, dropsOf, playerEco, type PlayerEco } from '../../matchday/economy.ts';
+import { buyReason, dropsOf } from '../../matchday/economy.ts';
 import { Icon, ROLE_ICON, STATE_ICON, type IconName } from './Icons.tsx';
+import { useBroadcastArt } from './broadcast-art.tsx';
+import { PlayerCardView } from './BroadcastCards.tsx';
+import { playerCard } from '../../matchday/cards.ts';
 
 export type NameOf = (id: string) => string;
 export type ZoneName = (id: string | null | undefined) => string;
 const other = (t: TeamSlot): TeamSlot => (t === 'A' ? 'B' : 'A');
-/** Engine id of a team's roster slot in the round on screen (atk3 / def3). */
-function playerId(round: RoundTimeline | null, team: TeamSlot, slot: number): string {
-  const prefix = round && round.attacker === team ? 'atk' : 'def';
-  return `${prefix}${slot}`;
-}
 
 /** One line describing what a player is doing, for roster rows and monitor captions. */
 export function statusText(t: TFn, s: MonitorStatus, zoneName: ZoneName, nameOf: NameOf): string {
@@ -137,15 +135,6 @@ export function TopHud({
 
 // ── rosters ────────────────────────────────────────────────────────────────────────────────
 
-function TeamHead({ name, sub, right, tone }: { name: string; sub: ReactNode; right: ReactNode; tone: 'ally' | 'enemy' }) {
-  return (
-    <div className={`mdx-panelhead ${tone}`}>
-      <div><b>{name}</b><span className="mdx-sub">{sub}</span></div>
-      <div className="mdx-panelhead-right">{right}</div>
-    </div>
-  );
-}
-
 /** Our-vs-theirs at a glance: players alive as two opposing bars, so the balance reads without counting dots. */
 export function MatchupStrip({ t, frame }: { t: TFn; frame: Frame | null }) {
   if (!frame) return null;
@@ -161,32 +150,6 @@ export function MatchupStrip({ t, frame }: { t: TFn; frame: Frame | null }) {
       </span>
       <b className="enemy">{b}</b>
     </div>
-  );
-}
-
-function buyLine(t: TFn, round: RoundTimeline | null, team: TeamSlot): ReactNode {
-  const buy = round?.summary?.buys[team];
-  if (!buy) return '—';
-  return <><span className={`mdx-buy buy-${buy.tier}`}>{t(`buy.${buy.tier}`)}</span> {buy.weapon}</>;
-}
-
-/** Weapon + where it came from + (for our players) what they have to spend, as one compact cell. */
-function EcoCell({ t, eco, weapon, alive, nameOfSlot, kills }: { t: TFn; eco: PlayerEco | null; weapon: string; alive: boolean; nameOfSlot: (slot: number) => string; kills: number }) {
-  const src = eco?.source;
-  const tag = src === 'kept' ? t('mdx.eco.kept') : src === 'dropped' ? t('mdx.eco.dropped', { name: eco!.droppedBySlot ? nameOfSlot(eco!.droppedBySlot) : '?' }) : src === 'bought' ? t('mdx.eco.bought') : '';
-  return (
-    <span className="mdx-row-side">
-      <span className="mdx-weapon" title={tag}>
-        {alive ? <>{weapon}{tag && <em className={`mdx-ecotag ${src}`}>{tag}</em>}</> : <Icon name="dead" size={11} />}
-      </span>
-      {eco ? (
-        <span className="mdx-k mdx-eco" title={t('mdx.eco.tip', { spent: eco.spent, util: eco.utility, armor: eco.armor })}>
-          <Icon name="credits" size={9} />{eco.creditsBefore.toLocaleString()}
-          {eco.ultBefore > 0 && <span className="mdx-ultpts"><Icon name="ult" size={9} />{eco.ultBefore}</span>}
-          {kills > 0 && <b>{t('mdx.kills', { n: kills })}</b>}
-        </span>
-      ) : <span className="mdx-k">{kills > 0 ? t('mdx.kills', { n: kills }) : ''}</span>}
-    </span>
   );
 }
 
@@ -214,28 +177,52 @@ export function BuyReasonPanel({ t, frame, nameOf }: { t: TFn; frame: Frame | nu
   );
 }
 
+/** Attack (coral) when this team is the round's attacker, else defense (mint). Flips at the half. */
+function sideOfTeam(round: RoundTimeline | null, team: TeamSlot): 'attack' | 'defense' {
+  return round && team === round.attacker ? 'attack' : 'defense';
+}
+
+/** Team header for a broadcast roster panel: name, side tag and the team bank. */
+function PanelHead({ t, teamName, tone, side, bank }: {
+  t: TFn; teamName: string; tone: 'ally' | 'enemy'; side: 'attack' | 'defense'; bank: { credits: number; ultPoints: number } | null;
+}) {
+  return (
+    <div className={`bc-head ${tone} side-${side}`}>
+      <div className="bc-head-id">
+        <b>{teamName}</b>
+        <span className="bc-head-side"><Icon name={side === 'attack' ? 'attack' : 'defense'} size={11} />{t(side === 'attack' ? 'mdx.side.attack' : 'mdx.side.defense')}</span>
+      </div>
+      {bank && (
+        <div className="bc-head-bank">
+          <span className="mdx-credits"><Icon name="credits" size={12} />{bank.credits.toLocaleString()}</span>
+          <span className="mdx-ult"><Icon name="ult" size={10} />{t('mdx.ult', { n: bank.ultPoints })}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function AllyPanel({ t, frame, teamName, nameOf, zoneName, bank, onPick, focusId, children }: {
   t: TFn; frame: Frame | null; teamName: string; nameOf: NameOf; zoneName: ZoneName;
   bank: { credits: number; ultPoints: number } | null; onPick?: (u: FrameUnit) => void; focusId?: string | null; children?: ReactNode;
 }) {
+  const art = useBroadcastArt();
   const round = frame?.round ?? null;
-  const weapon = round?.summary?.buys[frame!.team].weapon ?? '';
+  const side = frame ? sideOfTeam(round, frame.team) : 'attack';
   return (
-    <aside className="mdx-panel ally" data-testid="ally-panel">
-      <TeamHead tone="ally" name={teamName} sub={frame ? buyLine(t, round, frame.team) : t('mdx.waiting')}
-        right={bank ? <><span className="mdx-credits"><Icon name="credits" size={12} />{bank.credits.toLocaleString()}</span><span className="mdx-ult"><Icon name="ult" size={10} />{t('mdx.ult', { n: bank.ultPoints })}</span></> : null} />
-      <ul className="mdx-rows">
-        {(frame?.units ?? []).map((u) => (
-          <li key={u.slot} className={`mdx-row ally st-${u.status.state} ${focusId === u.id ? 'focus' : ''}`} onClick={onPick ? () => onPick(u) : undefined} data-clickable={onPick ? '' : undefined}>
-            <span className="mdx-slot">{u.slot}</span>
-            <span className="mdx-row-main">
-              <span className="mdx-nameline"><b className="mdx-name">{nameOf(u.id)}</b><AgentTag slot={u.slot} t={t} /></span>
-              <span className="mdx-status"><Icon name={STATE_ICON[u.status.state] ?? 'hold'} size={11} />{statusText(t, u.status, zoneName, nameOf)}</span>
-            </span>
-            <EcoCell t={t} eco={playerEco(round?.summary ?? null, round?.prevSummary ?? null, frame!.team, u.slot, !!frame?.situation.over)} weapon={playerEco(round?.summary ?? null, round?.prevSummary ?? null, frame!.team, u.slot, false)?.weapon ?? weapon} alive={u.pose.alive} nameOfSlot={(sl) => nameOf(playerId(round, frame!.team, sl))} kills={u.kills} />
-            {(u.status.state === 'planting' || u.status.state === 'defusing') && <i className="mdx-progress" style={{ width: `${Math.round((u.status.progress ?? 0) * 100)}%` }} />}
-          </li>
-        ))}
+    <aside className={`mdx-panel bc-panel ally side-${side}`} data-testid="ally-panel">
+      <PanelHead t={t} teamName={teamName} tone="ally" side={side} bank={bank} />
+      <ul className="bc-cards">
+        {(frame?.units ?? []).map((u) => {
+          const card = playerCard(frame!, frame!.team, u.slot, u.pose.alive, u.kills, u.id);
+          const prog = (u.status.state === 'planting' || u.status.state === 'defusing') ? (u.status.progress ?? 0) : null;
+          return (
+            <PlayerCardView key={u.slot} card={card} name={nameOf(u.id)} art={art} side={side} mirror={false}
+              focused={focusId === u.id} onPick={onPick ? () => onPick(u) : undefined} progress={prog}
+              sub={<span className={`bc-state st-${u.status.state}`}><Icon name={STATE_ICON[u.status.state] ?? 'hold'} size={10} />{statusText(t, u.status, zoneName, nameOf)}</span>}
+              testId={`ally-card-${u.slot}`} />
+          );
+        })}
       </ul>
       {children}
     </aside>
@@ -246,15 +233,17 @@ export function EnemyPanel({ t, frame, teamName, nameOf, zoneName, bank, childre
   t: TFn; frame: Frame | null; teamName: string; nameOf: NameOf; zoneName: ZoneName;
   bank: { credits: number; ultPoints: number } | null; children?: ReactNode;
 }) {
+  const art = useBroadcastArt();
   const round = frame?.round ?? null;
   const enemy = frame ? other(frame.team) : 'B';
+  const side = frame ? sideOfTeam(round, enemy) : 'defense';
   const players = round ? teamPlayers(round, enemy) : [];
-  const weapon = round?.summary?.buys[enemy].weapon ?? '';
+  const killsBy = new Map<string, number>();
+  for (const k of frame?.kills ?? []) if (k.killerId) killsBy.set(k.killerId, (killsBy.get(k.killerId) ?? 0) + 1);
   return (
-    <aside className="mdx-panel enemy" data-testid="enemy-panel">
-      <TeamHead tone="enemy" name={teamName} sub={frame ? buyLine(t, round, enemy) : t('mdx.waiting')}
-        right={bank ? <><span className="mdx-credits"><Icon name="credits" size={12} />{bank.credits.toLocaleString()}</span><span className="mdx-ult"><Icon name="ult" size={10} />{t('mdx.ult', { n: bank.ultPoints })}</span></> : null} />
-      <ul className="mdx-rows">
+    <aside className={`mdx-panel bc-panel enemy side-${side}`} data-testid="enemy-panel">
+      <PanelHead t={t} teamName={teamName} tone="enemy" side={side} bank={bank} />
+      <ul className="bc-cards">
         {players.map((p) => {
           const alive = isAlive(p, frame!.tMs);
           const known = frame!.lastKnown.get(p.id);
@@ -262,15 +251,11 @@ export function EnemyPanel({ t, frame, teamName, nameOf, zoneName, bank, childre
             : known?.visible ? t('mdx.intel.visible', { zone: zoneName(known.zone) })
             : known ? t('mdx.intel.lastSeen', { zone: zoneName(known.zone), s: Math.round(known.ageMs / 1000) })
             : t('mdx.intel.unknown');
+          const card = playerCard(frame!, enemy, p.slot, alive, killsBy.get(p.id) ?? 0, p.id);
           return (
-            <li key={p.slot} className={`mdx-row enemy ${alive ? '' : 'st-dead'} ${known?.visible && alive ? 'st-fighting' : ''}`}>
-              <span className="mdx-slot">{p.slot}</span>
-              <span className="mdx-row-main">
-                <span className="mdx-nameline"><b className="mdx-name">{nameOf(p.id)}</b><AgentTag slot={p.slot} t={t} /></span>
-                <span className="mdx-status">{intel}</span>
-              </span>
-              <span className="mdx-row-side"><span className="mdx-weapon">{alive ? (round?.summary?.buys[enemy].players?.[p.slot - 1]?.weapon ?? weapon) : <Icon name="dead" size={11} />}</span></span>
-            </li>
+            <PlayerCardView key={p.slot} card={card} name={nameOf(p.id)} art={art} side={side} mirror
+              sub={<span className={`bc-state ${known?.visible && alive ? 'st-fighting' : ''}`}>{intel}</span>}
+              testId={`enemy-card-${p.slot}`} />
           );
         })}
       </ul>
@@ -345,6 +330,38 @@ const EFFECT_LABEL: Record<string, string> = {
   smoke: '연막', flash: '섬광', recon: '정찰', molly: '몰로토프', wall: '장벽', concuss: '진동',
   slow: '감속', trap: '장치', decoy: '교란', heal: '회복', movement: '이동기', suppress: '무력화',
 };
+const AGENT_KO: Record<string, string> = {
+  omen: '오멘', brimstone: '브림스톤', viper: '바이퍼', astra: '아스트라', harbor: '하버', clove: '클로브',
+  sova: '소바', breach: '브리치', skye: '스카이', kayo: '케이오', 'kay-o': '케이오', fade: '페이드', gekko: '게코',
+  jett: '제트', raze: '레이즈', phoenix: '피닉스', reyna: '레이나', yoru: '요루', neon: '네온', iso: '이소',
+  killjoy: '킬조이', cypher: '사이퍼', sage: '세이지', chamber: '체임버', deadlock: '데드록', vyse: '바이스',
+};
+const agentKo = (slug: string): string => AGENT_KO[slug.toLowerCase()] ?? slug;
+
+type FrameHypothesis = NonNullable<Frame['hypothesis']>;
+
+/**
+ * Build the IGL's Korean call sentence from the STRUCTURED hypothesis (the engine ships ASCII-only
+ * data; the sentence is composed here so no multibyte text crosses the engine line protocol).
+ * "{근거} 보아하니 {구역별 인원} 추정 → {콜}."
+ */
+export function hypothesisNarrativeKo(h: FrameHypothesis): string {
+  if (h.headcounts.length === 0) return '뚜렷한 단서 없음 — 기본(default)으로 정보 수집.';
+  const cues = h.located.slice(0, 3).map((l) => {
+    const where = l.region ? `${REGION_LABEL[l.region] ?? l.region} ` : '';
+    const eff = l.abilityKind ? EFFECT_LABEL[l.abilityKind] ?? l.abilityKind : '스킬';
+    return l.agentId ? `${where}${agentKo(l.agentId)} ${eff}` : `${where}${eff}`;
+  });
+  const cueClause = cues.length > 0 ? `${cues.join(', ')} 소리` : h.headcounts.slice(0, 2).map((c) => `${REGION_LABEL[c.region] ?? c.region} 쪽 기척`).join(', ');
+  const counts = h.headcounts.map((c) => `${REGION_LABEL[c.region] ?? c.region}에 ${c.low === c.high ? `${c.low}명` : `${c.low}–${c.high}명`}`).join(', ');
+  const R = (r: string | null) => (r ? REGION_LABEL[r] ?? r : '');
+  let call: string;
+  if (h.planHint === 'fakeThenRotate' && h.stackedRegion && h.targetRegion) call = `${R(h.stackedRegion)} 페이크 후 ${R(h.targetRegion)}로 로테이트`;
+  else if ((h.planHint === 'executeA' || h.planHint === 'executeB' || h.planHint === 'executeC') && h.targetRegion) call = `${R(h.targetRegion)} 빠른 실행`;
+  else if (h.planHint === 'split') call = '미드 장악 후 스플릿';
+  else call = '기본(default) 후 늦은 실행';
+  return `${cueClause} 보아하니 ${counts} 추정 → ${call}.`;
+}
 
 /**
  * The IGL's utility-intel read: the Korean hypothesis/call, per-site headcount estimate and the
@@ -360,7 +377,7 @@ export function HypothesisPanel({ frame, agentNameKo }: { frame: Frame | null; a
         {h.planHint && <span className="mdx-plan-badge" data-testid="hypothesis-plan">{PLAN_LABEL[h.planHint] ?? h.planHint}</span>}
         <span className="mdx-conf" title="신뢰도">{pct}%</span>
       </div>
-      <p className="mdx-hypo-call" data-testid="hypothesis-call">{h.narrativeKo}</p>
+      <p className="mdx-hypo-call" data-testid="hypothesis-call">{hypothesisNarrativeKo(h)}</p>
       {h.headcounts.length > 0 && (
         <div className="mdx-hypo-counts">
           {h.headcounts.map((c) => (

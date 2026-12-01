@@ -258,9 +258,14 @@ export interface HypothesisLocatedAgent {
   readonly region: string | null;
   readonly zone: string;
 }
-/** The IGL's explicit utility-intel read for display (DECISION-004: observation/belief only). */
+/**
+ * The IGL's explicit utility-intel read for display (DECISION-004: observation/belief only).
+ *
+ * STRUCTURED, ASCII-ONLY: the Korean sentence is built in the renderer from these fields, never
+ * serialized here. (A Korean string in the per-tick perception stream corrupts at the line
+ * protocol's chunk boundaries — see docs/handoff/utility-intel.md §determinism.)
+ */
 export interface TeamHypothesis {
-  readonly narrativeKo: string;
   readonly planHint: string | null;
   readonly targetRegion: string | null;
   readonly stackedRegion: string | null;
@@ -467,6 +472,25 @@ export const LEGACY_STOP_MS = { run: 700, walk: 350 } as const;
 /** Two bodies whose centres are closer than this (uu, ≈ 0.85 body widths) overlap (report-only metric). */
 export const BODY_OVERLAP_UNITS = 30;
 
+/**
+ * Per-player combat tally of a round, summed from each duel's shot events (config.collectBoxScore).
+ * Report-only: the simulation never reads it, so collecting it cannot change the round outcome —
+ * it is gunfire only (molly / detonation deaths are not duels and are not counted here). Gives the
+ * post-match box score its damage-based columns (ADR, headshot %). Shots with a location:
+ * headshotHits + bodyHits + legHits = shotsHit.
+ */
+export interface PlayerCombatTally {
+  /** Total post-armor damage this player dealt to enemies with gunfire. */
+  damageDealt: number;
+  headshotHits: number;
+  bodyHits: number;
+  legHits: number;
+  shotsFired: number;
+  shotsHit: number;
+}
+
+export type RoundCombatTally = Readonly<Record<PlayerId, PlayerCombatTally>>;
+
 export interface RoundResult {
   readonly winner: Side;
   readonly reason: RoundEndReason;
@@ -492,6 +516,8 @@ export interface RoundResult {
   readonly engagementTrace?: readonly EngagementRecord[];
   /** Report-only movement / crowd measurements, present only when config.collectStats is true. */
   readonly stats?: RoundStats;
+  /** Per-player gunfire tally (damage / headshots / shots); present only when config.collectBoxScore is true. */
+  readonly combat?: RoundCombatTally;
   /**
    * Each side policy's information trace (per-player knowledge, comms events, minimap spots, trust),
    * present when config.traceCommands or config.recordPerception is on and the policy provides one.
@@ -557,6 +583,13 @@ export interface SimConfig {
   readonly traceCommands: boolean;
   /** Collect report-only movement / crowd measurements (RoundResult.stats). Off by default; passive. */
   readonly collectStats?: boolean;
+  /**
+   * Collect the per-player gunfire tally (RoundResult.combat): damage, headshots and shots summed
+   * from each duel's shot events, for the post-match box score (ADR, headshot %). Off by default;
+   * passive — summing already-resolved duel events never touches the RNG or the outcome, and it is
+   * O(duels), not per-tick, so the tick cost is zero.
+   */
+  readonly collectBoxScore?: boolean;
   /**
    * Gaze model (gaze.ts, docs/ENGINE_TRUTH.md §8): facing is state that turns at a bounded rate
    * toward what the player chooses to watch (an enemy it sees > a believed threat no teammate

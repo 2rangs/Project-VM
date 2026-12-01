@@ -73,3 +73,83 @@ Within this session's scope (map data / per-map placement, not the Ascent behavi
 - **Three-site pre-plant defense (Haven, Lotus):** plant rate ~0.85. Five defenders over three sites leaves each thin; a derived rotator for 3-site maps (or authored 2-1-1-1 with a rotator) is a placement idea worth testing, but 3-site retake logic is also Ascent-tuned.
 - **Per-map robustness:** 60 matches on one roadmap is weak evidence (HANDOFF §7.6 caveat); re-measure at 160 before trusting a third decimal.
 - **Haven/Pearl:** desktop data copies (`apps/desktop/src/data/sim/`) not refreshed and `MAPS_DATA.md` not updated for `zoneAnchors` (carried over from the nav-engine note; does not affect the sim).
+
+## 6. Saver hunt — map gate & default (session Q, branch `claude/pv6-saver-hunt`, 2026-12-01)
+
+Follows up §5 P0-4. The post-plant saver hunt (`MatchConfig.saverHunt`, built in the 32nd merge, `policy.ts applySaverHunt`) was flag-only with no per-map numbers. This section measures it, fixes it on principle, and sets the default.
+
+### 6.1 Ascent gate (default geometry, real rosters, 160 matches/seed, saver hunt FORCED ON)
+
+| Seeds | core 8 | total | elim | det | defuse | time | attack | opening | pistol | full/full |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1–160 | **8/8** | 14/15 | 0.689 | 0.098 | 0.195 | 0.019 | 0.510 | 0.451 | 0.478 | 0.483 |
+| 161–320 | **8/8** | 14/15 | 0.697 | 0.085 | 0.199 | 0.019 | 0.507 | 0.448 | 0.475 | 0.491 |
+
+Both halves hold the **core 8 at 8/8** (= main). The one total-set miss is the known `semi/eco` steal cell (1–160 0.976→0.986, 161–320 0.985 — already failing on main at 161–320); saver hunt converts some eco-defence saves into eliminations and nudges that already-over cell further, which is outside the 8-core gate. On Ascent the hunt is net marginally negative (det +~0.01), so it is not wanted here — see the default (§6.4).
+
+### 6.2 Per-map on/off (own geometry, 100 matches/map ≈ 2.0–2.2k rounds, seeds 1..100)
+
+Saver hunt in its final (calibrated, §6.3) form. "save-elim" = share of attack-won planted rounds ending in elimination rather than detonation (the dig-out rate; Ascent ≈ 0.6–0.9).
+
+| Map | atk off→on | elim off→on | **det off→on** | defuse | timeout | save-elim off→on |
+|---|---|---|---|---|---|---|
+| Abyss | 0.644→0.659 | 0.590→0.713 | **0.243→0.128** | 0.129→0.128 | 0.037→0.031 | 0.55→0.77 |
+| Bind | 0.436→0.431 | 0.698→0.710 | **0.184→0.160** | 0.060→0.061 | 0.059→0.068 | 0.47→0.53 |
+| Breeze | 0.578→0.581 | 0.660→0.684 | **0.176→0.152** | 0.141→0.142 | 0.023 | 0.69→0.73 |
+| Fracture | 0.596→0.593 | 0.580→0.615 | **0.294→0.260** | 0.103 | 0.023→0.022 | 0.40→0.47 |
+| Haven | 0.661→0.649 | 0.479→0.584 | **0.322→0.203** | 0.177→0.187 | 0.022→0.026 | 0.49→0.67 |
+| Icebox | 0.513→0.515 | 0.506→0.580 | **0.250→0.190** | 0.230→0.219 | 0.014→0.011 | 0.47→0.61 |
+| Lotus | 0.605→0.613 | 0.463→0.503 | **0.271→0.239** | 0.248→0.241 | 0.018 | 0.53→0.59 |
+| Pearl | 0.558→0.543 | 0.586→0.590 | **0.205→0.190** | 0.167→0.175 | 0.042→0.045 | 0.60→0.62 |
+| Split | 0.674→0.660 | 0.495→0.570 | **0.383→0.301** | 0.097→0.101 | 0.025→0.029 | 0.40→0.52 |
+| Sunset | 0.566→0.572 | 0.609→0.599 | **0.254→0.258** | 0.106→0.109 | 0.030→0.035 | 0.51→0.51 |
+
+**Mean detonation 0.258 → 0.208 (−19%).** Detonation falls on 9/10 maps (Sunset flat, within noise); save-elim rises on 9/10; attack win rate moves within noise everywhere (max |Δ| 0.021, Pearl). So the hunt pulls the planted-round *mix* from detonation toward elimination without changing who wins — exactly its intent.
+
+Community attack-side comparison (`datasets/community/vct_community_stats.json`, VCT Champions 2025): Abyss 0.579, Haven 0.577, Lotus 0.510, Bind 0.451 (def 0.549), Sunset 0.396 (def 0.604). The sim's own-geometry attack rate over-performs on most maps (Abyss +0.08, Haven +0.07, Lotus +0.10, Sunset +0.18; Bind matches at 0.431). **Saver hunt does not touch this** — attack over-performance is a pre-plant / map-balance problem (thin three-site defence, Ascent-tuned pre-plant), the same §5 levers, not a post-plant one.
+
+### 6.3 Calibration — hunt where the saver actually hides (no constants)
+
+First-pass `saverZonesFor` (32nd) sent the no-sighting fallback to zones that *overlook* the spike. But `postPlantSave`/`saveZone` (policy.ts) makes a saving defender **break line of sight with the spike** and hide in the nearest zone the plant *cannot* see, toward its own spawn — the opposite set. So on maps where the attack had lost sight of the last defender (long rotations, no mid), the hunters swept empty overlooks and the round detonated anyway (Pearl was flat, Sunset negative in the first pass). Two principled fixes, both O(zones) precompute cached per plant zone, nothing per-tick:
+
+1. **`saverZonesFor` now mirrors `saveZone` exactly** — the reachable blind zones (no LOS to the plant) on the defenders' side, nearest the spike first. The hunt looks where the engine actually puts the saver.
+2. **Only a free gun is reserved as a hunter** — a holder mid-ability or defusing keeps its command (the hunt leaves utility and the defuse alone), so a hunter slot is never spent on a player who then will not move (this was a real latent bug: at some seeds the chosen hunter happened to be casting an ability and nobody left the spike).
+
+Effect of the calibration (first pass → final, detonation): Abyss 0.165→0.128, Bind 0.176→0.160, Breeze 0.166→0.152, Haven 0.253→0.203, Pearl 0.202→0.190, Split 0.321→0.301; Fracture 0.262→0.260, Lotus 0.232→0.239, Icebox 0.181→0.190, Sunset 0.259→0.258 (last four within noise). Mean over all ten improved vs the first pass. The trigger itself was already correct — it mirrors the defence give-up line (`lanchesterWinChance(defenders, attackers, holderEdge) < retakeMinWinChance`, the same formula `retakeViable` uses), so a 2v1 (where the lone defender would still retake) is deliberately not hunted.
+
+### 6.4 Default — ON for own geometry, OFF on Ascent
+
+`MatchConfig.saverHunt` unset now defaults **ON when the match runs on a non-Ascent own geometry and OFF on Ascent's default geometry** (`match.ts`: `config.saverHunt ?? (geometryOf(config) !== "ascent")`). Rationale:
+- The §6.1 gate criterion is met (Ascent core 8/8 both halves; per-map detonation improves), so the feature is good enough to be on by default **where it helps**.
+- A blanket global flip is wrong: on Ascent the hunt is unneeded and marginally negative (det +~0.01, the semi/eco cell pushed over). Coupling to geometry keeps the **Ascent reference byte-identical** (no signature/golden re-baseline on the reference map) while every own-geometry map — which is what the desktop app plays for non-Ascent (32nd) — gets it automatically.
+- An explicit `saverHunt: true/false` (sim-batch `--saver-hunt` / `--no-saver-hunt`) still forces either way for measurement.
+
+This leaves 8/10 own-geometry maps still above the ≤0.15 detonation band (Fracture 0.260, Split 0.301, Lotus 0.239, Haven 0.203, Sunset 0.258, …). That residual is the **retake-execution-is-Ascent-tuned** and **three-site pre-plant** levers of §5, which saver hunt is not meant to solve — it addresses only the save-round over-detonation, and it does so on every map.
+
+### 6.5 Performance
+
+`round-simulator/test/perf.test.ts`: **34.9 ms/round** on this container (1,000 rounds; well under the 60 s ceiling). This test drives `ScriptedPolicy`, not `TeamDecisionPolicy`, so saver hunt does not touch its path — the number is unchanged by this work (the small delta vs the 30th's ~32 ms is container variance). Saver hunt's own cost is bounded: per post-plant decision O(alive) plus one O(zones) blind-hide precompute per plant zone, cached for the round — no per-tick O(n²), per the low-spec principle.
+
+### 6.6 Tests / validation
+
+Root vitest 313 pass (4 todo); team-engine 181; round-simulator 166 (+1 skip); match-runner 136 — all green with the own-geometry default on. `saver-hunt.test.ts` updated so its fixture hide is a blind corner (no LOS to the spike), matching the mirrored model. Ascent gate forced-on 8/8 both halves (§6.1).
+
+### 6.7 Remaining / ripple
+
+- **Desktop goldens (session R):** flipping the own-geometry default changes every non-Ascent match's `runMatch` output, so any desktop engine golden that runs a non-Ascent map on own geometry will shift. Not re-baselined here (desktop is session R's scope).
+- **Robustness:** 100 matches/map (~2.1k rounds) is firmer than §3's 60, but confirm the headline maps (Split, Fracture, Haven) at 160 before trusting a third decimal.
+- **Bigger levers unchanged:** retake-execution map-awareness and three-site pre-plant defence (§5) remain the way to bring the residual 0.20–0.30 detonation and the attack over-performance into the VCT band.
+
+## 7. Icebox — authored defender starts (map session, `claude/pv6-map-icebox`)
+
+Derived start was `[a-site ×2, b-site ×2, mid-pallet]`; `mid-pallet` is 5.1 s from A but 10.2 s from B, so B-side retakes were far. Authored `datasets/spatial/icebox/icebox.tactics.json` `defenderStarts = [a-site, a-site, b-site, b-hall, b-hut]` (`b-hut` is the balanced rotator: 8.4 s to A / 7.3 s to B; `b-hall` is a B back anchor, 3.1 s to the site). Chosen from roadmap travel times, no constants fitted. 100 matches, own geometry, saver hunt on:
+
+| arm | atk | elim | det | defuse | time | plant | postPlant |
+|---|---|---|---|---|---|---|---|
+| before, seeds 1–100 | 0.515 | 0.580 | 0.190 | 0.219 | 0.011 | 0.700 | 0.687 |
+| after, seeds 1–100 | 0.475 | 0.588 | **0.138** | 0.268 | 0.005 | 0.707 | 0.620 |
+| before, seeds 101–200 | 0.529 | 0.583 | 0.188 | 0.218 | 0.011 | 0.705 | 0.691 |
+| after, seeds 101–200 | 0.481 | 0.587 | **0.138** | 0.267 | 0.008 | 0.710 | 0.624 |
+| after, `--no-saver-hunt` | 0.484 | 0.504 | 0.227 | 0.262 | 0.006 | 0.709 | 0.630 |
+
+Tried and rejected: `b-hut` alone (det 0.144, atk 0.453, opening 0.399), mid-boiler+b-hut (det 0.111, atk 0.410), pallet+hut (det 0.190), a-screen+hut (0.182), mid-boiler (0.194), hall+pallet (0.202). Map data only; Ascent unaffected.

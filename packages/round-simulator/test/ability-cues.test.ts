@@ -119,7 +119,9 @@ describe("ability cues: a cast leaves evidence for whoever can physically observ
     expect(castCue?.abilityKind ?? castCue?.agentId).toBeTruthy();
     // and an explicit hypothesis is attached (off without the flag)
     expect(snap.hypothesis).toBeTruthy();
-    expect(typeof snap.hypothesis!.narrativeKo).toBe("string");
+    // Structured, ASCII-only (the Korean sentence is built in the renderer, not serialized here).
+    expect(Array.isArray(snap.hypothesis!.headcounts)).toBe(true);
+    expect(JSON.stringify(snap.hypothesis)).toMatch(/^[\x00-\x7F]*$/); // no multibyte in the stream
     expect(toPerceptionSnapshot(defView, sq, 1000).hypothesis).toBeUndefined();
   });
 

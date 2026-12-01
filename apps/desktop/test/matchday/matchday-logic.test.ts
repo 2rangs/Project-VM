@@ -17,7 +17,7 @@ import {
   poseAt, scoreAt, teamOfId, teamPlayers, type MatchTimeline, type RoundTimeline,
 } from '../../src/renderer/matchday/timeline.ts';
 import {
-  buildIntel, canHear, canSee, facingAngleTo, playerViewAt, teamIntelAt, watchedZones,
+  buildIntel, canHear, PERCEPTION, canSee, facingAngleTo, playerViewAt, teamIntelAt, watchedZones,
 } from '../../src/renderer/matchday/visibility.ts';
 import { formatClock, killsUpTo, monitorStatusAt, situationAt } from '../../src/renderer/matchday/monitor.ts';
 
@@ -200,8 +200,11 @@ test('visibility: watched zones are the own zone plus sightline zones inside the
 });
 
 test('visibility: hearing uses loudness × propagated strength against the per-kind floor', () => {
-  assert.equal(canHear(nav, 'a-site', { zone: 'a-main', kind: 'footstep' }), true);    // 0.8 × 0.8 = 0.64 ≥ 0.45
-  assert.equal(canHear(nav, 'a-garden', { zone: 'a-main', kind: 'footstep' }), false); // 0.8 × 0.48 = 0.38
+  // footsteps follow the engine's distance rule (footstepRadiusUnits + zone slack), not propagation
+  const aMain = nav.zone('a-main')!.position, bSite = nav.zone('b-site')!.position;
+  assert.equal(canHear(nav, 'a-main', { zone: 'a-main', kind: 'footstep' }, aMain), true);
+  const far = Math.hypot(aMain.x - bSite.x, aMain.y - bSite.y, aMain.z - bSite.z) > PERCEPTION.footstepRadiusUnits + PERCEPTION.zoneSlackUnits;
+  assert.equal(canHear(nav, 'b-site', { zone: 'a-main', kind: 'footstep' }, bSite), !far);
   assert.equal(canHear(nav, 'a-garden', { zone: 'a-main', kind: 'gunfire' }), true);   // 1.0 × 0.48 ≥ 0.1
   assert.equal(canHear(nav, 'b-site', { zone: 'a-main', kind: 'gunfire' }), false);
 });

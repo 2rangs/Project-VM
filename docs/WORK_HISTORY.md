@@ -443,6 +443,20 @@
 - 후속 머지 `claude/pv4-auto-motion`: 클립 없는 휴머노이드 팩 모델에 절차적 모션 리타깃(`pack-retarget.ts` — pack.json `humanoid` 본 맵, Mixamo·UE·Rigify·축 무관, 상·하체 분리, 무기·반동·사망), 마법사 전신 본 자동 매핑·상태 미리보기·`<이름>.auto.glb` 클립 굽기. desktop unit 80·matchday 146·engine 10·e2e·e2e:pack 통과(렌더러만). 세이버 사냥 맵별 게이트 표·전 맵 e2e 스모크·맵별 스크린샷은 마감으로 미완.
 - 검증(이 통합 세션): 시드 1–160 15/15·161–320 13/15, 기존 8개 둘 다 8/8 — main과 동일(Ascent 바이트 동일). 데스크톱 엔진 경로로 11개 맵 각 1경기 정상 완주(Ascent 13-8 … Abyss 14-12). 루트 313/4 todo, match-runner 136, round-simulator 166, career 128, 데스크톱 typecheck·build·unit 80·matchday 126·engine 10·e2e·series e2e 통과.
 
+### 33차 main 머지 (2026-12-01) — 6차 1부: open-aim 데이터, 박스스코어, 감독 버튼 가림 수정
+- `claude/pv6-open-aim-analysis` @ `82999a2`: open-aim(MIT, unkwsr) 프리에임·홀드·리테이크 드릴을 우리 uu·zone으로 변환(9개 맵, 90드릴·~1,345지점, 8개 맵 오차 1cm 미만), `docs/research/OPEN_AIM_ANALYSIS.md`, `tools/open-aim-import/`. 오케스트레이터가 상류 MIT LICENSE 본문을 `datasets/external/open-aim/LICENSE`로 동봉.
+- `claude/pv6-stats` @ `2624083`: 경기 후 박스스코어(`MatchConfig.boxScore`, 경기 후 집계·틱 비용 0 — K/D/A·KAST·ADR·HS%·첫킬/첫데스·멀티킬·클러치·트레이드·이코노미), 결과·시리즈·선수 화면 표, 커리어 시즌 누적, sim-batch reported-only 분포. runMatch 해시 동일, sim-batch 1–160 15/15(이 통합 세션).
+- 수정(오케스트레이터): 3D 팀 캠 모드에서 감독 지시 버튼·서랍이 경기 화면 오버레이(z-index 40) 아래에 깔려 클릭 불가 → `manager.css` z-index 45. 시리즈 e2e가 그래픽 품질 자동 감지에 따라 간헐 실패하던 원인. 수정 후 시리즈 e2e 3회 중 3회 통과(첫 1회는 수정 전 빌드 캐시).
+- 후속 머지 `claude/pv6-desktop-finish`: `test:e2e:maps`(11개 맵 빠른 경기·사이트 라벨(Haven/Lotus C)·링크 수 대조·연속 3맵 힙 −2MB), `test:e2e:fp`, 맵별 2D 스크린샷 11장(`docs/screenshots/pv5-all-maps/`), 2D 전술맵 traversal 표시(텔레포터·짚라인·로프·점프), 요원별 1인칭 팔·FP 이벤트(fire/reload/ability/equip/inspect), 스파이크 모델 슬롯. 합성 GLB 픽스처 3개(각 ~2KB). 엔진 무변경. 시리즈 e2e는 무거운 e2e 직후 가끔 실패(5회 중 1회) — 원인 로그 미확보, 관찰 중.
+- 진행 중: Q(세이버 사냥 맵별 게이트 — Ascent 두 구간 8/8 통과, Abyss 폭발 0.243→0.165), R(데스크톱 마무리), U(전진 수비 홀드), V(설치 후 가드 크로스파이어).
+
+### 34차 main 머지 (2026-12-01) — 세이버 사냥(own 지형 기본 ON), 전진 수비 홀드(플래그), 발소리 표시 수정
+- `claude/pv6-saver-hunt` @ `905379c`: 세이버 사냥 기본값을 지오메트리에 결합 — 비 Ascent own 지형 자동 ON, Ascent OFF(바이트 동일). 수색 구역을 수비 save()의 비가시 사각과 정확히 미러, 사냥꾼은 총 든 홀더만. 10개 맵 폭발 평균 0.258→0.208(Abyss 0.243→0.128, Haven 0.322→0.203, Split 0.383→0.301; Sunset 보합), 공격 승률 노이즈 범위. Ascent 강제 ON에서도 핵심 8/8. sim-batch `--no-saver-hunt`.
+- `claude/pv6-forward-holds` @ (U): open-aim 실측 전진 홀드를 맵별 `forwardHolds`로(Ascent+8맵), 에코·피스톨 라운드 전진 픽만(`MatchConfig.forwardHolds`, **기본 OFF**). ON 시 핵심 8/8 두 구간, 161–320 15/15(에코 셀 밴드 진입), 1–160 14/15(semi/eco 0.985, 소표본 경계). 기본 ON은 보류.
+- 오케스트레이터: 발소리 표시가 엔진 거리 규칙(5000uu)과 다르게 구역 그래프로 판정되던 버그와 발소리 링이 사라지지 않던 버그 수정(`31df14d`).
+- 검증: 시드 1–160 15/15·161–320 13/15, 핵심 8/8 둘 다 — main과 동일. 루트 313, match-runner 140, round-sim 166, 데스크톱 unit 80·matchday 150·engine 10.
+- 진행 중: 맵 전담 세션 10개(Q 산하, 사용자 확인), V(설치 후 가드 아크), W(요원별 연막), X(스킬), Y(스킬 소리 정보전·IGL 가설), Z(중계식 HUD·맵 결과 화면).
+
 ## 6. 다음 단계
 
 1. PV-4 라운드 엔진 개선분과 PV-2 시나리오 v2를 통합 브랜치에 반영.

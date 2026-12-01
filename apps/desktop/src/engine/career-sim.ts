@@ -19,13 +19,14 @@ export function playCareerSeries(req: CareerSimRequest): CareerSimOutcome {
     format: req.format,
     seed: req.seed,
     ownGeometry: true, // career AI games play on each map's own geometry (Ascent byte-identical)
+    match: { boxScore: true }, // per-player VLR-style line for the season box stats (passive, outcome byte-identical)
   });
   return {
     fixtureId: req.fixtureId,
     winner: res.winner === 'A' ? req.home.teamId : req.away.teamId,
     mapsWon: [res.score.A, res.score.B],
     maps: res.games.map((g) => ({
-      map: g.map, score: [g.score.A, g.score.B], ...(g.match.wentToOvertime ? { overtime: true } : {}), players: killLines(g, req.home.roster.map((p) => p.playerId), req.away.roster.map((p) => p.playerId)),
+      map: g.map, score: [g.score.A, g.score.B], ...(g.match.wentToOvertime ? { overtime: true } : {}), players: killLines(g, req.home.roster.map((p) => p.playerId), req.away.roster.map((p) => p.playerId)), ...(g.match.boxScore ? { box: g.match.boxScore.players } : {}),
     })),
   };
 }

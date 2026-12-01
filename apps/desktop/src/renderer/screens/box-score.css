@@ -1,0 +1,13 @@
+/* Post-match / season player box score (BoxScore.tsx). Builds on the shared .dt table. */
+.bx-wrap { margin: 8px 0; }
+.bx-table { font-size: 12.5px; }
+.bx-table th.bx-n, .bx-table td.bx-n { text-align: right; white-space: nowrap; }
+.bx-table th.bx-rank, .bx-table td.bx-rank { text-align: center; width: 36px; }
+.bx-table td.bx-name { white-space: nowrap; }
+.bx-table td.bx-acs { font-weight: 600; }
+.bx-table td.bx-multi { white-space: nowrap; color: var(--muted); }
+.bx-table tr.bx-mvp td { background: #d9a62712; }
+.bx-table tr.me td { background: #1f6feb18; }
+.bx-table tr.bx-mvp.me td { background: #2a7a5520; }
+.bx-mvpbadge { display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: .5px; color: #0c0d10; background: linear-gradient(180deg, #f0c652, #d9a627); border-radius: 4px; padding: 1px 4px; }
+.bx-note { margin-top: 6px; }

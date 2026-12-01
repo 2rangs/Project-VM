@@ -1,3 +1,99 @@
+# Handoff — plant tactics & gaze
+
+> **Latest: session V (2026-12-01) — post-plant guard CROSSFIRE ARC.** Read §V first; the session-C
+> write-up (2026-11-25) below is kept as history. Flags still **OFF** (not 8/8), but the post-plant
+> blockers (§C-3) are now resolved — the remaining gate failure is the *pre-plant* opening duel.
+
+---
+
+## §V. Post-plant guard crossfire arc (session V, 2026-12-01)
+
+Branch `claude/pv6-guard-crossfire` (from main). Scope: the post-plant guard's **position and gaze**
+only (`guardPostFor` + `faceStationary` in `round-simulator/src/simulator.ts`). Q owns the attack's
+saver-hunt (`policy.ts postPlantDecision`); U owns pre-plant defensive placement. Engine change is
+behind `plantTactics` (+`gaze`) — the default game is byte-identical to main.
+
+### What changed and why
+The known "post-plant guard 38° off" problem (§C-3) is **not an angle-size problem — it is that the
+guard was modelled as a single idealised POST**. open-aim's retake drills
+(`datasets/external/open-aim`, retaker role) show the guards a retaker faces spread **~50–130°
+(circular; median ~84°)** across the site's hold zones — a crossfire. The single-post rule put every
+guard on the fastest entry, left the way the retaker actually came in (its least-exposed entry)
+unwatched, and — crucially — **no guard watched the spike**, so a retaker that reached the site for
+the defuse caught the entry-watchers 100°+ off (measured: `retaker on-site` guard offset 111°, attack
+win 0.14).
+
+New model (`crossfireArcFor`, precomputed once per round and cached — no per-tick O(n²); the spike is
+fixed once down):
+- **Lanes = the site's retake ways** (`SitePlantSpots.retakeEntries`), each weighted `reach + threat`
+  (reach = t_min/t_via; the retaker funnels through the near/fast ways on Ascent — see below).
+- Each lane's hold post **pre-aims the SWING POINT** — the node of the way in nearest the spike it can
+  see, where a retaker shows itself clearing the corner onto the site (not a generic fastest-route
+  point; "aim deeper" and "far-end" both measured worse).
+- Guards **fan out across distinct lanes** (fewest-guards-first, ties to the heavier weight) so a few
+  guards hold spread angles a single swing cannot clear.
+- **One guard ANCHORS the spike** (watches the defuse point) as the second post — closes the middle so
+  the on-site defuser is still in a guard's cone.
+
+### Measured (Ascent, real rosters, 160 matches/range; `--gaze --plant-tactics`)
+| metric | main default (both) | gaze+pt baseline s1 / s161 | **crossfire (this) s1 / s161** | band |
+|---|---|---|---|---|
+| judged 8 | **8/8** | 5/8 / 5/8 | 5/8 / 5/8 | — |
+| elimination | 0.704 ✅ | 0.648✗ / 0.648✗ | **0.665✗ / 0.675✅** | ~0.69 |
+| detonation | 0.087 | 0.102 / 0.101 | 0.088 / 0.090 | ✅ |
+| defuse | 0.192 | 0.240✗ / 0.240✗ | **0.233✗ / 0.225✗** (borderline) | ≤~0.232 |
+| attack win | 0.515 | 0.536 / 0.522 | 0.549 / **0.558✗** | ~0.47–0.55 |
+| opening | 0.450 | 0.524✗ / 0.515✗ | 0.542✗ / 0.543✗ | ≤~0.49 |
+| pistol | 0.488 | 0.500 / 0.466 | 0.538 / 0.494 | ✅ |
+| full-full | 0.486 | 0.520 / 0.543 | 0.541 / 0.537 | ✅ |
+
+Report-only, toward the VCT reference (plant 0.601, pp-atk-win **0.738**, deto/plant 0.140):
+| | gaze+pt baseline s1 / s161 | **crossfire s1 / s161** |
+|---|---|---|
+| post_plant_attack_win | 0.643 / 0.635 | **0.658 / 0.666** |
+| post_plant_detonation | 0.151 / 0.153 | **0.130 / 0.134** |
+
+### Reading of the result
+The crossfire arc **does what it set out to**: it strengthens the post-plant hold *realistically* —
+post-plant attack win and detonation/plant both move toward VCT, elimination rises (s161 now passes)
+and defuse falls to the edge of its band. The two §C-3 blockers it owned (elimination, defuse) are
+essentially closed. But the combo still does **not** pass the full 8-metric gate, for two reasons that
+are **outside the post-plant guard's reach**:
+1. **opening duel (pre-plant), ~0.54** is the hard, consistent blocker on both ranges. It is the
+   *first kill of the round* (`attacker_opening_duel`), a **pre-plant** duel; gaze alone already lifts
+   it 0.45→0.52 (before any post-plant change). The post-plant arc cannot move it except by match-flow
+   ripple (it nudged it +0.018). The lever is §C-3(c): belief-staleness dispersion on the **pre-plant
+   holder** (still gaze = this scope, but a *separate* change; the earlier session deferred it, and its
+   direction needs an empirical check — the pre-plant mutual duel already sits at atk-win 0.507 with
+   the holder 3° / attacker 15°, so the fix is not a simple "widen the holder").
+2. **attack-win / elimination coupling.** A stronger post-plant hold raises overall attack win
+   (s161 0.558, just over band). Lowering the pre-plant opening (point 1) would pull attack back down
+   — the two are complementary, both gaze, and want recalibrating together (as §C-2 foresaw).
+
+Also capping how close pp-atk-win can get to 0.738: **plant_rate 0.67–0.68 vs VCT 0.601** — the sim
+plants too often (marginal plants that get retaken), which is plant-spot logic (Q / plantTactics plant
+spot), not the guard.
+
+### Decision & next step
+- **`plantTactics` + `gaze` stay OFF** — not 8/8. Default path unchanged (8/8 both ranges, verified).
+- The crossfire arc is kept as the `plantTactics` post-plant model (it strictly improves the
+  post-plant realism metrics and resolves the §C-3 post-plant blockers). Orchestrator decides merge.
+- **One next step:** the pre-plant holder gaze (opening) + the attack/elim rebalance, as a pair. Start
+  by measuring the opening-duel direction empirically (a small dispersion toggle) before committing —
+  the handoff's stated direction (§C-3c) conflicts with the pre-plant duel-offset diagnostic.
+
+### Perf
+`round-simulator/test/perf.test.ts`: **25.4 ms/round** (1,000 synthetic rounds). The perf test runs
+the default path (no `plantTactics`), which my change does not touch, so it is unchanged vs main
+(main's recorded figure is ~25–28 ms/round, machine-dependent). The arc itself is built once per round
+and cached, so its per-tick cost is O(guards), not O(n²).
+
+### Tests
+`round-simulator` 166 pass (1 skip); `match-runner` plant-preference 5/5 (incl. "without plantTactics
+the default game is unchanged"). Typecheck clean.
+
+---
+
 # Handoff — plant tactics & gaze (session C, 2026-11-25)
 
 Branch `claude/pv2-plant-gaze`. Scope: `plantTactics` + `gaze` (round-simulator gaze/post-plant,

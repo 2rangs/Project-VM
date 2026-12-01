@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
 import { TeamDecisionPolicy, viewFromTeamContext, type TeamPolicyOptions } from "@pv/team-engine";
 import { loadDecisionContext } from "@pv/world-state";
 import { SeededRng } from "@pv/simulation-core";
-import type { PolicyView, SoundObservation, TeamStrategy, Vector3 } from "@pv/shared-types";
+import { asAgentId, asAbilityId, type PolicyView, type SoundObservation, type TeamStrategy, type Vector3 } from "@pv/shared-types";
 import { AscentSpatialStub } from "./fixtures/ascent-stub.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -23,7 +23,11 @@ const AT: Record<string, Vector3> = {
   "a-main": { x: 720, y: 615, z: 0 }, "a-site": { x: 780, y: 360, z: 0 },
   "b-main": { x: 280, y: 615, z: 0 }, "b-site": { x: 230, y: 360, z: 0 }, "mid-courtyard": { x: 500, y: 505, z: 0 },
 };
-const cast = (zone: string, now: number, id: SoundObservation["identity"]): SoundObservation => ({ kind: "abilityCast", approxPosition: AT[zone]!, heardAtMs: now, confidence: 0.4, identity: id });
+type RawIdentity = { abilityKind: string | null; role: string | null; agentId: string | null; abilityId: string | null };
+const cast = (zone: string, now: number, id: RawIdentity): SoundObservation => ({
+  kind: "abilityCast", approxPosition: AT[zone]!, heardAtMs: now, confidence: 0.4,
+  identity: { abilityKind: id.abilityKind, role: id.role, agentId: id.agentId === null ? null : asAgentId(id.agentId), abilityId: id.abilityId === null ? null : asAbilityId(id.abilityId) },
+});
 const step = (zone: string, now: number): SoundObservation => ({ kind: "footstep", approxPosition: AT[zone]!, heardAtMs: now, confidence: 0.6 });
 
 /** Full-buy attack view with the given heard sounds. */

@@ -69,6 +69,12 @@
 ### 성능
 `round-simulator/test/perf.test.ts` (ScriptedPolicy, 기본 플래그): 브랜치 **34.24 ms/round** vs main **33.39 ms/round** = **+2.5%**(10% 예산 내), attack win 0.530 동일 — 노이즈 수준. 기본 OFF 경로는 가설을 만들지 않으므로 비용 0.
 
+### 결정성(머지 전 블로커 수정)
+데스크톱 `test:engine`(번들 호스트 vs tsx 소스 바이트 동일)이 처음엔 **flaky하게 실패**했다(reply 12/18… 매 런 다른 라운드). 원인: 직렬화된 perception 스냅샷의 `TeamHypothesis.narrativeKo`(한국어 + 엔대시 "–")가 라인 프로토콜 스트림에서 **멀티바이트 문자가 청크 경계에 걸려 손상**되는 것 — 리더가 `String(chunk)`로 청크별 디코드하기 때문. 기존 엔진 출력은 순수 ASCII였어서 드러나지 않던 잠재 버그를 한국어가 노출.
+- **수정:** 직렬화 `TeamHypothesis`에서 `narrativeKo`를 제거하고 **구조화 ASCII 데이터만** 싣는다(headcounts/located/planHint/region). **한국어 문장은 렌더러**(`Hud.tsx hypothesisNarrativeKo`)에서 구조화 데이터로 조립. 엔진 내부 `UtilityIntelHypothesis.narrativeKo`는 정책용으로 유지(직렬화 안 됨).
+- 결과: `test:engine` 10/10 **3회 연속 통과**. 스냅샷 JSON은 ASCII 전용(테스트로 가드: `ability-cues.test.ts`).
+- 참고(잠재): 라인 프로토콜 리더(`tsxLines`, 엔진 호스트)의 청크별 `String()` 디코드는 비ASCII 팀명/선수명 등에도 손상 가능 — 본 변경 범위 밖의 선행 이슈. 스트림 `setEncoding('utf8')` 권장(다음 걸음).
+
 ## 테스트
 - `packages/round-simulator/test/ability-cues.test.ts`: 신원 티어, 스냅샷 가설·소리 신원(총 10).
 - `packages/decision-engine/test/hypothesis.test.ts`: 가설 구조·헤드카운트·한국어·결정성(6).

@@ -12,7 +12,8 @@
 // each round's attacker/defender strength (mean first-five combat skill). Output: a JSON-able
 // object and a Markdown section appended to the sim:validate report.
 
-import type { RoundRecord } from "../../../packages/match-runner/src/index.ts";
+import type { RoundRecord, MatchBoxScore, PlayerMatchStats } from "../../../packages/match-runner/src/index.ts";
+import { deriveRates, mergePlayerStats } from "../../../packages/match-runner/src/index.ts";
 
 export interface RoundInput {
   readonly record: RoundRecord;
@@ -46,10 +47,61 @@ function entropyBits(counts: ReadonlyMap<string, number>): number {
 
 export class EngineMetrics {
   private readonly rounds: RoundInput[] = [];
+  /** Per-player box-score totals across every match fed in (addMatch); keyed by real player id. */
+  private readonly playerAcc = new Map<string, PlayerMatchStats>();
+  private boxScoreMatches = 0;
 
   add(r: RoundInput): void { this.rounds.push(r); }
 
+  /** Fold a match's box score (MatchConfig.boxScore) into the batch-wide per-player totals. */
+  addMatch(bs: MatchBoxScore | undefined): void {
+    if (!bs) return;
+    this.boxScoreMatches++;
+    for (const line of Object.values(bs.players)) mergePlayerStats(this.playerAcc, line);
+  }
+
   get size(): number { return this.rounds.length; }
+
+  /**
+   * Report-only player box-score distributions (HANDOFF §5 P2-13 / UPGRADE_BACKLOG #4): the spread
+   * of per-player ADR, KAST, HS%, K/D, clutch and FK/round across the batch's players, plus the
+   * batch-wide multikill frequency, trade ratio and clutch frequency. Null when no boxScore was fed.
+   */
+  private playerBoxScoreReport() {
+    const lines = [...this.playerAcc.values()].filter((p) => p.roundsPlayed > 0);
+    if (lines.length === 0) return null;
+    const rates = lines.map((p) => ({ p, r: deriveRates(p) }));
+    const vals = (f: (x: { p: PlayerMatchStats; r: ReturnType<typeof deriveRates> }) => number | null): number[] =>
+      rates.map(f).filter((x): x is number => x != null && Number.isFinite(x));
+    const totalRounds = lines.reduce((s, p) => s + p.roundsPlayed, 0);
+    const playerRounds = totalRounds; // one player-round per player per round they played
+    const sum = (f: (p: PlayerMatchStats) => number) => lines.reduce((s, p) => s + f(p), 0);
+    const totalKills = sum((p) => p.kills);
+    const totalDeaths = sum((p) => p.deaths);
+    return {
+      players: lines.length,
+      matches: this.boxScoreMatches,
+      // distributions across players (each player aggregated over all their maps in the batch)
+      adr: dist(vals((x) => x.r.adr)),
+      kast: dist(vals((x) => x.r.kast)),
+      headshotPct: dist(vals((x) => x.r.hsPct)),
+      kd: dist(vals((x) => x.r.kd)),
+      firstKillDiffPerRound: dist(vals((x) => (x.p.roundsPlayed ? x.r.fkDiff / x.p.roundsPlayed : 0))),
+      clutchWinRate: dist(vals((x) => x.r.clutchRate)),
+      // batch-wide frequencies (per player-round unless noted)
+      multiKillPerRound: {
+        k2: r3(rate(sum((p) => p.multiKills.k2), playerRounds)),
+        k3: r3(rate(sum((p) => p.multiKills.k3), playerRounds)),
+        k4: r3(rate(sum((p) => p.multiKills.k4), playerRounds)),
+        k5: r3(rate(sum((p) => p.multiKills.k5), playerRounds)),
+      },
+      // share of kills that avenged a teammate, and share of deaths that a teammate avenged
+      tradeKillShare: r3(rate(sum((p) => p.tradeKills), totalKills)),
+      tradedDeathShare: r3(rate(sum((p) => p.tradedDeaths), totalDeaths)),
+      clutchAttemptsPerRoundSide: r3(rate(sum((p) => p.clutch.attempts), totalRounds / 5)),
+      reference: "VCT (public, med-confidence, NOT vlr): first-blood→round win ≈ 0.70–0.71 (Berlin 2021 / Copenhagen 2022, n=1349); first 5v4 ≈ 0.703. Utility share of kills ≈ 0.044 (abilities off here).",
+    };
+  }
 
   report() {
     const R = this.rounds;
@@ -216,6 +268,7 @@ export class EngineMetrics {
         peeksPerRound: Object.fromEntries(Object.entries(peeks).map(([k, v]) => [k, r3(v / statRounds)])),
         crowdPerRound: Object.fromEntries(Object.entries(crowd).map(([k, v]) => [k, r3(v / statRounds)])),
       },
+      playerBoxScore: this.playerBoxScoreReport(),
     };
   }
 }
@@ -265,6 +318,23 @@ export function renderEngineMetrics(m: EngineMetricsReport): string {
   if (m.movement) {
     L.push("", "### Most common lead routes (first attacker on site)", "");
     for (const t of m.movement.pathDiversity.topLeadRoutes) L.push(`- ${t.share} — ${t.route}`);
+  }
+  const bs = m.playerBoxScore;
+  if (bs) {
+    L.push("", "### Player box-score distributions (report-only, not judged)", "",
+      `Per-player totals over ${bs.matches} match(es), ${bs.players} players. Distributions are across players.`, "");
+    L.push("| Metric | Distribution |", "|---|---|");
+    L.push(`| ADR (per player) | ${d(bs.adr)} |`);
+    L.push(`| KAST (per player) | ${d(bs.kast)} |`);
+    L.push(`| Headshot % (per player) | ${d(bs.headshotPct)} |`);
+    L.push(`| K/D (per player) | ${d(bs.kd)} |`);
+    L.push(`| First-kill diff / round (per player) | ${d(bs.firstKillDiffPerRound)} |`);
+    L.push(`| Clutch win rate (per player, attempts>0) | ${d(bs.clutchWinRate)} |`);
+    L.push("", "| Frequency | Value |", "|---|---|");
+    L.push(`| Multikill / player-round — 2K · 3K · 4K · 5K | ${f(bs.multiKillPerRound.k2)} · ${f(bs.multiKillPerRound.k3)} · ${f(bs.multiKillPerRound.k4)} · ${f(bs.multiKillPerRound.k5)} |`);
+    L.push(`| Trade-kill share · traded-death share | ${f(bs.tradeKillShare)} · ${f(bs.tradedDeathShare)} |`);
+    L.push(`| Clutch attempts / round (one side) | ${f(bs.clutchAttemptsPerRoundSide)} |`);
+    L.push("", `_${bs.reference}_`, "");
   }
   return L.join("\n") + "\n";
 }

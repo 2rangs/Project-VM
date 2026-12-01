@@ -147,9 +147,9 @@ export interface HypothesisLocatedAgent {
   readonly region: string | null;
   readonly zone: string;
 }
-/** The IGL's explicit utility-intel read for display (observation/belief only). */
+/** The IGL's explicit utility-intel read for display (observation/belief only). Structured, ASCII-only:
+ *  the Korean sentence is built in the renderer, never serialized (chunk-boundary UTF-8 corruption). */
 export interface TeamHypothesis {
-  readonly narrativeKo: string;
   readonly planHint: string | null;
   readonly targetRegion: string | null;
   readonly stackedRegion: string | null;

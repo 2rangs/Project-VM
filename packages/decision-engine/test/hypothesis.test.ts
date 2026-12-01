@@ -3,11 +3,20 @@ import {
   asPlayerId,
   asTeamId,
   asAgentId,
+  asAbilityId,
   type BeliefState,
   type ObservationState,
   type SoundObservation,
   type Vector3,
 } from "@pv/shared-types";
+
+/** Plain-string identity for a test cast; branded ids are minted here so call sites stay readable. */
+type RawIdentity = { abilityKind: string | null; role: string | null; agentId: string | null; abilityId: string | null };
+const ident = (r: RawIdentity): NonNullable<SoundObservation["identity"]> => ({
+  abilityKind: r.abilityKind, role: r.role,
+  agentId: r.agentId === null ? null : asAgentId(r.agentId),
+  abilityId: r.abilityId === null ? null : asAbilityId(r.abilityId),
+});
 import { buildUtilityIntelHypothesis, toTacticalHypotheses } from "../src/hypothesis.js";
 import { AscentSpatialStub } from "./fixtures/ascent-stub.js";
 
@@ -22,8 +31,8 @@ const at = (zone: string): Vector3 => {
   return map[zone]!;
 };
 
-function cast(zone: string, now: number, identity: SoundObservation["identity"], confidence = 0.4): SoundObservation {
-  return { kind: "abilityCast", approxPosition: at(zone), heardAtMs: now, confidence, identity };
+function cast(zone: string, now: number, identity: RawIdentity, confidence = 0.4): SoundObservation {
+  return { kind: "abilityCast", approxPosition: at(zone), heardAtMs: now, confidence, identity: ident(identity) };
 }
 function footstep(zone: string, now: number, confidence = 0.6): SoundObservation {
   return { kind: "footstep", approxPosition: at(zone), heardAtMs: now, confidence };

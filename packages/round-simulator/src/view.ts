@@ -512,8 +512,8 @@ function snapshotHypothesis(view: PolicyView, spatial: SpatialQuery): TeamHypoth
   );
   if (h.evidence.length === 0 && h.headcounts.length === 0) return undefined;
   const evidenceZones = [...new Set(h.evidence.map((e) => e.zone).filter((z) => z.length > 0))].slice(0, 8);
+  // Structured, ASCII-only: the Korean sentence is rebuilt in the renderer (never serialized here).
   return {
-    narrativeKo: h.narrativeKo,
     planHint: h.planHint,
     targetRegion: h.targetRegion,
     stackedRegion: h.stackedRegion,
