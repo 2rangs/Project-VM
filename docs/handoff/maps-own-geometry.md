@@ -139,3 +139,21 @@ Root vitest 313 pass (4 todo); team-engine 181; round-simulator 166 (+1 skip); m
 - **Desktop goldens (session R):** flipping the own-geometry default changes every non-Ascent match's `runMatch` output, so any desktop engine golden that runs a non-Ascent map on own geometry will shift. Not re-baselined here (desktop is session R's scope).
 - **Robustness:** 100 matches/map (~2.1k rounds) is firmer than §3's 60, but confirm the headline maps (Split, Fracture, Haven) at 160 before trusting a third decimal.
 - **Bigger levers unchanged:** retake-execution map-awareness and three-site pre-plant defence (§5) remain the way to bring the residual 0.20–0.30 detonation and the attack over-performance into the VCT band.
+
+## 7. Sunset 수비 사전 배치 탐색 (session, branch `claude/pv6-map-sunset`, 2026-12-01)
+
+목표: Sunset 공격 과승(0.572, 커뮤니티 0.396) 완화. 레버: `datasets/spatial/sunset/sunset.tactics.json`의 `defenderStarts`(맵 데이터 전용, 공유 로직 무변경). own 지형·세이버 사냥 기본 ON, 시드 1–100(≈2.1k 라운드, 표준오차 ≈0.011).
+
+파생 기본값은 `[a-site, a-site, b-site, b-site, mid-courtyard]`(authored 없음). 수비 스폰→사이트 A 12.3 s / B 11.8 s, 공격→사이트 A 15.2 / B 13.9 s. 공격 리드 경로는 B 53% / A 37%.
+
+| 배치 | 공격 | 전멸 | 폭발 | 해체 | 설치율 | 설치 후 공격 |
+|---|---|---|---|---|---|---|
+| **파생 기본**(A2 B2 mid-courtyard) | **0.572** | 0.599 | 0.258 | 0.109 | 0.635 | 0.829 |
+| A2 B2 mid-top | 0.604 | 0.578 | 0.267 | 0.134 | — | — |
+| A1 B2 mid-courtyard mid-top | 0.619 | 0.601 | 0.282 | 0.093 | — | — |
+| A2 B1 b-market mid-courtyard | 0.593 | 0.564 | 0.265 | 0.146 | — | — |
+| A2 B3 | 0.628 | 0.604 | 0.237 | 0.143 | 0.721 | 0.802 |
+| a-alley a-site b-boba b-site mid-courtyard | 0.698 | 0.539 | 0.295 | 0.142 | 0.788 | 0.820 |
+| A2 B2 b-boba | 0.636 | 0.562 | 0.225 | 0.193 | 0.769 | 0.749 |
+
+**결과: 모든 변형이 기본보다 공격 승률이 높다(+0.02~+0.13).** 파생 배치가 존 단위 시작 위치로는 이미 최선이고, 전진 홀드·B 증원·미드 변경은 모두 설치율을 올린다(0.635→0.72~0.79). 즉 Sunset 과승은 시작 존 배치가 아니라 (1) 첫 교전은 수비가 이기는데(공격 첫킬 0.359, 첫킬 측 승 0.637) 설치 후 리테이크 실패(설치 후 공격 승 0.83, 폭발 0.258)로 결과가 뒤집히는 것, (2) 사이트 진입 경로가 `a-elbow`·`b-main` 하나뿐으로 파생돼(`entries` 1개) 홀드 스팟이 한 각도만 본다는 것에 있다. 둘 다 공유 로직(리테이크 실행 `policy.ts`, `tactics.ts deriveSiteSpots`)이라 맵 데이터만으로는 못 건드린다. 따라서 `sunset.tactics.json`은 추가하지 않았다.
