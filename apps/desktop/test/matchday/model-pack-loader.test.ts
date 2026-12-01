@@ -87,6 +87,36 @@ test('PackFirstPerson: camOffset / fov / weapon bone / clips', () => {
   fp.dispose();
 });
 
+test('PackFirstPerson.driveState wires engine events to FP clips (equip/ability/inspect), falls back to idle', () => {
+  const g = charGltf({ clips: ['Idle', 'Fire', 'Reload', 'Equip', 'Inspect', 'Ability'], bones: ['Hand_R'] });
+  const { pack } = validatePack({ firstPerson: { default: { file: 'fp.glb', weaponBone: 'Hand_R', clips: { idle: 'Idle', fire: 'Fire', reload: 'Reload', equip: 'Equip', inspect: 'Inspect', ability: 'Ability' } } } });
+  const fp = new PackFirstPerson(g, pack.firstPerson.default!);
+  // idle by default
+  fp.driveState(st({ tMs: 10_000 }), 10_000); assert.equal(fp.activeClip, 'idle');
+  // a shot → fire
+  fp.driveState(st({ tMs: 10_050, shotsMs: [10_050] }), 10_050); assert.equal(fp.activeClip, 'fire');
+  // reloading (1.1s+ after the last shot) → reload
+  fp.driveState(st({ tMs: 11_300, shotsMs: [10_050] }), 11_300); assert.equal(fp.activeClip, 'reload');
+  // an ability/skill use (throw) → the ability clip, once
+  fp.driveState(st({ tMs: 20_000, abilityMs: [20_000] }), 20_000); assert.equal(fp.activeClip, 'ability');
+  // weapon swap → equip transition, held while idle until it finishes
+  fp.triggerEquip(30_000); assert.equal(fp.activeClip, 'equip');
+  fp.driveState(st({ tMs: 30_000 }), 30_000); assert.equal(fp.activeClip, 'equip', 'equip holds while idle');
+  // buy-phase idle → an inspect (past the transient + cooldown)
+  fp.driveState(st({ tMs: 40_000 }), 40_000, { buyPhase: true }); assert.equal(fp.activeClip, 'inspect');
+  assert.ok(finite(fp.root));
+  fp.dispose();
+
+  // fallback: no ability/equip/inspect clips → idle (never throws, never stuck)
+  const g2 = charGltf({ clips: ['Idle', 'Fire'], bones: ['Hand_R'] });
+  const { pack: p2 } = validatePack({ firstPerson: { default: { file: 'fp.glb', weaponBone: 'Hand_R', clips: { idle: 'Idle', fire: 'Fire' } } } });
+  const fp2 = new PackFirstPerson(g2, p2.firstPerson.default!);
+  fp2.triggerEquip(0); // no equip clip → no-op
+  fp2.driveState(st({ tMs: 20_000, abilityMs: [20_000] }), 20_000); assert.equal(fp2.activeClip, 'idle', 'throw with no ability clip → idle');
+  fp2.driveState(st({ tMs: 25_000 }), 25_000, { buyPhase: true }); assert.equal(fp2.activeClip, 'idle', 'buy idle with no inspect clip → idle');
+  fp2.dispose();
+});
+
 // ── procedural motion retarget on clipless / idle-only models ────────────────────────────────────
 
 /** A GLTF-like object: a +X-facing humanoid bone hierarchy + a body mesh + optional named clips. */

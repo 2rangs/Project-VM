@@ -1,0 +1,132 @@
+{
+ "source": {
+  "name": "open-aim (openVaim)",
+  "url": "https://github.com/unkwsr/open-aim",
+  "license": "MIT",
+  "copyright": "(c) 2026 unkwsr",
+  "licenseNote": "MIT covers the repository code and the scenarios/ drill files used here. It does NOT cover open-aim's bundled game files (app/site/, base/, site_meta.json); those are not read or redistributed by this importer.",
+  "attribution": "Pre-aim positions derived from open-aim scenarios by unkwsr (MIT)."
+ },
+ "generator": "tools/open-aim-import/import_open_aim.py",
+ "whatThisIs": "open-aim drill enemy/player positions converted to Project V uu and zone ids. Analysis input only; no engine code depends on it. Raw open-aim files are NOT vendored.",
+ "conversion": {
+  "formula": "uu.x=(worldZ*scaleV+offsetV-yScalarToAdd)/yMultiplier; uu.y=(worldX*scaleU+offsetU-xScalarToAdd)/xMultiplier; uu.z=worldY*100",
+  "zoneAssignment": "nearest navgraph zone centroid (region-level)"
+ },
+ "maps": {
+  "abyss": {
+   "scenarios": 6,
+   "enemyPoints": 110,
+   "file": "maps/abyss.json"
+  },
+  "ascent": {
+   "scenarios": 16,
+   "enemyPoints": 209,
+   "file": "maps/ascent.json"
+  },
+  "bind": {
+   "scenarios": 6,
+   "enemyPoints": 123,
+   "file": "maps/bind.json"
+  },
+  "haven": {
+   "scenarios": 13,
+   "enemyPoints": 193,
+   "file": "maps/haven.json"
+  },
+  "icebox": {
+   "scenarios": 6,
+   "enemyPoints": 121,
+   "file": "maps/icebox.json"
+  },
+  "lotus": {
+   "scenarios": 7,
+   "enemyPoints": 104,
+   "file": "maps/lotus.json"
+  },
+  "pearl": {
+   "scenarios": 6,
+   "enemyPoints": 109,
+   "file": "maps/pearl.json"
+  },
+  "split": {
+   "scenarios": 15,
+   "enemyPoints": 242,
+   "file": "maps/split.json"
+  },
+  "sunset": {
+   "scenarios": 15,
+   "enemyPoints": 224,
+   "file": "maps/sunset.json"
+  }
+ },
+ "skippedMaps": {
+  "corrode": 8,
+  "summit": 6
+ },
+ "verificationM": {
+  "abyss": {
+   "code": "infinity",
+   "n_callouts": 23,
+   "mean_err_m": 0.0,
+   "max_err_m": 0.0,
+   "note": "nearest valorant-api callout; low n => open-aim carries only coarse markers"
+  },
+  "ascent": {
+   "code": "ascent",
+   "n_callouts": 22,
+   "mean_err_m": 0.003,
+   "max_err_m": 0.005,
+   "note": "nearest valorant-api callout; low n => open-aim carries only coarse markers"
+  },
+  "bind": {
+   "code": "duality",
+   "n_callouts": 24,
+   "mean_err_m": 0.004,
+   "max_err_m": 0.006,
+   "note": "nearest valorant-api callout; low n => open-aim carries only coarse markers"
+  },
+  "haven": {
+   "code": "triad",
+   "n_callouts": 21,
+   "mean_err_m": 0.004,
+   "max_err_m": 0.006,
+   "note": "nearest valorant-api callout; low n => open-aim carries only coarse markers"
+  },
+  "icebox": {
+   "code": "port",
+   "n_callouts": 25,
+   "mean_err_m": 0.0,
+   "max_err_m": 0.005,
+   "note": "nearest valorant-api callout; low n => open-aim carries only coarse markers"
+  },
+  "lotus": {
+   "code": "jam",
+   "n_callouts": 28,
+   "mean_err_m": 0.004,
+   "max_err_m": 0.006,
+   "note": "nearest valorant-api callout; low n => open-aim carries only coarse markers"
+  },
+  "pearl": {
+   "code": "pitt",
+   "n_callouts": 7,
+   "mean_err_m": 8.672,
+   "max_err_m": 12.874,
+   "note": "nearest valorant-api callout; low n => open-aim carries only coarse markers"
+  },
+  "sunset": {
+   "code": "juliett",
+   "n_callouts": 17,
+   "mean_err_m": 0.0,
+   "max_err_m": 0.005,
+   "note": "nearest valorant-api callout; low n => open-aim carries only coarse markers"
+  },
+  "split": {
+   "code": "bonsai",
+   "n_callouts": 24,
+   "mean_err_m": 0.003,
+   "max_err_m": 0.006,
+   "note": "nearest valorant-api callout; low n => open-aim carries only coarse markers"
+  }
+ }
+}

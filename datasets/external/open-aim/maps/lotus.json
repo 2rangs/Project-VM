@@ -1,0 +1,1413 @@
+{
+ "mapId": "lotus",
+ "openAimCode": "jam",
+ "scenarios": [
+  {
+   "shareCode": "b52ce9f67b57be86",
+   "name": "Lotus C HOLD LONG AGAINT OP",
+   "openAimType": "hold",
+   "playerRole": "defender-hold",
+   "enemyMeaning": "attacker-peekers",
+   "playCount": 0,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     5226,
+     -3700,
+     100
+    ],
+    "zone": "c-main",
+    "yawRad": 3.491
+   },
+   "enemyCount": 0,
+   "enemies": []
+  },
+  {
+   "shareCode": "789f9e6dc075e747",
+   "name": "Easy-Lotus \u2014 A Main attack",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 60029,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     2150,
+     1660,
+     300
+    ],
+    "zone": "attacker-spawn",
+    "yawRad": 4.71238898038469
+   },
+   "enemyCount": 20,
+   "enemies": [
+    {
+     "label": "A Main 1",
+     "uu": [
+      3650,
+      2930,
+      302
+     ],
+     "zone": "a-root",
+     "zoneDistM": 8.3,
+     "bearingDeg": 40.3,
+     "rangeM": 19.7
+    },
+    {
+     "label": "A Main 2",
+     "uu": [
+      4390,
+      3080,
+      518
+     ],
+     "zone": "a-root",
+     "zoneDistM": 2.1,
+     "bearingDeg": 32.4,
+     "rangeM": 26.5
+    },
+    {
+     "label": "A Main 3, jump",
+     "uu": [
+      4610,
+      3670,
+      302
+     ],
+     "zone": "a-root",
+     "zoneDistM": 4.3,
+     "bearingDeg": 39.3,
+     "rangeM": 31.8
+    },
+    {
+     "label": "A Main 4",
+     "uu": [
+      4200,
+      5270,
+      302
+     ],
+     "zone": "a-rubble",
+     "zoneDistM": 4.1,
+     "bearingDeg": 60.4,
+     "rangeM": 41.5
+    },
+    {
+     "label": "A Main 5",
+     "uu": [
+      5940,
+      4610,
+      302
+     ],
+     "zone": "a-door",
+     "zoneDistM": 6.8,
+     "bearingDeg": 37.9,
+     "rangeM": 48.0
+    },
+    {
+     "label": "A Main 6",
+     "uu": [
+      4280,
+      4660,
+      654
+     ],
+     "zone": "a-rubble",
+     "zoneDistM": 2.9,
+     "bearingDeg": 54.6,
+     "rangeM": 36.8
+    },
+    {
+     "label": "A Main 7",
+     "uu": [
+      3550,
+      5430,
+      344
+     ],
+     "zone": "a-rubble",
+     "zoneDistM": 9.9,
+     "bearingDeg": 69.6,
+     "rangeM": 40.2
+    },
+    {
+     "label": "A Main 8",
+     "uu": [
+      5300,
+      5430,
+      302
+     ],
+     "zone": "a-door",
+     "zoneDistM": 3.8,
+     "bearingDeg": 50.1,
+     "rangeM": 49.1
+    },
+    {
+     "label": "A Main 9",
+     "uu": [
+      7010,
+      4370,
+      302
+     ],
+     "zone": "a-stairs",
+     "zoneDistM": 13.5,
+     "bearingDeg": 29.1,
+     "rangeM": 55.6
+    },
+    {
+     "label": "A Main 10",
+     "uu": [
+      8860,
+      3800,
+      401
+     ],
+     "zone": "a-stairs",
+     "zoneDistM": 6.1,
+     "bearingDeg": 17.7,
+     "rangeM": 70.4
+    },
+    {
+     "label": "A Main 11",
+     "uu": [
+      8850,
+      4120,
+      401
+     ],
+     "zone": "a-stairs",
+     "zoneDistM": 6.5,
+     "bearingDeg": 20.2,
+     "rangeM": 71.4
+    },
+    {
+     "label": "A Main 12",
+     "uu": [
+      7830,
+      4060,
+      302
+     ],
+     "zone": "a-stairs",
+     "zoneDistM": 4.7,
+     "bearingDeg": 22.9,
+     "rangeM": 61.7
+    },
+    {
+     "label": "A Main 13",
+     "uu": [
+      6870,
+      3690,
+      302
+     ],
+     "zone": "a-stairs",
+     "zoneDistM": 14.0,
+     "bearingDeg": 23.3,
+     "rangeM": 51.4
+    },
+    {
+     "label": "A Main 14",
+     "uu": [
+      6100,
+      2970,
+      302
+     ],
+     "zone": "a-link",
+     "zoneDistM": 8.9,
+     "bearingDeg": 18.3,
+     "rangeM": 41.6
+    },
+    {
+     "label": "A Main 15",
+     "uu": [
+      5370,
+      2900,
+      331
+     ],
+     "zone": "a-link",
+     "zoneDistM": 10.3,
+     "bearingDeg": 21.1,
+     "rangeM": 34.5
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      7910,
+      5080,
+      302
+     ],
+     "zone": "a-hut",
+     "zoneDistM": 4.8,
+     "bearingDeg": 30.7,
+     "rangeM": 67.0
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      7490,
+      5390,
+      302
+     ],
+     "zone": "a-site",
+     "zoneDistM": 3.0,
+     "bearingDeg": 34.9,
+     "rangeM": 65.1
+    },
+    {
+     "label": "A Main 16",
+     "uu": [
+      6810,
+      3440,
+      314
+     ],
+     "zone": "a-stairs",
+     "zoneDistM": 15.1,
+     "bearingDeg": 20.9,
+     "rangeM": 49.9
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      6960,
+      6440,
+      302
+     ],
+     "zone": "a-site",
+     "zoneDistM": 11.7,
+     "bearingDeg": 44.8,
+     "rangeM": 67.8
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      7570,
+      6470,
+      302
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.3,
+     "bearingDeg": 41.6,
+     "rangeM": 72.5
+    }
+   ]
+  },
+  {
+   "shareCode": "e759f847c60c90e5",
+   "name": "Hard-Lotus \u2014 A Main attack",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 499454,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     2150,
+     1660,
+     300
+    ],
+    "zone": "attacker-spawn",
+    "yawRad": 4.71238898038469
+   },
+   "enemyCount": 20,
+   "enemies": [
+    {
+     "label": "A Main 1",
+     "uu": [
+      3650,
+      2930,
+      302
+     ],
+     "zone": "a-root",
+     "zoneDistM": 8.3,
+     "bearingDeg": 40.3,
+     "rangeM": 19.7
+    },
+    {
+     "label": "A Main 2",
+     "uu": [
+      4390,
+      3080,
+      518
+     ],
+     "zone": "a-root",
+     "zoneDistM": 2.1,
+     "bearingDeg": 32.4,
+     "rangeM": 26.5
+    },
+    {
+     "label": "A Main 3, jump",
+     "uu": [
+      4610,
+      3670,
+      302
+     ],
+     "zone": "a-root",
+     "zoneDistM": 4.3,
+     "bearingDeg": 39.3,
+     "rangeM": 31.8
+    },
+    {
+     "label": "A Main 4",
+     "uu": [
+      4200,
+      5270,
+      302
+     ],
+     "zone": "a-rubble",
+     "zoneDistM": 4.1,
+     "bearingDeg": 60.4,
+     "rangeM": 41.5
+    },
+    {
+     "label": "A Main 5",
+     "uu": [
+      5940,
+      4610,
+      302
+     ],
+     "zone": "a-door",
+     "zoneDistM": 6.8,
+     "bearingDeg": 37.9,
+     "rangeM": 48.0
+    },
+    {
+     "label": "A Main 6",
+     "uu": [
+      4280,
+      4660,
+      654
+     ],
+     "zone": "a-rubble",
+     "zoneDistM": 2.9,
+     "bearingDeg": 54.6,
+     "rangeM": 36.8
+    },
+    {
+     "label": "A Main 7",
+     "uu": [
+      3550,
+      5430,
+      344
+     ],
+     "zone": "a-rubble",
+     "zoneDistM": 9.9,
+     "bearingDeg": 69.6,
+     "rangeM": 40.2
+    },
+    {
+     "label": "A Main 8",
+     "uu": [
+      5300,
+      5430,
+      302
+     ],
+     "zone": "a-door",
+     "zoneDistM": 3.8,
+     "bearingDeg": 50.1,
+     "rangeM": 49.1
+    },
+    {
+     "label": "A Main 9",
+     "uu": [
+      7010,
+      4370,
+      302
+     ],
+     "zone": "a-stairs",
+     "zoneDistM": 13.5,
+     "bearingDeg": 29.1,
+     "rangeM": 55.6
+    },
+    {
+     "label": "A Main 10",
+     "uu": [
+      8860,
+      3800,
+      401
+     ],
+     "zone": "a-stairs",
+     "zoneDistM": 6.1,
+     "bearingDeg": 17.7,
+     "rangeM": 70.4
+    },
+    {
+     "label": "A Main 11",
+     "uu": [
+      8850,
+      4120,
+      401
+     ],
+     "zone": "a-stairs",
+     "zoneDistM": 6.5,
+     "bearingDeg": 20.2,
+     "rangeM": 71.4
+    },
+    {
+     "label": "A Main 12",
+     "uu": [
+      7830,
+      4060,
+      302
+     ],
+     "zone": "a-stairs",
+     "zoneDistM": 4.7,
+     "bearingDeg": 22.9,
+     "rangeM": 61.7
+    },
+    {
+     "label": "A Main 13",
+     "uu": [
+      6870,
+      3690,
+      302
+     ],
+     "zone": "a-stairs",
+     "zoneDistM": 14.0,
+     "bearingDeg": 23.3,
+     "rangeM": 51.4
+    },
+    {
+     "label": "A Main 14",
+     "uu": [
+      6100,
+      2970,
+      302
+     ],
+     "zone": "a-link",
+     "zoneDistM": 8.9,
+     "bearingDeg": 18.3,
+     "rangeM": 41.6
+    },
+    {
+     "label": "A Main 15",
+     "uu": [
+      5370,
+      2900,
+      331
+     ],
+     "zone": "a-link",
+     "zoneDistM": 10.3,
+     "bearingDeg": 21.1,
+     "rangeM": 34.5
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      7910,
+      5080,
+      302
+     ],
+     "zone": "a-hut",
+     "zoneDistM": 4.8,
+     "bearingDeg": 30.7,
+     "rangeM": 67.0
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      7490,
+      5390,
+      302
+     ],
+     "zone": "a-site",
+     "zoneDistM": 3.0,
+     "bearingDeg": 34.9,
+     "rangeM": 65.1
+    },
+    {
+     "label": "A Main 16",
+     "uu": [
+      6810,
+      3440,
+      314
+     ],
+     "zone": "a-stairs",
+     "zoneDistM": 15.1,
+     "bearingDeg": 20.9,
+     "rangeM": 49.9
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      6960,
+      6440,
+      302
+     ],
+     "zone": "a-site",
+     "zoneDistM": 11.7,
+     "bearingDeg": 44.8,
+     "rangeM": 67.8
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      7570,
+      6470,
+      302
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.3,
+     "bearingDeg": 41.6,
+     "rangeM": 72.5
+    }
+   ]
+  },
+  {
+   "shareCode": "8493fc74ca8b261b",
+   "name": "Easy-Lotus \u2014 B attack, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 26394,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     3070,
+     670,
+     300
+    ],
+    "zone": "b-pillars",
+    "yawRad": 0
+   },
+   "enemyCount": 16,
+   "enemies": [
+    {
+     "label": "B Front 1",
+     "uu": [
+      5090,
+      -100,
+      203
+     ],
+     "zone": "b-main",
+     "zoneDistM": 2.2,
+     "bearingDeg": -20.9,
+     "rangeM": 21.6
+    },
+    {
+     "label": "B Front 2",
+     "uu": [
+      5000,
+      -670,
+      150
+     ],
+     "zone": "b-main",
+     "zoneDistM": 6.3,
+     "bearingDeg": -34.8,
+     "rangeM": 23.5
+    },
+    {
+     "label": "B Front 3",
+     "uu": [
+      4560,
+      -550,
+      180
+     ],
+     "zone": "b-main",
+     "zoneDistM": 5.9,
+     "bearingDeg": -39.3,
+     "rangeM": 19.3
+    },
+    {
+     "label": "B Site 1",
+     "uu": [
+      5790,
+      -530,
+      203
+     ],
+     "zone": "b-main",
+     "zoneDistM": 10.3,
+     "bearingDeg": -23.8,
+     "rangeM": 29.7
+    },
+    {
+     "label": "B Site 2",
+     "uu": [
+      6940,
+      -800,
+      406
+     ],
+     "zone": "c-link",
+     "zoneDistM": 8.1,
+     "bearingDeg": -20.8,
+     "rangeM": 41.4
+    },
+    {
+     "label": "B Site 3",
+     "uu": [
+      7480,
+      -120,
+      200
+     ],
+     "zone": "c-link",
+     "zoneDistM": 12.6,
+     "bearingDeg": -10.2,
+     "rangeM": 44.8
+    },
+    {
+     "label": "B Site 4",
+     "uu": [
+      6880,
+      610,
+      405
+     ],
+     "zone": "b-site",
+     "zoneDistM": 5.2,
+     "bearingDeg": -0.9,
+     "rangeM": 38.1
+    },
+    {
+     "label": "B Site 5",
+     "uu": [
+      7390,
+      1060,
+      500
+     ],
+     "zone": "b-upper",
+     "zoneDistM": 5.4,
+     "bearingDeg": 5.2,
+     "rangeM": 43.4
+    },
+    {
+     "label": "B Site 6",
+     "uu": [
+      6500,
+      830,
+      12
+     ],
+     "zone": "b-site",
+     "zoneDistM": 2.1,
+     "bearingDeg": 2.7,
+     "rangeM": 34.3
+    },
+    {
+     "label": "B Site 7 crouch",
+     "uu": [
+      5750,
+      -850,
+      203
+     ],
+     "zone": "b-main",
+     "zoneDistM": 11.9,
+     "bearingDeg": -29.6,
+     "rangeM": 30.8
+    },
+    {
+     "label": "B Site 8",
+     "uu": [
+      7160,
+      1360,
+      405
+     ],
+     "zone": "b-upper",
+     "zoneDistM": 5.5,
+     "bearingDeg": 9.6,
+     "rangeM": 41.5
+    },
+    {
+     "label": "B Site 9",
+     "uu": [
+      6560,
+      1350,
+      303
+     ],
+     "zone": "b-site",
+     "zoneDistM": 7.1,
+     "bearingDeg": 11.0,
+     "rangeM": 35.6
+    },
+    {
+     "label": "B Site 10",
+     "uu": [
+      6150,
+      2130,
+      300
+     ],
+     "zone": "a-link",
+     "zoneDistM": 1.5,
+     "bearingDeg": 25.4,
+     "rangeM": 34.1
+    },
+    {
+     "label": "B Site 11",
+     "uu": [
+      5750,
+      2660,
+      300
+     ],
+     "zone": "a-link",
+     "zoneDistM": 6.3,
+     "bearingDeg": 36.6,
+     "rangeM": 33.4
+    },
+    {
+     "label": "B Site 12",
+     "uu": [
+      7680,
+      450,
+      203
+     ],
+     "zone": "b-upper",
+     "zoneDistM": 10.7,
+     "bearingDeg": -2.7,
+     "rangeM": 46.2
+    },
+    {
+     "label": "B Front 4",
+     "uu": [
+      4600,
+      440,
+      203
+     ],
+     "zone": "b-main",
+     "zoneDistM": 5.6,
+     "bearingDeg": -8.5,
+     "rangeM": 15.5
+    }
+   ]
+  },
+  {
+   "shareCode": "35e58d677b59c90e",
+   "name": "Hard-Lotus \u2014 B attack, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 387449,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     3070,
+     670,
+     300
+    ],
+    "zone": "b-pillars",
+    "yawRad": 0
+   },
+   "enemyCount": 16,
+   "enemies": [
+    {
+     "label": "B Front 1",
+     "uu": [
+      5090,
+      -100,
+      203
+     ],
+     "zone": "b-main",
+     "zoneDistM": 2.2,
+     "bearingDeg": -20.9,
+     "rangeM": 21.6
+    },
+    {
+     "label": "B Front 2",
+     "uu": [
+      5000,
+      -670,
+      150
+     ],
+     "zone": "b-main",
+     "zoneDistM": 6.3,
+     "bearingDeg": -34.8,
+     "rangeM": 23.5
+    },
+    {
+     "label": "B Front 3",
+     "uu": [
+      4560,
+      -550,
+      180
+     ],
+     "zone": "b-main",
+     "zoneDistM": 5.9,
+     "bearingDeg": -39.3,
+     "rangeM": 19.3
+    },
+    {
+     "label": "B Site 1",
+     "uu": [
+      5790,
+      -530,
+      203
+     ],
+     "zone": "b-main",
+     "zoneDistM": 10.3,
+     "bearingDeg": -23.8,
+     "rangeM": 29.7
+    },
+    {
+     "label": "B Site 2",
+     "uu": [
+      6940,
+      -800,
+      406
+     ],
+     "zone": "c-link",
+     "zoneDistM": 8.1,
+     "bearingDeg": -20.8,
+     "rangeM": 41.4
+    },
+    {
+     "label": "B Site 3",
+     "uu": [
+      7480,
+      -120,
+      200
+     ],
+     "zone": "c-link",
+     "zoneDistM": 12.6,
+     "bearingDeg": -10.2,
+     "rangeM": 44.8
+    },
+    {
+     "label": "B Site 4",
+     "uu": [
+      6880,
+      610,
+      405
+     ],
+     "zone": "b-site",
+     "zoneDistM": 5.2,
+     "bearingDeg": -0.9,
+     "rangeM": 38.1
+    },
+    {
+     "label": "B Site 5",
+     "uu": [
+      7390,
+      1060,
+      500
+     ],
+     "zone": "b-upper",
+     "zoneDistM": 5.4,
+     "bearingDeg": 5.2,
+     "rangeM": 43.4
+    },
+    {
+     "label": "B Site 6",
+     "uu": [
+      6500,
+      830,
+      12
+     ],
+     "zone": "b-site",
+     "zoneDistM": 2.1,
+     "bearingDeg": 2.7,
+     "rangeM": 34.3
+    },
+    {
+     "label": "B Site 7 crouch",
+     "uu": [
+      5750,
+      -850,
+      203
+     ],
+     "zone": "b-main",
+     "zoneDistM": 11.9,
+     "bearingDeg": -29.6,
+     "rangeM": 30.8
+    },
+    {
+     "label": "B Site 8",
+     "uu": [
+      7160,
+      1360,
+      405
+     ],
+     "zone": "b-upper",
+     "zoneDistM": 5.5,
+     "bearingDeg": 9.6,
+     "rangeM": 41.5
+    },
+    {
+     "label": "B Site 9",
+     "uu": [
+      6560,
+      1350,
+      303
+     ],
+     "zone": "b-site",
+     "zoneDistM": 7.1,
+     "bearingDeg": 11.0,
+     "rangeM": 35.6
+    },
+    {
+     "label": "B Site 10",
+     "uu": [
+      6150,
+      2130,
+      300
+     ],
+     "zone": "a-link",
+     "zoneDistM": 1.5,
+     "bearingDeg": 25.4,
+     "rangeM": 34.1
+    },
+    {
+     "label": "B Site 11",
+     "uu": [
+      5750,
+      2660,
+      300
+     ],
+     "zone": "a-link",
+     "zoneDistM": 6.3,
+     "bearingDeg": 36.6,
+     "rangeM": 33.4
+    },
+    {
+     "label": "B Site 12",
+     "uu": [
+      7680,
+      450,
+      203
+     ],
+     "zone": "b-upper",
+     "zoneDistM": 10.7,
+     "bearingDeg": -2.7,
+     "rangeM": 46.2
+    },
+    {
+     "label": "B Front 4",
+     "uu": [
+      4600,
+      440,
+      203
+     ],
+     "zone": "b-main",
+     "zoneDistM": 5.6,
+     "bearingDeg": -8.5,
+     "rangeM": 15.5
+    }
+   ]
+  },
+  {
+   "shareCode": "cea517f28f2a6503",
+   "name": "Easy-Lotus \u2014 C Main attack, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 35914,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     2400,
+     -1370,
+     150
+    ],
+    "zone": "c-lobby",
+    "yawRad": 0
+   },
+   "enemyCount": 16,
+   "enemies": [
+    {
+     "label": "C Main 1",
+     "uu": [
+      5110,
+      -3230,
+      147
+     ],
+     "zone": "c-main",
+     "zoneDistM": 2.2,
+     "bearingDeg": -34.5,
+     "rangeM": 32.9
+    },
+    {
+     "label": "C Main 2",
+     "uu": [
+      4310,
+      -2730,
+      210
+     ],
+     "zone": "c-main",
+     "zoneDistM": 10.9,
+     "bearingDeg": -35.5,
+     "rangeM": 23.4
+    },
+    {
+     "label": "C Main 3",
+     "uu": [
+      4360,
+      -2320,
+      222
+     ],
+     "zone": "c-door",
+     "zoneDistM": 7.3,
+     "bearingDeg": -25.9,
+     "rangeM": 21.8
+    },
+    {
+     "label": "C Main 4",
+     "uu": [
+      5350,
+      -2050,
+      150
+     ],
+     "zone": "c-door",
+     "zoneDistM": 6.1,
+     "bearingDeg": -13.0,
+     "rangeM": 30.3
+    },
+    {
+     "label": "C Site 1",
+     "uu": [
+      5700,
+      -3960,
+      100
+     ],
+     "zone": "c-main",
+     "zoneDistM": 9.0,
+     "bearingDeg": -38.1,
+     "rangeM": 42.0
+    },
+    {
+     "label": "C Site 2",
+     "uu": [
+      5770,
+      -4170,
+      304
+     ],
+     "zone": "c-site",
+     "zoneDistM": 9.1,
+     "bearingDeg": -39.7,
+     "rangeM": 43.8
+    },
+    {
+     "label": "C Site 3",
+     "uu": [
+      5520,
+      -4860,
+      499
+     ],
+     "zone": "c-bend",
+     "zoneDistM": 4.4,
+     "bearingDeg": -48.2,
+     "rangeM": 46.8
+    },
+    {
+     "label": "C Site 4",
+     "uu": [
+      5510,
+      -4720,
+      100
+     ],
+     "zone": "c-bend",
+     "zoneDistM": 5.8,
+     "bearingDeg": -47.1,
+     "rangeM": 45.7
+    },
+    {
+     "label": "C Site 5",
+     "uu": [
+      4540,
+      -3730,
+      300
+     ],
+     "zone": "c-main",
+     "zoneDistM": 9.7,
+     "bearingDeg": -47.8,
+     "rangeM": 31.9
+    },
+    {
+     "label": "C Site 6",
+     "uu": [
+      5230,
+      -5050,
+      100
+     ],
+     "zone": "c-bend",
+     "zoneDistM": 4.9,
+     "bearingDeg": -52.4,
+     "rangeM": 46.4
+    },
+    {
+     "label": "C Site 7",
+     "uu": [
+      6640,
+      -4250,
+      304
+     ],
+     "zone": "c-site",
+     "zoneDistM": 0.4,
+     "bearingDeg": -34.2,
+     "rangeM": 51.3
+    },
+    {
+     "label": "C Site 8",
+     "uu": [
+      7040,
+      -3970,
+      304
+     ],
+     "zone": "c-site",
+     "zoneDistM": 4.7,
+     "bearingDeg": -29.3,
+     "rangeM": 53.2
+    },
+    {
+     "label": "C Site 9 (CT)",
+     "uu": [
+      8340,
+      -4430,
+      525
+     ],
+     "zone": "c-hall",
+     "zoneDistM": 4.7,
+     "bearingDeg": -27.3,
+     "rangeM": 66.8
+    },
+    {
+     "label": "C Site 10",
+     "uu": [
+      7450,
+      -3350,
+      500
+     ],
+     "zone": "c-hall",
+     "zoneDistM": 10.2,
+     "bearingDeg": -21.4,
+     "rangeM": 54.2
+    },
+    {
+     "label": "C Site 11",
+     "uu": [
+      6560,
+      -3580,
+      100
+     ],
+     "zone": "c-site",
+     "zoneDistM": 7.0,
+     "bearingDeg": -28.0,
+     "rangeM": 47.1
+    },
+    {
+     "label": "C Main 5",
+     "uu": [
+      3050,
+      -1790,
+      150
+     ],
+     "zone": "c-mound",
+     "zoneDistM": 8.4,
+     "bearingDeg": -32.9,
+     "rangeM": 7.7
+    }
+   ]
+  },
+  {
+   "shareCode": "e141b0dd0d7c5a65",
+   "name": "Hard-Lotus \u2014 C Main attack, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 395598,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     2400,
+     -1370,
+     150
+    ],
+    "zone": "c-lobby",
+    "yawRad": 0
+   },
+   "enemyCount": 16,
+   "enemies": [
+    {
+     "label": "C Main 1",
+     "uu": [
+      5110,
+      -3230,
+      147
+     ],
+     "zone": "c-main",
+     "zoneDistM": 2.2,
+     "bearingDeg": -34.5,
+     "rangeM": 32.9
+    },
+    {
+     "label": "C Main 2",
+     "uu": [
+      4310,
+      -2730,
+      210
+     ],
+     "zone": "c-main",
+     "zoneDistM": 10.9,
+     "bearingDeg": -35.5,
+     "rangeM": 23.4
+    },
+    {
+     "label": "C Main 3",
+     "uu": [
+      4360,
+      -2320,
+      222
+     ],
+     "zone": "c-door",
+     "zoneDistM": 7.3,
+     "bearingDeg": -25.9,
+     "rangeM": 21.8
+    },
+    {
+     "label": "C Main 4",
+     "uu": [
+      5350,
+      -2050,
+      150
+     ],
+     "zone": "c-door",
+     "zoneDistM": 6.1,
+     "bearingDeg": -13.0,
+     "rangeM": 30.3
+    },
+    {
+     "label": "C Site 1",
+     "uu": [
+      5700,
+      -3960,
+      100
+     ],
+     "zone": "c-main",
+     "zoneDistM": 9.0,
+     "bearingDeg": -38.1,
+     "rangeM": 42.0
+    },
+    {
+     "label": "C Site 2",
+     "uu": [
+      5770,
+      -4170,
+      304
+     ],
+     "zone": "c-site",
+     "zoneDistM": 9.1,
+     "bearingDeg": -39.7,
+     "rangeM": 43.8
+    },
+    {
+     "label": "C Site 3",
+     "uu": [
+      5520,
+      -4860,
+      499
+     ],
+     "zone": "c-bend",
+     "zoneDistM": 4.4,
+     "bearingDeg": -48.2,
+     "rangeM": 46.8
+    },
+    {
+     "label": "C Site 4",
+     "uu": [
+      5510,
+      -4720,
+      100
+     ],
+     "zone": "c-bend",
+     "zoneDistM": 5.8,
+     "bearingDeg": -47.1,
+     "rangeM": 45.7
+    },
+    {
+     "label": "C Site 5",
+     "uu": [
+      4540,
+      -3730,
+      300
+     ],
+     "zone": "c-main",
+     "zoneDistM": 9.7,
+     "bearingDeg": -47.8,
+     "rangeM": 31.9
+    },
+    {
+     "label": "C Site 6",
+     "uu": [
+      5230,
+      -5050,
+      100
+     ],
+     "zone": "c-bend",
+     "zoneDistM": 4.9,
+     "bearingDeg": -52.4,
+     "rangeM": 46.4
+    },
+    {
+     "label": "C Site 7",
+     "uu": [
+      6640,
+      -4250,
+      304
+     ],
+     "zone": "c-site",
+     "zoneDistM": 0.4,
+     "bearingDeg": -34.2,
+     "rangeM": 51.3
+    },
+    {
+     "label": "C Site 8",
+     "uu": [
+      7040,
+      -3970,
+      304
+     ],
+     "zone": "c-site",
+     "zoneDistM": 4.7,
+     "bearingDeg": -29.3,
+     "rangeM": 53.2
+    },
+    {
+     "label": "C Site 9 (CT)",
+     "uu": [
+      8340,
+      -4430,
+      525
+     ],
+     "zone": "c-hall",
+     "zoneDistM": 4.7,
+     "bearingDeg": -27.3,
+     "rangeM": 66.8
+    },
+    {
+     "label": "C Site 10",
+     "uu": [
+      7450,
+      -3350,
+      500
+     ],
+     "zone": "c-hall",
+     "zoneDistM": 10.2,
+     "bearingDeg": -21.4,
+     "rangeM": 54.2
+    },
+    {
+     "label": "C Site 11",
+     "uu": [
+      6560,
+      -3580,
+      100
+     ],
+     "zone": "c-site",
+     "zoneDistM": 7.0,
+     "bearingDeg": -28.0,
+     "rangeM": 47.1
+    },
+    {
+     "label": "C Main 5",
+     "uu": [
+      3050,
+      -1790,
+      150
+     ],
+     "zone": "c-mound",
+     "zoneDistM": 8.4,
+     "bearingDeg": -32.9,
+     "rangeM": 7.7
+    }
+   ]
+  }
+ ]
+}

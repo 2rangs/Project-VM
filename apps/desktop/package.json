@@ -15,6 +15,8 @@
     "test:engine": "node --experimental-strip-types --test test/engine-contract.test.ts test/engine-bundle.test.ts",
     "test:e2e": "node test/e2e.electron.test.mjs",
     "test:e2e:pack": "node test/e2e.pack-import.test.mjs",
+    "test:e2e:maps": "node test/e2e.maps.test.mjs",
+    "test:e2e:fp": "node test/e2e.fp-pack.test.mjs",
     "test:e2e:series": "node test/e2e.series.test.mjs",
     "test:e2e:career": "node test/e2e.career.test.mjs",
     "test:e2e:club": "node test/e2e.club.test.mjs",
