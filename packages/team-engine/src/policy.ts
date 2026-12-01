@@ -1187,7 +1187,11 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     // Candidate guns: the ones holding the spike (near it), least needed on the angle first
     // (most aggressive / best game sense leave to hunt — the mirror of the flank watcher pick).
     const near = (p: (typeof alive)[number]) => { const z = zoneOf(p); return z === plantZone || (this.spatial.shortestTravelTimeMs(z, plantZone, "run") ?? Infinity) <= 3000; };
-    const holders = alive.filter(near);
+    // Only a free gun hunts: a holder mid-ability or defusing keeps its command (the hunt leaves
+    // utility and the defuse alone), so it is never reserved as a hunter — otherwise its slot is
+    // spent and no gun actually leaves the spike.
+    const overridable = new Set(commands.filter((c) => c.kind !== "useAbility" && c.kind !== "defuse").map((c) => String(c.playerId)));
+    const holders = alive.filter((p) => near(p) && overridable.has(String(p.id)));
     // Where the saver is believed to be: last-seen zones of defenders no longer in sight, else the
     // cached hides that watch the spike from the defenders' side of the site.
     const seenZones = view.observation.visibleEnemies
@@ -1224,10 +1228,13 @@ export class TeamDecisionPolicy implements DecisionPolicy {
   }
 
   /**
-   * Cached saver hides for a plant zone: zones that can see the spike (whole-zone sight onto the
-   * plant zone) and sit on the defenders' side of the site (nearer the defender spawn than the plant
-   * zone is), nearest the spike first — where a saver lurks to deny the defuse or catch a late push.
-   * Computed once per plant zone (O(zones)); the map's sightlines decide the hides, no map-specific data.
+   * Cached saver hides for a plant zone, the exact mirror of where postPlantSave/saveZone sends a
+   * saving defender: it breaks line of sight with the spike and hides in the nearest zone the plant
+   * CANNOT see, on its own side of the site (nearer the defender spawn than the plant). So the saver
+   * sits OUT of the spike's sight on the defenders' ground — a defender the plant could be shot from
+   * would not live to the detonation. Hunt those hides, nearest the spike first (the hunters sweep
+   * the closest blind corners toward the defenders' spawn). Computed once per plant zone (O(zones),
+   * cached); the map's own sightlines decide the hides, no map-specific data and no per-tick cost.
    */
   private saverZonesFor(plantZone: ZoneId): readonly ZoneId[] {
     const key = String(plantZone);
@@ -1237,7 +1244,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
       const plantToSpawn = this.legMs(plantZone, spawn);
       zs = this.spatial.allZones()
         .filter((z) => z !== plantZone
-          && this.spatial.hasLineOfSight(z, plantZone)
+          && !this.spatial.hasLineOfSight(z, plantZone) // the saver breaks LOS with the spike (saveZone)
           && this.spatial.isReachable(plantZone, z)
           && this.legMs(z, spawn) < plantToSpawn) // between the site and the defenders' ground
         .sort((a, b) => this.legMs(plantZone, a) - this.legMs(plantZone, b));
