@@ -1,0 +1,1618 @@
+{
+ "mapId": "bind",
+ "openAimCode": "duality",
+ "scenarios": [
+  {
+   "shareCode": "9da50a5d6e9f75a6",
+   "name": "Easy-Bind \u2014 A attack through A Short",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 352,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     6360,
+     1790,
+     102
+    ],
+    "zone": "a-lobby",
+    "yawRad": 0
+   },
+   "enemyCount": 17,
+   "enemies": [
+    {
+     "label": "Al 1",
+     "uu": [
+      8310,
+      480,
+      200
+     ],
+     "zone": "a-cubby",
+     "zoneDistM": 4.2,
+     "bearingDeg": -33.9,
+     "rangeM": 23.5
+    },
+    {
+     "label": "Al 2",
+     "uu": [
+      8250,
+      140,
+      200
+     ],
+     "zone": "a-cubby",
+     "zoneDistM": 3.6,
+     "bearingDeg": -41.1,
+     "rangeM": 25.1
+    },
+    {
+     "label": "Al 3",
+     "uu": [
+      9040,
+      1080,
+      200
+     ],
+     "zone": "a-teleporter",
+     "zoneDistM": 7.1,
+     "bearingDeg": -14.8,
+     "rangeM": 27.7
+    },
+    {
+     "label": "Al 4",
+     "uu": [
+      9980,
+      550,
+      200
+     ],
+     "zone": "a-teleporter",
+     "zoneDistM": 5.5,
+     "bearingDeg": -18.9,
+     "rangeM": 38.3
+    },
+    {
+     "label": "Al 5",
+     "uu": [
+      10340,
+      990,
+      610
+     ],
+     "zone": "a-lamps",
+     "zoneDistM": 9.6,
+     "bearingDeg": -11.4,
+     "rangeM": 40.6
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      10670,
+      1470,
+      474
+     ],
+     "zone": "a-site",
+     "zoneDistM": 12.0,
+     "bearingDeg": -4.2,
+     "rangeM": 43.2
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      11070,
+      2700,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 3.2,
+     "bearingDeg": 10.9,
+     "rangeM": 48.0
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      12410,
+      3230,
+      400
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 8.2,
+     "bearingDeg": 13.4,
+     "rangeM": 62.2
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      11400,
+      3920,
+      220
+     ],
+     "zone": "a-site",
+     "zoneDistM": 14.1,
+     "bearingDeg": 22.9,
+     "rangeM": 54.7
+    },
+    {
+     "label": "A Site 5",
+     "uu": [
+      10320,
+      3940,
+      213
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 13.2,
+     "bearingDeg": 28.5,
+     "rangeM": 45.1
+    },
+    {
+     "label": "A Site 6",
+     "uu": [
+      9260,
+      2230,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 15.5,
+     "bearingDeg": 8.6,
+     "rangeM": 29.3
+    },
+    {
+     "label": "Al 5",
+     "uu": [
+      10140,
+      960,
+      299
+     ],
+     "zone": "a-teleporter",
+     "zoneDistM": 8.5,
+     "bearingDeg": -12.4,
+     "rangeM": 38.7
+    },
+    {
+     "label": "Al 6",
+     "uu": [
+      9980,
+      -20,
+      200
+     ],
+     "zone": "a-lamps",
+     "zoneDistM": 6.8,
+     "bearingDeg": -26.6,
+     "rangeM": 40.5
+    },
+    {
+     "label": "Al 4",
+     "uu": [
+      10520,
+      140,
+      204
+     ],
+     "zone": "a-lamps",
+     "zoneDistM": 1.4,
+     "bearingDeg": -21.6,
+     "rangeM": 44.8
+    },
+    {
+     "label": "A Site 7",
+     "uu": [
+      9920,
+      2310,
+      103
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.0,
+     "bearingDeg": 8.3,
+     "rangeM": 36.0
+    },
+    {
+     "label": "A Site 8",
+     "uu": [
+      9660,
+      3880,
+      504
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 7.9,
+     "bearingDeg": 32.3,
+     "rangeM": 39.1
+    },
+    {
+     "label": "A Site 9",
+     "uu": [
+      10440,
+      3020,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 4.7,
+     "bearingDeg": 16.8,
+     "rangeM": 42.6
+    }
+   ]
+  },
+  {
+   "shareCode": "a5f55fd4b78ff0f1",
+   "name": "Hard-Bind \u2014 A attack through A Short",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 2521,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     6360,
+     1790,
+     102
+    ],
+    "zone": "a-lobby",
+    "yawRad": 0
+   },
+   "enemyCount": 17,
+   "enemies": [
+    {
+     "label": "Al 1",
+     "uu": [
+      8310,
+      480,
+      200
+     ],
+     "zone": "a-cubby",
+     "zoneDistM": 4.2,
+     "bearingDeg": -33.9,
+     "rangeM": 23.5
+    },
+    {
+     "label": "Al 2",
+     "uu": [
+      8250,
+      140,
+      200
+     ],
+     "zone": "a-cubby",
+     "zoneDistM": 3.6,
+     "bearingDeg": -41.1,
+     "rangeM": 25.1
+    },
+    {
+     "label": "Al 3",
+     "uu": [
+      9040,
+      1080,
+      200
+     ],
+     "zone": "a-teleporter",
+     "zoneDistM": 7.1,
+     "bearingDeg": -14.8,
+     "rangeM": 27.7
+    },
+    {
+     "label": "Al 4",
+     "uu": [
+      9980,
+      550,
+      200
+     ],
+     "zone": "a-teleporter",
+     "zoneDistM": 5.5,
+     "bearingDeg": -18.9,
+     "rangeM": 38.3
+    },
+    {
+     "label": "Al 5",
+     "uu": [
+      10340,
+      990,
+      610
+     ],
+     "zone": "a-lamps",
+     "zoneDistM": 9.6,
+     "bearingDeg": -11.4,
+     "rangeM": 40.6
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      10670,
+      1470,
+      474
+     ],
+     "zone": "a-site",
+     "zoneDistM": 12.0,
+     "bearingDeg": -4.2,
+     "rangeM": 43.2
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      11070,
+      2700,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 3.2,
+     "bearingDeg": 10.9,
+     "rangeM": 48.0
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      12410,
+      3230,
+      400
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 8.2,
+     "bearingDeg": 13.4,
+     "rangeM": 62.2
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      11400,
+      3920,
+      220
+     ],
+     "zone": "a-site",
+     "zoneDistM": 14.1,
+     "bearingDeg": 22.9,
+     "rangeM": 54.7
+    },
+    {
+     "label": "A Site 5",
+     "uu": [
+      10320,
+      3940,
+      213
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 13.2,
+     "bearingDeg": 28.5,
+     "rangeM": 45.1
+    },
+    {
+     "label": "A Site 6",
+     "uu": [
+      9260,
+      2230,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 15.5,
+     "bearingDeg": 8.6,
+     "rangeM": 29.3
+    },
+    {
+     "label": "Al 5",
+     "uu": [
+      10140,
+      960,
+      299
+     ],
+     "zone": "a-teleporter",
+     "zoneDistM": 8.5,
+     "bearingDeg": -12.4,
+     "rangeM": 38.7
+    },
+    {
+     "label": "Al 6",
+     "uu": [
+      9980,
+      -20,
+      200
+     ],
+     "zone": "a-lamps",
+     "zoneDistM": 6.8,
+     "bearingDeg": -26.6,
+     "rangeM": 40.5
+    },
+    {
+     "label": "Al 4",
+     "uu": [
+      10520,
+      140,
+      204
+     ],
+     "zone": "a-lamps",
+     "zoneDistM": 1.4,
+     "bearingDeg": -21.6,
+     "rangeM": 44.8
+    },
+    {
+     "label": "A Site 7",
+     "uu": [
+      9920,
+      2310,
+      103
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.0,
+     "bearingDeg": 8.3,
+     "rangeM": 36.0
+    },
+    {
+     "label": "A Site 8",
+     "uu": [
+      9660,
+      3880,
+      504
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 7.9,
+     "bearingDeg": 32.3,
+     "rangeM": 39.1
+    },
+    {
+     "label": "A Site 9",
+     "uu": [
+      10440,
+      3020,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 4.7,
+     "bearingDeg": 16.8,
+     "rangeM": 42.6
+    }
+   ]
+  },
+  {
+   "shareCode": "34bc05fc77508a79",
+   "name": "Easy-Bind \u2014 A attack through Showers",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 360,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     6710,
+     3800,
+     104
+    ],
+    "zone": "a-lobby",
+    "yawRad": 0
+   },
+   "enemyCount": 19,
+   "enemies": [
+    {
+     "label": "Showers 1",
+     "uu": [
+      9220,
+      4480,
+      100
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 1.2,
+     "bearingDeg": 15.2,
+     "rangeM": 26.0
+    },
+    {
+     "label": "Showers 2",
+     "uu": [
+      8050,
+      4140,
+      100
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 11.0,
+     "bearingDeg": 14.2,
+     "rangeM": 13.8
+    },
+    {
+     "label": "Showers 3",
+     "uu": [
+      8650,
+      5060,
+      100
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 7.6,
+     "bearingDeg": 33.0,
+     "rangeM": 23.1
+    },
+    {
+     "label": "Showers 4",
+     "uu": [
+      9410,
+      4980,
+      100
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 6.1,
+     "bearingDeg": 23.6,
+     "rangeM": 29.5
+    },
+    {
+     "label": "Al 5",
+     "uu": [
+      11870,
+      1530,
+      100
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 14.4,
+     "bearingDeg": -23.7,
+     "rangeM": 56.4
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      10890,
+      2210,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 4.8,
+     "bearingDeg": -20.8,
+     "rangeM": 44.7
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      11070,
+      3110,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 5.5,
+     "bearingDeg": -9.0,
+     "rangeM": 44.1
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      12490,
+      3170,
+      400
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 7.2,
+     "bearingDeg": -6.2,
+     "rangeM": 58.1
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      11080,
+      3590,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.8,
+     "bearingDeg": -2.8,
+     "rangeM": 43.8
+    },
+    {
+     "label": "A Site 5",
+     "uu": [
+      10320,
+      3940,
+      213
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 13.2,
+     "bearingDeg": 2.2,
+     "rangeM": 36.1
+    },
+    {
+     "label": "A Site 6",
+     "uu": [
+      10740,
+      2940,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 2.8,
+     "bearingDeg": -12.0,
+     "rangeM": 41.2
+    },
+    {
+     "label": "Showers 6",
+     "uu": [
+      9060,
+      2870,
+      100
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 15.8,
+     "bearingDeg": -21.6,
+     "rangeM": 25.3
+    },
+    {
+     "label": "Al 6",
+     "uu": [
+      9980,
+      -20,
+      200
+     ],
+     "zone": "a-lamps",
+     "zoneDistM": 6.8,
+     "bearingDeg": -49.4,
+     "rangeM": 50.3
+    },
+    {
+     "label": "Al 4",
+     "uu": [
+      10150,
+      830,
+      200
+     ],
+     "zone": "a-teleporter",
+     "zoneDistM": 7.9,
+     "bearingDeg": -40.8,
+     "rangeM": 45.4
+    },
+    {
+     "label": "A Site 7",
+     "uu": [
+      9970,
+      2810,
+      101
+     ],
+     "zone": "a-site",
+     "zoneDistM": 7.9,
+     "bearingDeg": -16.9,
+     "rangeM": 34.1
+    },
+    {
+     "label": "A Site 8",
+     "uu": [
+      9660,
+      3880,
+      504
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 7.9,
+     "bearingDeg": 1.6,
+     "rangeM": 29.5
+    },
+    {
+     "label": "A Site 9",
+     "uu": [
+      9630,
+      2990,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 11.6,
+     "bearingDeg": -15.5,
+     "rangeM": 30.3
+    },
+    {
+     "label": "Showers 5",
+     "uu": [
+      9220,
+      4080,
+      100
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 3.9,
+     "bearingDeg": 6.4,
+     "rangeM": 25.3
+    },
+    {
+     "label": null,
+     "uu": [
+      9820,
+      3960,
+      102
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 8.7,
+     "bearingDeg": 2.9,
+     "rangeM": 31.1
+    }
+   ]
+  },
+  {
+   "shareCode": "0663496eae588ad2",
+   "name": "Hard-Bind \u2014 A attack through Showers",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 4443,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     6710,
+     3800,
+     104
+    ],
+    "zone": "a-lobby",
+    "yawRad": 0
+   },
+   "enemyCount": 19,
+   "enemies": [
+    {
+     "label": "Showers 1",
+     "uu": [
+      9220,
+      4480,
+      100
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 1.2,
+     "bearingDeg": 15.2,
+     "rangeM": 26.0
+    },
+    {
+     "label": "Showers 2",
+     "uu": [
+      8050,
+      4140,
+      100
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 11.0,
+     "bearingDeg": 14.2,
+     "rangeM": 13.8
+    },
+    {
+     "label": "Showers 3",
+     "uu": [
+      8650,
+      5060,
+      100
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 7.6,
+     "bearingDeg": 33.0,
+     "rangeM": 23.1
+    },
+    {
+     "label": "Showers 4",
+     "uu": [
+      9410,
+      4980,
+      100
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 6.1,
+     "bearingDeg": 23.6,
+     "rangeM": 29.5
+    },
+    {
+     "label": "Al 5",
+     "uu": [
+      11870,
+      1530,
+      100
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 14.4,
+     "bearingDeg": -23.7,
+     "rangeM": 56.4
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      10890,
+      2210,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 4.8,
+     "bearingDeg": -20.8,
+     "rangeM": 44.7
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      11070,
+      3110,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 5.5,
+     "bearingDeg": -9.0,
+     "rangeM": 44.1
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      12490,
+      3170,
+      400
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 7.2,
+     "bearingDeg": -6.2,
+     "rangeM": 58.1
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      11080,
+      3590,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.8,
+     "bearingDeg": -2.8,
+     "rangeM": 43.8
+    },
+    {
+     "label": "A Site 5",
+     "uu": [
+      10320,
+      3940,
+      213
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 13.2,
+     "bearingDeg": 2.2,
+     "rangeM": 36.1
+    },
+    {
+     "label": "A Site 6",
+     "uu": [
+      10740,
+      2940,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 2.8,
+     "bearingDeg": -12.0,
+     "rangeM": 41.2
+    },
+    {
+     "label": "Showers 6",
+     "uu": [
+      9060,
+      2870,
+      100
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 15.8,
+     "bearingDeg": -21.6,
+     "rangeM": 25.3
+    },
+    {
+     "label": "Al 6",
+     "uu": [
+      9980,
+      -20,
+      200
+     ],
+     "zone": "a-lamps",
+     "zoneDistM": 6.8,
+     "bearingDeg": -49.4,
+     "rangeM": 50.3
+    },
+    {
+     "label": "Al 4",
+     "uu": [
+      10150,
+      830,
+      200
+     ],
+     "zone": "a-teleporter",
+     "zoneDistM": 7.9,
+     "bearingDeg": -40.8,
+     "rangeM": 45.4
+    },
+    {
+     "label": "A Site 7",
+     "uu": [
+      9970,
+      2810,
+      101
+     ],
+     "zone": "a-site",
+     "zoneDistM": 7.9,
+     "bearingDeg": -16.9,
+     "rangeM": 34.1
+    },
+    {
+     "label": "A Site 8",
+     "uu": [
+      9660,
+      3880,
+      504
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 7.9,
+     "bearingDeg": 1.6,
+     "rangeM": 29.5
+    },
+    {
+     "label": "A Site 9",
+     "uu": [
+      9630,
+      2990,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 11.6,
+     "bearingDeg": -15.5,
+     "rangeM": 30.3
+    },
+    {
+     "label": "Showers 5",
+     "uu": [
+      9220,
+      4080,
+      100
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 3.9,
+     "bearingDeg": 6.4,
+     "rangeM": 25.3
+    },
+    {
+     "label": null,
+     "uu": [
+      9820,
+      3960,
+      102
+     ],
+     "zone": "a-bath",
+     "zoneDistM": 8.7,
+     "bearingDeg": 2.9,
+     "rangeM": 31.1
+    }
+   ]
+  },
+  {
+   "shareCode": "36ecb7f9d49f052a",
+   "name": "Bind drill b pre aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     6500,
+     -5670,
+     100
+    ],
+    "zone": "b-fountain",
+    "yawRad": 0
+   },
+   "enemyCount": 23,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      8660,
+      -6810,
+      330
+     ],
+     "zone": "b-teleporter",
+     "zoneDistM": 5.5,
+     "bearingDeg": -27.8,
+     "rangeM": 24.4
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      8640,
+      -7260,
+      330
+     ],
+     "zone": "b-teleporter",
+     "zoneDistM": 3.9,
+     "bearingDeg": -36.6,
+     "rangeM": 26.7
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      9030,
+      -6210,
+      330
+     ],
+     "zone": "b-garden",
+     "zoneDistM": 6.2,
+     "bearingDeg": -12.0,
+     "rangeM": 25.9
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      9640,
+      -5180,
+      330
+     ],
+     "zone": "b-garden",
+     "zoneDistM": 6.5,
+     "bearingDeg": 8.9,
+     "rangeM": 31.8
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      8790,
+      -5390,
+      434
+     ],
+     "zone": "b-garden",
+     "zoneDistM": 4.1,
+     "bearingDeg": 7.0,
+     "rangeM": 23.1
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      8770,
+      -5890,
+      330
+     ],
+     "zone": "b-garden",
+     "zoneDistM": 4.7,
+     "bearingDeg": -5.5,
+     "rangeM": 22.8
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      9880,
+      -6330,
+      356
+     ],
+     "zone": "b-garden",
+     "zoneDistM": 10.4,
+     "bearingDeg": -11.0,
+     "rangeM": 34.4
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      10260,
+      -6240,
+      730
+     ],
+     "zone": "b-elbow",
+     "zoneDistM": 12.8,
+     "bearingDeg": -8.6,
+     "rangeM": 38.0
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      10640,
+      -6200,
+      330
+     ],
+     "zone": "b-elbow",
+     "zoneDistM": 10.6,
+     "bearingDeg": -7.3,
+     "rangeM": 41.7
+    },
+    {
+     "label": "Holder 10",
+     "uu": [
+      10630,
+      -7250,
+      381
+     ],
+     "zone": "b-elbow",
+     "zoneDistM": 6.0,
+     "bearingDeg": -20.9,
+     "rangeM": 44.2
+    },
+    {
+     "label": "Holder 11",
+     "uu": [
+      11110,
+      -6740,
+      330
+     ],
+     "zone": "b-elbow",
+     "zoneDistM": 3.7,
+     "bearingDeg": -13.1,
+     "rangeM": 47.3
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      11210,
+      -5700,
+      730
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.7,
+     "bearingDeg": -0.4,
+     "rangeM": 47.1
+    },
+    {
+     "label": "Holder 13",
+     "uu": [
+      11350,
+      -5730,
+      342
+     ],
+     "zone": "b-site",
+     "zoneDistM": 9.3,
+     "bearingDeg": -0.7,
+     "rangeM": 48.5
+    },
+    {
+     "label": "Holder 14",
+     "uu": [
+      11260,
+      -3650,
+      362
+     ],
+     "zone": "b-site",
+     "zoneDistM": 11.9,
+     "bearingDeg": 23.0,
+     "rangeM": 51.7
+    },
+    {
+     "label": "Holder 15",
+     "uu": [
+      11240,
+      -3980,
+      355
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.6,
+     "bearingDeg": 19.6,
+     "rangeM": 50.3
+    },
+    {
+     "label": "Holder 16",
+     "uu": [
+      11430,
+      -4650,
+      620
+     ],
+     "zone": "b-site",
+     "zoneDistM": 3.7,
+     "bearingDeg": 11.7,
+     "rangeM": 50.3
+    },
+    {
+     "label": "Holder 17",
+     "uu": [
+      11300,
+      -4550,
+      339
+     ],
+     "zone": "b-site",
+     "zoneDistM": 3.4,
+     "bearingDeg": 13.1,
+     "rangeM": 49.3
+    },
+    {
+     "label": "Holder 18",
+     "uu": [
+      11770,
+      -4690,
+      330
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.8,
+     "bearingDeg": 10.5,
+     "rangeM": 53.6
+    },
+    {
+     "label": "Holder 19",
+     "uu": [
+      11860,
+      -3650,
+      353
+     ],
+     "zone": "b-site",
+     "zoneDistM": 14.0,
+     "bearingDeg": 20.6,
+     "rangeM": 57.3
+    },
+    {
+     "label": "Holder 20",
+     "uu": [
+      10290,
+      -4040,
+      530
+     ],
+     "zone": "b-site",
+     "zoneDistM": 11.4,
+     "bearingDeg": 23.3,
+     "rangeM": 41.3
+    },
+    {
+     "label": "Holder 21",
+     "uu": [
+      11280,
+      -5160,
+      341
+     ],
+     "zone": "b-site",
+     "zoneDistM": 3.7,
+     "bearingDeg": 6.1,
+     "rangeM": 48.1
+    },
+    {
+     "label": "Holder 22",
+     "uu": [
+      11760,
+      -5320,
+      330
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.1,
+     "bearingDeg": 3.8,
+     "rangeM": 52.7
+    },
+    {
+     "label": "Holder 23",
+     "uu": [
+      11370,
+      -5580,
+      330
+     ],
+     "zone": "b-site",
+     "zoneDistM": 7.9,
+     "bearingDeg": 1.1,
+     "rangeM": 48.7
+    }
+   ]
+  },
+  {
+   "shareCode": "13db4b071c80c7c7",
+   "name": "Bind drill MID TO B",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     6380,
+     -2390,
+     215
+    ],
+    "zone": "b-link",
+    "yawRad": 1.588
+   },
+   "enemyCount": 28,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      7640,
+      -3920,
+      504
+     ],
+     "zone": "b-short",
+     "zoneDistM": 8.9,
+     "bearingDeg": -50.5,
+     "rangeM": 19.8
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      6820,
+      -4830,
+      130
+     ],
+     "zone": "b-fountain",
+     "zoneDistM": 12.2,
+     "bearingDeg": -79.8,
+     "rangeM": 24.8
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      8724,
+      -3296,
+      531
+     ],
+     "zone": "b-window",
+     "zoneDistM": 10.2,
+     "bearingDeg": -21.1,
+     "rangeM": 25.1
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      8400,
+      -2570,
+      928
+     ],
+     "zone": "b-exit",
+     "zoneDistM": 9.6,
+     "bearingDeg": -5.1,
+     "rangeM": 20.3
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      8530,
+      -2530,
+      544
+     ],
+     "zone": "b-exit",
+     "zoneDistM": 8.6,
+     "bearingDeg": -3.7,
+     "rangeM": 21.5
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      8169,
+      -4732,
+      753
+     ],
+     "zone": "b-window",
+     "zoneDistM": 7.8,
+     "bearingDeg": -52.6,
+     "rangeM": 29.5
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      8160,
+      -4052,
+      615
+     ],
+     "zone": "b-window",
+     "zoneDistM": 7.1,
+     "bearingDeg": -43.0,
+     "rangeM": 24.4
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      9350,
+      -4760,
+      530
+     ],
+     "zone": "b-window",
+     "zoneDistM": 6.9,
+     "bearingDeg": -38.6,
+     "rangeM": 38.0
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      9656,
+      -4117,
+      639
+     ],
+     "zone": "b-window",
+     "zoneDistM": 8.5,
+     "bearingDeg": -27.8,
+     "rangeM": 37.0
+    },
+    {
+     "label": "Holder 10",
+     "uu": [
+      10250,
+      -4040,
+      530
+     ],
+     "zone": "b-site",
+     "zoneDistM": 11.7,
+     "bearingDeg": -23.1,
+     "rangeM": 42.1
+    },
+    {
+     "label": "Holder 11",
+     "uu": [
+      9680,
+      -5450,
+      330
+     ],
+     "zone": "b-garden",
+     "zoneDistM": 5.6,
+     "bearingDeg": -42.8,
+     "rangeM": 45.0
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      9620,
+      -5860,
+      330
+     ],
+     "zone": "b-garden",
+     "zoneDistM": 5.4,
+     "bearingDeg": -47.0,
+     "rangeM": 47.5
+    },
+    {
+     "label": "Holder 13",
+     "uu": [
+      10547,
+      -6257,
+      734
+     ],
+     "zone": "b-elbow",
+     "zoneDistM": 10.7,
+     "bearingDeg": -42.9,
+     "rangeM": 56.8
+    },
+    {
+     "label": "Holder 14",
+     "uu": [
+      11170,
+      -5690,
+      728
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.6,
+     "bearingDeg": -34.6,
+     "rangeM": 58.2
+    },
+    {
+     "label": "Holder 15",
+     "uu": [
+      11360,
+      -5760,
+      343
+     ],
+     "zone": "b-site",
+     "zoneDistM": 9.6,
+     "bearingDeg": -34.1,
+     "rangeM": 60.1
+    },
+    {
+     "label": "Holder 16",
+     "uu": [
+      11310,
+      -5150,
+      330
+     ],
+     "zone": "b-site",
+     "zoneDistM": 3.8,
+     "bearingDeg": -29.2,
+     "rangeM": 56.5
+    },
+    {
+     "label": "Holder 17",
+     "uu": [
+      11400,
+      -4380,
+      330
+     ],
+     "zone": "b-site",
+     "zoneDistM": 5.4,
+     "bearingDeg": -21.6,
+     "rangeM": 54.0
+    },
+    {
+     "label": "Holder 18",
+     "uu": [
+      11250,
+      -4010,
+      352
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.3,
+     "bearingDeg": -18.4,
+     "rangeM": 51.3
+    },
+    {
+     "label": "Holder 19",
+     "uu": [
+      11240,
+      -3660,
+      363
+     ],
+     "zone": "b-site",
+     "zoneDistM": 11.8,
+     "bearingDeg": -14.6,
+     "rangeM": 50.2
+    },
+    {
+     "label": "Holder 20",
+     "uu": [
+      12620,
+      -4180,
+      330
+     ],
+     "zone": "b-hall",
+     "zoneDistM": 8.4,
+     "bearingDeg": -16.0,
+     "rangeM": 64.9
+    },
+    {
+     "label": "Holder 21",
+     "uu": [
+      11820,
+      -4520,
+      530
+     ],
+     "zone": "b-site",
+     "zoneDistM": 7.8,
+     "bearingDeg": -21.4,
+     "rangeM": 58.4
+    },
+    {
+     "label": "Holder 22",
+     "uu": [
+      11770,
+      -4660,
+      330
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.8,
+     "bearingDeg": -22.8,
+     "rangeM": 58.5
+    },
+    {
+     "label": "Holder 23",
+     "uu": [
+      11390,
+      -5560,
+      330
+     ],
+     "zone": "b-site",
+     "zoneDistM": 7.8,
+     "bearingDeg": -32.3,
+     "rangeM": 59.3
+    },
+    {
+     "label": "Holder 24",
+     "uu": [
+      10010,
+      -5240,
+      346
+     ],
+     "zone": "b-garden",
+     "zoneDistM": 9.4,
+     "bearingDeg": -38.1,
+     "rangeM": 46.2
+    },
+    {
+     "label": "Holder 25",
+     "uu": [
+      8538,
+      -2716,
+      543
+     ],
+     "zone": "b-exit",
+     "zoneDistM": 10.3,
+     "bearingDeg": -8.6,
+     "rangeM": 21.8
+    },
+    {
+     "label": "Holder 26",
+     "uu": [
+      9707,
+      -4057,
+      581
+     ],
+     "zone": "b-window",
+     "zoneDistM": 9.2,
+     "bearingDeg": -26.6,
+     "rangeM": 37.2
+    },
+    {
+     "label": "Holder 27",
+     "uu": [
+      12670,
+      -3790,
+      330
+     ],
+     "zone": "b-hall",
+     "zoneDistM": 11.9,
+     "bearingDeg": -12.5,
+     "rangeM": 64.4
+    },
+    {
+     "label": "Holder 28",
+     "uu": [
+      11487,
+      -4916,
+      339
+     ],
+     "zone": "b-site",
+     "zoneDistM": 3.9,
+     "bearingDeg": -26.3,
+     "rangeM": 57.0
+    }
+   ]
+  }
+ ]
+}

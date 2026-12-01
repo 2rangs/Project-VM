@@ -1,0 +1,3255 @@
+{
+ "mapId": "split",
+ "openAimCode": "bonsai",
+ "scenarios": [
+  {
+   "shareCode": "42892b6f8794298d",
+   "name": "Easy-Split \u2014 A Main attack, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 63537,
+   "difficulties": [
+    "easy"
+   ],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     7020,
+     -2970,
+     300
+    ],
+    "zone": "a-lobby",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 15,
+   "enemies": [
+    {
+     "label": "A Ramp 1",
+     "uu": [
+      4110,
+      -4820,
+      599
+     ],
+     "zone": "a-ramps",
+     "zoneDistM": 2.3,
+     "bearingDeg": -147.6,
+     "rangeM": 34.5
+    },
+    {
+     "label": "A Close 1",
+     "uu": [
+      5690,
+      -3650,
+      200
+     ],
+     "zone": "a-main",
+     "zoneDistM": 10.3,
+     "bearingDeg": -152.9,
+     "rangeM": 14.9
+    },
+    {
+     "label": "A Ramp 2",
+     "uu": [
+      4100,
+      -4290,
+      550
+     ],
+     "zone": "a-ramps",
+     "zoneDistM": 5.1,
+     "bearingDeg": -155.7,
+     "rangeM": 32.0
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      5810,
+      -6540,
+      100
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 4.7,
+     "bearingDeg": -108.7,
+     "rangeM": 37.7
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      5440,
+      -7130,
+      550
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 8.7,
+     "bearingDeg": -110.8,
+     "rangeM": 44.5
+    },
+    {
+     "label": "A Close 2",
+     "uu": [
+      6180,
+      -3660,
+      200
+     ],
+     "zone": "a-main",
+     "zoneDistM": 8.4,
+     "bearingDeg": -140.6,
+     "rangeM": 10.9
+    },
+    {
+     "label": "A CT1",
+     "uu": [
+      6060,
+      -8720,
+      200
+     ],
+     "zone": "a-screens",
+     "zoneDistM": 4.4,
+     "bearingDeg": -99.5,
+     "rangeM": 58.3
+    },
+    {
+     "label": "A CT2",
+     "uu": [
+      6340,
+      -8700,
+      200
+     ],
+     "zone": "a-screens",
+     "zoneDistM": 7.1,
+     "bearingDeg": -96.8,
+     "rangeM": 57.7
+    },
+    {
+     "label": "A Ramp 3",
+     "uu": [
+      4320,
+      -3960,
+      550
+     ],
+     "zone": "a-ramps",
+     "zoneDistM": 7.9,
+     "bearingDeg": -159.9,
+     "rangeM": 28.8
+    },
+    {
+     "label": "A Ramp 4",
+     "uu": [
+      5050,
+      -3930,
+      550
+     ],
+     "zone": "a-ramps",
+     "zoneDistM": 10.9,
+     "bearingDeg": -154.0,
+     "rangeM": 21.9
+    },
+    {
+     "label": "A Ramp 5",
+     "uu": [
+      4080,
+      -5070,
+      850
+     ],
+     "zone": "a-ramps",
+     "zoneDistM": 4.1,
+     "bearingDeg": -144.5,
+     "rangeM": 36.1
+    },
+    {
+     "label": "A Ramp 6",
+     "uu": [
+      4080,
+      -5760,
+      650
+     ],
+     "zone": "mid-vent",
+     "zoneDistM": 10.2,
+     "bearingDeg": -136.5,
+     "rangeM": 40.5
+    },
+    {
+     "label": "A Ramp 7",
+     "uu": [
+      4090,
+      -5370,
+      650
+     ],
+     "zone": "a-ramps",
+     "zoneDistM": 6.6,
+     "bearingDeg": -140.7,
+     "rangeM": 37.9
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      5740,
+      -6140,
+      100
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 3.3,
+     "bearingDeg": -112.0,
+     "rangeM": 34.2
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      6440,
+      -8020,
+      100
+     ],
+     "zone": "a-back",
+     "zoneDistM": 9.2,
+     "bearingDeg": -96.6,
+     "rangeM": 50.8
+    }
+   ]
+  },
+  {
+   "shareCode": "0a18b502eae99be7",
+   "name": "Hard-Split \u2014 A Main attack, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 422767,
+   "difficulties": [
+    "easy"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     7020,
+     -2970,
+     300
+    ],
+    "zone": "a-lobby",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 15,
+   "enemies": [
+    {
+     "label": "A Ramp 1",
+     "uu": [
+      4110,
+      -4820,
+      599
+     ],
+     "zone": "a-ramps",
+     "zoneDistM": 2.3,
+     "bearingDeg": -147.6,
+     "rangeM": 34.5
+    },
+    {
+     "label": "A Close 1",
+     "uu": [
+      5690,
+      -3650,
+      200
+     ],
+     "zone": "a-main",
+     "zoneDistM": 10.3,
+     "bearingDeg": -152.9,
+     "rangeM": 14.9
+    },
+    {
+     "label": "A Ramp 2",
+     "uu": [
+      4100,
+      -4290,
+      550
+     ],
+     "zone": "a-ramps",
+     "zoneDistM": 5.1,
+     "bearingDeg": -155.7,
+     "rangeM": 32.0
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      5810,
+      -6540,
+      100
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 4.7,
+     "bearingDeg": -108.7,
+     "rangeM": 37.7
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      5440,
+      -7130,
+      550
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 8.7,
+     "bearingDeg": -110.8,
+     "rangeM": 44.5
+    },
+    {
+     "label": "A Close 2",
+     "uu": [
+      6180,
+      -3660,
+      200
+     ],
+     "zone": "a-main",
+     "zoneDistM": 8.4,
+     "bearingDeg": -140.6,
+     "rangeM": 10.9
+    },
+    {
+     "label": "A CT1",
+     "uu": [
+      6060,
+      -8720,
+      200
+     ],
+     "zone": "a-screens",
+     "zoneDistM": 4.4,
+     "bearingDeg": -99.5,
+     "rangeM": 58.3
+    },
+    {
+     "label": "A CT2",
+     "uu": [
+      6340,
+      -8700,
+      200
+     ],
+     "zone": "a-screens",
+     "zoneDistM": 7.1,
+     "bearingDeg": -96.8,
+     "rangeM": 57.7
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      6430,
+      -8030,
+      100
+     ],
+     "zone": "a-back",
+     "zoneDistM": 9.3,
+     "bearingDeg": -96.7,
+     "rangeM": 50.9
+    },
+    {
+     "label": "A Ramp 3",
+     "uu": [
+      4320,
+      -3960,
+      550
+     ],
+     "zone": "a-ramps",
+     "zoneDistM": 7.9,
+     "bearingDeg": -159.9,
+     "rangeM": 28.8
+    },
+    {
+     "label": "A Ramp 4",
+     "uu": [
+      5050,
+      -3930,
+      550
+     ],
+     "zone": "a-ramps",
+     "zoneDistM": 10.9,
+     "bearingDeg": -154.0,
+     "rangeM": 21.9
+    },
+    {
+     "label": "A Ramp 5",
+     "uu": [
+      4080,
+      -5070,
+      850
+     ],
+     "zone": "a-ramps",
+     "zoneDistM": 4.1,
+     "bearingDeg": -144.5,
+     "rangeM": 36.1
+    },
+    {
+     "label": "A Ramp 6",
+     "uu": [
+      4080,
+      -5760,
+      650
+     ],
+     "zone": "mid-vent",
+     "zoneDistM": 10.2,
+     "bearingDeg": -136.5,
+     "rangeM": 40.5
+    },
+    {
+     "label": "A Ramp 7",
+     "uu": [
+      4090,
+      -5370,
+      650
+     ],
+     "zone": "a-ramps",
+     "zoneDistM": 6.6,
+     "bearingDeg": -140.7,
+     "rangeM": 37.9
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      5740,
+      -6140,
+      100
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 3.3,
+     "bearingDeg": -112.0,
+     "rangeM": 34.2
+    }
+   ]
+  },
+  {
+   "shareCode": "426e2f8fa5e244b7",
+   "name": "Easy-Split \u2014 A retake from CT",
+   "openAimType": "aim",
+   "playerRole": "retaker",
+   "enemyMeaning": "post-plant-holders",
+   "playCount": 6361,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     -410,
+     -8130,
+     500
+    ],
+    "zone": "b-alley",
+    "yawRad": 3.141592653589793
+   },
+   "enemyCount": 15,
+   "enemies": [
+    {
+     "label": "A2 1",
+     "uu": [
+      -710,
+      -6480,
+      922
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 4.2,
+     "bearingDeg": 100.3,
+     "rangeM": 16.8
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      -880,
+      -7030,
+      400
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 9.9,
+     "bearingDeg": 113.1,
+     "rangeM": 12.0
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      -2160,
+      -6460,
+      400
+     ],
+     "zone": "b-site",
+     "zoneDistM": 2.0,
+     "bearingDeg": 136.3,
+     "rangeM": 24.2
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      -950,
+      -4940,
+      500
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 11.7,
+     "bearingDeg": 99.6,
+     "rangeM": 32.4
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      -1520,
+      -5560,
+      300
+     ],
+     "zone": "b-site",
+     "zoneDistM": 9.6,
+     "bearingDeg": 113.4,
+     "rangeM": 28.0
+    },
+    {
+     "label": "A2 2",
+     "uu": [
+      -610,
+      -5870,
+      923
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 2.0,
+     "bearingDeg": 95.1,
+     "rangeM": 22.7
+    },
+    {
+     "label": "A Site 5",
+     "uu": [
+      -2840,
+      -7090,
+      300
+     ],
+     "zone": "b-back",
+     "zoneDistM": 4.2,
+     "bearingDeg": 156.8,
+     "rangeM": 26.4
+    },
+    {
+     "label": "A Site 6",
+     "uu": [
+      -2610,
+      -6220,
+      300
+     ],
+     "zone": "b-site",
+     "zoneDistM": 4.5,
+     "bearingDeg": 139.0,
+     "rangeM": 29.1
+    },
+    {
+     "label": "A Site 7",
+     "uu": [
+      -2750,
+      -7790,
+      501
+     ],
+     "zone": "b-back",
+     "zoneDistM": 5.2,
+     "bearingDeg": 171.7,
+     "rangeM": 23.6
+    },
+    {
+     "label": "A2 3",
+     "uu": [
+      -260,
+      -4860,
+      500
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 6.1,
+     "bearingDeg": 87.4,
+     "rangeM": 32.7
+    },
+    {
+     "label": "A Site 8",
+     "uu": [
+      -2560,
+      -6040,
+      300
+     ],
+     "zone": "b-site",
+     "zoneDistM": 4.5,
+     "bearingDeg": 135.8,
+     "rangeM": 30.0
+    },
+    {
+     "label": "A Site 9",
+     "uu": [
+      -2140,
+      -6300,
+      400
+     ],
+     "zone": "b-site",
+     "zoneDistM": 0.4,
+     "bearingDeg": 133.4,
+     "rangeM": 25.2
+    },
+    {
+     "label": "A Site 10",
+     "uu": [
+      -2900,
+      -4250,
+      300
+     ],
+     "zone": "b-garage",
+     "zoneDistM": 8.2,
+     "bearingDeg": 122.7,
+     "rangeM": 46.1
+    },
+    {
+     "label": "A Site 11",
+     "uu": [
+      -2520,
+      -4250,
+      300
+     ],
+     "zone": "b-garage",
+     "zoneDistM": 5.2,
+     "bearingDeg": 118.5,
+     "rangeM": 44.2
+    },
+    {
+     "label": "A2 3",
+     "uu": [
+      -430,
+      -5840,
+      922
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 3.1,
+     "bearingDeg": 90.5,
+     "rangeM": 22.9
+    }
+   ]
+  },
+  {
+   "shareCode": "8439ab50a708a5b8",
+   "name": "Hard-Split \u2014 A retake from CT",
+   "openAimType": "aim",
+   "playerRole": "retaker",
+   "enemyMeaning": "post-plant-holders",
+   "playCount": 86741,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     -410,
+     -8130,
+     500
+    ],
+    "zone": "b-alley",
+    "yawRad": 3.141592653589793
+   },
+   "enemyCount": 15,
+   "enemies": [
+    {
+     "label": "A2 1",
+     "uu": [
+      -710,
+      -6480,
+      922
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 4.2,
+     "bearingDeg": 100.3,
+     "rangeM": 16.8
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      -880,
+      -7030,
+      400
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 9.9,
+     "bearingDeg": 113.1,
+     "rangeM": 12.0
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      -2160,
+      -6460,
+      400
+     ],
+     "zone": "b-site",
+     "zoneDistM": 2.0,
+     "bearingDeg": 136.3,
+     "rangeM": 24.2
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      -950,
+      -4940,
+      500
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 11.7,
+     "bearingDeg": 99.6,
+     "rangeM": 32.4
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      -1520,
+      -5560,
+      300
+     ],
+     "zone": "b-site",
+     "zoneDistM": 9.6,
+     "bearingDeg": 113.4,
+     "rangeM": 28.0
+    },
+    {
+     "label": "A2 2",
+     "uu": [
+      -610,
+      -5870,
+      923
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 2.0,
+     "bearingDeg": 95.1,
+     "rangeM": 22.7
+    },
+    {
+     "label": "A Site 5",
+     "uu": [
+      -2840,
+      -7090,
+      300
+     ],
+     "zone": "b-back",
+     "zoneDistM": 4.2,
+     "bearingDeg": 156.8,
+     "rangeM": 26.4
+    },
+    {
+     "label": "A Site 6",
+     "uu": [
+      -2610,
+      -6220,
+      300
+     ],
+     "zone": "b-site",
+     "zoneDistM": 4.5,
+     "bearingDeg": 139.0,
+     "rangeM": 29.1
+    },
+    {
+     "label": "A Site 7",
+     "uu": [
+      -2750,
+      -7790,
+      501
+     ],
+     "zone": "b-back",
+     "zoneDistM": 5.2,
+     "bearingDeg": 171.7,
+     "rangeM": 23.6
+    },
+    {
+     "label": "A2 3",
+     "uu": [
+      -260,
+      -4860,
+      500
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 6.1,
+     "bearingDeg": 87.4,
+     "rangeM": 32.7
+    },
+    {
+     "label": "A Site 8",
+     "uu": [
+      -2560,
+      -6040,
+      300
+     ],
+     "zone": "b-site",
+     "zoneDistM": 4.5,
+     "bearingDeg": 135.8,
+     "rangeM": 30.0
+    },
+    {
+     "label": "A Site 9",
+     "uu": [
+      -2140,
+      -6300,
+      400
+     ],
+     "zone": "b-site",
+     "zoneDistM": 0.4,
+     "bearingDeg": 133.4,
+     "rangeM": 25.2
+    },
+    {
+     "label": "A Site 10",
+     "uu": [
+      -2900,
+      -4250,
+      300
+     ],
+     "zone": "b-garage",
+     "zoneDistM": 8.2,
+     "bearingDeg": 122.7,
+     "rangeM": 46.1
+    },
+    {
+     "label": "A Site 11",
+     "uu": [
+      -2520,
+      -4250,
+      300
+     ],
+     "zone": "b-garage",
+     "zoneDistM": 5.2,
+     "bearingDeg": 118.5,
+     "rangeM": 44.2
+    },
+    {
+     "label": "A2 3",
+     "uu": [
+      -430,
+      -5840,
+      922
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 3.1,
+     "bearingDeg": 90.5,
+     "rangeM": 22.9
+    }
+   ]
+  },
+  {
+   "shareCode": "bb7624010563ab6b",
+   "name": "Hard-Split \u2014 A site hold",
+   "openAimType": "hold",
+   "playerRole": "defender-hold",
+   "enemyMeaning": "attacker-peekers",
+   "playCount": 75243,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     8040,
+     -5660,
+     0
+    ],
+    "zone": "a-site",
+    "yawRad": 3.141592653589793
+   },
+   "enemyCount": 0,
+   "enemies": []
+  },
+  {
+   "shareCode": "68251fbac9876edd",
+   "name": "Easy-Split \u2014 B Main attack, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 39863,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     -1280,
+     -2700,
+     300
+    ],
+    "zone": "b-lobby",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 14,
+   "enemies": [
+    {
+     "label": "B Lobby 1",
+     "uu": [
+      -2590,
+      -4320,
+      300
+     ],
+     "zone": "b-garage",
+     "zoneDistM": 6.2,
+     "bearingDeg": -129.0,
+     "rangeM": 20.8
+    },
+    {
+     "label": "B Lobby 2",
+     "uu": [
+      -3040,
+      -3780,
+      300
+     ],
+     "zone": "b-garage",
+     "zoneDistM": 8.5,
+     "bearingDeg": -148.5,
+     "rangeM": 20.6
+    },
+    {
+     "label": "B Lobby 3",
+     "uu": [
+      -3040,
+      -3420,
+      300
+     ],
+     "zone": "b-garage",
+     "zoneDistM": 9.5,
+     "bearingDeg": -157.8,
+     "rangeM": 19.0
+    },
+    {
+     "label": "B Lobby 4",
+     "uu": [
+      -2260,
+      -3050,
+      300
+     ],
+     "zone": "b-garage",
+     "zoneDistM": 8.0,
+     "bearingDeg": -160.3,
+     "rangeM": 10.4
+    },
+    {
+     "label": "B Site 1",
+     "uu": [
+      -3360,
+      -5480,
+      405
+     ],
+     "zone": "b-site",
+     "zoneDistM": 14.3,
+     "bearingDeg": -126.8,
+     "rangeM": 34.7
+    },
+    {
+     "label": "B Site 2",
+     "uu": [
+      -3360,
+      -5610,
+      300
+     ],
+     "zone": "b-site",
+     "zoneDistM": 13.6,
+     "bearingDeg": -125.6,
+     "rangeM": 35.8
+    },
+    {
+     "label": "B Site 3",
+     "uu": [
+      -3440,
+      -6350,
+      300
+     ],
+     "zone": "b-back",
+     "zoneDistM": 11.2,
+     "bearingDeg": -120.6,
+     "rangeM": 42.4
+    },
+    {
+     "label": "B Site 4",
+     "uu": [
+      -3080,
+      -7780,
+      300
+     ],
+     "zone": "b-back",
+     "zoneDistM": 3.6,
+     "bearingDeg": -109.5,
+     "rangeM": 53.9
+    },
+    {
+     "label": "B Site 5",
+     "uu": [
+      -2760,
+      -7810,
+      500
+     ],
+     "zone": "b-back",
+     "zoneDistM": 5.2,
+     "bearingDeg": -106.2,
+     "rangeM": 53.2
+    },
+    {
+     "label": "B Site 6",
+     "uu": [
+      -2470,
+      -7040,
+      400
+     ],
+     "zone": "b-back",
+     "zoneDistM": 7.4,
+     "bearingDeg": -105.3,
+     "rangeM": 45.0
+    },
+    {
+     "label": "B Site 7",
+     "uu": [
+      -1800,
+      -5750,
+      300
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.3,
+     "bearingDeg": -99.7,
+     "rangeM": 30.9
+    },
+    {
+     "label": "B Site 8",
+     "uu": [
+      -3470,
+      -5180,
+      695
+     ],
+     "zone": "b-site",
+     "zoneDistM": 17.0,
+     "bearingDeg": -131.4,
+     "rangeM": 33.1
+    },
+    {
+     "label": "B Site 9",
+     "uu": [
+      -700,
+      -6070,
+      842
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 0.6,
+     "bearingDeg": -80.2,
+     "rangeM": 34.2
+    },
+    {
+     "label": "B2L 1",
+     "uu": [
+      -350,
+      -5820,
+      923
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 3.8,
+     "bearingDeg": -73.4,
+     "rangeM": 32.6
+    }
+   ]
+  },
+  {
+   "shareCode": "a4ae10756361597b",
+   "name": "Hard-Split \u2014 B Main attack, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 288486,
+   "difficulties": [
+    "easy"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     -1280,
+     -2700,
+     300
+    ],
+    "zone": "b-lobby",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 14,
+   "enemies": [
+    {
+     "label": "B Lobby 1",
+     "uu": [
+      -2590,
+      -4320,
+      300
+     ],
+     "zone": "b-garage",
+     "zoneDistM": 6.2,
+     "bearingDeg": -129.0,
+     "rangeM": 20.8
+    },
+    {
+     "label": "B Lobby 2",
+     "uu": [
+      -3040,
+      -3780,
+      300
+     ],
+     "zone": "b-garage",
+     "zoneDistM": 8.5,
+     "bearingDeg": -148.5,
+     "rangeM": 20.6
+    },
+    {
+     "label": "B Lobby 3",
+     "uu": [
+      -3040,
+      -3420,
+      300
+     ],
+     "zone": "b-garage",
+     "zoneDistM": 9.5,
+     "bearingDeg": -157.8,
+     "rangeM": 19.0
+    },
+    {
+     "label": "B Lobby 4",
+     "uu": [
+      -2260,
+      -3050,
+      300
+     ],
+     "zone": "b-garage",
+     "zoneDistM": 8.0,
+     "bearingDeg": -160.3,
+     "rangeM": 10.4
+    },
+    {
+     "label": "B Site 1",
+     "uu": [
+      -3360,
+      -5480,
+      405
+     ],
+     "zone": "b-site",
+     "zoneDistM": 14.3,
+     "bearingDeg": -126.8,
+     "rangeM": 34.7
+    },
+    {
+     "label": "B Site 2",
+     "uu": [
+      -3360,
+      -5610,
+      300
+     ],
+     "zone": "b-site",
+     "zoneDistM": 13.6,
+     "bearingDeg": -125.6,
+     "rangeM": 35.8
+    },
+    {
+     "label": "B Site 3",
+     "uu": [
+      -3440,
+      -6350,
+      300
+     ],
+     "zone": "b-back",
+     "zoneDistM": 11.2,
+     "bearingDeg": -120.6,
+     "rangeM": 42.4
+    },
+    {
+     "label": "B Site 4",
+     "uu": [
+      -3080,
+      -7780,
+      300
+     ],
+     "zone": "b-back",
+     "zoneDistM": 3.6,
+     "bearingDeg": -109.5,
+     "rangeM": 53.9
+    },
+    {
+     "label": "B Site 5",
+     "uu": [
+      -2760,
+      -7810,
+      500
+     ],
+     "zone": "b-back",
+     "zoneDistM": 5.2,
+     "bearingDeg": -106.2,
+     "rangeM": 53.2
+    },
+    {
+     "label": "B Site 6",
+     "uu": [
+      -2470,
+      -7040,
+      400
+     ],
+     "zone": "b-back",
+     "zoneDistM": 7.4,
+     "bearingDeg": -105.3,
+     "rangeM": 45.0
+    },
+    {
+     "label": "B Site 7",
+     "uu": [
+      -1800,
+      -5750,
+      300
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.3,
+     "bearingDeg": -99.7,
+     "rangeM": 30.9
+    },
+    {
+     "label": "B Site 8",
+     "uu": [
+      -3470,
+      -5180,
+      695
+     ],
+     "zone": "b-site",
+     "zoneDistM": 17.0,
+     "bearingDeg": -131.4,
+     "rangeM": 33.1
+    },
+    {
+     "label": "B Site 9",
+     "uu": [
+      -700,
+      -6070,
+      842
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 0.6,
+     "bearingDeg": -80.2,
+     "rangeM": 34.2
+    },
+    {
+     "label": "B2L 1",
+     "uu": [
+      -350,
+      -5820,
+      923
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 3.8,
+     "bearingDeg": -73.4,
+     "rangeM": 32.6
+    }
+   ]
+  },
+  {
+   "shareCode": "2bca4991b2ec434d",
+   "name": "Easy-Split \u2014 B retake from CT",
+   "openAimType": "aim",
+   "playerRole": "retaker",
+   "enemyMeaning": "post-plant-holders",
+   "playCount": 5544,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     4010,
+     -8340,
+     497
+    ],
+    "zone": "a-tower",
+    "yawRad": 0
+   },
+   "enemyCount": 18,
+   "enemies": [
+    {
+     "label": "ct 1",
+     "uu": [
+      4930,
+      -8870,
+      200
+     ],
+     "zone": "a-screens",
+     "zoneDistM": 7.2,
+     "bearingDeg": -29.9,
+     "rangeM": 10.6
+    },
+    {
+     "label": "ct 2",
+     "uu": [
+      5450,
+      -8460,
+      200
+     ],
+     "zone": "a-screens",
+     "zoneDistM": 4.5,
+     "bearingDeg": -4.8,
+     "rangeM": 14.4
+    },
+    {
+     "label": "B Site 1",
+     "uu": [
+      6550,
+      -7980,
+      100
+     ],
+     "zone": "a-back",
+     "zoneDistM": 8.0,
+     "bearingDeg": 8.1,
+     "rangeM": 25.7
+    },
+    {
+     "label": "B Site 2",
+     "uu": [
+      5660,
+      -7710,
+      100
+     ],
+     "zone": "a-screens",
+     "zoneDistM": 11.6,
+     "bearingDeg": 20.9,
+     "rangeM": 17.7
+    },
+    {
+     "label": "B Site 3",
+     "uu": [
+      5590,
+      -6960,
+      550
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 7.2,
+     "bearingDeg": 41.1,
+     "rangeM": 21.0
+    },
+    {
+     "label": "B Site 4",
+     "uu": [
+      5720,
+      -5520,
+      100
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 7.9,
+     "bearingDeg": 58.8,
+     "rangeM": 33.0
+    },
+    {
+     "label": "B Site 5",
+     "uu": [
+      6010,
+      -5060,
+      200
+     ],
+     "zone": "a-main",
+     "zoneDistM": 6.3,
+     "bearingDeg": 58.6,
+     "rangeM": 38.4
+    },
+    {
+     "label": "B Site 6",
+     "uu": [
+      6380,
+      -4560,
+      200
+     ],
+     "zone": "a-main",
+     "zoneDistM": 1.2,
+     "bearingDeg": 57.9,
+     "rangeM": 44.6
+    },
+    {
+     "label": "B Site 7",
+     "uu": [
+      6700,
+      -5930,
+      81
+     ],
+     "zone": "a-site",
+     "zoneDistM": 8.4,
+     "bearingDeg": 41.9,
+     "rangeM": 36.1
+    },
+    {
+     "label": "B Site 8",
+     "uu": [
+      7370,
+      -7920,
+      0
+     ],
+     "zone": "a-back",
+     "zoneDistM": 0.7,
+     "bearingDeg": 7.1,
+     "rangeM": 33.9
+    },
+    {
+     "label": "B Site 9",
+     "uu": [
+      8260,
+      -7580,
+      0
+     ],
+     "zone": "a-back",
+     "zoneDistM": 9.6,
+     "bearingDeg": 10.1,
+     "rangeM": 43.2
+    },
+    {
+     "label": "B Site 10",
+     "uu": [
+      7920,
+      -6260,
+      1
+     ],
+     "zone": "a-site",
+     "zoneDistM": 14.2,
+     "bearingDeg": 28.0,
+     "rangeM": 44.3
+    },
+    {
+     "label": "B Site 11",
+     "uu": [
+      8210,
+      -7180,
+      0
+     ],
+     "zone": "a-back",
+     "zoneDistM": 11.0,
+     "bearingDeg": 15.4,
+     "rangeM": 43.6
+    },
+    {
+     "label": "B Site 12",
+     "uu": [
+      5630,
+      -6440,
+      100
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 2.7,
+     "bearingDeg": 49.5,
+     "rangeM": 25.0
+    },
+    {
+     "label": "CT3",
+     "uu": [
+      6840,
+      -8510,
+      200
+     ],
+     "zone": "a-back",
+     "zoneDistM": 8.2,
+     "bearingDeg": -3.4,
+     "rangeM": 28.4
+    },
+    {
+     "label": "B Site 13",
+     "uu": [
+      5050,
+      -6650,
+      650
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 4.2,
+     "bearingDeg": 58.4,
+     "rangeM": 19.8
+    },
+    {
+     "label": "B Site 14",
+     "uu": [
+      7320,
+      -6850,
+      1
+     ],
+     "zone": "a-site",
+     "zoneDistM": 7.4,
+     "bearingDeg": 24.2,
+     "rangeM": 36.3
+    },
+    {
+     "label": "B Site 15",
+     "uu": [
+      6190,
+      -6910,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 4.3,
+     "bearingDeg": 33.3,
+     "rangeM": 26.1
+    }
+   ]
+  },
+  {
+   "shareCode": "334c7b11c93f400f",
+   "name": "Hard-Split \u2014 B retake from CT",
+   "openAimType": "aim",
+   "playerRole": "retaker",
+   "enemyMeaning": "post-plant-holders",
+   "playCount": 74530,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     4010,
+     -8340,
+     497
+    ],
+    "zone": "a-tower",
+    "yawRad": 0
+   },
+   "enemyCount": 18,
+   "enemies": [
+    {
+     "label": "ct 1",
+     "uu": [
+      4930,
+      -8870,
+      200
+     ],
+     "zone": "a-screens",
+     "zoneDistM": 7.2,
+     "bearingDeg": -29.9,
+     "rangeM": 10.6
+    },
+    {
+     "label": "ct 2",
+     "uu": [
+      5450,
+      -8460,
+      200
+     ],
+     "zone": "a-screens",
+     "zoneDistM": 4.5,
+     "bearingDeg": -4.8,
+     "rangeM": 14.4
+    },
+    {
+     "label": "B Site 1",
+     "uu": [
+      6550,
+      -7980,
+      100
+     ],
+     "zone": "a-back",
+     "zoneDistM": 8.0,
+     "bearingDeg": 8.1,
+     "rangeM": 25.7
+    },
+    {
+     "label": "B Site 2",
+     "uu": [
+      5660,
+      -7710,
+      100
+     ],
+     "zone": "a-screens",
+     "zoneDistM": 11.6,
+     "bearingDeg": 20.9,
+     "rangeM": 17.7
+    },
+    {
+     "label": "B Site 3",
+     "uu": [
+      5590,
+      -6960,
+      550
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 7.2,
+     "bearingDeg": 41.1,
+     "rangeM": 21.0
+    },
+    {
+     "label": "B Site 4",
+     "uu": [
+      5720,
+      -5520,
+      100
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 7.9,
+     "bearingDeg": 58.8,
+     "rangeM": 33.0
+    },
+    {
+     "label": "B Site 5",
+     "uu": [
+      6010,
+      -5060,
+      200
+     ],
+     "zone": "a-main",
+     "zoneDistM": 6.3,
+     "bearingDeg": 58.6,
+     "rangeM": 38.4
+    },
+    {
+     "label": "B Site 6",
+     "uu": [
+      6380,
+      -4560,
+      200
+     ],
+     "zone": "a-main",
+     "zoneDistM": 1.2,
+     "bearingDeg": 57.9,
+     "rangeM": 44.6
+    },
+    {
+     "label": "B Site 7",
+     "uu": [
+      6700,
+      -5930,
+      81
+     ],
+     "zone": "a-site",
+     "zoneDistM": 8.4,
+     "bearingDeg": 41.9,
+     "rangeM": 36.1
+    },
+    {
+     "label": "B Site 8",
+     "uu": [
+      7370,
+      -7920,
+      0
+     ],
+     "zone": "a-back",
+     "zoneDistM": 0.7,
+     "bearingDeg": 7.1,
+     "rangeM": 33.9
+    },
+    {
+     "label": "B Site 9",
+     "uu": [
+      8260,
+      -7580,
+      0
+     ],
+     "zone": "a-back",
+     "zoneDistM": 9.6,
+     "bearingDeg": 10.1,
+     "rangeM": 43.2
+    },
+    {
+     "label": "B Site 10",
+     "uu": [
+      7920,
+      -6260,
+      1
+     ],
+     "zone": "a-site",
+     "zoneDistM": 14.2,
+     "bearingDeg": 28.0,
+     "rangeM": 44.3
+    },
+    {
+     "label": "B Site 11",
+     "uu": [
+      8210,
+      -7180,
+      0
+     ],
+     "zone": "a-back",
+     "zoneDistM": 11.0,
+     "bearingDeg": 15.4,
+     "rangeM": 43.6
+    },
+    {
+     "label": "B Site 12",
+     "uu": [
+      5630,
+      -6440,
+      100
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 2.7,
+     "bearingDeg": 49.5,
+     "rangeM": 25.0
+    },
+    {
+     "label": "CT3",
+     "uu": [
+      6840,
+      -8510,
+      200
+     ],
+     "zone": "a-back",
+     "zoneDistM": 8.2,
+     "bearingDeg": -3.4,
+     "rangeM": 28.4
+    },
+    {
+     "label": "B Site 13",
+     "uu": [
+      5050,
+      -6650,
+      650
+     ],
+     "zone": "a-tower",
+     "zoneDistM": 4.2,
+     "bearingDeg": 58.4,
+     "rangeM": 19.8
+    },
+    {
+     "label": "B Site 14",
+     "uu": [
+      7320,
+      -6850,
+      1
+     ],
+     "zone": "a-site",
+     "zoneDistM": 7.4,
+     "bearingDeg": 24.2,
+     "rangeM": 36.3
+    },
+    {
+     "label": "B Site 15",
+     "uu": [
+      6190,
+      -6910,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 4.3,
+     "bearingDeg": 33.3,
+     "rangeM": 26.1
+    }
+   ]
+  },
+  {
+   "shareCode": "1260bffea8d85b5d",
+   "name": "Easy-Split \u2014 B retake via Heaven",
+   "openAimType": "aim",
+   "playerRole": "retaker",
+   "enemyMeaning": "post-plant-holders",
+   "playCount": 12661,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     1400,
+     -7340,
+     500
+    ],
+    "zone": "b-stairs",
+    "yawRad": 3.141592653589793
+   },
+   "enemyCount": 17,
+   "enemies": [
+    {
+     "label": "A2 1",
+     "uu": [
+      -690,
+      -7050,
+      922
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 9.8,
+     "bearingDeg": 172.1,
+     "rangeM": 21.1
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      -790,
+      -5640,
+      925
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 4.6,
+     "bearingDeg": 142.2,
+     "rangeM": 27.7
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      -2150,
+      -6410,
+      400
+     ],
+     "zone": "b-site",
+     "zoneDistM": 1.5,
+     "bearingDeg": 165.3,
+     "rangeM": 36.7
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      -950,
+      -4940,
+      500
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 11.7,
+     "bearingDeg": 134.4,
+     "rangeM": 33.6
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      -270,
+      -5540,
+      500
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 5.1,
+     "bearingDeg": 132.9,
+     "rangeM": 24.6
+    },
+    {
+     "label": "A2 2",
+     "uu": [
+      -690,
+      -5940,
+      922
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 1.4,
+     "bearingDeg": 146.2,
+     "rangeM": 25.2
+    },
+    {
+     "label": "A Site 5",
+     "uu": [
+      -2880,
+      -7060,
+      300
+     ],
+     "zone": "b-back",
+     "zoneDistM": 4.2,
+     "bearingDeg": 176.3,
+     "rangeM": 42.9
+    },
+    {
+     "label": "A Site 6",
+     "uu": [
+      -2580,
+      -5770,
+      300
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.4,
+     "bearingDeg": 158.5,
+     "rangeM": 42.8
+    },
+    {
+     "label": "A Site 7",
+     "uu": [
+      -2750,
+      -7790,
+      501
+     ],
+     "zone": "b-back",
+     "zoneDistM": 5.2,
+     "bearingDeg": -173.8,
+     "rangeM": 41.7
+    },
+    {
+     "label": "A2 3",
+     "uu": [
+      -260,
+      -4860,
+      500
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 6.1,
+     "bearingDeg": 123.8,
+     "rangeM": 29.8
+    },
+    {
+     "label": "A Site 8",
+     "uu": [
+      -2590,
+      -6270,
+      300
+     ],
+     "zone": "b-site",
+     "zoneDistM": 4.2,
+     "bearingDeg": 165.0,
+     "rangeM": 41.3
+    },
+    {
+     "label": "A Site 9",
+     "uu": [
+      -2140,
+      -6300,
+      400
+     ],
+     "zone": "b-site",
+     "zoneDistM": 0.4,
+     "bearingDeg": 163.6,
+     "rangeM": 36.9
+    },
+    {
+     "label": "A Site 11",
+     "uu": [
+      -2580,
+      -5120,
+      300
+     ],
+     "zone": "b-site",
+     "zoneDistM": 12.2,
+     "bearingDeg": 150.8,
+     "rangeM": 45.6
+    },
+    {
+     "label": "A2 3",
+     "uu": [
+      -110,
+      -4050,
+      900
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 12.7,
+     "bearingDeg": 114.7,
+     "rangeM": 36.2
+    },
+    {
+     "label": "A2 3",
+     "uu": [
+      200,
+      -5910,
+      900
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 6.2,
+     "bearingDeg": 130.0,
+     "rangeM": 18.7
+    },
+    {
+     "label": "A2 3",
+     "uu": [
+      510,
+      -5140,
+      1037
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 3.7,
+     "bearingDeg": 112.0,
+     "rangeM": 23.7
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      -1380,
+      -7860,
+      400
+     ],
+     "zone": "b-alley",
+     "zoneDistM": 3.0,
+     "bearingDeg": -169.4,
+     "rangeM": 28.3
+    }
+   ]
+  },
+  {
+   "shareCode": "aa03a3989083b77f",
+   "name": "Hard-Split \u2014 B retake via Heaven",
+   "openAimType": "aim",
+   "playerRole": "retaker",
+   "enemyMeaning": "post-plant-holders",
+   "playCount": 259630,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     1400,
+     -7340,
+     500
+    ],
+    "zone": "b-stairs",
+    "yawRad": 3.141592653589793
+   },
+   "enemyCount": 17,
+   "enemies": [
+    {
+     "label": "A2 1",
+     "uu": [
+      -690,
+      -7050,
+      922
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 9.8,
+     "bearingDeg": 172.1,
+     "rangeM": 21.1
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      -790,
+      -5640,
+      925
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 4.6,
+     "bearingDeg": 142.2,
+     "rangeM": 27.7
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      -2150,
+      -6410,
+      400
+     ],
+     "zone": "b-site",
+     "zoneDistM": 1.5,
+     "bearingDeg": 165.3,
+     "rangeM": 36.7
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      -950,
+      -4940,
+      500
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 11.7,
+     "bearingDeg": 134.4,
+     "rangeM": 33.6
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      -270,
+      -5540,
+      500
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 5.1,
+     "bearingDeg": 132.9,
+     "rangeM": 24.6
+    },
+    {
+     "label": "A2 2",
+     "uu": [
+      -690,
+      -5940,
+      922
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 1.4,
+     "bearingDeg": 146.2,
+     "rangeM": 25.2
+    },
+    {
+     "label": "A Site 5",
+     "uu": [
+      -2880,
+      -7060,
+      300
+     ],
+     "zone": "b-back",
+     "zoneDistM": 4.2,
+     "bearingDeg": 176.3,
+     "rangeM": 42.9
+    },
+    {
+     "label": "A Site 6",
+     "uu": [
+      -2580,
+      -5770,
+      300
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.4,
+     "bearingDeg": 158.5,
+     "rangeM": 42.8
+    },
+    {
+     "label": "A Site 7",
+     "uu": [
+      -2750,
+      -7790,
+      501
+     ],
+     "zone": "b-back",
+     "zoneDistM": 5.2,
+     "bearingDeg": -173.8,
+     "rangeM": 41.7
+    },
+    {
+     "label": "A2 3",
+     "uu": [
+      -260,
+      -4860,
+      500
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 6.1,
+     "bearingDeg": 123.8,
+     "rangeM": 29.8
+    },
+    {
+     "label": "A Site 8",
+     "uu": [
+      -2590,
+      -6270,
+      300
+     ],
+     "zone": "b-site",
+     "zoneDistM": 4.2,
+     "bearingDeg": 165.0,
+     "rangeM": 41.3
+    },
+    {
+     "label": "A Site 9",
+     "uu": [
+      -2140,
+      -6300,
+      400
+     ],
+     "zone": "b-site",
+     "zoneDistM": 0.4,
+     "bearingDeg": 163.6,
+     "rangeM": 36.9
+    },
+    {
+     "label": "A Site 11",
+     "uu": [
+      -2580,
+      -5120,
+      300
+     ],
+     "zone": "b-site",
+     "zoneDistM": 12.2,
+     "bearingDeg": 150.8,
+     "rangeM": 45.6
+    },
+    {
+     "label": "A2 3",
+     "uu": [
+      -110,
+      -4050,
+      900
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 12.7,
+     "bearingDeg": 114.7,
+     "rangeM": 36.2
+    },
+    {
+     "label": "A2 3",
+     "uu": [
+      200,
+      -5910,
+      900
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 6.2,
+     "bearingDeg": 130.0,
+     "rangeM": 18.7
+    },
+    {
+     "label": "A2 3",
+     "uu": [
+      510,
+      -5140,
+      1037
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 3.7,
+     "bearingDeg": 112.0,
+     "rangeM": 23.7
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      -1380,
+      -7860,
+      400
+     ],
+     "zone": "b-alley",
+     "zoneDistM": 3.0,
+     "bearingDeg": -169.4,
+     "rangeM": 28.3
+    }
+   ]
+  },
+  {
+   "shareCode": "1802435f5c7bd36c",
+   "name": "Easy-Split \u2014 B retake via the ramp",
+   "openAimType": "aim",
+   "playerRole": "retaker",
+   "enemyMeaning": "post-plant-holders",
+   "playCount": 5452,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     3870,
+     -6040,
+     652
+    ],
+    "zone": "mid-vent",
+    "yawRad": 0
+   },
+   "enemyCount": 21,
+   "enemies": [
+    {
+     "label": "Ramp 1",
+     "uu": [
+      5060,
+      -3910,
+      552
+     ],
+     "zone": "a-ramps",
+     "zoneDistM": 11.1,
+     "bearingDeg": 60.8,
+     "rangeM": 24.4
+    },
+    {
+     "label": "B Site 1",
+     "uu": [
+      6440,
+      -7950,
+      100
+     ],
+     "zone": "a-back",
+     "zoneDistM": 9.1,
+     "bearingDeg": -36.6,
+     "rangeM": 32.0
+    },
+    {
+     "label": "B Site 2",
+     "uu": [
+      6090,
+      -8430,
+      200
+     ],
+     "zone": "a-screens",
+     "zoneDistM": 6.2,
+     "bearingDeg": -47.1,
+     "rangeM": 32.6
+    },
+    {
+     "label": "B Site 3",
+     "uu": [
+      5520,
+      -6470,
+      550
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 2.3,
+     "bearingDeg": -14.6,
+     "rangeM": 17.1
+    },
+    {
+     "label": "B Site 4",
+     "uu": [
+      5460,
+      -5550,
+      100
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 7.1,
+     "bearingDeg": 17.1,
+     "rangeM": 16.6
+    },
+    {
+     "label": "B Site 5",
+     "uu": [
+      5640,
+      -3650,
+      200
+     ],
+     "zone": "a-main",
+     "zoneDistM": 10.6,
+     "bearingDeg": 53.5,
+     "rangeM": 29.7
+    },
+    {
+     "label": "B Site 6",
+     "uu": [
+      6790,
+      -4560,
+      200
+     ],
+     "zone": "a-main",
+     "zoneDistM": 5.1,
+     "bearingDeg": 26.9,
+     "rangeM": 32.7
+    },
+    {
+     "label": "B Site 7",
+     "uu": [
+      5440,
+      -6160,
+      100
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 1.0,
+     "bearingDeg": -4.4,
+     "rangeM": 15.7
+    },
+    {
+     "label": "B Site 8",
+     "uu": [
+      7420,
+      -8000,
+      0
+     ],
+     "zone": "a-back",
+     "zoneDistM": 1.6,
+     "bearingDeg": -28.9,
+     "rangeM": 40.6
+    },
+    {
+     "label": "B Site 9",
+     "uu": [
+      8260,
+      -7580,
+      0
+     ],
+     "zone": "a-back",
+     "zoneDistM": 9.6,
+     "bearingDeg": -19.3,
+     "rangeM": 46.5
+    },
+    {
+     "label": "B Site 10",
+     "uu": [
+      7920,
+      -6260,
+      1
+     ],
+     "zone": "a-site",
+     "zoneDistM": 14.2,
+     "bearingDeg": -3.1,
+     "rangeM": 40.6
+    },
+    {
+     "label": "B Site 12",
+     "uu": [
+      5800,
+      -6440,
+      100
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 4.1,
+     "bearingDeg": -11.7,
+     "rangeM": 19.7
+    },
+    {
+     "label": "B Site 13",
+     "uu": [
+      6180,
+      -3640,
+      200
+     ],
+     "zone": "a-main",
+     "zoneDistM": 8.6,
+     "bearingDeg": 46.1,
+     "rangeM": 33.3
+    },
+    {
+     "label": "B Site 14",
+     "uu": [
+      8280,
+      -5400,
+      0
+     ],
+     "zone": "a-site",
+     "zoneDistM": 21.7,
+     "bearingDeg": 8.3,
+     "rangeM": 44.6
+    },
+    {
+     "label": "B Site 15",
+     "uu": [
+      6210,
+      -6380,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 5.4,
+     "bearingDeg": -8.3,
+     "rangeM": 23.6
+    },
+    {
+     "label": "ct 2",
+     "uu": [
+      4050,
+      -4950,
+      645
+     ],
+     "zone": "a-ramps",
+     "zoneDistM": 3.4,
+     "bearingDeg": 80.6,
+     "rangeM": 11.0
+    },
+    {
+     "label": "B Site 4",
+     "uu": [
+      6870,
+      -4040,
+      200
+     ],
+     "zone": "a-main",
+     "zoneDistM": 7.4,
+     "bearingDeg": 33.7,
+     "rangeM": 36.1
+    },
+    {
+     "label": "B Site 6",
+     "uu": [
+      5640,
+      -6440,
+      100
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 2.7,
+     "bearingDeg": -12.7,
+     "rangeM": 18.1
+    },
+    {
+     "label": "B Site 13",
+     "uu": [
+      4060,
+      -5770,
+      653
+     ],
+     "zone": "mid-vent",
+     "zoneDistM": 10.0,
+     "bearingDeg": 54.9,
+     "rangeM": 3.3
+    },
+    {
+     "label": "B Site 13",
+     "uu": [
+      4200,
+      -5050,
+      849
+     ],
+     "zone": "a-ramps",
+     "zoneDistM": 3.3,
+     "bearingDeg": 71.6,
+     "rangeM": 10.4
+    },
+    {
+     "label": "B Site 10",
+     "uu": [
+      7770,
+      -6850,
+      0
+     ],
+     "zone": "a-back",
+     "zoneDistM": 10.9,
+     "bearingDeg": -11.7,
+     "rangeM": 39.8
+    }
+   ]
+  },
+  {
+   "shareCode": "80444d4551b0ebcc",
+   "name": "Hard-Split \u2014 B retake via the ramp",
+   "openAimType": "aim",
+   "playerRole": "retaker",
+   "enemyMeaning": "post-plant-holders",
+   "playCount": 68516,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     3870,
+     -6040,
+     652
+    ],
+    "zone": "mid-vent",
+    "yawRad": 0
+   },
+   "enemyCount": 21,
+   "enemies": [
+    {
+     "label": "Ramp 1",
+     "uu": [
+      5060,
+      -3910,
+      552
+     ],
+     "zone": "a-ramps",
+     "zoneDistM": 11.1,
+     "bearingDeg": 60.8,
+     "rangeM": 24.4
+    },
+    {
+     "label": "B Site 1",
+     "uu": [
+      6440,
+      -7950,
+      100
+     ],
+     "zone": "a-back",
+     "zoneDistM": 9.1,
+     "bearingDeg": -36.6,
+     "rangeM": 32.0
+    },
+    {
+     "label": "B Site 2",
+     "uu": [
+      6090,
+      -8430,
+      200
+     ],
+     "zone": "a-screens",
+     "zoneDistM": 6.2,
+     "bearingDeg": -47.1,
+     "rangeM": 32.6
+    },
+    {
+     "label": "B Site 3",
+     "uu": [
+      5520,
+      -6470,
+      550
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 2.3,
+     "bearingDeg": -14.6,
+     "rangeM": 17.1
+    },
+    {
+     "label": "B Site 4",
+     "uu": [
+      5460,
+      -5550,
+      100
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 7.1,
+     "bearingDeg": 17.1,
+     "rangeM": 16.6
+    },
+    {
+     "label": "B Site 5",
+     "uu": [
+      5640,
+      -3650,
+      200
+     ],
+     "zone": "a-main",
+     "zoneDistM": 10.6,
+     "bearingDeg": 53.5,
+     "rangeM": 29.7
+    },
+    {
+     "label": "B Site 6",
+     "uu": [
+      6790,
+      -4560,
+      200
+     ],
+     "zone": "a-main",
+     "zoneDistM": 5.1,
+     "bearingDeg": 26.9,
+     "rangeM": 32.7
+    },
+    {
+     "label": "B Site 7",
+     "uu": [
+      5440,
+      -6160,
+      100
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 1.0,
+     "bearingDeg": -4.4,
+     "rangeM": 15.7
+    },
+    {
+     "label": "B Site 8",
+     "uu": [
+      7420,
+      -8000,
+      0
+     ],
+     "zone": "a-back",
+     "zoneDistM": 1.6,
+     "bearingDeg": -28.9,
+     "rangeM": 40.6
+    },
+    {
+     "label": "B Site 9",
+     "uu": [
+      8260,
+      -7580,
+      0
+     ],
+     "zone": "a-back",
+     "zoneDistM": 9.6,
+     "bearingDeg": -19.3,
+     "rangeM": 46.5
+    },
+    {
+     "label": "B Site 10",
+     "uu": [
+      7920,
+      -6260,
+      1
+     ],
+     "zone": "a-site",
+     "zoneDistM": 14.2,
+     "bearingDeg": -3.1,
+     "rangeM": 40.6
+    },
+    {
+     "label": "B Site 12",
+     "uu": [
+      5800,
+      -6440,
+      100
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 4.1,
+     "bearingDeg": -11.7,
+     "rangeM": 19.7
+    },
+    {
+     "label": "B Site 13",
+     "uu": [
+      6180,
+      -3640,
+      200
+     ],
+     "zone": "a-main",
+     "zoneDistM": 8.6,
+     "bearingDeg": 46.1,
+     "rangeM": 33.3
+    },
+    {
+     "label": "B Site 14",
+     "uu": [
+      8280,
+      -5400,
+      0
+     ],
+     "zone": "a-site",
+     "zoneDistM": 21.7,
+     "bearingDeg": 8.3,
+     "rangeM": 44.6
+    },
+    {
+     "label": "B Site 15",
+     "uu": [
+      6210,
+      -6380,
+      100
+     ],
+     "zone": "a-site",
+     "zoneDistM": 5.4,
+     "bearingDeg": -8.3,
+     "rangeM": 23.6
+    },
+    {
+     "label": "ct 2",
+     "uu": [
+      4050,
+      -4950,
+      645
+     ],
+     "zone": "a-ramps",
+     "zoneDistM": 3.4,
+     "bearingDeg": 80.6,
+     "rangeM": 11.0
+    },
+    {
+     "label": "B Site 4",
+     "uu": [
+      6870,
+      -4040,
+      200
+     ],
+     "zone": "a-main",
+     "zoneDistM": 7.4,
+     "bearingDeg": 33.7,
+     "rangeM": 36.1
+    },
+    {
+     "label": "B Site 6",
+     "uu": [
+      5640,
+      -6440,
+      100
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 2.7,
+     "bearingDeg": -12.7,
+     "rangeM": 18.1
+    },
+    {
+     "label": "B Site 13",
+     "uu": [
+      4070,
+      -5760,
+      653
+     ],
+     "zone": "mid-vent",
+     "zoneDistM": 10.1,
+     "bearingDeg": 54.5,
+     "rangeM": 3.4
+    },
+    {
+     "label": "B Site 13",
+     "uu": [
+      4200,
+      -5050,
+      849
+     ],
+     "zone": "a-ramps",
+     "zoneDistM": 3.3,
+     "bearingDeg": 71.6,
+     "rangeM": 10.4
+    },
+    {
+     "label": "B Site 10",
+     "uu": [
+      7770,
+      -6850,
+      0
+     ],
+     "zone": "a-back",
+     "zoneDistM": 10.9,
+     "bearingDeg": -11.7,
+     "rangeM": 39.8
+    }
+   ]
+  },
+  {
+   "shareCode": "ec10162a4e006ddc",
+   "name": "Easy-Split \u2014 Mid to B Heaven, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 50672,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     2540,
+     -3020,
+     450
+    ],
+    "zone": "mid-bottom",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 21,
+   "enemies": [
+    {
+     "label": "A2L 1",
+     "uu": [
+      1350,
+      -5160,
+      800
+     ],
+     "zone": "mid-mail",
+     "zoneDistM": 4.0,
+     "bearingDeg": -119.1,
+     "rangeM": 24.5
+    },
+    {
+     "label": "Mid stairs 1",
+     "uu": [
+      2220,
+      -5800,
+      650
+     ],
+     "zone": "mid-vent",
+     "zoneDistM": 10.4,
+     "bearingDeg": -96.6,
+     "rangeM": 28.0
+    },
+    {
+     "label": "Mid stairs 2",
+     "uu": [
+      2560,
+      -5800,
+      650
+     ],
+     "zone": "mid-vent",
+     "zoneDistM": 7.5,
+     "bearingDeg": -89.6,
+     "rangeM": 27.8
+    },
+    {
+     "label": "A2L 2",
+     "uu": [
+      900,
+      -5190,
+      800
+     ],
+     "zone": "mid-mail",
+     "zoneDistM": 4.6,
+     "bearingDeg": -127.1,
+     "rangeM": 27.2
+    },
+    {
+     "label": "Mid stairs 3",
+     "uu": [
+      2850,
+      -5720,
+      650
+     ],
+     "zone": "mid-vent",
+     "zoneDistM": 4.9,
+     "bearingDeg": -83.5,
+     "rangeM": 27.2
+    },
+    {
+     "label": "Mid 1",
+     "uu": [
+      2510,
+      -4500,
+      650
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 5.0,
+     "bearingDeg": -91.2,
+     "rangeM": 14.8
+    },
+    {
+     "label": "A2L 3",
+     "uu": [
+      -50,
+      -5010,
+      900
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 3.6,
+     "bearingDeg": -142.5,
+     "rangeM": 32.7
+    },
+    {
+     "label": "A2L 4",
+     "uu": [
+      -100,
+      -4480,
+      900
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 8.5,
+     "bearingDeg": -151.1,
+     "rangeM": 30.2
+    },
+    {
+     "label": "A2L 5",
+     "uu": [
+      -90,
+      -4250,
+      900
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 10.7,
+     "bearingDeg": -154.9,
+     "rangeM": 29.0
+    },
+    {
+     "label": "A2L 6",
+     "uu": [
+      -100,
+      -4050,
+      900
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 12.7,
+     "bearingDeg": -158.7,
+     "rangeM": 28.3
+    },
+    {
+     "label": "A2L 7",
+     "uu": [
+      140,
+      -4060,
+      900
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 12.3,
+     "bearingDeg": -156.6,
+     "rangeM": 26.2
+    },
+    {
+     "label": "A2L 8",
+     "uu": [
+      1460,
+      -5190,
+      800
+     ],
+     "zone": "mid-mail",
+     "zoneDistM": 4.9,
+     "bearingDeg": -116.5,
+     "rangeM": 24.2
+    },
+    {
+     "label": "A2L 9",
+     "uu": [
+      -720,
+      -5760,
+      925
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 3.2,
+     "bearingDeg": -140.0,
+     "rangeM": 42.6
+    },
+    {
+     "label": "A2L 10",
+     "uu": [
+      -650,
+      -5950,
+      925
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 1.2,
+     "bearingDeg": -137.4,
+     "rangeM": 43.3
+    },
+    {
+     "label": "A2L 11",
+     "uu": [
+      260,
+      -6470,
+      900
+     ],
+     "zone": "b-stairs",
+     "zoneDistM": 8.5,
+     "bearingDeg": -123.5,
+     "rangeM": 41.4
+    },
+    {
+     "label": "A2L 12",
+     "uu": [
+      560,
+      -6460,
+      900
+     ],
+     "zone": "b-stairs",
+     "zoneDistM": 5.8,
+     "bearingDeg": -119.9,
+     "rangeM": 39.7
+    },
+    {
+     "label": "A2L 13",
+     "uu": [
+      540,
+      -5450,
+      900
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 4.0,
+     "bearingDeg": -129.5,
+     "rangeM": 31.5
+    },
+    {
+     "label": "Mid 2",
+     "uu": [
+      2470,
+      -3450,
+      450
+     ],
+     "zone": "mid-bottom",
+     "zoneDistM": 7.8,
+     "bearingDeg": -99.2,
+     "rangeM": 4.4
+    },
+    {
+     "label": "Mid 3",
+     "uu": [
+      1890,
+      -4980,
+      650
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 4.1,
+     "bearingDeg": -108.3,
+     "rangeM": 20.6
+    },
+    {
+     "label": "Mid 4",
+     "uu": [
+      2490,
+      -3750,
+      550
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 9.7,
+     "bearingDeg": -93.9,
+     "rangeM": 7.3
+    },
+    {
+     "label": "Mid 5",
+     "uu": [
+      2530,
+      -4180,
+      650
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 6.6,
+     "bearingDeg": -90.5,
+     "rangeM": 11.6
+    }
+   ]
+  },
+  {
+   "shareCode": "ea526db79d7c6ba9",
+   "name": "Hard-Split \u2014 Mid to B Heaven, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 1179928,
+   "difficulties": [
+    "easy"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     2540,
+     -3020,
+     450
+    ],
+    "zone": "mid-bottom",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 21,
+   "enemies": [
+    {
+     "label": "A2L 1",
+     "uu": [
+      1350,
+      -5160,
+      800
+     ],
+     "zone": "mid-mail",
+     "zoneDistM": 4.0,
+     "bearingDeg": -119.1,
+     "rangeM": 24.5
+    },
+    {
+     "label": "Mid stairs 1",
+     "uu": [
+      2220,
+      -5800,
+      650
+     ],
+     "zone": "mid-vent",
+     "zoneDistM": 10.4,
+     "bearingDeg": -96.6,
+     "rangeM": 28.0
+    },
+    {
+     "label": "Mid stairs 2",
+     "uu": [
+      2560,
+      -5800,
+      650
+     ],
+     "zone": "mid-vent",
+     "zoneDistM": 7.5,
+     "bearingDeg": -89.6,
+     "rangeM": 27.8
+    },
+    {
+     "label": "A2L 2",
+     "uu": [
+      900,
+      -5190,
+      800
+     ],
+     "zone": "mid-mail",
+     "zoneDistM": 4.6,
+     "bearingDeg": -127.1,
+     "rangeM": 27.2
+    },
+    {
+     "label": "Mid stairs 3",
+     "uu": [
+      2850,
+      -5720,
+      650
+     ],
+     "zone": "mid-vent",
+     "zoneDistM": 4.9,
+     "bearingDeg": -83.5,
+     "rangeM": 27.2
+    },
+    {
+     "label": "Mid 1",
+     "uu": [
+      2510,
+      -4500,
+      650
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 5.0,
+     "bearingDeg": -91.2,
+     "rangeM": 14.8
+    },
+    {
+     "label": "A2L 3",
+     "uu": [
+      -50,
+      -5010,
+      900
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 3.6,
+     "bearingDeg": -142.5,
+     "rangeM": 32.7
+    },
+    {
+     "label": "A2L 4",
+     "uu": [
+      -100,
+      -4480,
+      900
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 8.5,
+     "bearingDeg": -151.1,
+     "rangeM": 30.2
+    },
+    {
+     "label": "A2L 5",
+     "uu": [
+      -90,
+      -4250,
+      900
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 10.7,
+     "bearingDeg": -154.9,
+     "rangeM": 29.0
+    },
+    {
+     "label": "A2L 6",
+     "uu": [
+      -100,
+      -4050,
+      900
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 12.7,
+     "bearingDeg": -158.7,
+     "rangeM": 28.3
+    },
+    {
+     "label": "A2L 7",
+     "uu": [
+      140,
+      -4060,
+      900
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 12.3,
+     "bearingDeg": -156.6,
+     "rangeM": 26.2
+    },
+    {
+     "label": "A2L 8",
+     "uu": [
+      1460,
+      -5190,
+      800
+     ],
+     "zone": "mid-mail",
+     "zoneDistM": 4.9,
+     "bearingDeg": -116.5,
+     "rangeM": 24.2
+    },
+    {
+     "label": "A2L 9",
+     "uu": [
+      -720,
+      -5760,
+      925
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 3.2,
+     "bearingDeg": -140.0,
+     "rangeM": 42.6
+    },
+    {
+     "label": "A2L 10",
+     "uu": [
+      -650,
+      -5950,
+      925
+     ],
+     "zone": "b-rafters",
+     "zoneDistM": 1.2,
+     "bearingDeg": -137.4,
+     "rangeM": 43.3
+    },
+    {
+     "label": "A2L 11",
+     "uu": [
+      260,
+      -6470,
+      900
+     ],
+     "zone": "b-stairs",
+     "zoneDistM": 8.5,
+     "bearingDeg": -123.5,
+     "rangeM": 41.4
+    },
+    {
+     "label": "A2L 12",
+     "uu": [
+      560,
+      -6460,
+      900
+     ],
+     "zone": "b-stairs",
+     "zoneDistM": 5.8,
+     "bearingDeg": -119.9,
+     "rangeM": 39.7
+    },
+    {
+     "label": "A2L 13",
+     "uu": [
+      540,
+      -5450,
+      900
+     ],
+     "zone": "b-tower",
+     "zoneDistM": 4.0,
+     "bearingDeg": -129.5,
+     "rangeM": 31.5
+    },
+    {
+     "label": "Mid 2",
+     "uu": [
+      2470,
+      -3450,
+      450
+     ],
+     "zone": "mid-bottom",
+     "zoneDistM": 7.8,
+     "bearingDeg": -99.2,
+     "rangeM": 4.4
+    },
+    {
+     "label": "Mid 3",
+     "uu": [
+      1890,
+      -4980,
+      650
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 4.1,
+     "bearingDeg": -108.3,
+     "rangeM": 20.6
+    },
+    {
+     "label": "Mid 4",
+     "uu": [
+      2490,
+      -3750,
+      550
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 9.7,
+     "bearingDeg": -93.9,
+     "rangeM": 7.3
+    },
+    {
+     "label": "Mid 5",
+     "uu": [
+      2530,
+      -4180,
+      650
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 6.6,
+     "bearingDeg": -90.5,
+     "rangeM": 11.6
+    }
+   ]
+  }
+ ]
+}
