@@ -273,6 +273,37 @@ function foldClutch(round: RoundInput, kills: readonly Kill[], stat: (simId: str
   }
 }
 
+/**
+ * Add one player's stat line into a running accumulator (keyed by player id), for a season total or
+ * a batch-wide per-player aggregate. Sums every counter; identity fields (team / agent) take the
+ * latest line's value. Pure — returns nothing, mutates `into`.
+ */
+export function mergePlayerStats(into: Map<string, PlayerMatchStats>, line: PlayerMatchStats): void {
+  const s = into.get(line.playerId);
+  if (!s) { into.set(line.playerId, structuredCloneStats(line)); return; }
+  s.teamId = line.teamId; s.teamSlot = line.teamSlot; s.agentId = line.agentId;
+  s.roundsPlayed += line.roundsPlayed;
+  s.kills += line.kills; s.deaths += line.deaths; s.assists += line.assists;
+  s.firstKills += line.firstKills; s.firstDeaths += line.firstDeaths;
+  s.tradeKills += line.tradeKills; s.tradedDeaths += line.tradedDeaths;
+  s.multiKills.k2 += line.multiKills.k2; s.multiKills.k3 += line.multiKills.k3;
+  s.multiKills.k4 += line.multiKills.k4; s.multiKills.k5 += line.multiKills.k5;
+  s.kastRounds += line.kastRounds; s.creditsSpent += line.creditsSpent;
+  s.clutch.attempts += line.clutch.attempts; s.clutch.wins += line.clutch.wins;
+  for (const [x, v] of Object.entries(line.clutch.byX)) {
+    const b = (s.clutch.byX[Number(x)] ??= { attempts: 0, wins: 0 });
+    b.attempts += v.attempts; b.wins += v.wins;
+  }
+  s.hasCombat = s.hasCombat || line.hasCombat;
+  s.damageDealt += line.damageDealt; s.headshotHits += line.headshotHits;
+  s.bodyHits += line.bodyHits; s.legHits += line.legHits;
+  s.shotsHit += line.shotsHit; s.shotsFired += line.shotsFired;
+}
+
+function structuredCloneStats(s: PlayerMatchStats): PlayerMatchStats {
+  return { ...s, multiKills: { ...s.multiKills }, clutch: { attempts: s.clutch.attempts, wins: s.clutch.wins, byX: Object.fromEntries(Object.entries(s.clutch.byX).map(([x, v]) => [x, { ...v }])) } };
+}
+
 /** Compute the whole-match box score from its rounds. Pure; safe to call on any MatchResult. */
 export function computeBoxScore(rounds: readonly RoundInput[]): MatchBoxScore {
   const acc = new Map<string, PlayerMatchStats>();
