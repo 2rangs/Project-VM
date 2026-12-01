@@ -12,6 +12,7 @@ import { useSeries } from '../../series/useSeries.ts';
 import { hasBoxScore, seriesBoxScore, usesBorrowedGeometry, vetoLogLine } from '../../series/view.ts';
 import { activeCareerWorld } from '../../career/session.ts';
 import { BoxScore } from '../BoxScore.tsx';
+import { MapResult } from '../matchday/MapResult.tsx';
 import { toMapId } from '../../../shared/maps.ts';
 import { MatchDayScreen } from '../MatchDayScreen.tsx';
 import { VetoBoard } from './VetoBoard.tsx';
@@ -89,8 +90,12 @@ function SeriesBoxScores({ view }: { view: SeriesView }) {
       <div className="attr-grouplabel">{t('box.perMap')}</div>
       {played.map((g) => (
         <div key={g.gameNumber} className="ser-boxmap">
-          <div className="small muted ser-boxmaphead"><b>{t('ser.col.map')} {g.gameNumber} · {g.map}</b> · {g.score.A}–{g.score.B}</div>
-          <BoxScore players={g.box!} nameOf={nameOf} highlightTeam={view.teams.A.id} caption={false} testId={`series-box-map-${g.gameNumber}`} />
+          <MapResult
+            teams={{ A: { id: view.teams.A.id, name: view.teams.A.name }, B: { id: view.teams.B.id, name: view.teams.B.name } }}
+            map={g.map} score={g.score} winner={g.winner} box={g.box!} nameOf={nameOf}
+            testId={`map-result-${g.gameNumber}`}
+            details={<BoxScore players={g.box!} nameOf={nameOf} highlightTeam={view.teams.A.id} caption={false} testId={`series-box-map-${g.gameNumber}`} />}
+          />
         </div>
       ))}
     </div>
