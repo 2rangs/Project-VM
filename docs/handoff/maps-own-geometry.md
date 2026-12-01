@@ -156,3 +156,7 @@ Lever tried: `lotus.tactics.json defenderStarts` (map data only). Derived defaul
 | `a,b,b,c,c-link` | 0.689 | 0.850 | 0.271 |
 
 **Result: no variant beats the derived 2A-2B-1C** (all worse on attack and detonation; plant rate stays 0.81–0.87 whatever the start). The placement is at a local optimum, so the plant-rate problem is not a start-zone problem — it sits in pre-plant defence behaviour (hold/rotation, shared policy) or in unrepresented map mechanics (A/C rotating doors, see `lotus.authoring.json` mechanics). No Lotus tactics file is added.
+
+### 7.1 Lotus aim override + forward-holds (after merging main 2c234fa)
+
+100 matches, own, saver hunt ON: base atk 0.613 / plant 0.828 / det 0.239; `--forward-holds` atk 0.649 / plant 0.835 / det 0.270 (worse). `aim` overrides (50 matches): `a-site→a-stairs` 0.700/0.843/0.334; `c-site→c-bend` 0.654/0.831/0.251; all three 0.668/0.838/0.310 — all worse than the derived aim. Map data (starts, aim) and forward-holds are exhausted for Lotus; the plant rate (~0.83) needs shared pre-plant 3-site defence logic or door mechanics.
