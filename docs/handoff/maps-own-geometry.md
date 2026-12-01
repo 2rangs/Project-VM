@@ -191,3 +191,12 @@ Derived start was `[a-site ×2, b-site ×2, mid-pallet]`; `mid-pallet` is 5.1 s 
 | after, `--no-saver-hunt` | 0.484 | 0.504 | 0.227 | 0.262 | 0.006 | 0.709 | 0.630 |
 
 Tried and rejected: `b-hut` alone (det 0.144, atk 0.453, opening 0.399), mid-boiler+b-hut (det 0.111, atk 0.410), pallet+hut (det 0.190), a-screen+hut (0.182), mid-boiler (0.194), hall+pallet (0.202). Map data only; Ascent unaffected.
+
+### 7.3 Lotus re-measure on main 0f6177e (mover fix), 100 matches, own
+
+| Arm | atk | plant | det | elim | defuse | timeout |
+|---|---|---|---|---|---|---|
+| saver hunt ON (default) | 0.592 | 0.832 | **0.220** | 0.497 | 0.265 | 0.018 |
+| `--no-saver-hunt` | 0.583 | 0.827 | 0.252 | 0.458 | 0.271 | 0.019 |
+
+Before the mover fix: ON 0.613 / 0.828 / 0.239. The fix gives det −0.019, atk −0.021; saver hunt still takes det 0.252 → 0.220. Still outside the ≤0.15 band and +0.08 over the community 0.510 attack rate; plant rate unchanged at ~0.83, so the remaining lever is the shared 3-site pre-plant / plantTactics work (map data exhausted, §7–7.2).
