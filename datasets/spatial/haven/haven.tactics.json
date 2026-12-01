@@ -1,7 +1,7 @@
 {
   "mapId": "haven",
   "schemaVersion": "1.0.0",
-  "note": "Authored defender placement for Haven own-geometry. Derived default stacks 1A/2B/2C with nobody rotating between the three sites (plant rate ~0.80, attack 0.62-0.65 vs community 0.577). One defender per site plus a mid-courtyard rotator (reaches B in 3.6 s, C in 8.4 s) and a c-window rotator (B 4.8 s, C 7.3 s).",
-  "provenance": "manual-approx (picked from 8 candidate placements, 100 matches each on seeds 1-100 and 101-200; not validated against pro VOD)",
-  "defenderStarts": ["a-site", "b-site", "c-site", "mid-courtyard", "c-window"]
+  "note": "Authored defender placement for Haven own-geometry. Derived default stacks 1A/2B/2C with nobody rotating between the three sites (plant rate ~0.80). Two on A (A is the farthest site for the attack, 14 s, and the thinnest), one each on B and C, and a mid-courtyard rotator (reaches B in 3.6 s, C in 8.4 s).",
+  "provenance": "manual-approx (picked from 14 candidate placements, 100 matches each on seeds 1-100 and 101-200; not validated against pro VOD)",
+  "defenderStarts": ["a-site", "a-site", "b-site", "c-site", "mid-courtyard"]
 }

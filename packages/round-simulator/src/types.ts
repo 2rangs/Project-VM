@@ -576,6 +576,12 @@ export interface SimConfig {
    * either way.
    */
   readonly plantTactics?: boolean;
+  /**
+   * A defuser walking to the spike may stand on a roadmap node a teammate holds. Without it, a
+   * teammate parked on the only node within defuse reach leaves the defuser 250+ uu away for the
+   * rest of the round (the spike then detonates with no attacker alive). Undefined = off.
+   */
+  readonly sharedDefuse?: boolean;
   /** Sampling interval for recordPerception, in ticks. Defaults to decisionIntervalTicks. */
   readonly perceptionIntervalTicks?: number;
   /** HP lost per tick while a body is inside a molly / area-denial patch (manual-approx). */

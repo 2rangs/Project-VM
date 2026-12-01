@@ -485,7 +485,7 @@ export class RoundSimulator {
           this.mover.setGoal(p, { zoneId: p.zoneId, mode: "run", spot: this.plantIntent(p, p.zoneId, state), hazards }, hooks);
         } else if (cmd?.kind === "defuse" && !this.isMoving(p) && (state.spike.phase === "planted" || state.spike.phase === "defusing") && state.spike.position && state.spike.zoneId && !this.inDefuseReach(p, state.spike.position)) {
           // Told to defuse but not over the spike: walk to it.
-          this.mover.setGoal(p, { zoneId: state.spike.zoneId, mode: "run", spot: { kind: "at", position: state.spike.position }, hazards }, hooks);
+          this.mover.setGoal(p, { zoneId: state.spike.zoneId, mode: "run", spot: { kind: "at", position: state.spike.position, ...(this.cfg.sharedDefuse ? { shared: true } : {}) }, hazards }, hooks);
         } else if (cmd && cmd.kind === "hold" && !this.isMoving(p)) {
           // A holder told what to watch stands where it can see it: if its spot does not, it shifts
           // to one of its zone that does (a few steps; the zone does not change). A post-plant

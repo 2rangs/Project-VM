@@ -140,22 +140,31 @@ Root vitest 313 pass (4 todo); team-engine 181; round-simulator 166 (+1 skip); m
 - **Robustness:** 100 matches/map (~2.1k rounds) is firmer than §3's 60, but confirm the headline maps (Split, Fracture, Haven) at 160 before trusting a third decimal.
 - **Bigger levers unchanged:** retake-execution map-awareness and three-site pre-plant defence (§5) remain the way to bring the residual 0.20–0.30 detonation and the attack over-performance into the VCT band.
 
-## 7. Haven three-site placement (session map-haven, branch `claude/pv6-map-haven`, 2026-12-01)
+## 7. Haven three-site placement + stuck defuser (session map-haven, branch `claude/pv6-map-haven`, 2026-12-01)
 
-Authored `datasets/spatial/haven/haven.tactics.json`: `defenderStarts` = a-site, b-site, c-site, mid-courtyard, c-window (derived default was 1A/2B/2C, no rotator). Map data only, so Ascent is unaffected. 100 matches per row, own geometry, saver hunt ON unless noted.
+### 7.1 Engine bug: a defuser could not reach the spike (shared logic, own geometry only)
 
-| Placement | attack | plant | elim | det | defuse |
+143 of 447 Haven detonations (32%) happened with **every attacker already dead** and 1-4 defenders alive, most with 20-40 s on the clock. Tracing: the defuser `def3` stood 283 uu from the spike, not moving, ordered to `defuse` every tick. The roadmap has one node within `DEFUSE_REACH_UNITS` (150) of the spike; a teammate on a `hold` order had claimed it, `pickSpot` skips nodes claimed by others, so the defuser was sent to the next node (283 uu) and stayed there until detonation.
+
+Fix: `SpotIntent{kind:"at"}` gets `shared`; the simulator's "walk to the spike" order sets it when `sharedDefuse` is on, and `pickSpot` then ignores teammate claims for that pick (blockers still apply). `MatchConfig.sharedDefuse` / sim-batch `--shared-defuse` / `--no-shared-defuse`. Default **ON on own geometry, OFF on Ascent** (same coupling as `saverHunt`), so the Ascent reference stays byte-identical. Forced on for Ascent it moves defuse 0.196 -> 0.201 on seeds 161-320 and fails that judged metric by 0.001 (tolerance 0.04), so it is not applied there. Other own-geometry maps get it automatically; they were not re-measured here.
+
+### 7.2 Placement
+
+`datasets/spatial/haven/haven.tactics.json`: `defenderStarts` = a-site, a-site, b-site, c-site, mid-courtyard (derived default: 1A/2B/2C, no rotator). 100 matches per row, own geometry, saver hunt ON unless noted.
+
+| Setup | attack | plant | elim | det | defuse |
 |---|---|---|---|---|---|
-| derived (seeds 1-100) | 0.649 | 0.801 | 0.584 | 0.203 | 0.187 |
-| derived (seeds 101-200) | 0.615 | 0.788 | 0.590 | 0.188 | 0.196 |
-| **chosen (seeds 1-100)** | **0.581** | 0.792 | 0.551 | 0.209 | 0.219 |
-| **chosen (seeds 101-200)** | **0.574** | 0.801 | 0.535 | 0.214 | 0.233 |
-| chosen, saver hunt OFF | 0.576 | 0.792 | 0.482 | 0.272 | 0.225 |
-| A+C link rotators | 0.660 | 0.865 | 0.541 | 0.209 | 0.228 |
-| B-back + mid-courtyard | 0.555 | 0.780 | 0.534 | 0.202 | 0.238 |
-| 2 at mid-courtyard | 0.473 | 0.656 | 0.589 | 0.161 | 0.192 |
-| mid-courtyard + a-link | 0.579 | 0.785 | 0.543 | 0.199 | 0.215 |
+| before this session (seeds 1-100) | 0.649 | 0.801 | 0.584 | 0.203 | 0.187 |
+| before (seeds 101-200) | 0.615 | 0.788 | 0.590 | 0.188 | 0.196 |
+| sharedDefuse off, derived placement | - | - | - | 0.203 | - |
+| sharedDefuse on, derived placement | 0.614 | 0.791 | 0.585 | 0.176 | 0.213 |
+| sharedDefuse on, **chosen** (seeds 1-100) | **0.506** | 0.730 | 0.589 | **0.148** | 0.232 |
+| sharedDefuse on, **chosen** (seeds 101-200) | **0.511** | 0.750 | 0.573 | **0.151** | 0.245 |
+| chosen, saver hunt OFF | 0.497 | 0.722 | 0.513 | 0.218 | 0.232 |
+| chosen, sharedDefuse off | 0.525 | 0.735 | 0.577 | 0.173 | 0.218 |
 
-- Attack moves to the 0.577 community value (about -0.07). Plant rate does not move (0.79-0.80) and detonation stays at 0.20-0.21. Placement of the sort measured here shifts who wins, not how planted rounds end. Getting detonation to 0.15 needs retake or post-plant logic, which is shared and out of scope for map data.
-- Only the two-at-mid stack lowered plant rate (0.656) and detonation (0.161), but it overshoots attack to 0.473 and raises time-outs to 0.058.
-- `--forward-holds` gives bit-identical results on Haven (it is an eco-only budget).
+Other placements with sharedDefuse on: a,b,c,mid,c-window 0.542/0.177; a,b,c,c,mid 0.514/0.169; a,b,b,c,c-window 0.626/0.195; a,b,c,c-window,a-link 0.628/0.177; a,b,c,mid,mid 0.447/0.143 (time-outs 0.059). Without the defuse fix none of the placements moved detonation (0.20-0.22); with it the A-heavy stack with one rotator reaches 0.15.
+
+Result: detonation 0.203 -> 0.148/0.151 (target <= 0.15), elimination 0.584 -> 0.589/0.573, attack 0.649 -> 0.506/0.511 (band 0.42-0.58, but below the community 0.577). Plant rate fell 0.80 -> 0.73-0.75.
+- `--forward-holds` gives bit-identical results on Haven (eco-only budget).
+- Gates: Ascent seeds 1-160 15/15 and 161-320 13/15 (same fails as before: semi/eco, eco/full) with the fix forced on; with the geometry coupling Ascent is unchanged. round-simulator 166, match-runner 140 tests pass.

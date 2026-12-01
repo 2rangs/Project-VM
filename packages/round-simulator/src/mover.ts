@@ -65,7 +65,7 @@ export type SpotIntent =
   | { readonly kind: "hold"; readonly watchZone: string }
   | { readonly kind: "plant"; readonly node?: number }
   /** `exact`: the player must end on this very point (the buy phase's setup spot), not merely near it. */
-  | { readonly kind: "at"; readonly position: { readonly x: number; readonly y: number; readonly z: number }; readonly exact?: boolean }
+  | { readonly kind: "at"; readonly position: { readonly x: number; readonly y: number; readonly z: number }; readonly exact?: boolean; /** may stand on a node a teammate holds (a defuser at the spike) */ readonly shared?: boolean }
   | { readonly kind: "see"; readonly zone: string; readonly close?: boolean }
   | { readonly kind: "see"; readonly point: { readonly x: number; readonly y: number; readonly z: number } };
 
@@ -320,9 +320,10 @@ export class MovementExecutor {
     const intent = opts.intent ?? { kind: "stand" };
     let pool: number[] = [];
     for (const n of this.nav.zoneNodes(zoneId)) {
+      const shared = intent.kind === "at" && intent.shared === true;
       const holder = this.claims.get(n);
-      if (holder !== undefined && holder !== playerId) continue;
-      if (this.heldForOther(playerId, n)) continue;
+      if (!shared && holder !== undefined && holder !== playerId) continue;
+      if (!shared && this.heldForOther(playerId, n)) continue;
       if (this.blockers.nodeBlocked(n)) continue;
       if (Math.abs(this.nav.nodePosition(n).z - a.z) > 160) continue; // same floor as the zone's anchor
       pool.push(n);
