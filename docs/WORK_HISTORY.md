@@ -450,6 +450,13 @@
 - 후속 머지 `claude/pv6-desktop-finish`: `test:e2e:maps`(11개 맵 빠른 경기·사이트 라벨(Haven/Lotus C)·링크 수 대조·연속 3맵 힙 −2MB), `test:e2e:fp`, 맵별 2D 스크린샷 11장(`docs/screenshots/pv5-all-maps/`), 2D 전술맵 traversal 표시(텔레포터·짚라인·로프·점프), 요원별 1인칭 팔·FP 이벤트(fire/reload/ability/equip/inspect), 스파이크 모델 슬롯. 합성 GLB 픽스처 3개(각 ~2KB). 엔진 무변경. 시리즈 e2e는 무거운 e2e 직후 가끔 실패(5회 중 1회) — 원인 로그 미확보, 관찰 중.
 - 진행 중: Q(세이버 사냥 맵별 게이트 — Ascent 두 구간 8/8 통과, Abyss 폭발 0.243→0.165), R(데스크톱 마무리), U(전진 수비 홀드), V(설치 후 가드 크로스파이어).
 
+### 34차 main 머지 (2026-12-01) — 세이버 사냥(own 지형 기본 ON), 전진 수비 홀드(플래그), 발소리 표시 수정
+- `claude/pv6-saver-hunt` @ `905379c`: 세이버 사냥 기본값을 지오메트리에 결합 — 비 Ascent own 지형 자동 ON, Ascent OFF(바이트 동일). 수색 구역을 수비 save()의 비가시 사각과 정확히 미러, 사냥꾼은 총 든 홀더만. 10개 맵 폭발 평균 0.258→0.208(Abyss 0.243→0.128, Haven 0.322→0.203, Split 0.383→0.301; Sunset 보합), 공격 승률 노이즈 범위. Ascent 강제 ON에서도 핵심 8/8. sim-batch `--no-saver-hunt`.
+- `claude/pv6-forward-holds` @ (U): open-aim 실측 전진 홀드를 맵별 `forwardHolds`로(Ascent+8맵), 에코·피스톨 라운드 전진 픽만(`MatchConfig.forwardHolds`, **기본 OFF**). ON 시 핵심 8/8 두 구간, 161–320 15/15(에코 셀 밴드 진입), 1–160 14/15(semi/eco 0.985, 소표본 경계). 기본 ON은 보류.
+- 오케스트레이터: 발소리 표시가 엔진 거리 규칙(5000uu)과 다르게 구역 그래프로 판정되던 버그와 발소리 링이 사라지지 않던 버그 수정(`31df14d`).
+- 검증: 시드 1–160 15/15·161–320 13/15, 핵심 8/8 둘 다 — main과 동일. 루트 313, match-runner 140, round-sim 166, 데스크톱 unit 80·matchday 150·engine 10.
+- 진행 중: 맵 전담 세션 10개(Q 산하, 사용자 확인), V(설치 후 가드 아크), W(요원별 연막), X(스킬), Y(스킬 소리 정보전·IGL 가설), Z(중계식 HUD·맵 결과 화면).
+
 ## 6. 다음 단계
 
 1. PV-4 라운드 엔진 개선분과 PV-2 시나리오 v2를 통합 브랜치에 반영.

@@ -1,0 +1,15 @@
+{
+  "mapId": "split",
+  "schemaVersion": "1.0.0",
+  "forwardHolds": {
+    "A": [
+      "a-main",
+      "a-rafters"
+    ],
+    "B": [
+      "b-rafters",
+      "b-garage"
+    ]
+  },
+  "forwardHoldsNote": "Forward defensive hold candidates per site (open-aim attacker drills), ordered best-first. Engine derives each zone's aim (the way in it is reached through); selection in team-engine (forwardHoldStarts) picks per round by role/economy/count/opponent. tools/open-aim-import/gen_forward_holds.mts."
+}

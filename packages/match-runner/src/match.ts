@@ -62,7 +62,7 @@ import {
 import { applyRoundForm, rosterConsistency, rosterInfoProfiles, rosterPlayerIds, rosterProfiles, rosterSkills, rosterTraits, type RosterPlayer, type RosterProfile } from "./teams.js";
 import { CommsLedger, type InfoProfile } from "@pv/decision-engine";
 import { resolveMidPlan, type PlayerProfile, type ResolvedMidSidePlan } from "@pv/shared-types";
-import { MidControlTracker, OpponentModel, decideMidCall, defenderStartsFor, type MidControlRecord, type OpponentRead, type PlanSummary, type PolicyTuning, type RoundObservation, type SiteKey } from "@pv/team-engine";
+import { MidControlTracker, OpponentModel, decideMidCall, defenderStartsFor, forwardHoldStarts, type MidControlRecord, type OpponentRead, type PlanSummary, type PolicyTuning, type RoundObservation, type SiteKey } from "@pv/team-engine";
 import { MAP_IDS, isMapId } from "@pv/spatial-engine";
 import { toPolicyOrder, type TeamOrder } from "./orders.js";
 // [series] per-team inputs + series metadata (additive; see ./team-inputs.ts)
@@ -256,10 +256,22 @@ export interface MatchConfig {
    * Saver hunt (docs/handoff/maps-own-geometry.md, HANDOFF §5 P0-4): after the plant, when the
    * attack reads that the defence has given up the retake (no contact + a sub-threshold retake by
    * its own mirror of the give-up line), 1–2 spare guns leave the spike to dig out the hidden saver
-   * — turning a save-round detonation into an elimination. Keeps spike-sightline watchers. Default
-   * false until gated.
+   * (where saveZone hides it — out of the spike's sight, on the defenders' side) — turning a save-
+   * round detonation into an elimination and keeping the spike-sightline watchers. Unset defaults
+   * to ON for a map on its own geometry and OFF on Ascent's default geometry (where it is unneeded
+   * and marginally negative); set true/false to force it either way regardless of geometry.
    */
   readonly saverHunt?: boolean;
+  /**
+   * Forward defensive holds (docs/handoff/forward-holds.md): before the plant, a principled subset
+   * of defenders start on a forward (off-site) angle from the map's `forwardHolds` candidates
+   * (open-aim) instead of stacking on the site — catching the attack's entry earlier. Which
+   * defenders go forward is chosen per round by role (aggression), economy (one controlled pick on
+   * an eco), count (more on a full buy) and the opponent's attack-site tendency; a deep anchor is
+   * always kept on each site. Behind a flag; default false until gated. Breeze/Fracture have no
+   * forward-hold data and are unaffected.
+   */
+  readonly forwardHolds?: boolean;
   /**
    * Minimum throw rates (throws per second of holding a post-plant posture). A player's floor is
    * the larger of their team's and their own entry; nobody throws less often than their floor,
@@ -541,7 +553,14 @@ export class MatchEngine {
     this.abilitiesOn = config.enableAbilities ?? false;
     this.abilities = this.abilitiesOn ? loadAbilityCatalog() : NO_ABILITIES;
     const abilityEffect = this.abilitiesOn ? (id: string): string | undefined => this.abilities[id]?.effectType : undefined;
-    this.policies = makeSimPolicies(this.sq, abilityEffect, this.spatial, this.tactics, config.plantTactics === true, config.midControl === true, config.informationLayer === true, config.ecoDefenseStack === true, config.saverHunt === true);
+    // Saver hunt defaults ON for a map on its OWN geometry and OFF on Ascent's (the default): the
+    // hunt exists to pull the big-map save-round detonation over-shoot back toward VCT, and on
+    // Ascent it is unneeded and marginally negative (detonation +~0.01, the semi/eco cell nudged),
+    // so coupling it to the geometry keeps the Ascent reference byte-identical while every own-
+    // geometry map gets it. An explicit config.saverHunt (sim-batch --saver-hunt / --no-saver-hunt)
+    // overrides either way. See docs/handoff/maps-own-geometry.md §saver-hunt.
+    const saverHunt = config.saverHunt ?? (geometryOf(config) !== "ascent");
+    this.policies = makeSimPolicies(this.sq, abilityEffect, this.spatial, this.tactics, config.plantTactics === true, config.midControl === true, config.informationLayer === true, config.ecoDefenseStack === true, saverHunt);
     this.playerIdsBySlot = { A: rosterPlayerIds(config.teamA.id, 5, ro.A), B: rosterPlayerIds(config.teamB.id, 5, ro.B) };
     this.matchId = `${config.teamA.id}-vs-${config.teamB.id}`;
     const { crossfireMsPerBit, infoHalfLifeMs, formSigmaMax, damageCarryover, movingStopScale, peekerAdvantageMs, defuseHalfwayMs, ...policyTuning } = config.tuning ?? {};
@@ -851,7 +870,17 @@ export class MatchEngine {
     this.policies.attack.setMidPlan(midPlans.attack);
     this.policies.defense.setMidPlan(midPlans.defense);
     const defenseEco = !pistol && buys[defender].tier === "eco";
-    const defSpawns = this.defenderStarts(defender, midPlans.defense, defenseEco);
+    let defSpawns = this.defenderStarts(defender, midPlans.defense, defenseEco);
+    // Forward holds: swap a principled subset of the site-stacked starts for forward angles
+    // (role / economy / count / opponent — team-engine forwardHoldStarts). Precomputed candidates
+    // (this.tactics.forwardHolds); the per-round pick is O(defenders).
+    if (config.forwardHolds) {
+      defSpawns = forwardHoldStarts(this.tactics, defSpawns, {
+        aggression: this.profilesBySlot[defender].map((p) => p.aggression),
+        buy: buys[defender].tier,
+        attackSite: readBefore[defender]?.attackSite.probability ?? null,
+      });
+    }
     const defenders: MatchRoundTeam = {
       teamId: this.teamRef(defender).id,
       economy: toEconomyState(preBuy[defender], "defense", buys[defender]),
