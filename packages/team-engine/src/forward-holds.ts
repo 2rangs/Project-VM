@@ -34,9 +34,12 @@ export interface ForwardHoldInputs {
 
 /** How many defenders push to a forward hold, by the defence's buy. */
 export function forwardBudget(buy: DefenseBuy): number {
-  // A full buy can post forward duelists on more than one site; an eco / semi commits one
-  // controlled pick (eco-defence.md §6). Pistol is a single high-value early pick.
-  return buy === "full" ? 2 : 1;
+  // Forward holds are the aggressive ECO pick (eco-defence.md §6): one controlled forward angle
+  // to even the numbers with an early pick when the defence cannot win the site hold 2-v-5.
+  // On a buy the defence is better off anchoring the site — a forward trade just hands the attack
+  // a man advantage (measured: Ascent attack 0.515→0.565, detonation 0.087→0.150 with forward
+  // holds on every buy). So only an eco (and pistol, both-eco) commits one forward pick.
+  return buy === "eco" || buy === "pistol" ? 1 : 0;
 }
 
 /**
