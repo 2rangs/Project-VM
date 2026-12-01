@@ -16,11 +16,13 @@
 //   · weapon — what the player entered the round with (the buy).
 //   · credits— credits before the buy.
 //
-// Pure module: type-only imports, so it runs under `node --test`.
+// The agent kit (names / roles / ability slots / ult cost / default charges) is a small static
+// table for the fixed Ascent comp (mirror of roster.ts COMP_SLUGS); charges and ult cost are our
+// own presentational defaults (the engine models neither). Kept inline so this module imports no
+// JSON and runs under `node --test`.
 import type { Frame } from './frame.ts';
 import type { RoundTimeline, TeamSlot } from './timeline.ts';
 import { playerEco } from './economy.ts';
-import agentsData from '../../../../../packages/game-data/data/agents.json';
 
 export type AbilitySlotKey = 'Ability1' | 'Ability2' | 'Grenade';
 
@@ -56,47 +58,50 @@ export interface PlayerCard {
 }
 
 // ── agent kit (static; presentational) ───────────────────────────────────────────────────────
-// The engine does not model ability charges or ultimate cost per agent, so these are our own
-// reasonable defaults for the demo, keyed by game-data slug. Any agent not listed falls back to
-// a 7-point ultimate and one charge per ability — so the cards work for every agent, not only the
-// fixed Ascent comp. Session X owns ability USE; this is only the default grant to draw from.
-interface AgentKit { readonly ult: number; readonly charges: Partial<Record<AbilitySlotKey, number>> }
+interface AgentAbility { readonly slot: AbilitySlotKey; readonly name: string; readonly charges: number }
+interface AgentKit {
+  readonly name: string;
+  readonly role: PlayerCard['role'];
+  readonly ult: number;
+  /** The three non-ultimate abilities, in display order (Ability1 / Ability2 / Grenade). */
+  readonly abilities: readonly AgentAbility[];
+}
+
+const ABILITY_SLOTS: readonly AbilitySlotKey[] = ['Ability1', 'Ability2', 'Grenade'];
+
+/** The fixed Ascent comp the match-runner fields (mirror of match-runner ASCENT_COMP / roster.ts). */
+const COMP_SLUGS = ['omen', 'sova', 'kayo', 'killjoy', 'jett'] as const;
+
 const AGENT_KITS: Readonly<Record<string, AgentKit>> = {
-  omen: { ult: 7, charges: { Ability1: 1, Ability2: 2, Grenade: 2 } },
-  sova: { ult: 8, charges: { Ability1: 2, Ability2: 1, Grenade: 1 } },
-  kayo: { ult: 7, charges: { Ability1: 2, Ability2: 1, Grenade: 1 } },
-  killjoy: { ult: 8, charges: { Ability1: 1, Ability2: 1, Grenade: 2 } },
-  jett: { ult: 7, charges: { Ability1: 2, Ability2: 1, Grenade: 2 } },
+  omen: { name: 'Omen', role: 'Controller', ult: 7, abilities: [
+    { slot: 'Ability1', name: 'Paranoia', charges: 1 }, { slot: 'Ability2', name: 'Dark Cover', charges: 2 }, { slot: 'Grenade', name: 'Shrouded Step', charges: 2 }] },
+  sova: { name: 'Sova', role: 'Initiator', ult: 8, abilities: [
+    { slot: 'Ability1', name: 'Shock Bolt', charges: 2 }, { slot: 'Ability2', name: 'Recon Bolt', charges: 1 }, { slot: 'Grenade', name: 'Owl Drone', charges: 1 }] },
+  kayo: { name: 'KAY/O', role: 'Initiator', ult: 7, abilities: [
+    { slot: 'Ability1', name: 'FLASH/drive', charges: 2 }, { slot: 'Ability2', name: 'ZERO/point', charges: 1 }, { slot: 'Grenade', name: 'FRAG/ment', charges: 1 }] },
+  killjoy: { name: 'Killjoy', role: 'Sentinel', ult: 8, abilities: [
+    { slot: 'Ability1', name: 'Alarmbot', charges: 1 }, { slot: 'Ability2', name: 'Turret', charges: 1 }, { slot: 'Grenade', name: 'Nanoswarm', charges: 2 }] },
+  jett: { name: 'Jett', role: 'Duelist', ult: 7, abilities: [
+    { slot: 'Ability1', name: 'Updraft', charges: 2 }, { slot: 'Ability2', name: 'Tailwind', charges: 1 }, { slot: 'Grenade', name: 'Cloudburst', charges: 2 }] },
 };
-const DEFAULT_KIT: AgentKit = { ult: 7, charges: {} };
-const SLOT_ORDER: readonly AbilitySlotKey[] = ['Ability1', 'Ability2', 'Grenade'];
+const DEFAULT_KIT: AgentKit = {
+  name: '', role: null, ult: 7,
+  abilities: ABILITY_SLOTS.map((slot) => ({ slot, name: slot, charges: 1 })),
+};
 
 export const cardNormName = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+function kitOf(agentSlug: string | null): AgentKit {
+  return (agentSlug && AGENT_KITS[cardNormName(agentSlug)]) || DEFAULT_KIT;
+}
 
-interface AgentDataRow { slug: string; name: string; role: string; abilities: Array<{ slot: string; name: string }> }
-const AGENTS = agentsData as AgentDataRow[];
-const agentBySlug = new Map(AGENTS.map((a) => [cardNormName(a.slug), a]));
-
-/** The fixed Ascent comp (mirror of match-runner ASCENT_COMP / roster.ts COMP_SLUGS). */
-const COMP_SLUGS = ['omen', 'sova', 'kayo', 'killjoy', 'jett'] as const;
-/** Agent slug for an engine slot 1..5. */
+/** Agent slug for an engine slot 1..5 (the fixed comp), or null outside it. */
 export function agentSlugOfSlot(slot: number): string | null {
   return COMP_SLUGS[slot - 1] ?? null;
 }
 
-function roleOf(raw: string | undefined): PlayerCard['role'] {
-  return raw && /^(Duelist|Initiator|Controller|Sentinel)$/.test(raw) ? (raw as PlayerCard['role']) : null;
-}
-
 /** The three non-ultimate abilities of an agent, with their default charge grant. */
 export function agentSkills(agentSlug: string | null): CardSkill[] {
-  const row = agentSlug ? agentBySlug.get(cardNormName(agentSlug)) : undefined;
-  const kit = (agentSlug && AGENT_KITS[cardNormName(agentSlug)]) || DEFAULT_KIT;
-  return SLOT_ORDER.map((key) => {
-    const ab = row?.abilities.find((a) => a.slot === key);
-    const max = kit.charges[key] ?? 1;
-    return { slot: key, name: ab?.name ?? key, charges: max, max };
-  });
+  return kitOf(agentSlug).abilities.map((a) => ({ slot: a.slot, name: a.name, charges: a.charges, max: a.charges }));
 }
 
 /** Shield points a buy gives (armor already bought is folded into `armor` by playerEco). */
@@ -105,35 +110,29 @@ function shieldOf(armor: number): number {
 }
 
 /** Charges a player has used this round, by ability slot, from recorded ability events (best effort). */
-function usedBySlot(round: RoundTimeline | null, playerId: string, agentSlug: string | null): Partial<Record<AbilitySlotKey, number>> {
+function usedBySlot(round: RoundTimeline | null, playerId: string, kit: AgentKit): Partial<Record<AbilitySlotKey, number>> {
   const out: Partial<Record<AbilitySlotKey, number>> = {};
   const uses = round?.abilities?.filter((a) => a.playerId === playerId) ?? [];
-  if (uses.length === 0) return out;
-  const row = agentSlug ? agentBySlug.get(cardNormName(agentSlug)) : undefined;
   for (const u of uses) {
     const id = cardNormName(u.abilityId);
     // Match the engine's ability id against a slot by its name or slot key (tolerant of id scheme).
-    const slot = SLOT_ORDER.find((key) => {
-      const ab = row?.abilities.find((a) => a.slot === key);
-      return id.includes(key.toLowerCase()) || (ab && id.includes(cardNormName(ab.name)));
-    });
-    if (slot) out[slot] = (out[slot] ?? 0) + 1;
+    const ab = kit.abilities.find((a) => id.includes(a.slot.toLowerCase()) || (a.name && id.includes(cardNormName(a.name))));
+    if (ab) out[ab.slot] = (out[ab.slot] ?? 0) + 1;
   }
   return out;
 }
 
-/** Build the card for one of a team's players at the current frame time. `over` reveals post-round eco. */
+/** Build the card for one of a team's players at the current frame time. */
 export function playerCard(frame: Frame, team: TeamSlot, slot: number, alive: boolean, kills: number, id: string): PlayerCard {
   const round = frame.round;
   const eco = playerEco(round.summary, round.prevSummary ?? null, team, slot, false);
   const agentSlug = agentSlugOfSlot(slot);
-  const row = agentSlug ? agentBySlug.get(cardNormName(agentSlug)) : undefined;
-  const kit = (agentSlug && AGENT_KITS[cardNormName(agentSlug)]) || DEFAULT_KIT;
-  const used = usedBySlot(round, id, agentSlug);
+  const kit = kitOf(agentSlug);
+  const used = usedBySlot(round, id, kit);
   const skills = agentSkills(agentSlug).map((s) => ({ ...s, charges: Math.max(0, s.charges - (used[s.slot] ?? 0)) }));
   const ultPoints = Math.min(eco?.ultBefore ?? 0, kit.ult);
   return {
-    slot, id, agentSlug, agentName: row?.name ?? '', role: roleOf(row?.role),
+    slot, id, agentSlug, agentName: kit.name, role: kit.role,
     alive, hp: alive ? 100 : 0, shield: shieldOf(eco?.armor ?? 0),
     ultPoints, ultRequired: kit.ult, ultReady: ultPoints >= kit.ult,
     skills, weapon: eco?.weapon ?? '', credits: eco?.creditsBefore ?? 0, kills,
