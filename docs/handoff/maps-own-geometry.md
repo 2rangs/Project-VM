@@ -139,3 +139,20 @@ Root vitest 313 pass (4 todo); team-engine 181; round-simulator 166 (+1 skip); m
 - **Desktop goldens (session R):** flipping the own-geometry default changes every non-Ascent match's `runMatch` output, so any desktop engine golden that runs a non-Ascent map on own geometry will shift. Not re-baselined here (desktop is session R's scope).
 - **Robustness:** 100 matches/map (~2.1k rounds) is firmer than §3's 60, but confirm the headline maps (Split, Fracture, Haven) at 160 before trusting a third decimal.
 - **Bigger levers unchanged:** retake-execution map-awareness and three-site pre-plant defence (§5) remain the way to bring the residual 0.20–0.30 detonation and the attack over-performance into the VCT band.
+
+## 7. Lotus defender-start sweep (session pv6-map-lotus, 2026-12-01)
+
+Lever tried: `lotus.tactics.json defenderStarts` (map data only). Derived default = `a,a,b,b,c`. Own geometry, saver hunt ON, seeds 1..N. Base = 100 matches (atk 0.613 / plant 0.828 / det 0.239 / elim 0.503 / defuse 0.241); variants 50 matches (±~0.03 noise).
+
+| Variant (starts) | atk | plant | det |
+|---|---|---|---|
+| forward entries `a-tree,a,b-main,b,c-main` | 0.668 | 0.836 | 0.311 |
+| `a,b,b,b-main,c` | 0.729 | 0.867 | 0.293 |
+| `a,b-upper,b,b,c` | 0.670 | 0.836 | 0.259 |
+| `a-stairs,a,b,b,c` | 0.644 | 0.828 | 0.265 |
+| `a,b,b,c,c` | 0.688 | 0.866 | 0.284 |
+| `a,a,b,c,c` | 0.669 | 0.859 | 0.266 |
+| `a,a,b,b,c-link` | 0.635 | 0.814 | 0.244 |
+| `a,b,b,c,c-link` | 0.689 | 0.850 | 0.271 |
+
+**Result: no variant beats the derived 2A-2B-1C** (all worse on attack and detonation; plant rate stays 0.81–0.87 whatever the start). The placement is at a local optimum, so the plant-rate problem is not a start-zone problem — it sits in pre-plant defence behaviour (hold/rotation, shared policy) or in unrepresented map mechanics (A/C rotating doors, see `lotus.authoring.json` mechanics). No Lotus tactics file is added.
