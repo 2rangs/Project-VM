@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  validatePack, packHasContent, characterFor, weaponFor, propFor, parsePropKey, PACK_VERSION, PROP_SLOT_KEYS,
+  validatePack, packHasContent, characterFor, weaponFor, propFor, firstPersonFor, parsePropKey, PACK_VERSION, PROP_SLOT_KEYS,
 } from '../../src/renderer/screens/matchday/model-packs.ts';
 
 test('an empty / absent pack is valid and has no content (→ fully procedural)', () => {
@@ -86,6 +86,19 @@ test('resolution: agent id first, then role / class, else null (procedural fallb
   assert.equal(weaponFor(pack, 'vandal', 'rifle')!.file, 'w/vandal.glb');       // weapon id wins
   assert.equal(weaponFor(pack, 'guardian', 'rifle')!.file, 'w/rifle.glb');      // falls to class
   assert.equal(weaponFor(pack, 'operator', 'sniper'), null);                    // neither → procedural
+});
+
+test('first-person arms resolve per agent, then "default", then the first entry, else null', () => {
+  const { pack } = validatePack({
+    firstPerson: { omen: { file: 'fp/omen.glb' }, default: { file: 'fp/default.glb' } },
+  });
+  assert.equal(firstPersonFor(pack, 'omen')!.file, 'fp/omen.glb');    // the followed agent's own arms
+  assert.equal(firstPersonFor(pack, 'jett')!.file, 'fp/default.glb'); // no per-agent slot → 'default'
+  assert.equal(firstPersonFor(pack, undefined)!.file, 'fp/default.glb');
+  // legacy pack with only one, non-'default' entry: fall back to it so old packs keep working
+  const { pack: legacy } = validatePack({ firstPerson: { reyna: { file: 'fp/reyna.glb' } } });
+  assert.equal(firstPersonFor(legacy, 'omen')!.file, 'fp/reyna.glb');
+  assert.equal(firstPersonFor(validatePack({}).pack, 'omen'), null);  // no FP slots → procedural arms
 });
 
 test('a future pack version warns but still loads supported fields', () => {

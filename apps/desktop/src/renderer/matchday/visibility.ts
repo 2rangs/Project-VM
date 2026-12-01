@@ -25,6 +25,10 @@ import {
 export const PERCEPTION = {
   halfFovDeg: 55,
   maxViewDistanceUnits: 4500,
+  /** Footsteps / landings follow the engine's distance rule (perception-engine params.hearing.footstepRadiusUnits). */
+  footstepRadiusUnits: 5000,
+  /** Cues are zone-level (drawn at the source zone's centre): allow this much for the source being anywhere in its zone. */
+  zoneSlackUnits: 600,
   loudness: { footstep: 0.8, gunfire: 1.0, abilityCast: 0.7, spikePlant: 0.75, spikeDefuse: 0.75 } as Record<string, number>,
   threshold: { footstep: 0.45, gunfire: 0.1, abilityCast: 0.3, spikePlant: 0.25, spikeDefuse: 0.25 } as Record<string, number>,
   /** A remembered sighting older than this is drawn as fully faded (engine half-life 5 s, forget < 0.1). */
@@ -189,7 +193,16 @@ export interface PlayerView {
   readonly watched: readonly string[];
 }
 
-export function canHear(nav: NavModel, listenerZone: string, sound: Pick<IntelSound, 'zone' | 'kind'>): boolean {
+const DISTANCE_RULE = new Set(['footstep', 'landing', 'traversal']);
+
+export function canHear(nav: NavModel, listenerZone: string, sound: Pick<IntelSound, 'zone' | 'kind'>, listenerPos?: Vec3): boolean {
+  // Footsteps (and landings / rope-zipline-teleporter noise) are heard by distance, as in the engine:
+  // within footstepRadiusUnits of the runner, walls or not — never by zone adjacency.
+  if (DISTANCE_RULE.has(sound.kind)) {
+    const z = nav.zone(sound.zone);
+    if (!z || !listenerPos) return false;
+    return dist3(listenerPos, z.position) <= PERCEPTION.footstepRadiusUnits + PERCEPTION.zoneSlackUnits;
+  }
   const loud = PERCEPTION.loudness[sound.kind] ?? 0.5;
   const floor = PERCEPTION.threshold[sound.kind] ?? 0.4;
   return loud * nav.audible(sound.zone, listenerZone) >= floor;
@@ -231,7 +244,7 @@ export function playerViewAt(
 
   return {
     enemies,
-    sounds: intel.sounds.filter((s) => canHear(nav, seer.zone, s)),
+    sounds: intel.sounds.filter((s) => canHear(nav, seer.zone, s, seer.pos)),
     watched: watchedZones(nav, seer),
   };
 }

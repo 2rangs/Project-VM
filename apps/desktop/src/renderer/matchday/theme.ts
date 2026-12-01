@@ -13,6 +13,8 @@ export const C = {
   enemyDeep: 0x8f1f2b,
   sound: 0xf2d95c,
   spike: 0xffffff,
+  // gameplay traversal links on the 2D map (teleporter / zipline / rope / jump)
+  link: 0x6fe0ff,
   dead: 0x5b6670,
   // navigation debug view (developer): the floor, a path by its route preference, and its events
   navFloor: 0x3fa7ff,

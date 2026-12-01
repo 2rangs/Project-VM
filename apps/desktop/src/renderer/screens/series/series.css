@@ -121,3 +121,8 @@
 @media (prefers-reduced-motion: reduce) {
   .ser-card.latest.st-banned, .ser-card.latest.st-picked, .ser-card.latest.st-decider, .ser-logrow.latest { animation: none; }
 }
+
+/* Post-match player box scores on the series screen (BoxScore.tsx). */
+.ser-boxscores { margin-top: 14px; }
+.ser-boxmap { margin-bottom: 10px; }
+.ser-boxmaphead { margin: 6px 0 2px; }
