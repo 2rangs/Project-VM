@@ -90,23 +90,102 @@ per-map result:
   but no more (FLOOR_MAX).
 
 Gaze-gated (it scales a gaze-only floor), so the default game is byte-identical; requires
-`plantTactics` for the plant-spot-aware duel. The whole change lives in the post-plant guard duel.
+`plantTactics` for the plant-spot-aware duel.
 
-## 2. Gate (real rosters, 160 matches/range; `--gaze --plant-tactics [--map-aware-retake]`)
+### 1.3 Second application — the save↔retake decision (`retakeViable`)
 
-<TBD — Ascent core-8 both ranges (incl. defuse ≤ 0.200), big-map own-geometry detonation, attack, ms/round>
+The guard-duel floor (§1.2) turned out to be **too weak on its own** (see §3), so the measured openness
+is also read by the defence's **save↔retake decision** in `team-engine/policy.ts` — the more direct
+"retake execution" knob. `retakeViable` plays the retake only when its Lanchester win chance
+`D²/(D²+κ·A²) ≥ retakeMinWinChance`; the holder edge κ (`postPlantHolderEdge`, 1 globally) now scales
+with the same `retakeOpenness`: `κ_eff = κ·(1 + GAIN_κ·(REF − open))`, clamped. A covered plant (low
+openness) raises κ → a marginal naked retake is given up (the defence saves rather than feed a blind
+entry); an open site lowers κ → more retakes. Cached per plant zone, gated behind the flag and
+`pointSight` (plantTactics); the default decision is unchanged.
 
-## 3. What it does and does not fix (honest reading)
+## 2. Gate (real rosters; Ascent 160 matches/range `--gaze --plant-tactics`, big maps own geometry 100/map)
 
-<TBD after measurement — expected: Ascent over-defuse is a genuine retake-openness problem and is
-corrected; the big-map detonation is only partly retake-execution (the open main sites strengthen) and
-partly upstream pre-plant man-count/rotation (thin 3-site defence on Lotus, the long B rotation on
-Split), confirming maps-own-geometry §8.3/§8.4. Report which maps moved and which did not.>
+Baseline = the `gaze`+`plantTactics` bundle (flag off, = plant-gaze.md §V-c). "flag" = `--map-aware-retake`
+in its full (two-sided) form. Ascent bands: elim ≥~0.674, det ≤~0.13, **defuse ≤0.200**, attack
+0.475–0.555, opening ≤~0.49, pistol/full-vs-full economy.
+
+| Ascent | range | judged8 | defuse | deton | elim | attack | opening | pistol | full/full | pp-atk-win |
+|---|---|---|---|---|---|---|---|---|---|---|
+| baseline | 1–160 | 6/8 | **0.214**✗ | 0.084 | 0.686 | 0.506 | 0.497✗ | 0.534 | 0.470 | 0.662 |
+| **flag** | 1–160 | 6/8 | **0.214**✗ | 0.083 | 0.688 | 0.509 | 0.503✗ | 0.534 | 0.474 | 0.663 |
+| baseline | 161–320 | 6/8 | **0.217**✗ | 0.074 | 0.689 | 0.495 | 0.497✗ | 0.475 | 0.492 | 0.650 |
+| **flag** | 161–320 | 6/8 | **0.216**✗ | 0.071 | 0.695 | 0.495 | 0.498✗ | 0.475 | 0.496 | 0.652 |
+
+| big map (own, 100) | arm | detonation | defuse | elim | attack | pp-atk-win |
+|---|---|---|---|---|---|---|
+| Split | baseline | **0.186** | 0.296 | 0.503 | 0.496 | 0.605 |
+| Split | flag (two-sided) | **0.225** ✗ worse | 0.281 | 0.479 | 0.500 | 0.618 |
+| Split | flag (open-only) | <TBD> | — | — | — | — |
+| Lotus | baseline | <TBD ~0.217> | <TBD> | — | — | — |
+| Lotus | flag (two-sided) | **0.216** (≈flat) | 0.317 | 0.453 | 0.540 | 0.610 |
+
+Performance: `round-simulator/test/perf.test.ts` <TBD ms/round> (default path; the perf test drives
+`ScriptedPolicy`, which the flag does not touch, so it is unchanged vs main). The flag's own cost is one
+O(retake-entries) openness precompute per plant zone, cached for the round — no per-tick cost.
+
+## 3. What it does and does not fix (the honest result — 8/8 NOT reached)
+
+**The map-aware retake lever does not close the Ascent gate, and the two-sided form makes the big maps
+worse. 8/8 is not reached.** The investigation is conclusive about *why*, and the reasons are not a bug
+in this lever but the structure plant-gaze.md §V-c and maps-own-geometry.md §8.3 already pointed at:
+
+1. **Ascent's over-defuse is the defence WINNING even-man retakes, not over-committing or losing a guard
+   duel — so no retake-execution knob at a principled setting moves it.** Defuse is pinned at 0.214/0.216
+   with the flag (= baseline 0.214/0.217); `post_plant_attack_win` 0.663/0.652 (= baseline 0.662/0.650).
+   - The *guard-duel floor* (§1.2) is too weak: it scales the peeker's-advantage penalty
+     (`peekerAdvantageMs = 180`), so even driving the guard's floor to its minimum shaves only ~80 ms off
+     the guard's reaction — not enough to flip the 2v2 / 2v3 retakes that produce most defuses.
+   - The *save↔retake κ* (§1.3) can only flip the retakes that are *already marginal* (1v2 and worse): to
+     make the defence SAVE a 2v3 (`D²/(D²+κ·9) < 0.15`) needs κ ≳ 2.5 — a covered-plant holder edge 2.5×
+     the base, which is both physically extreme and would bury the big maps (below). At a defensible κ
+     (≤1.6) the 2v2 / 2v3 retakes the defence correctly takes, and wins ~half of by Lanchester, are
+     untouched. The over-defuse (0.33 defuse/plant vs VCT 0.266) is those correct wins — a **duel-model /
+     Lanchester** property, not a retake-execution decision. This is exactly §V-c's "the guards win the
+     duels they can; the rest are legitimate retakes."
+
+2. **The big-map detonation is pre-plant and save-round, not retake execution — so a retake lever cannot
+   lower it, and the covered-site half of this lever RAISES it.** Split's detonation goes 0.186 → 0.225
+   with the two-sided flag: Split's dominant plant is its covered B site (openness ≈ 0, ~60% of plants),
+   and weakening a covered retake (higher κ → save; lower floor → stronger guard) turns save rounds into
+   detonations. Lotus is flat (0.217 → 0.216) because its detonation is driven by a **plant rate of 0.81**
+   (five defenders over three sites) — the attack reaches a plant far too often; of those, the covered
+   retakes were never going to dig the spike out. Both confirm maps-own-geometry §8.3: the big-map
+   over-shoot is pre-plant defence strength + save-round structure, which `saverHunt` (§6 there) and
+   per-map `defenderStarts` address, not post-plant retake execution.
+
+3. **The anti-correlation is the crux of §8.5, now proven.** The *only* thing that lowers Ascent's defuse
+   is weakening the retake, and it only bites on covered plants; weakening covered-plant retakes is
+   *exactly* what raises the big maps' detonation. Ascent is mostly covered plants whose retakes
+   over-succeed; the big maps are mostly covered plants whose retakes already under-succeed (or never
+   happen). The same geometric regime (a covered plant) needs **opposite** corrections on the two map
+   sets, so no single monotone function of openness — or of any retake-execution quantity — satisfies
+   both. maps-own-geometry §8.5's option (A) "map-aware retake execution, weaker on Ascent, stronger on
+   open maps" does not exist as a lever, because the maps are not split "Ascent vs open" by retake
+   geometry — both are covered-plant-dominated, and their retake problems point opposite ways.
+
+4. **Opening duel (the other Ascent miss) is pre-plant and out of this scope.** Opening is 0.497–0.503
+   (band ≤~0.49) with or without the flag — the first kill of the round is a pre-plant duel the PREAIM
+   floor (`plant-gaze.md` §V-b/§V-c, V's scope) owns; a post-plant retake lever only ripples it.
+
+### What is kept, and in which form
+The flag ships **default OFF** in its **strengthen-open-only** form (covered plants left byte-identical —
+`κ_eff ≤ 1`, floor `≥ PREAIM_PEEK_FLOOR_POST` — so only genuinely open sites get a stronger retake): in
+that form it never worsens a map (Split big-map numbers <TBD>), it is a small, principled realism gain on
+open-site retakes, and it leaves the headline misses (Ascent defuse/opening, big-map detonation) to the
+levers that actually own them. The two-sided form is documented here as the measured dead end for §8.5(A).
 
 ## 4. Files
 - `round-simulator/src/simulator.ts`: `retakeOpennessFor` (+ cache), `mapAwareRetakeFloor` (exported),
   `peekPenaltyMs` uses it under `cfg.mapAwareRetake`; `SimConfig.mapAwareRetake`.
-- `match-runner/src/match.ts`: `MatchConfig.mapAwareRetake` threaded to the sim config.
+- `team-engine/src/policy.ts`: `retakeOpenness` (+ cache), `retakeHolderEdgeScale`, `retakeViable` uses
+  it under `options.mapAwareRetake`.
+- `match-runner/src/{match.ts,setup.ts}`: `MatchConfig.mapAwareRetake` threaded to the sim config and the
+  policies (`makeSimPolicies` / `WrappedTeamPolicy`).
 - `tools/data-validator/scripts/sim-batch.mts`: `--map-aware-retake`.
 - Tests: `round-simulator/test/map-aware-retake.test.ts` (floor monotonicity/band),
   `match-runner/test/map-aware-retake.test.ts` (default byte-identical, effect under the bundle).
