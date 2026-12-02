@@ -601,6 +601,14 @@ export interface SimConfig {
    */
   readonly gaze?: boolean;
   /**
+   * Wall-aware line of sight (perception-engine Navigator.segmentClear): a positive sight is verified
+   * against the map geometry along the real eye-line, not just between the two roadmap nodes the
+   * bodies snap to — so a defender cannot "see through a wall" by snapping to the open node beside
+   * their cover. Committed data only (nav + vis); no per-tick mesh raycast. Default OFF (flag): the
+   * check is correct but shifts the engagement mix defense-ward on the pre-fix-calibrated constants.
+   */
+  readonly wallSight?: boolean;
+  /**
    * Sound detail (docs/ENGINE_TRUTH.md §9): a landing off a drop is a sound whose reach grows with
    * the fall (perception-engine landingSound), and gunfire masks quieter cues (footsteps, landings)
    * for listeners it is much louder for (isMasked). OFF by default until measured into calibration.
@@ -704,6 +712,10 @@ export const DEFAULT_CONFIG: SimConfig = {
   recordTracks: false,
   recordPerception: false,
   traceCommands: false,
+  wallSight: false, // wall-aware LoS behind a flag (default OFF): ON passes the wall check but shifts
+  //                   the engagement mix defense-ward on the current (pre-fix-calibrated) constants,
+  //                   so it does not meet the Ascent gate. docs/handoff/pv7-wall-sight.md.
+
   mollyDamagePerTick: 6, // ~60 HP/s inside a fire patch (manual-approx)
   slowSpeedMultiplier: 0.5, // manual-approx (no catalog value)
   crossfirePenaltyMs: 60, // Hick–Hyman slope (ms/bit); calibrated on 160 Ascent matches (8/8 judged)

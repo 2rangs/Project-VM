@@ -14,7 +14,7 @@ export {
   DEFAULT_SMOKE_RADIUS_UNITS,
 } from "./oracle.js";
 export type { VisibilityOracle, OracleOptions } from "./oracle.js";
-export { canSee, facingAngleTo, lineOfSight, occluded, segmentHitsSphere, EYE_HEIGHT_UNITS, type SightOccluder, type SightOptions, type SightPoint } from "./vision.js";
+export { canSee, facingAngleTo, lineOfSight, occluded, segmentHitsSphere, setSightProbe, EYE_HEIGHT_UNITS, type SightOccluder, type SightOptions, type SightPoint, type SightProbe, type SightDecision } from "./vision.js";
 export type { VisionContext } from "./vision.js";
 export { collectSoundSources, hearSounds, footstepConfidence, isMasked, landingSound, traversalSound } from "./hearing.js";
 export type { SoundSource } from "./hearing.js";

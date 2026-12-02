@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { PerceptionEngine, lineOfSight, occluded, segmentHitsSphere, EYE_HEIGHT_UNITS } from "../src/index.js";
-import { loadSpatial, zonePos, facingToward, mkPlayer, mkWorld } from "./fixture.js";
+import { loadSpatial, loadSpatialWithRoadmap, zonePos, facingToward, mkPlayer, mkWorld } from "./fixture.js";
 
 const spatial = loadSpatial();
 
@@ -53,5 +53,58 @@ describe("lineOfSight — one rule for every sight question", () => {
     };
     expect(sees(400)).toBe(false);
     expect(sees(50)).toBe(true); // too small to reach eye height
+  });
+});
+
+describe("lineOfSight wallSight — the real eye-line, not just the snapped nodes", () => {
+  const roadmap = loadSpatialWithRoadmap();
+  const nav = roadmap.nav!;
+
+  it("an open pair at two roadmap nodes that see each other stays visible with wallSight", () => {
+    // pick a measured-visible node pair a comfortable distance apart
+    let pair: [number, number] | null = null;
+    for (let i = 0; i < nav.nodeCount && !pair; i++) {
+      for (let j = i + 1; j < nav.nodeCount; j++) {
+        const pi = nav.nodePosition(i), pj = nav.nodePosition(j);
+        const d = Math.hypot(pi.x - pj.x, pi.y - pj.y, pi.z - pj.z);
+        if (d > 1500 && d < 2500 && nav.nodesVisible(i, j)) { pair = [i, j]; break; }
+      }
+    }
+    expect(pair).not.toBeNull();
+    const [i, j] = pair!;
+    const a = { position: nav.nodePosition(i) };
+    const b = { position: nav.nodePosition(j) };
+    expect(lineOfSight(roadmap, a, b, { wallSight: true })).toBe(true);
+  });
+
+  it("a body behind cover no longer sees through the wall its nearest node is on the far side of", () => {
+    // The node-snap bug: two nodes the matrix sees, and a neighbour of one the far node does NOT see.
+    // A body between them snaps to the open node and (without wallSight) sees through the cover.
+    let demo: { body: { x: number; y: number; z: number }; far: number } | null = null;
+    for (let i = 0; i < nav.nodeCount && !demo; i++) {
+      for (let j = i + 1; j < nav.nodeCount; j++) {
+        if (!nav.nodesVisible(i, j)) continue;
+        const pi = nav.nodePosition(i), pj = nav.nodePosition(j);
+        if (Math.hypot(pi.x - pj.x, pi.y - pj.y, pi.z - pj.z) > 3000) continue;
+        for (let c = 0; c < nav.nodeCount; c++) {
+          if (c === i || c === j) continue;
+          const pc = nav.nodePosition(c);
+          if (Math.hypot(pc.x - pi.x, pc.y - pi.y) < 260 && Math.abs(pc.z - pi.z) < 120 && !nav.nodesVisible(c, j)) {
+            const body = { x: (pi.x + pc.x) / 2, y: (pi.y + pc.y) / 2, z: pi.z };
+            const nb = nav.locate(body);
+            if (nav.seesNodes(nb, j, body, pj) === true && nav.segmentClear(nb, j, body, pj) === false) {
+              demo = { body, far: j }; break;
+            }
+          }
+        }
+        if (demo) break;
+      }
+    }
+    expect(demo).not.toBeNull();
+    const a = { position: demo!.body };
+    const b = { position: nav.nodePosition(demo!.far) };
+    // Without the fix the node snap sees through; with wallSight the real line is blocked.
+    expect(lineOfSight(roadmap, a, b, { wallSight: false })).toBe(true);
+    expect(lineOfSight(roadmap, a, b, { wallSight: true })).toBe(false);
   });
 });

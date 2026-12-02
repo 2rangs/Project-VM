@@ -28,7 +28,7 @@ const HEARD_ABILITY_COLOR: Record<string, number> = {
 import type { NavDebugFrame, Roadmap } from '../../matchday/navdebug.ts';
 import { HeadingSmoother } from '../../matchday/heading.ts';
 import type { MapTraversal } from '../../../shared/ipc.ts';
-import { buildWalkIndex, maskFloor, maskFromRgba, sightFan, unitsPerPixel, type FloorTest, type WalkIndex } from '../../matchday/sightline.ts';
+import { buildWalkIndex, maskFloor, maskFromRgba, sightClip, sightFan, unitsPerPixel, type FloorTest, type WalkIndex } from '../../matchday/sightline.ts';
 import { abilityKindOf, roleForSlot, type Role } from './models.ts';
 import { resolveAbility } from './ability-data-bundle.ts';
 import type { AbilityIcons2D } from './ability-icons-2d.ts';
@@ -455,7 +455,12 @@ export class MatchStage {
           const u = units.find((x) => x.id === id); if (!u) continue;
           const q = this.toScreen(cam, u.pose.pos);
           const duel = u.status.state === 'fighting' && u.status.opponentId === e.id;
-          over.moveTo(q.x, q.y).lineTo(p.x, p.y).stroke({ color: duel ? C.ink : C.enemy, width: duel ? 2 : 1, alpha: duel ? 0.85 : 0.5 });
+          // Clip the contact line at the first wall in the floor model, so it never crosses a wall on
+          // screen even where the engine's coarser line of sight counted the enemy as seen through it.
+          const floor: FloorTest | WalkIndex | null = this.sightMask?.test ?? this.walk ?? null;
+          const end = floor ? sightClip(floor, u.pose.pos, e.pos, this.sightMask ? { step: this.sightMask.step, maxMiss: 1, startGrace: 120 } : {}) : { x: e.pos.x, y: e.pos.y, clear: true };
+          const pe = end.clear ? p : this.toScreen(cam, { x: end.x, y: end.y, z: e.pos.z });
+          over.moveTo(q.x, q.y).lineTo(pe.x, pe.y).stroke({ color: duel ? C.ink : C.enemy, width: duel ? 2 : 1, alpha: duel ? 0.85 : 0.5 });
         }
         this.diamond(over, p.x, p.y, r).fill(C.enemy).stroke({ color: C.bg, width: 2 });
         node.label(`e:${e.id}`, opts.nameOf(e.id), p.x, p.y - r - 9, compact ? 10 : 12, C.enemy);
