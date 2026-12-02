@@ -60,7 +60,8 @@ import {
   type PlayerContext,
   type TeamDecisionTraits,
 } from "./economy.js";
-import { applyRoundForm, rosterConsistency, rosterInfoProfiles, rosterPlayerIds, rosterProfiles, rosterSkills, rosterTraits, type RosterPlayer, type RosterProfile } from "./teams.js";
+import { applyRoundForm, rosterConsistency, rosterHumanity, rosterInfoProfiles, rosterPlayerIds, rosterProfiles, rosterSkills, rosterTraits, type RosterPlayer, type RosterProfile } from "./teams.js";
+import { shotProfileShift, pressureClutchPenalty, type PlayerHumanity } from "@pv/player-humanity";
 import { CommsLedger, type InfoProfile } from "@pv/decision-engine";
 import { resolveMidPlan, type PlayerProfile, type ResolvedMidSidePlan } from "@pv/shared-types";
 import { MidControlTracker, OpponentModel, decideMidCall, defenderStartsFor, forwardHoldStarts, type MidControlRecord, type OpponentRead, type PlanSummary, type PolicyTuning, type RoundObservation, type SiteKey } from "@pv/team-engine";
@@ -316,6 +317,15 @@ export interface MatchConfig {
    */
   readonly comps?: Readonly<Partial<Record<TeamSlot, readonly string[]>>>;
   /**
+   * Player humanity (docs/handoff/player-humanity.md): per-player, per-agent human tendencies —
+   * agent mastery degrades ability-cast quality (misplaced / late / forgotten casts, teammate
+   * flashes, missed lineups), shot reliance drives dry peeks, low composure adds pressure noise.
+   * Derived from committed data (agent pool, role, experience, attributes). Default false; with it
+   * off the match is byte-identical. Mastery effects need abilities on; dry-peek / pressure apply
+   * on the default path too.
+   */
+  readonly playerHumanity?: boolean;
+  /**
    * Utility-intel (docs/handoff/utility-intel.md): the IGL forms an explicit hypothesis from heard
    * skill sounds (identity-tiered), footsteps and sight, then steers the pre-plant attack call
    * toward the thin site it reads (fake the stacked one, hit the thin one, split on a mid read).
@@ -483,7 +493,7 @@ function toEconomyState(eco: TeamEconomy, side: Side, buy: BuyDecision): TeamEco
  * Defenders spawn on their anchors (a/b/mid); attackers use the default attacker spawn. Per-player
  * skills come from the team's real ratings. Abilities/ults are the next layer (Stage 2).
  */
-function makeRoster(side: Side, buy: BuyDecision, eco: TeamEconomy, skills: readonly ReturnType<typeof rosterSkills>[number][], withAbilities: boolean, defenderSpawns: readonly string[] = DEFENDER_SPAWNS, traits: readonly TacticalTraits[] = [], compLoadouts: ReturnType<typeof loadoutsForComp> = COMP_LOADOUTS): MatchRoundPlayer[] {
+function makeRoster(side: Side, buy: BuyDecision, eco: TeamEconomy, skills: readonly ReturnType<typeof rosterSkills>[number][], withAbilities: boolean, defenderSpawns: readonly string[] = DEFENDER_SPAWNS, traits: readonly TacticalTraits[] = [], compLoadouts: ReturnType<typeof loadoutsForComp> = COMP_LOADOUTS, humanity: readonly PlayerHumanity[] = []): MatchRoundPlayer[] {
   const prefix = side === "attack" ? "atk" : "def";
   return Array.from({ length: 5 }, (_, i): MatchRoundPlayer => {
     const comp = compLoadouts[i]!;
@@ -493,6 +503,7 @@ function makeRoster(side: Side, buy: BuyDecision, eco: TeamEconomy, skills: read
       agentId: comp.agent,
       skills: skills[i],
       ...(traits[i] ? { traits: traits[i] } : {}),
+      ...(humanity[i] ? { humanity: humanity[i] } : {}),
       ...(side === "defense" ? { spawnZoneId: defenderSpawns[i] ?? DEFENDER_SPAWNS[i] } : {}),
       loadout: {
         weaponId: pb.weapon,
@@ -569,6 +580,8 @@ export class MatchEngine {
   private readonly maxRounds: number;
   private readonly skillsBySlot: Record<TeamSlot, ReturnType<typeof rosterSkills>>;
   private readonly traitsBySlot: Record<TeamSlot, TacticalTraits[]>;
+  /** Per-player humanity (empty unless config.playerHumanity). Assigned agents are the comp slots. */
+  private readonly humanityBySlot: Record<TeamSlot, PlayerHumanity[]>;
   private readonly profilesBySlot: Record<TeamSlot, RosterProfile[]>;
   /** Per-player information attributes (comms / awareness / composure / call quality). */
   private readonly infoBySlot: Record<TeamSlot, ReturnType<typeof rosterInfoProfiles>>;
@@ -628,6 +641,10 @@ export class MatchEngine {
     const ro = config.rosters ?? {};
     this.skillsBySlot = { A: rosterSkills(config.teamA.id, 5, ro.A), B: rosterSkills(config.teamB.id, 5, ro.B) };
     this.traitsBySlot = { A: rosterTraits(config.teamA.id, 5, ro.A), B: rosterTraits(config.teamB.id, 5, ro.B) };
+    const compAgents = COMP_LOADOUTS.map((c) => c.agent);
+    this.humanityBySlot = config.playerHumanity === true
+      ? { A: rosterHumanity(config.teamA.id, 5, compAgents, ro.A), B: rosterHumanity(config.teamB.id, 5, compAgents, ro.B) }
+      : { A: [], B: [] };
     this.profilesBySlot = { A: rosterProfiles(config.teamA.id, 5, ro.A), B: rosterProfiles(config.teamB.id, 5, ro.B) };
     this.infoBySlot = { A: rosterInfoProfiles(config.teamA.id, 5, ro.A), B: rosterInfoProfiles(config.teamB.id, 5, ro.B) };
     this.consistencyBySlot = { A: rosterConsistency(config.teamA.id, 5, ro.A), B: rosterConsistency(config.teamB.id, 5, ro.B) };
@@ -804,12 +821,18 @@ export class MatchEngine {
   private formSkills(slot: TeamSlot, roundSeed: number, pressure: boolean): ReturnType<typeof rosterSkills> {
     return this.skillsBySlot[slot].map((sk, i) => {
       const rng = mulberry32(deriveSeed(roundSeed, `form:${slot}:${i}`));
+      // [humanity] "압박 속 실수": only on PRESSURE rounds, a low-composure player's effective clutch
+      // is pulled down so the existing form nerve hits them harder. Normal rounds are untouched
+      // (no broad variance change). No-op unless humanity is on.
+      const h = this.humanityBySlot[slot][i];
+      const baseClutch = this.traitsFor(slot)[i]?.clutch ?? 0.6; // [manager] round traits
+      const clutch = h ? Math.max(0, baseClutch - pressureClutchPenalty(h)) : baseClutch;
       return applyRoundForm(
         sk,
         this.consistencyBySlot[slot][i] ?? 0.6,
         rng(),
         rng(),
-        pressure ? { clutch: this.traitsFor(slot)[i]?.clutch ?? 0.6 } : undefined, // [manager] round traits
+        pressure ? { clutch } : undefined,
         this.formSigmaFor(slot), // [series] was this.formSigmaMax — identical when no teamInputs
       );
     });
@@ -831,9 +854,18 @@ export class MatchEngine {
   }
 
   private profileMap(slot: TeamSlot, prefix: "atk" | "def"): ReadonlyMap<string, PlayerProfile> {
+    const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
     return new Map(this.profilesBySlot[slot].map((pr, i) => {
       const id = `${prefix}${i + 1}`;
-      return [id, { playerId: id as PlayerProfile["playerId"], ...pr }];
+      // [humanity] Shot reliance is a personality shift (more aggression, less discipline) applied
+      // to the profile the policy already reads, so dry peeks / broken setups emerge wherever the
+      // engine weighs aggression (throws, peek-vs-hold, IGL order). ONLY with abilities on: "유틸 대신
+      // 총" needs utility to exist, and measurement showed the always-on shift slightly degraded
+      // big-map attack with no measurable dry-peek benefit on shrunk pro data (docs §5). No-op unless
+      // humanity is on.
+      const h = this.abilitiesOn ? this.humanityBySlot[slot][i] : undefined;
+      const shifted = h ? (() => { const s = shotProfileShift(h); return { ...pr, aggression: clamp01(pr.aggression + s.aggression), discipline: clamp01(pr.discipline + s.discipline) }; })() : pr;
+      return [id, { playerId: id as PlayerProfile["playerId"], ...shifted }];
     }));
   }
 
@@ -941,7 +973,7 @@ export class MatchEngine {
       teamId: this.teamRef(attacker).id,
       // Pre-buy bank (what the team could field this round), not the leftover after buying.
       economy: toEconomyState(preBuy[attacker], "attack", buys[attacker]),
-      players: makeRoster("attack", buys[attacker], preBuy[attacker], this.formSkills(attacker, seed, pressure), this.abilitiesOn, undefined, this.traitsFor(attacker), this.compLoadoutsBySlot[attacker]), // [manager] round traits
+      players: makeRoster("attack", buys[attacker], preBuy[attacker], this.formSkills(attacker, seed, pressure), this.abilitiesOn, undefined, this.traitsFor(attacker), this.compLoadoutsBySlot[attacker], this.humanityBySlot[attacker]), // [manager] round traits
     };
     // Where the five defenders start: the map's derived starts (on Ascent: its two sites twice and
     // mid courtyard), with abilities on or off — abilities change what players can do, not where the
@@ -968,7 +1000,7 @@ export class MatchEngine {
     const defenders: MatchRoundTeam = {
       teamId: this.teamRef(defender).id,
       economy: toEconomyState(preBuy[defender], "defense", buys[defender]),
-      players: makeRoster("defense", buys[defender], preBuy[defender], this.formSkills(defender, seed, pressure), this.abilitiesOn, defSpawns, this.traitsFor(defender), this.compLoadoutsBySlot[defender]), // [manager] round traits
+      players: makeRoster("defense", buys[defender], preBuy[defender], this.formSkills(defender, seed, pressure), this.abilitiesOn, defSpawns, this.traitsFor(defender), this.compLoadoutsBySlot[defender], this.humanityBySlot[defender]), // [manager] round traits
     };
     const out = runMatchRound({
       spatial: this.spatial,
@@ -984,7 +1016,7 @@ export class MatchEngine {
       mapId: config.map,
       matchId: this.matchId,
       roundId: `r${roundNumber}`,
-      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.utilityIntel ? { utilityIntel: true } : {}), ...(config.collectStats ? { collectStats: true } : {}), ...(config.boxScore ? { collectBoxScore: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.wallSight ? { wallSight: true } : {}), ...(config.attackPreaim ? { attackPreaim: true } : {}), ...(config.entryTrade ? { entryTrade: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), ...(config.mapAwareRetake ? { mapAwareRetake: true } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...this.simTuning },
+      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.utilityIntel ? { utilityIntel: true } : {}), ...(config.collectStats ? { collectStats: true } : {}), ...(config.boxScore ? { collectBoxScore: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.wallSight ? { wallSight: true } : {}), ...(config.attackPreaim ? { attackPreaim: true } : {}), ...(config.entryTrade ? { entryTrade: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), ...(config.mapAwareRetake ? { mapAwareRetake: true } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...(config.playerHumanity ? { playerHumanity: true } : {}), ...this.simTuning },
     });
     // Clear orders so they do not leak into the next round (the session re-sets them each round).
     this.policies.attack.setOrder(null);

@@ -11,6 +11,7 @@ import type { PlantPreferences, PlantSpotKind } from "./plant-spot.js";
 
 import type { CombatSkills, CombatCalibration } from "@pv/combat-engine";
 import type { Vector3 } from "@pv/perception-engine";
+import type { PlayerHumanity } from "@pv/player-humanity";
 import type { MoveMode } from "./policy-contract.js";
 
 export type PlayerId = string;
@@ -62,6 +63,11 @@ export interface SimPlayer {
   readonly skills: CombatSkills;
   /** Tactical (non-mechanical) ratings that decide the situational duel cases (default AVERAGE_TRAITS). */
   readonly traits?: TacticalTraits;
+  /**
+   * Per-player human tendencies for THIS agent (agent mastery / shot reliance / composure). Present
+   * only when MatchConfig.playerHumanity is on; absent → the simulator runs exactly as before.
+   */
+  readonly humanity?: PlayerHumanity;
   readonly abilities: AbilityLoadoutSlot[];
   ultimatePoints: number;
   ultimateCost: number;
@@ -132,6 +138,7 @@ export type SimEventKind =
   | "traversal"
   | "disengage"
   | "rePeek"
+  | "humanity"
   | "roundEnd";
 
 export interface SimEvent {
@@ -712,6 +719,13 @@ export interface SimConfig {
    * The match runner turns it on.
    */
   readonly movementStyle?: boolean | import("./movement-style.js").MovementStyleParts;
+  /**
+   * Player humanity (player-humanity.ts): agent mastery degrades ability-cast quality (misplaced /
+   * late / forgotten casts, teammate flashes, missed lineups), shot reliance drives dry peeks, low
+   * composure adds pressure noise. Each perturbation is gated on the player's own `humanity`, so
+   * with this off (or no humanity on a player) the round is byte-identical. OFF by default.
+   */
+  readonly playerHumanity?: boolean;
 }
 
 export const DEFAULT_CONFIG: SimConfig = {
