@@ -272,8 +272,8 @@ const RETAKE_TIME_MARGIN_MS = 3000;
 const MAP_AWARE_RETAKE_OPENNESS_REF = 0.33;
 const MAP_AWARE_RETAKE_KAPPA_GAIN = 1.4;
 /** κ_eff is clamped here: a covered plant at most this many times the base edge, an open one at least. */
-const MAP_AWARE_RETAKE_KAPPA_MIN = 0.7;
-const MAP_AWARE_RETAKE_KAPPA_MAX = 1.6;
+const MAP_AWARE_RETAKE_KAPPA_MIN = Number(process.env?.PV_RETAKE_KMIN ?? 0.7);
+const MAP_AWARE_RETAKE_KAPPA_MAX = Number(process.env?.PV_RETAKE_KMAX ?? 1.6);
 /** Plant duration (game-rules SPIKE_RULES.plantDurationMs; round-simulator default). */
 const PLANT_DURATION_MS = 4000;
 /** Spare clock kept on top of travel + plant before the execute is forced. */
