@@ -62,3 +62,67 @@ test('<part>_<role> layout: prefixed groups by part name, unprefixed set on the 
   assert.equal(t.MI_Agent_Eye?.normalMap, undefined); // eyes do not get the body set
   assert.equal(roleOf('outfit_mrae'), 'roughnessMap');
 });
+
+// ── sidecar extras: out-of-folder textures, assembled parts, per-weapon hold, action timing ─────────
+import { sidecarTextureRefs, normalizeRelPath, sidecarFixups, cleanFixups, sidecarHeld, sidecarTiming, clipTimeScales } from '../../src/renderer/screens/matchday/pack-materials.ts';
+import { characterFor, firstPersonFor, propFor, weaponIdOf, fpAnimFor } from '../../src/renderer/screens/matchday/model-packs.ts';
+
+const GUN_SIDECAR = {
+  materials: [
+    { Name: 'Body_MI', Type: 'PBR', DF: 'standard/textures/df.png', NM: 'standard/textures/nm.png' },
+    { Name: 'Sight_MI', Type: 'PBR', DF: '../attachments/sight/sight_df.png' },
+    { Name: 'Helper', Type: 'Disabled' },
+  ],
+  settings: { FOV: 22.5, FireRate: 9.75, ReloadLength: 2.5, EquipLength: 1 },
+  constraints: [{ Type: 'ObjectToBone', Bone: 'Magazine', TargetObject: 'Gun_ao', SourceObject: 'Mag_mo', Offset: { X: 0, Y: 0.01, Z: 0 }, Rotation: { X: 90, Y: 0, Z: 0 } }],
+  // another model's materials listed inside (every gun an arms rig can hold) must not be read as ours
+  held: { items: { other: { bone: 'R_WeaponMaster', rotation: [0, 90, -90], materials: [{ Name: 'Other_MI', DF: '../../weapons/other/df.png' }] } } },
+};
+
+test('sidecar texture refs: only this model\'s materials, written paths kept (incl. climbing out of the folder)', () => {
+  const refs = sidecarTextureRefs(GUN_SIDECAR, ['Body_MI', 'Sight_MI']);
+  assert.deepEqual(refs.sort(), ['../attachments/sight/sight_df.png', 'standard/textures/df.png', 'standard/textures/nm.png']);
+  assert.equal(normalizeRelPath('dump/weapons/gun/../attachments/sight/./sight_df.png'), 'dump/weapons/attachments/sight/sight_df.png');
+  assert.equal(normalizeRelPath('../../x.png'), 'x.png', 'never escapes the dropped tree');
+});
+
+test('sidecar fixups: object-to-bone parts and disabled helper materials (top level only), round-tripped', () => {
+  const f = sidecarFixups(GUN_SIDECAR);
+  assert.deepEqual(f.attach, [{ object: 'Mag_mo', bone: 'Magazine', target: 'Gun_ao', pos: [0, 0.01, 0], rotDeg: [90, 0, 0] }]);
+  assert.deepEqual(f.hideMaterials, ['Helper']);
+  assert.deepEqual(cleanFixups(JSON.parse(JSON.stringify(f))), f);
+  assert.equal(cleanFixups({ attach: [{ object: 'x' }], hideMaterials: [3] }), undefined, 'malformed entries dropped');
+  const { pack } = validatePack({ weapons: { vandal: { file: 'g.glb', fixups: f, timing: { equipS: 1, reloadS: 2.5, fireRate: 9.75 } } } });
+  assert.deepEqual(pack.weapons.vandal!.fixups, f);
+  assert.deepEqual(pack.weapons.vandal!.timing, { equipS: 1, reloadS: 2.5, fireRate: 9.75 });
+});
+
+test('per-weapon hold and timing come from the sidecar; playback is fitted to the real action length', () => {
+  assert.deepEqual(sidecarHeld(GUN_SIDECAR), { other: { bone: 'R_WeaponMaster', rotDeg: [0, 90, -90] } });
+  assert.deepEqual(sidecarTiming(GUN_SIDECAR), { equipS: 1, reloadS: 2.5, fireRate: 9.75 });
+  assert.equal(sidecarTiming({ settings: { FOV: 45 } }), undefined);
+  // dumped clips run several times longer than the action: equip/reload fit their own length, the rest follow
+  const s = clipTimeScales({ equip: 2.92, reload: 7.33, fire: 0.63, idle: 0.04 }, { equipS: 1, reloadS: 2.5 });
+  assert.ok(Math.abs(s.equip! - 2.92) < 1e-9 && Math.abs(s.reload! - 2.932) < 1e-9);
+  assert.equal(s.fire, s.reload); assert.equal(s.idle, s.reload);
+  assert.deepEqual(clipTimeScales({ equip: 1, fire: 0.5 }, undefined), { equip: 1, fire: 1 }, 'unknown timing → as authored');
+  assert.equal(clipTimeScales({ equip: 0.4 }, { equipS: 1 }).equip, 1, 'never slower than authored');
+});
+
+test('pack lookups: comp slug vs pack agent id punctuation, and the exact gun by id', () => {
+  const { pack } = validatePack({
+    characters: { 'kay-o': { file: 'k.glb' }, duelist: { file: 'd.glb' } },
+    firstPerson: { 'kay-o': { file: 'kfp.glb' }, omen: { file: 'ofp.glb' } },
+    props: { 'kay-o:flash': { file: 'f.glb' }, flash: { file: 'generic.glb' } },
+    weapons: { classic: { file: 'c.glb' }, ghost: { file: 'g.glb' } },
+    animations: { fp: { classic: 'FP_Classic.glb', ghost: 'FP_Ghost.glb', melee: 'FP_Melee.glb' } },
+  });
+  assert.equal(characterFor(pack, 'kayo', 'initiator')!.file, 'k.glb', '"kayo" finds "kay-o"');
+  assert.equal(firstPersonFor(pack, 'kayo')!.file, 'kfp.glb', 'not the first/default arms');
+  assert.equal(propFor(pack, 'flash', 'kayo')!.file, 'f.glb');
+  assert.equal(propFor(pack, 'flash', 'jett')!.file, 'generic.glb');
+  assert.equal(weaponIdOf('Ghost'), 'ghost'); assert.equal(weaponIdOf('Vandal'), 'vandal'); assert.equal(weaponIdOf(null), undefined); assert.equal(weaponIdOf('Laser'), undefined);
+  assert.equal(weaponFor(pack, weaponIdOf('Ghost'), 'pistol')!.file, 'g.glb', 'the bought gun, not the first of its class');
+  assert.equal(fpAnimFor(pack, 'ghost', 'pistol'), 'FP_Ghost.glb');
+  assert.equal(fpAnimFor(pack, 'melee', 'rifle'), 'FP_Melee.glb', 'the knife has its own motion');
+});
