@@ -1,6 +1,8 @@
 # Handoff — 선수 인간미 모델 (player humanity)
 
-브랜치 `claude/pv7-player-humanity`. main `9c093f5` 기준. **플래그 뒤, 기본 OFF, 기본 경로 바이트 동일.**
+브랜치 `claude/pv7-player-humanity`. main `9c093f5`에서 시작, 최신 main `5dd549e` merge(병합 `3fe24aa`).
+**플래그 뒤(`MatchConfig.playerHumanity`), 기본 OFF.** OFF면 완전 무변경. ON이어도 abilities OFF·압박
+라운드가 아니면 기본 경로는 그대로다(아래 §3 스코핑).
 
 > 목적: 선수가 스킬을 "완벽하게" 쓰는 게 아니라, 요원별 숙련 차이·샷 의존 성향·압박 속 실수 같은
 > 인간적 면모를 갖도록. 결과에 맞춘 상수 피팅은 금지 — 능력치·요원 풀·역할 congruence 같은
@@ -100,6 +102,9 @@ team-engine에 새 훅으로 넣는 대신(병렬 세션 PV7-C와 충돌), **mat
   (`throws` z = aggression−discipline−decisionMaking 상승), 피크를 더 고르고, 셋업을 덜 따름 =
   **마른 피크가 그 판단 지점들에서 창발**. team-engine·decision-engine **코드 변경 0** → PV7-C 충돌 0.
 - 중립 샷의존(0.5)이면 shift=0 → humanity ON이어도 중립 선수는 불변.
+- **스코핑: abilities-ON에서만 적용.** "유틸 대신 총"은 쓸 유틸이 있어야 성립하고, 측정 결과 항상-켬
+  shift가 abilities-off 큰 맵의 공격 승률을 (측정 가능한 이점 없이) 소폭 떨어뜨렸다(§5). 그래서 기본
+  abilities-off 경로에는 적용하지 않는다 — 게이트·큰 맵이 main과 사실상 동일해진다.
 
 ### 3c. 압박 실수 (좁게) — **team-engine 미수정**
 마찬가지로 기존 **라운드 폼(`applyRoundForm`, consistency·clutch 기반)** 채널을 재사용합니다. humanity가
@@ -131,33 +136,71 @@ team-engine에 새 훅으로 넣는 대신(병렬 세션 PV7-C와 충돌), **mat
 
 ---
 
-## 5. 결과
+## 5. 결과 (최신 main `5dd549e` merge 후 측정, 병합 커밋 `3fe24aa`)
 
 ### 게이트: 핵심 8/8 (sim-batch, abilities off, 실제 로스터)
 
-| 구간 | 판정(/15) | **핵심(/8)** | 공격 승률 | 비핵심 실패(비판정 economy 엣지) |
-|---|---|---|---|---|
-| main 1–160 | 15/15 | **8/8** | 0.515 | — |
-| main 161–320 | 13/15 | **8/8** | 0.515 | eco/full, semi/eco |
-| **humanity 1–160** | **15/15** | **8/8 ✓** | 0.530 | — |
-| **humanity 161–320** | **12/15** | **8/8 ✓** | 0.515 | semi/full, full/semi, semi/eco |
+측정: 병합 코드(`3fe24aa`), 샷 abilities-gated 후. main-off는 같은 커밋 직접 측정(161–320) + task 명시(1–160).
+
+| 구간 | 판정(/15) | **핵심(/8)** | 비핵심 실패(판정이나 핵심 밖, small-sample advisory) |
+|---|---|---|---|
+| merged main-off 1–160 (task 명시) | 14/15 | **8/8** | — |
+| merged main-off 161–320 (측정) | 13/15 | **8/8** | eco/full, semi/eco |
+| **humanity 1–160** | **14/15** | **8/8 ✓** | semi/eco |
+| **humanity 161–320** | **13/15** | **8/8 ✓** | eco/full, semi/eco |
 
 → **핵심 8/8이 두 구간 모두 통과** (게이트 요구 충족). 핵심 지표(round_outcome 4 + side_winrate +
-opening_duel + economy pistol/pistol + full/full)는 전부 tol 안. 161–320의 비핵심 economy 엣지
-(semi/full 0.266 vs 0.319, full/semi 0.733 vs 0.681)는 샷 의존 공격성 소폭 상승의 부수효과로 main 대비
-1개 더 벗어남 — 모두 **판정에 포함되나 핵심 8 밖**, small-sample advisory. 정직하게 기록한다.
+opening_duel + economy pistol/pistol + full/full) 전부 tol 안. **판정 수·실패 엣지가 main과 동일**(161–320은
+eco/full·semi/eco로 main-off와 완전 일치; 1–160의 semi/eco는 tol 경계 0.981 vs 0.928에서 노이즈로
+깜빡이는 엣지). 샷을 abilities-gated로 한 뒤 abilities-off 게이트는 압박-라운드 효과만 남아 main과 사실상 동일.
 
 바이트 동일성·결정성 (검증):
-- humanity OFF rounds 해시 == 변경 전 main rounds 해시 (abilities on/off 모두 동일).
+- humanity OFF rounds == 미변경 경로 (단위 테스트 `playerHumanity:false 는 플래그 생략과 동일`).
 - humanity ON 동일 시드 재실행 == 동일 (결정적). 기본 경로 OFF vs ON은 달라짐(샷의존·압박 작동).
 
-### 선수 간 차이 (파생값)
-- 실측 50명: in-pool 18 / off-pool 32. 숙련도 min 0.31 / 중앙 0.46 / max 0.86 → **넓은 스프레드**.
-- shotReliance 0.53~0.64, composure 0.60~0.69 → 데이터 수축으로 좁음. (§2 한계 참조)
-- _(cast-quality by mastery, dry-peek 비율: 프로브 결과 반영 예정)_
+### ms/round (저사양) — main 대비 **+10% 이내 (사실상 0)**
+병합 코드, Ascent 60매치 단독 측정(경합 없음):
 
-### 큰 맵 폭발률·공격 승률 (off vs on)
-_(Split/Lotus/Haven --geometry own 100매치: 측정 결과 반영 예정)_
+| 조건 | ms/round |
+|---|---|
+| default OFF | 136.3 |
+| default ON | 124.1 |
+| abilities OFF | 148.0 |
+| abilities ON | 147.3 |
 
-### ms/round (저사양)
-_(main 대비 측정 결과 반영 예정)_
+→ humanity의 추가 비용은 측정 노이즈 범위(default on이 더 빠르게 나올 정도). 비용원: 경기당 1회 파생
+(`rosterHumanity`) + 라운드당 소량 profile/consistency 연산 + 시전당 perturbation(abilities 경로만). 모두 무시 가능.
+
+### 선수 간 차이 (프로브: Heretics vs NRG, 50매치)
+
+**요원 숙련도 = 강한 차별화 (중심 기둥, 설계대로 작동):**
+
+| 숙련도 버킷 | 시전 수 | humanity 이벤트 | 비율 |
+|---|---|---|---|
+| 낮음 (<0.6) | 4045 | 683 (castError 586·forgotCast 91·lineupMiss 6) | **16.9%** |
+| 중간 (0.6–0.8) | 2380 | 19 (forgotCast) | **0.8%** |
+| 높음 (≥0.8) | 0 | 0 | — |
+
+→ 낮은 숙련도 선수가 시전 실수를 **~20배** 더 함. 캐스터별 요원 숙련도로 스킬 품질이 명확히 갈림.
+파생값 예: RieNs(omen, off-pool) 숙련 0.43 vs MiniBoo(jett, in-pool) 0.70 — 같은 팀 안에서도 요원
+배정에 따라 벌어짐. (실게임에선 매니저가 이 배정을 쥐고, 커리어에선 `agentMasteryOverride`로 쌓임.)
+
+**샷 의존 = 측정 가능한 효과 거의 없음 (정직한 음성 결과):**
+- 기본 경로 early-death(<25s) OFF→ON: 샷의존(sr≥0.55) 0.216→0.215(Δ≈0), 유틸성향(sr≤0.45) 0.239→0.235.
+- 원인: §2대로 프로 능력치가 league 0.6으로 강하게 수축 → shotReliance 스프레드 0.43~0.64로 좁고,
+  공격성 shift(최대 0.2×reliance-above)가 작아 기본 경로 행동을 눈에 띄게 바꾸지 못함. **메커니즘은
+  정확(프로파일→throws/peek 전파)하나 현 데이터로는 신호가 약함.** 넓은 데이터/커리어 성장치에서 유효.
+- → 이 결과는 설계 비중(**숙련도 중심, 샷의존은 캐릭터 층**)을 데이터로 재확인한다. 숙련도가 실제
+  차별 축이고, 샷의존은 데이터가 받쳐줄 때 살아난다.
+
+### 큰 맵 폭발률·공격 승률 (off vs on) — **악화 없음**
+`--map {Split|Lotus|Haven} --geometry own --matches 100` (abilities off), 병합 코드:
+
+| 맵 | 공격 승률 off→on | 폭발률 off→on |
+|---|---|---|
+| Split | 57.0% → 56.9% | 21.9% → 21.7% |
+| Lotus | 59.2% → 59.2% | 22.0% → 22.0% |
+| Haven | 59.8% → 59.7% | 15.1% → 15.1% |
+
+→ off vs on 사실상 동일(≤0.2pp). 샷 abilities-gating 전에는 공격 승률이 −0.2~−3.1pp 하락했으나(공격성
+항상-켬 shift), gating 후 해소. abilities-off 큰 맵에서 humanity의 영향은 압박 라운드에 국한.

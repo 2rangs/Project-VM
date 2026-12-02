@@ -794,8 +794,11 @@ export class MatchEngine {
       const id = `${prefix}${i + 1}`;
       // [humanity] Shot reliance is a personality shift (more aggression, less discipline) applied
       // to the profile the policy already reads, so dry peeks / broken setups emerge wherever the
-      // engine weighs aggression (throws, peek-vs-hold, IGL order). No-op unless humanity is on.
-      const h = this.humanityBySlot[slot][i];
+      // engine weighs aggression (throws, peek-vs-hold, IGL order). ONLY with abilities on: "유틸 대신
+      // 총" needs utility to exist, and measurement showed the always-on shift slightly degraded
+      // big-map attack with no measurable dry-peek benefit on shrunk pro data (docs §5). No-op unless
+      // humanity is on.
+      const h = this.abilitiesOn ? this.humanityBySlot[slot][i] : undefined;
       const shifted = h ? (() => { const s = shotProfileShift(h); return { ...pr, aggression: clamp01(pr.aggression + s.aggression), discipline: clamp01(pr.discipline + s.discipline) }; })() : pr;
       return [id, { playerId: id as PlayerProfile["playerId"], ...shifted }];
     }));

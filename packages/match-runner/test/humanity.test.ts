@@ -13,9 +13,18 @@ describe("player humanity flag", () => {
     expect(events(runMatch(cfg({ playerHumanity: false })))).toEqual(events(runMatch(cfg())));
   });
 
-  it("off vs on differ on the default path (abilities off, gaze off)", () => {
+  it("with abilities off and no pressure round, humanity changes nothing (mastery/shot need abilities)", () => {
+    // Mastery acts only on casts; shot reliance only with abilities (gun-vs-utility needs utility).
+    // Pressure acts only on match-point/OT rounds, which a 12-round match never reaches. So a short
+    // abilities-off match is identical on/off — the default game is undisturbed.
     const off = events(runMatch(cfg()));
     const on = events(runMatch(cfg({ playerHumanity: true })));
+    expect(on).toEqual(off);
+  });
+
+  it("off vs on differ with abilities on (mastery + shot reliance active)", () => {
+    const off = events(runMatch(cfg({ enableAbilities: true })));
+    const on = events(runMatch(cfg({ enableAbilities: true, playerHumanity: true })));
     expect(on).not.toEqual(off);
   });
 
