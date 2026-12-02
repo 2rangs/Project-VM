@@ -50,9 +50,7 @@ sim-batch `--matches 160` ×2구간 (seeds 1–160, 161–320), 라운드별 `ta
 
 ### 1.2 다른 맵 (`--geometry own`, 100매치)
 
-사이트 분포 비교 (기본 경로 vs 저장소 내부 실측 prior §2):
-
-사이트 분포 (기본 경로, 100매치, 라운드별 `tactics.attack.site`):
+사이트 분포 (기본 경로, 100매치, 라운드별 `tactics.attack.site`) vs 저장소 내부 실측 prior(§2):
 
 | 맵 | 사이트 수 | 엔진 기본 (측정) | 실측 prior (최다 사이트) | 격차 |
 |---|---|---|---|---|
@@ -219,4 +217,13 @@ cited prior가 있는 맵. 사이트 share가 실측 방향으로 이동, 폭발
   Lotus/Pearl/Sunset)은 siteBias 미부착 → 완전 불변.
 
 ### A.4 성능 (ms/round, main 대비)
-⏳
+
+격리 측정(경쟁 프로세스 없음), Ascent 80매치 연속 OFF→ON:
+
+| arm | matches | rounds | elapsed | ms/round |
+|---|---|---|---|---|
+| OFF (= main 기본 경로) | 80 | 1648 | 228.7s | **138.8** |
+| ON (`--comp-tactics`) | 80 | 1633 | 216.6s | **132.6** |
+
+ON은 main 대비 **−4.4%** (느려지지 않음; +10% 한도 내). compTactics는 매치 생성 시 `mapSiteBias`를
+한 번 계산하고 매 라운드 사이트 가중치에 상수배만 하므로 라운드 틱 비용이 늘지 않는다.
