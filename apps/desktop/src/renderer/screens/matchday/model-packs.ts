@@ -13,6 +13,7 @@
 // just that entry (the renderer then falls back), so a malformed pack can only reduce coverage, never
 // crash. The actual file loading / slot wiring lives in model-pack-loader.ts.
 
+import { cleanMaterialTable, type MaterialTable } from './pack-materials.ts';
 import { WEAPON_CLASSES, type WeaponClass } from './models.ts';
 
 // ── slot keys and clip names ──────────────────────────────────────────────────────────────────
@@ -51,6 +52,8 @@ export interface Vec3Offset { readonly pos?: readonly [number, number, number]; 
 
 export interface CharacterSlot {
   readonly file: string;
+  /** Textures for materials the glTF names but does not embed (sidecar import). */
+  readonly materials?: MaterialTable;
   readonly scale: number;
   readonly forwardAxis: Axis;
   readonly originY: number;
@@ -63,6 +66,8 @@ export interface CharacterSlot {
 }
 export interface FirstPersonSlot {
   readonly file: string;
+  /** Textures for materials the glTF names but does not embed (sidecar import). */
+  readonly materials?: MaterialTable;
   readonly camOffset: readonly [number, number, number];
   readonly fov: number;
   readonly weaponBone?: string;
@@ -70,13 +75,15 @@ export interface FirstPersonSlot {
 }
 export interface WeaponSlot {
   readonly file: string;
+  /** Textures for materials the glTF names but does not embed (sidecar import). */
+  readonly materials?: MaterialTable;
   readonly tpSocket: Vec3Offset;   // 3rd-person hand socket offset
   readonly fpSocket: Vec3Offset;   // 1st-person hand socket offset
   readonly muzzle: Vec3Offset;     // muzzle flash / tracer origin
   readonly clips: Readonly<Partial<Record<WeaponClip, string>>>;
   readonly tris?: number;
 }
-export interface PropSlot { readonly file: string; readonly scale: number; readonly originY: number }
+export interface PropSlot { readonly file: string; readonly scale: number; readonly originY: number; readonly materials?: MaterialTable }
 
 export interface ModelPack {
   readonly name: string;
@@ -91,6 +98,17 @@ export interface ModelPack {
 }
 
 export const PACK_VERSION = 1;
+
+/** Engine weapon id → model class (weapon slots may be keyed by either). */
+const WEAPON_ID_CLASS: Readonly<Record<string, WeaponClass>> = {
+  classic: 'pistol', ghost: 'pistol', shorty: 'sawnoff', frenzy: 'autopistol', sheriff: 'handcannon',
+  stinger: 'smg', spectre: 'smg', bucky: 'pump', judge: 'shotgun', bulldog: 'rifle', vandal: 'rifle',
+  phantom: 'carbine', guardian: 'marksman', marshal: 'marksman', outlaw: 'marksman', operator: 'sniper',
+  ares: 'lmg', odin: 'lmg',
+};
+
+/** Optional sidecar texture table (pack-materials.ts), shared by every slot kind. */
+const mats = (v: unknown): { materials?: MaterialTable } => { const t = cleanMaterialTable(v); return t ? { materials: t } : {}; };
 export const PROP_SLOT_KEYS = ['spike', 'smoke', 'wall', 'area', 'flash', 'orb'] as const;
 export type PropKind = typeof PROP_SLOT_KEYS[number];
 
@@ -153,7 +171,7 @@ function character(v: unknown, key: string, issues: PackIssue[]): CharacterSlot 
     if (!HUMANOID_BONES.includes(k as HumanoidBone)) { issues.push({ where: `${where}.humanoid.${k}`, message: `${where}.humanoid.${k}: 알 수 없는 휴머노이드 본입니다(허용: ${HUMANOID_BONES.join(', ')})`, fatal: false }); continue; }
     if (isStr(val)) humanoid[k as HumanoidBone] = val; else issues.push({ where: `${where}.humanoid.${k}`, message: `${where}.humanoid.${k}: 모델의 본 이름(문자열)이어야 합니다`, fatal: false });
   }
-  return { file: o.file, scale: isNum(o.scale) ? o.scale : 1, forwardAxis, originY: isNum(o.originY) ? o.originY : 0, bones, ...(Object.keys(humanoid).length ? { humanoid } : {}), clips: clips(o.clips, CHAR_CLIPS, where, issues), tris: isNum(o.tris) ? o.tris : undefined };
+  return { file: o.file, ...mats(o.materials), scale: isNum(o.scale) ? o.scale : 1, forwardAxis, originY: isNum(o.originY) ? o.originY : 0, bones, ...(Object.keys(humanoid).length ? { humanoid } : {}), clips: clips(o.clips, CHAR_CLIPS, where, issues), tris: isNum(o.tris) ? o.tris : undefined };
 }
 
 function firstPerson(v: unknown, key: string, issues: PackIssue[]): FirstPersonSlot | null {
@@ -161,7 +179,7 @@ function firstPerson(v: unknown, key: string, issues: PackIssue[]): FirstPersonS
   if (!v || typeof v !== 'object') { issues.push({ where, message: `${where}: 슬롯은 객체여야 합니다`, fatal: true }); return null; }
   const o = v as Record<string, unknown>;
   if (!isStr(o.file)) { issues.push({ where: `${where}.file`, message: `${where}.file: 1인칭 팔 모델 경로가 필요합니다 — 이 슬롯은 건너뜁니다`, fatal: true }); return null; }
-  return { file: o.file, camOffset: isVec3(o.camOffset) ? o.camOffset : [0, 0, 0], fov: isNum(o.fov) ? o.fov : 70, weaponBone: isStr(o.weaponBone) ? o.weaponBone : undefined, clips: clips(o.clips, FP_CLIPS, where, issues) };
+  return { file: o.file, ...mats(o.materials), camOffset: isVec3(o.camOffset) ? o.camOffset : [0, 0, 0], fov: isNum(o.fov) ? o.fov : 70, weaponBone: isStr(o.weaponBone) ? o.weaponBone : undefined, clips: clips(o.clips, FP_CLIPS, where, issues) };
 }
 
 function weapon(v: unknown, key: string, issues: PackIssue[]): WeaponSlot | null {
@@ -169,7 +187,7 @@ function weapon(v: unknown, key: string, issues: PackIssue[]): WeaponSlot | null
   if (!v || typeof v !== 'object') { issues.push({ where, message: `${where}: 슬롯은 객체여야 합니다`, fatal: true }); return null; }
   const o = v as Record<string, unknown>;
   if (!isStr(o.file)) { issues.push({ where: `${where}.file`, message: `${where}.file: 무기 모델 경로가 필요합니다 — 이 슬롯은 건너뜁니다`, fatal: true }); return null; }
-  return { file: o.file, tpSocket: offset(o.tpSocket, `${where}.tpSocket`, issues), fpSocket: offset(o.fpSocket, `${where}.fpSocket`, issues), muzzle: offset(o.muzzle, `${where}.muzzle`, issues), clips: clips(o.clips, WEAPON_CLIPS, where, issues), tris: isNum(o.tris) ? o.tris : undefined };
+  return { file: o.file, ...mats(o.materials), tpSocket: offset(o.tpSocket, `${where}.tpSocket`, issues), fpSocket: offset(o.fpSocket, `${where}.fpSocket`, issues), muzzle: offset(o.muzzle, `${where}.muzzle`, issues), clips: clips(o.clips, WEAPON_CLIPS, where, issues), tris: isNum(o.tris) ? o.tris : undefined };
 }
 
 function prop(v: unknown, key: string, issues: PackIssue[]): PropSlot | null {
@@ -177,7 +195,7 @@ function prop(v: unknown, key: string, issues: PackIssue[]): PropSlot | null {
   if (!v || typeof v !== 'object') { issues.push({ where, message: `${where}: 슬롯은 객체여야 합니다`, fatal: true }); return null; }
   const o = v as Record<string, unknown>;
   if (!isStr(o.file)) { issues.push({ where: `${where}.file`, message: `${where}.file: 모델 경로가 필요합니다 — 이 슬롯은 건너뜁니다`, fatal: true }); return null; }
-  return { file: o.file, scale: isNum(o.scale) ? o.scale : 1, originY: isNum(o.originY) ? o.originY : 0 };
+  return { file: o.file, ...mats(o.materials), scale: isNum(o.scale) ? o.scale : 1, originY: isNum(o.originY) ? o.originY : 0 };
 }
 
 function section<T>(v: unknown, name: string, keyOk: (k: string) => string | null, make: (val: unknown, key: string, issues: PackIssue[]) => T | null, issues: PackIssue[]): Record<string, T> {
@@ -239,7 +257,10 @@ export function characterFor(p: ModelPack, agentId: string | undefined, role: st
 /** Resolve the weapon slot for a weapon id, else its class, else null (→ procedural weapon). */
 export function weaponFor(p: ModelPack, weaponId: string | undefined, cls: WeaponClass): WeaponSlot | null {
   if (weaponId && p.weapons[weaponId]) return p.weapons[weaponId]!;
-  return p.weapons[cls] ?? null;
+  if (p.weapons[cls]) return p.weapons[cls]!;
+  // a slot keyed by a gun name ("vandal", from a skin import) stands in for its whole class
+  for (const k of Object.keys(p.weapons).sort()) if (WEAPON_ID_CLASS[k] === cls) return p.weapons[k]!;
+  return null;
 }
 /** Resolve the prop/ability slot for an ability kind, per-agent first ("jett:smoke") then the bare
  *  kind ("smoke"), else null (→ procedural ability prop). Spike ignores the agent. */

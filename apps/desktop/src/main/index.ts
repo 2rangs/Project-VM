@@ -341,7 +341,7 @@ ipcMain.handle(IPC.mediaFile, async (_e, kind: string, file: string): Promise<Ui
 // User model packs (local-only, FM face-pack style): pack.json + glTF files the user drops into
 // assets/user-models/ (dev) or the installed app's userData/mods/models/. The app NEVER downloads,
 // ships or commits these — it only loads what the user put there. Read-only; paths are sanitised.
-const PACK_FILE = /^(?:[\w-]{1,40}\/){0,2}[\w.-]{1,60}\.(glb|gltf|bin|png|jpg|jpeg|webp|ktx2)$/i;
+const PACK_FILE = /^(?:[\w-]{1,60}\/){0,3}[\w.-]{1,64}\.(glb|gltf|bin|png|jpg|jpeg|webp|ktx2|tga)$/i;
 function packDirs(): string[] {
   if (process.env.PV_USER_MODELS_DIR) return [process.env.PV_USER_MODELS_DIR];
   const dirs = [path.join(app.getAppPath(), 'assets', 'user-models'), path.join(dirname, '..', '..', 'assets', 'user-models')];

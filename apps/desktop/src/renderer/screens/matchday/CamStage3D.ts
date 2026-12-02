@@ -25,8 +25,9 @@ import { resolveAbility } from './ability-data-bundle.ts';
 import { styleFor } from './ability-data.ts';
 import { IconAtlas, FigureOverlay, type IconProvider } from './overlays.ts';
 import { characterFor, weaponFor, propFor, firstPersonFor, PROP_SLOT_KEYS, type ModelPack, type PropKind } from './model-packs.ts';
-import { instanceCharacter, loadWeapon, loadFirstPerson, loadProp, parseGltf, type PackCharacter, type PackWeapon, type PackFirstPerson, type PackProp } from './model-pack-loader.ts';
+import { instanceCharacter, loadWeapon, loadFirstPerson, loadProp, parsePackGltf, setPackTextureFetcher, type PackCharacter, type PackWeapon, type PackFirstPerson, type PackProp } from './model-pack-loader.ts';
 import { loadUserPack, fetchPackFile } from './model-pack-source.ts';
+import type { MaterialTable } from './pack-materials.ts';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { COMP_SLUGS } from '../../matchday/roster.ts';
 import { loadValorantApiIcons } from './icons-valorant-api.ts';
@@ -415,9 +416,9 @@ export class CamStage3D {
     return p;
   }
   /** Parse a pack glTF once (cached); clones for each figure come from SkeletonUtils, not re-parsing. */
-  private packSourceGltf(file: string): Promise<GLTF | null> {
+  private packSourceGltf(file: string, materials?: MaterialTable): Promise<GLTF | null> {
     let p = this.packGltf.get(file);
-    if (!p) { p = this.packFileBytes(file).then((buf) => (buf ? parseGltf(buf).catch(() => null) : null)); this.packGltf.set(file, p); }
+    if (!p) { p = this.packFileBytes(file).then((buf) => (buf ? parsePackGltf(buf, materials).catch(() => null) : null)); this.packGltf.set(file, p); }
     return p;
   }
 
@@ -425,6 +426,7 @@ export class CamStage3D {
    *  Does nothing at "low" quality (3D is off). Safe to call repeatedly. */
   async loadUserModelPack(): Promise<void> {
     if (this.quality === 'low') return;
+    setPackTextureFetcher(fetchPackFile); // sidecar textures (materials.json imports) come from the same folder
     const { pack } = await loadUserPack();
     this.setModelPack(pack);
   }
@@ -443,7 +445,7 @@ export class CamStage3D {
       const slotDef = this.pack ? characterFor(this.pack, this.agentSlugOfSlot(slot), roleForSlot(slot)) : null;
       if (!slotDef) { fig.setPackCharacter(null); continue; }
       // parse the file once (cached), then SkeletonUtils-clone an independent instance for this figure
-      this.packSourceGltf(slotDef.file).then((gltf) => {
+      this.packSourceGltf(slotDef.file, slotDef.materials).then((gltf) => {
         if (token !== this.packToken) return;
         if (!gltf) { fig.setPackCharacter(null); return; }
         try { fig.setPackCharacter(instanceCharacter(gltf, slotDef)); } catch { fig.setPackCharacter(null); }

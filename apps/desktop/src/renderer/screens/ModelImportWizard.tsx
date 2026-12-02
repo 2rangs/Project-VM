@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { bridge } from '../platform.ts';
 import {
-  gltfJsonFromBuffer, summarizeGltf, proposeImport, hintFromFileName, buildPackJson, buildSlot,
+  gltfJsonFromBuffer, summarizeGltf, proposeImport, hintFromFileName, materialNamesOf, buildPackJson, buildSlot,
   type ImportKind, type ImportProposal, type ImportEntry,
 } from './matchday/pack-import.ts';
 import {
@@ -15,7 +15,9 @@ import {
   type Axis, type CharBone, type HumanoidBone, type CharacterSlot,
 } from './matchday/model-packs.ts';
 import { agentTargets, weaponTargets, propTargets, AGENTS } from './matchday/pack-targets.ts';
-import { loadCharacter, loadWeapon, loadFirstPerson, loadProp, parseGltf, orientCharacter } from './matchday/model-pack-loader.ts';
+import { loadCharacter, loadWeapon, loadFirstPerson, loadProp, parsePackGltf, orientCharacter, setPackTextureFetcher } from './matchday/model-pack-loader.ts';
+import { buildMaterialTable, IMAGE_EXT, type MaterialTable } from './matchday/pack-materials.ts';
+import { fetchPackFile } from './matchday/model-pack-source.ts';
 import { summarizeSlot, downscaleTextures, PACK_BUDGET, loadUserPack } from './matchday/model-pack-source.ts';
 import { HumanoidRetarget, bakeClips } from './matchday/pack-retarget.ts';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
@@ -52,6 +54,9 @@ interface WizardItem {
   weaponBone: string;
   clips: Record<string, string>;
   muzzle: [number, number, number];
+  /** sidecar textures (<name>.materials.json + textures/) bound to this model's materials */
+  materials?: MaterialTable;
+  texNote?: string;
   saveError?: string;
   optNote?: string;
   bakeNote?: string;
@@ -85,7 +90,48 @@ function entryOf(it: WizardItem): ImportEntry {
     scale: it.scale, forwardAxis: it.forwardAxis, originY: it.originY,
     bones: it.bones, humanoid: it.kind === 'character' ? it.humanoid : undefined, weaponBone: it.weaponBone || undefined,
     camOffset: it.camOffset, fov: it.fov, clips: it.clips, muzzle: it.muzzle,
+    materials: it.materials,
   };
+}
+
+/** A dropped file with its path relative to what was dropped ("yoru/textures/T_Body_D.png"). */
+interface Dropped { readonly file: File; readonly rel: string }
+
+/** Walk a drop: folders are read recursively (webkitGetAsEntry), plain files keep their own name. */
+async function collectDropped(dt: DataTransfer): Promise<Dropped[]> {
+  const out: Dropped[] = [];
+  const entries = Array.from(dt.items ?? []).map((i) => (i as DataTransferItem & { webkitGetAsEntry?: () => FileSystemEntry | null }).webkitGetAsEntry?.() ?? null);
+  if (!entries.some(Boolean)) return Array.from(dt.files).map((f) => ({ file: f, rel: f.name }));
+  const walk = async (e: FileSystemEntry, prefix: string): Promise<void> => {
+    if (e.isFile) {
+      const f = await new Promise<File>((res, rej) => (e as FileSystemFileEntry).file(res, rej));
+      out.push({ file: f, rel: prefix + e.name });
+    } else if (e.isDirectory) {
+      const reader = (e as FileSystemDirectoryEntry).createReader();
+      for (;;) {
+        const batch = await new Promise<FileSystemEntry[]>((res, rej) => reader.readEntries(res, rej));
+        if (!batch.length) break;
+        for (const c of batch) await walk(c, `${prefix}${e.name}/`);
+      }
+    }
+  };
+  for (const e of entries) if (e) await walk(e, '');
+  return out;
+}
+const dirOf = (rel: string): string => (rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '');
+const stemOf = (name: string): string => name.replace(/^.*\//, '').replace(/\.[^.]+$/, '');
+const safeSeg = (s: string): string => s.replace(/[^\w.-]+/g, '_').replace(/^[_.]+|_+$/g, '').slice(0, 56) || 'file';
+
+/** For one model: its sidecar materials JSON and texture images from the same folder (and below). */
+function sidecarsOf(model: Dropped, all: readonly Dropped[]): { json: Dropped | null; textures: Dropped[] } {
+  const dir = dirOf(model.rel), st = stemOf(model.rel).toLowerCase();
+  const inDir = all.filter((d) => dirOf(d.rel) === dir);
+  const modelsHere = inDir.filter((d) => /\.(glb|gltf)$/i.test(d.rel)).length;
+  const jsons = inDir.filter((d) => /\.json$/i.test(d.rel));
+  const json = jsons.find((d) => d.file.name.toLowerCase().startsWith(st + '.')) ?? (modelsHere === 1 ? jsons.find((d) => /material/i.test(d.file.name)) ?? null : null);
+  const under = (d: Dropped) => (dir ? d.rel.startsWith(dir + '/') : true);
+  const textures = all.filter((d) => IMAGE_EXT.test(d.rel) && under(d));
+  return { json, textures };
 }
 
 export function ModelImportWizard({ onApplied }: { onApplied?: () => void }) {
@@ -99,24 +145,55 @@ export function ModelImportWizard({ onApplied }: { onApplied?: () => void }) {
   const update = (id: number, patch: Partial<WizardItem>) => setItems((xs) => xs.map((x) => (x.id === id ? { ...x, ...patch } : x)));
   const remove = (id: number) => setItems((xs) => xs.filter((x) => x.id !== id));
 
-  async function addFiles(files: FileList | File[]) {
+  async function addFiles(files: FileList | File[] | Dropped[]) {
     setBusy(true); setSaved(null);
+    setPackTextureFetcher(fetchPackFile);
     const taken = new Set(items.map((i) => i.file));
     const added: WizardItem[] = [];
-    const list = Array.from(files).filter((f) => /\.(glb|gltf)$/i.test(f.name));
-    if (!list.length) { setStatus('glb/gltf 파일을 넣어 주세요.'); setBusy(false); return; }
-    for (const f of list) {
+    const all: Dropped[] = Array.from(files as ArrayLike<File | Dropped>).map((x) => ('rel' in x ? x : { file: x, rel: (x as File & { webkitRelativePath?: string }).webkitRelativePath || x.name }));
+    const list = all.filter((d) => /\.(glb|gltf)$/i.test(d.rel));
+    if (!list.length) { setStatus('glb/gltf 파일(또는 그 파일이 든 폴더)을 넣어 주세요.'); setBusy(false); return; }
+    for (const d of list) {
+      const f = d.file;
       setStatus(`${f.name} 분석 중…`);
       try {
         const buf = await f.arrayBuffer();
         const json = gltfJsonFromBuffer(buf);
         if (!json) { setStatus(`${f.name}: glTF로 읽을 수 없습니다(손상/비표준).`); continue; }
         const summary = summarizeGltf(json);
-        const proposal = proposeImport(summary, undefined, hintFromFileName(f.name, AGENTS));
-        const file = safeImportPath(f.name, taken);
+        const proposal = proposeImport(summary, undefined, hintFromFileName(d.rel, AGENTS));
+        const side = sidecarsOf(d, all);
+        let file: string;
+        let materials: MaterialTable | undefined, texNote: string | undefined;
+        if (side.textures.length || side.json) {
+          // model + its textures go together under imported/<name>/ (textures flattened into textures/)
+          // folder from the parent folder + file name, so agents/yoru/fp.glb and agents/jett/fp.glb do not collide
+          const parent = dirOf(d.rel).split('/').pop() ?? '';
+          const st = stemOf(f.name);
+          const folder = safeSeg(parent && !st.toLowerCase().includes(parent.toLowerCase()) ? `${parent}_${st}` : st).replace(/\./g, '_');
+          file = `imported/${folder}/${safeSeg(f.name)}`;
+          const texPaths: string[] = []; let skipped = 0;
+          for (const t of side.textures) {
+            if (/\.(dds|ktx2)$/i.test(t.rel)) { skipped++; continue; }
+            const tp = `imported/${folder}/textures/${safeSeg(t.file.name)}`;
+            const r = await bridge.packWriteFile(tp, new Uint8Array(await t.file.arrayBuffer()));
+            if (r.ok) texPaths.push(tp); else skipped++;
+          }
+          let sideJson: unknown = null;
+          if (side.json) { try { sideJson = JSON.parse(await side.json.file.text()); } catch { /* unreadable → name matching only */ } }
+          const matNames = materialNamesOf(json);
+          materials = buildMaterialTable(sideJson, texPaths, matNames);
+          const bound = Object.keys(materials).length;
+          texNote = `텍스처 ${texPaths.length}개 복사 · 재질 ${bound}/${matNames.length}개 연결${side.json ? ` (${side.json.file.name})` : ''}${skipped ? ` · ${skipped}개 건너뜀(DDS/KTX2는 PNG로 변환 필요)` : ''}`;
+          if (!bound) materials = undefined;
+        } else {
+          const parentDir = dirOf(d.rel).split('/').pop() ?? '';
+          file = safeImportPath(parentDir && !f.name.toLowerCase().includes(parentDir.toLowerCase()) ? `${parentDir}_${f.name}` : f.name, taken);
+        }
+        taken.add(file);
         const res = await bridge.packWriteFile(file, new Uint8Array(buf));
         if (!res.ok) { setStatus(`${f.name}: 복사 실패 — ${res.error ?? ''}`); continue; }
-        added.push(itemFromProposal(f.name, file, buf, proposal, proposal.kind));
+        added.push({ ...itemFromProposal(d.rel, file, buf, proposal, proposal.kind), materials, texNote });
       } catch (e) { setStatus(`${f.name}: 처리 실패 — ${String((e as Error).message)}`); }
     }
     if (added.length) { setItems((xs) => [...xs, ...added]); setStatus(`${added.length}개 추가됨 — 종류와 매핑을 확인하세요.`); }
@@ -170,13 +247,14 @@ export function ModelImportWizard({ onApplied }: { onApplied?: () => void }) {
         className={`import-drop ${dragOver ? 'over' : ''}`} data-testid="import-dropzone"
         onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
-        onDrop={(e) => { e.preventDefault(); setDragOver(false); if (e.dataTransfer?.files?.length) void addFiles(e.dataTransfer.files); }}
+        onDrop={(e) => { e.preventDefault(); setDragOver(false); const dt = e.dataTransfer; if (dt?.files?.length) void collectDropped(dt).then((d) => addFiles(d)); }}
         onClick={() => inputRef.current?.click()}
         role="button" tabIndex={0}
       >
-        <div className="import-drop-main">여기로 <b>GLB / glTF</b> 파일을 끌어다 놓거나 클릭해 선택 (여러 개 가능)</div>
+        <div className="import-drop-main">여기로 <b>GLB / glTF</b> 파일이나 <b>폴더</b>를 끌어다 놓거나 클릭해 선택 (여러 개 가능)</div>
+        <div className="muted small">같은 폴더의 &lt;이름&gt;.materials.json · textures/ 도 함께 가져와 재질에 입힙니다 · 무기는 파일명의 총 이름(스킨 포함)으로 인식</div>
         <div className="muted small">전신 캐릭터·1인칭 팔·무기·스킬 모델 모두 지원 · 권리가 있는 모델만 사용하세요</div>
-        <input ref={inputRef} type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" multiple hidden
+        <input ref={inputRef} type="file" accept=".glb,.gltf,.json,.png,.jpg,.jpeg,.webp,.tga,model/gltf-binary,model/gltf+json" multiple hidden
           data-testid="import-file-input"
           onChange={(e) => { if (e.target.files?.length) void addFiles(e.target.files); e.target.value = ''; }} />
       </div>
@@ -338,6 +416,7 @@ function ItemEditor({ item, onChange, onRemove, onOptimize, onBake }: { item: Wi
           <div className="row small" style={{ gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
             <button className="fog-demo" onClick={onOptimize} title="텍스처를 중 예산(1024px)으로 줄인 최적화 사본을 만듭니다(선택 의존성 필요)">중 최적화 사본</button>
             {item.optNote && <span className="muted">{item.optNote}</span>}
+            {item.texNote && <span className="muted" data-testid={`import-texnote-${item.id}`}>{item.texNote}</span>}
           </div>
           {item.kind === 'character' && (
             <div className="row small" style={{ gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
@@ -371,7 +450,7 @@ async function bakeAutoGlb(item: WizardItem): Promise<{ ok: boolean; outFile?: s
   const built = builtSlot(item);
   const slot = built?.kind === 'character' ? (built.slot as CharacterSlot) : null;
   if (!slot || !humanoidIsDrivable(slot.humanoid)) return { ok: false, error: '자동 모션 본(골반+다리+팔)이 부족합니다' };
-  const gltf = await parseGltf(item.buf.slice(0));
+  const gltf = await parsePackGltf(item.buf.slice(0), item.materials);
   orientCharacter(gltf.scene, slot.scale, slot.forwardAxis, slot.originY);
   const rt = new HumanoidRetarget(gltf.scene, slot.humanoid!);
   if (!rt.active) return { ok: false, error: '본을 찾지 못했습니다' };

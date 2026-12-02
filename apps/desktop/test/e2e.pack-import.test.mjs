@@ -83,6 +83,22 @@ async function main() {
   await page.waitForTimeout(1200); // let the 3D preview settle for the screenshot
   await page.screenshot({ path: path.join(appDir, 'docs', 'desktop-pack-import-wizard.png') }).catch(() => {});
 
+  // ── sidecar import: <name>.gltf + <name>.materials.json + a texture → bound to the named material ──
+  const side = fs.mkdtempSync(path.join(os.tmpdir(), 'pv-side-'));
+  const g = JSON.parse(fs.readFileSync(SRC_GLTF, 'utf8'));
+  g.materials = [{ name: 'M_Skin', pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1] } }];
+  for (const m of g.meshes) for (const pr of m.primitives) pr.material = 0;
+  fs.writeFileSync(path.join(side, 'sidecar_cs.gltf'), JSON.stringify(g));
+  fs.writeFileSync(path.join(side, 'sidecar_cs.materials.json'), JSON.stringify({ M_Skin: { Textures: { Diffuse: '/Game/Fake/T_Skin_D.T_Skin_D' } } }));
+  // 1×1 opaque PNG (generated, not an asset)
+  fs.writeFileSync(path.join(side, 'T_Skin_D.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64'));
+  await page.setInputFiles('[data-testid="import-file-input"]', ['sidecar_cs.gltf', 'sidecar_cs.materials.json', 'T_Skin_D.png'].map((f) => path.join(side, f)));
+  const sideItem = page.locator('[data-testid^="import-item-"]').nth(1);
+  await sideItem.waitFor({ timeout: 15000 });
+  const note = await sideItem.locator('[data-testid^="import-texnote-"]').textContent();
+  assert.match(note ?? '', /텍스처 1개 복사 · 재질 1\/1개 연결/, `sidecar texture bound (note: ${note})`);
+  assert.ok(fs.existsSync(path.join(userModels, 'imported', 'sidecar_cs', 'textures', 'T_Skin_D.png')), 'texture copied next to the model');
+
   // Save → applied
   await page.getByTestId('import-save').click();
   await page.waitForSelector('[data-testid="import-saved"]', { timeout: 15000 });
@@ -94,6 +110,9 @@ async function main() {
   assert.ok(pack.characters && pack.characters.omen, 'characters.omen slot present');
   assert.equal(pack.characters.omen.file, 'imported/synthetic-char.gltf');
   assert.equal(pack.version, 1);
+  const sideSlot = Object.values(pack.characters).find((c) => c.file === 'imported/sidecar_cs/sidecar_cs.gltf');
+  assert.ok(sideSlot, 'sidecar model saved as a character slot');
+  assert.equal(sideSlot.materials?.M_Skin?.map, 'imported/sidecar_cs/textures/T_Skin_D.png', 'materials table in pack.json');
 
   // ── run a match: it should load the pack with no page errors ──
   const errorsBefore = errors.length;

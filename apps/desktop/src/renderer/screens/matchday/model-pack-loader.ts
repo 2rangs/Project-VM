@@ -17,7 +17,89 @@ import { clipForState } from './models-external.ts';
 import { HumanoidRetarget } from './pack-retarget.ts';
 import { humanoidIsDrivable, type CharacterSlot, type WeaponSlot, type FirstPersonSlot, type PropSlot, type CharClip, type WeaponClip, type Axis, type Vec3Offset } from './model-packs.ts';
 
+import { TGALoader } from 'three/examples/jsm/loaders/TGALoader.js';
+import { matchName, type MaterialTable, type MaterialTextures } from './pack-materials.ts';
+
 const sharedLoader = new GLTFLoader();
+
+// ── sidecar textures (pack-materials.ts): images the glTF names by material but does not embed ──────
+
+type PackFetch = (file: string) => Promise<ArrayBuffer | null>;
+let packFetch: PackFetch | null = null;
+/** The host supplies how pack files are read (renderer: the local pack folder via the platform bridge). */
+export function setPackTextureFetcher(f: PackFetch | null): void { packFetch = f; texCache.clear(); }
+const texCache = new Map<string, Promise<THREE.Texture | null>>();
+
+async function decodeTexture(path: string, buf: ArrayBuffer): Promise<THREE.Texture | null> {
+  if (/\.tga$/i.test(path)) { const t = new TGALoader().parse(buf); t.needsUpdate = true; return t; }
+  if (/\.(png|jpe?g|webp)$/i.test(path) && typeof createImageBitmap === 'function') {
+    const type = /\.png$/i.test(path) ? 'image/png' : /\.webp$/i.test(path) ? 'image/webp' : 'image/jpeg';
+    const bmp = await createImageBitmap(new Blob([buf], { type }), { imageOrientation: 'none' } as ImageBitmapOptions);
+    const t = new THREE.Texture(bmp as unknown as HTMLImageElement); t.needsUpdate = true; return t;
+  }
+  return null; // dds / ktx2: not decoded here (convert to png)
+}
+
+function packTexture(path: string): Promise<THREE.Texture | null> {
+  let p = texCache.get(path);
+  if (!p) {
+    const f = packFetch;
+    p = f ? f(path).then((buf) => (buf ? decodeTexture(path, buf) : null)).catch(() => null) : Promise.resolve(null);
+    texCache.set(path, p);
+  }
+  return p;
+}
+
+const ROLE_PROPS: Record<keyof MaterialTextures, ReadonlyArray<'map' | 'normalMap' | 'roughnessMap' | 'metalnessMap' | 'emissiveMap' | 'aoMap'>> = {
+  map: ['map'], normalMap: ['normalMap'], roughnessMap: ['roughnessMap'], metalnessMap: ['metalnessMap'],
+  emissiveMap: ['emissiveMap'], aoMap: ['aoMap'],
+  // packed occlusion/roughness/metal: three reads R for AO, G for roughness, B for metalness
+  ormMap: ['aoMap', 'roughnessMap', 'metalnessMap'],
+};
+
+/**
+ * Put a slot's sidecar textures on the matching materials of a loaded scene (glTF texture convention:
+ * no Y flip). Materials without a row keep what the glTF gave them. Returns how many maps were set.
+ */
+export async function applyPackMaterials(root: THREE.Object3D, table: MaterialTable | undefined): Promise<number> {
+  if (!table || !packFetch) return 0;
+  const names = Object.keys(table);
+  const mats = new Set<THREE.MeshStandardMaterial>();
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    for (const mat of Array.isArray(m.material) ? m.material : [m.material]) if ((mat as THREE.MeshStandardMaterial)?.isMeshStandardMaterial) mats.add(mat as THREE.MeshStandardMaterial);
+  });
+  let set = 0;
+  await Promise.all([...mats].map(async (mat) => {
+    const row = matchName(mat.name, names);
+    if (!row) return;
+    for (const [role, path] of Object.entries(table[row]!) as Array<[keyof MaterialTextures, string]>) {
+      const tex = await packTexture(path);
+      if (!tex) continue;
+      tex.flipY = false;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      if (role === 'map' || role === 'emissiveMap') tex.colorSpace = THREE.SRGBColorSpace;
+      for (const prop of ROLE_PROPS[role]) {
+        mat[prop] = tex; set++;
+        if (prop === 'map') mat.color.set(0xffffff);
+        if (prop === 'emissiveMap') mat.emissive.set(0xffffff);
+        if (prop === 'roughnessMap') mat.roughness = 1;
+        if (prop === 'metalnessMap') mat.metalness = 1;
+      }
+      tex.needsUpdate = true;
+    }
+    mat.needsUpdate = true;
+  }));
+  return set;
+}
+
+/** Parse a pack glTF and apply its slot's sidecar textures (if any). */
+export async function parsePackGltf(data: ArrayBuffer, table: MaterialTable | undefined, loader?: GLTFLoader): Promise<GLTF> {
+  const g = await parseGltf(data, loader);
+  await applyPackMaterials(g.scene, table).catch(() => 0);
+  return g;
+}
 export function parseGltf(data: ArrayBuffer, loader: GLTFLoader = sharedLoader): Promise<GLTF> { return loader.parseAsync(data, ''); }
 
 /** Build a PackCharacter from a SHARED, already-parsed source glTF by deep-cloning its scene (skeleton
@@ -346,14 +428,14 @@ function disposeTree(root: THREE.Object3D): void {
 // ── loaders (return null on any failure → procedural fallback) ──────────────────────────────────
 
 export async function loadCharacter(data: ArrayBuffer, slot: CharacterSlot, loader?: GLTFLoader): Promise<PackCharacter | null> {
-  try { return new PackCharacter(await parseGltf(data, loader), slot); } catch { return null; }
+  try { return new PackCharacter(await parsePackGltf(data, slot.materials, loader), slot); } catch { return null; }
 }
 export async function loadWeapon(data: ArrayBuffer, slot: WeaponSlot, loader?: GLTFLoader): Promise<PackWeapon | null> {
-  try { return new PackWeapon(await parseGltf(data, loader), slot); } catch { return null; }
+  try { return new PackWeapon(await parsePackGltf(data, slot.materials, loader), slot); } catch { return null; }
 }
 export async function loadFirstPerson(data: ArrayBuffer, slot: FirstPersonSlot, loader?: GLTFLoader): Promise<PackFirstPerson | null> {
-  try { return new PackFirstPerson(await parseGltf(data, loader), slot); } catch { return null; }
+  try { return new PackFirstPerson(await parsePackGltf(data, slot.materials, loader), slot); } catch { return null; }
 }
 export async function loadProp(data: ArrayBuffer, slot: PropSlot, loader?: GLTFLoader): Promise<PackProp | null> {
-  try { return new PackProp(await parseGltf(data, loader), slot); } catch { return null; }
+  try { return new PackProp(await parsePackGltf(data, slot.materials, loader), slot); } catch { return null; }
 }

@@ -8,6 +8,7 @@
 //
 // Kept free of three.js so it is unit-testable against synthetic glTF JSON with Mixamo/UE/Rigify names.
 
+import type { MaterialTable } from './pack-materials.ts';
 import {
   CHAR_BONES, CHAR_CLIPS, FP_CLIPS, WEAPON_CLIPS, PROP_SLOT_KEYS, HUMANOID_BONES,
   type Axis, type CharBone, type CharClip, type FpClip, type WeaponClip, type PropKind, type HumanoidBone,
@@ -559,15 +560,19 @@ export function proposeImport(summary: GltfSummary, forcedKind?: ImportKind, hin
 
 /** Agent list entry the hint matches against: the runtime slug and the display name ("KAY/O"). */
 export interface HintAgent { readonly slug: string; readonly name: string }
-export interface FileNameHint { readonly kind?: ImportKind; readonly key?: string; readonly reasons: string[] }
+export interface FileNameHint { readonly kind?: ImportKind; readonly key?: string; /** weapon skin name from the file name */ readonly skin?: string; readonly reasons: string[] }
 
 const FP_TOKENS = new Set(['fp', '1p', '1st', 'firstperson', 'arms', 'arm', 'viewmodel', 'vm', 'hands']);
 const CS_TOKENS = new Set(['cs', '3p', 'tp', 'thirdperson', 'body', 'char', 'character', 'fullbody', 'full', 'tpose']);
-const WEAPON_RES: ReadonlyArray<readonly [RegExp, string]> = [
-  [/phantom/, 'carbine'], [/guardian|marshal|outlaw/, 'marksman'], [/vandal|bulldog/, 'rifle'], [/operator/, 'sniper'],
-  [/spectre|stinger/, 'smg'], [/bucky/, 'pump'], [/judge/, 'shotgun'], [/shorty/, 'sawnoff'], [/odin|ares/, 'lmg'],
-  [/sheriff/, 'handcannon'], [/frenzy/, 'autopistol'], [/classic|ghost/, 'pistol'],
-];
+/** Weapon ids (the engine's names) → the class our models stand in for. A skin's file is usually named
+ *  after the gun plus the skin ("Reaver_Vandal", "prime-phantom-fp"), so the gun name is what we key on. */
+export const WEAPON_IDS: Readonly<Record<string, string>> = {
+  classic: 'pistol', ghost: 'pistol', shorty: 'sawnoff', frenzy: 'autopistol', sheriff: 'handcannon',
+  stinger: 'smg', spectre: 'smg', bucky: 'pump', judge: 'shotgun', bulldog: 'rifle', vandal: 'rifle',
+  phantom: 'carbine', guardian: 'marksman', marshal: 'marksman', outlaw: 'marksman', operator: 'sniper',
+  ares: 'lmg', odin: 'lmg',
+};
+const WEAPON_CLASS_KEYS = new Set(Object.values(WEAPON_IDS));
 const PROP_RES: ReadonlyArray<readonly [RegExp, string]> = [
   [/spike|bomb/, 'spike'], [/smoke/, 'smoke'], [/wall/, 'wall'], [/molly|molotov|area|fire/, 'area'], [/flash/, 'flash'], [/orb/, 'orb'],
 ];
@@ -579,10 +584,49 @@ const flat = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
  * name, or an ability-prop word. Pure; nothing is fitted, and an empty hint leaves the glTF-based guess.
  */
 export function hintFromFileName(fileName: string, agents: readonly HintAgent[]): FileNameHint {
+  // a relative path ("agents/yoru/fp.glb", "weapons/vandal/reaver.glb"): the file name decides first;
+  // folders fill in only what the name does not say (agent / gun), nearest folder first
+  const parts = fileName.split(/[\\/]/).filter(Boolean);
+  if (parts.length > 1) {
+    const own = hintFromName(parts[parts.length - 1]!, agents);
+    // the name already says who/what: a gun, an agent, or an agent-scoped prop (a bare "smoke" does not)
+    const ownHasSubject = own.kind === 'weapon' || (own.kind === 'prop' ? !!own.key?.includes(':') : own.key !== undefined && own.key !== 'default');
+    if (ownHasSubject) return own;
+    for (let i = parts.length - 2; i >= 0; i--) {
+      const dirHint = hintFromName(parts[i]!, agents);
+      if (dirHint.kind === 'weapon') {
+        const skin = own.reasons.length || stemTokens(parts[parts.length - 1]!).length ? stemTokens(parts[parts.length - 1]!).filter((t) => !FP_TOKENS.has(t) && !CS_TOKENS.has(t) && !/^(v\d+|lod\d*|\d+|skin|weapon|wpn|gun|model)$/.test(t)).join(' ') || undefined : undefined;
+        return { kind: 'weapon', key: dirHint.key, skin, reasons: [`폴더 "${parts[i]}"에서 무기 "${dirHint.key}"`, ...(skin ? [`스킨 "${skin}"`] : [])] };
+      }
+      if (dirHint.key && dirHint.key !== 'default' && !dirHint.key.includes(':')) {
+        const agent = dirHint.key;
+        const reasons = [`폴더 "${parts[i]}"에서 요원 "${agent}"`, ...own.reasons];
+        if (own.kind === 'firstPerson') return { kind: 'firstPerson', key: agent, reasons };
+        if (own.kind === 'prop' && own.key && own.key !== 'spike') return { kind: 'prop', key: `${agent}:${own.key}`, reasons };
+        return { kind: own.kind, key: agent, reasons };
+      }
+    }
+    return own;
+  }
+  return hintFromName(fileName, agents);
+}
+
+const stemTokens = (name: string): string[] => name.replace(/\.[^.]+$/, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+function hintFromName(fileName: string, agents: readonly HintAgent[]): FileNameHint {
   const base = fileName.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '').toLowerCase();
   const tokens = base.split(/[^a-z0-9]+/).filter(Boolean);
   const joined = tokens.join('');
   const reasons: string[] = [];
+  // A gun name wins over everything else: skin names are free text ("Sovereign", "Neo Frontier") and may
+  // look like an agent, and a skin's "_fp" means the first-person weapon, not an agent's arms.
+  const weaponId = Object.keys(WEAPON_IDS).find((w) => tokens.includes(w)) ?? Object.keys(WEAPON_IDS).find((w) => joined.includes(w));
+  if (weaponId) {
+    const skinTokens = tokens.filter((t) => !t.includes(weaponId) && !FP_TOKENS.has(t) && !CS_TOKENS.has(t) && !/^(v\d+|lod\d*|\d+|skin|weapon|wpn|gun|model)$/.test(t));
+    const skin = skinTokens.join(' ') || undefined;
+    reasons.push(`파일명에서 무기 "${weaponId}"(${WEAPON_IDS[weaponId]})${skin ? ` · 스킨 "${skin}"` : ''}`);
+    return { kind: 'weapon', key: weaponId, skin, reasons };
+  }
   let agent: string | undefined, best = 0;
   for (const a of agents) {
     for (const k of new Set([flat(a.slug), flat(a.name)])) {
@@ -593,13 +637,11 @@ export function hintFromFileName(fileName: string, agents: readonly HintAgent[])
   }
   const fp = tokens.some((t) => FP_TOKENS.has(t)) || /firstperson|viewmodel/.test(joined);
   const cs = tokens.some((t) => CS_TOKENS.has(t)) || /thirdperson|fullbody/.test(joined);
-  const weapon = WEAPON_RES.find(([re]) => re.test(joined))?.[1];
   const prop = PROP_RES.find(([re]) => tokens.some((t) => re.test(t)))?.[1];
   if (agent) reasons.push(`파일명에서 요원 "${agent}"`);
   if (fp && !cs) { reasons.push('파일명 표기: 1인칭(fp)'); return { kind: 'firstPerson', key: agent ?? 'default', reasons }; }
   if (cs && !fp) { reasons.push('파일명 표기: 전신(cs)'); return { kind: 'character', key: agent, reasons }; }
   if (prop && agent && prop !== 'spike') { reasons.push(`파일명에서 스킬 "${prop}"`); return { kind: 'prop', key: `${agent}:${prop}`, reasons }; }
-  if (weapon && !agent) { reasons.push(`파일명에서 무기 → ${weapon}`); return { kind: 'weapon', key: weapon, reasons }; }
   if (prop && !agent) { reasons.push(`파일명에서 스킬 "${prop}"`); return { kind: 'prop', key: prop, reasons }; }
   return { key: agent, reasons };
 }
@@ -607,11 +649,17 @@ export function hintFromFileName(fileName: string, agents: readonly HintAgent[])
 /** Slot key for `kind` from a file-name hint, when the hint fits that kind; else the kind default. */
 export function keyForKind(kind: ImportKind, hint: FileNameHint | undefined): string {
   if (hint?.key) {
-    const isAgentKey = !hint.key.includes(':') && !(WEAPON_RES.some(([, c]) => c === hint.key)) && !PROP_RES.some(([, k]) => k === hint.key);
+    const isAgentKey = !hint.key.includes(':') && !(hint.key in WEAPON_IDS) && !WEAPON_CLASS_KEYS.has(hint.key) && !PROP_RES.some(([, k]) => k === hint.key);
     if ((kind === 'character' || kind === 'firstPerson') && isAgentKey && hint.key !== 'default') return hint.key;
     if (kind === hint.kind) return hint.key;
   }
   return defaultKeyFor(kind);
+}
+
+/** Material names declared by a glTF (what sidecar textures are bound to). */
+export function materialNamesOf(json: unknown): string[] {
+  const mats = (json as { materials?: unknown })?.materials;
+  return Array.isArray(mats) ? mats.map((m, i) => (typeof (m as { name?: unknown })?.name === 'string' ? (m as { name: string }).name : `material_${i}`)) : [];
 }
 
 function defaultKeyFor(kind: ImportKind): string {
@@ -632,6 +680,8 @@ export interface ImportEntry {
   readonly key: string;
   /** path the file was saved at, relative to the pack folder. */
   readonly file: string;
+  /** sidecar textures bound by material name (pack-materials.ts), when the model came with them. */
+  readonly materials?: MaterialTable;
   readonly scale: number;
   readonly forwardAxis: Axis;
   readonly originY: number;
@@ -655,6 +705,11 @@ const pick = <T extends string>(obj: Record<string, string>, allowed: readonly T
 
 /** Build the single pack.json slot object for one entry (validatePack-compatible). */
 export function buildSlot(e: ImportEntry): Record<string, unknown> {
+  const m = e.materials && Object.keys(e.materials).length ? { materials: e.materials } : {};
+  return { ...buildSlotCore(e), ...m };
+}
+
+function buildSlotCore(e: ImportEntry): Record<string, unknown> {
   if (e.kind === 'character') {
     const humanoid = e.humanoid ? Object.fromEntries(Object.entries(e.humanoid).filter(([, v]) => v)) : {};
     return {
