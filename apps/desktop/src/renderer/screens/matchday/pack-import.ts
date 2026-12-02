@@ -239,10 +239,14 @@ const HUMANOID_KEYS: Record<HumanoidBone, BoneSpec> = {
   foreArmR: { keys: ['forearm', 'lowerarm', 'loarm', 'elbow'], side: 'R', avoid: ['hand', 'finger', 'upper', 'wrist', 'ndl', 'twist'] },
   handL: { keys: ['hand', 'wrist'], side: 'L', avoid: ['thumb', 'index', 'middle', 'ring', 'pinky', 'finger', 'fore', 'lower', 'upper', 'shoulder', 'clavicle', 'palm'] },
   handR: { keys: ['hand', 'wrist'], side: 'R', avoid: ['thumb', 'index', 'middle', 'ring', 'pinky', 'finger', 'fore', 'lower', 'upper', 'shoulder', 'clavicle', 'palm'] },
-  thighL: { keys: ['thigh', 'upleg', 'upperleg'], side: 'L', avoid: ['lower', 'calf', 'shin', 'foot', 'toe', 'knee', 'ball'] },
-  thighR: { keys: ['thigh', 'upleg', 'upperleg'], side: 'R', avoid: ['lower', 'calf', 'shin', 'foot', 'toe', 'knee', 'ball'] },
-  calfL: { keys: ['calf', 'shin', 'lowerleg', 'loleg', 'leg'], side: 'L', avoid: ['up', 'upper', 'thigh', 'foot', 'toe', 'ball'] },
-  calfR: { keys: ['calf', 'shin', 'lowerleg', 'loleg', 'leg'], side: 'R', avoid: ['up', 'upper', 'thigh', 'foot', 'toe', 'ball'] },
+  // 'hip' (sided) is the Riot/VALORANT rig's name for the thigh — the same joint-named convention as the
+  // arm's Shoulder/Elbow. The central hips root is "Pelvis" (an exact 1.0 match), so a per-side "L_Hip"
+  // never outscores it for the root; here it is sided, so it only claims the thigh.
+  thighL: { keys: ['thigh', 'upleg', 'upperleg', 'hip'], side: 'L', avoid: ['lower', 'calf', 'shin', 'foot', 'toe', 'knee', 'ball', 'twist', 'pelvis'] },
+  thighR: { keys: ['thigh', 'upleg', 'upperleg', 'hip'], side: 'R', avoid: ['lower', 'calf', 'shin', 'foot', 'toe', 'knee', 'ball', 'twist', 'pelvis'] },
+  // 'knee' is the VALORANT name for the calf (the lower-leg bone pivoting at the knee).
+  calfL: { keys: ['calf', 'shin', 'lowerleg', 'loleg', 'knee', 'leg'], side: 'L', avoid: ['up', 'upper', 'thigh', 'foot', 'toe', 'ball', 'twist'] },
+  calfR: { keys: ['calf', 'shin', 'lowerleg', 'loleg', 'knee', 'leg'], side: 'R', avoid: ['up', 'upper', 'thigh', 'foot', 'toe', 'ball', 'twist'] },
   footL: { keys: ['foot', 'ankle'], side: 'L', avoid: ['toe', 'ball', 'leg'] },
   footR: { keys: ['foot', 'ankle'], side: 'R', avoid: ['toe', 'ball', 'leg'] },
 };

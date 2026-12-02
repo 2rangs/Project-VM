@@ -373,3 +373,22 @@ test('autoHumanoid still maps Mixamo arms (Shoulder = clavicle there, no separat
   assert.equal(bones.upperArmR, 'mixamorig:RightArm', 'Mixamo Arm stays the upper arm');
   assert.equal(bones.foreArmR, 'mixamorig:RightForeArm');
 });
+
+test('autoHumanoid maps VALORANT-style legs by joint name (Hip→thigh, Knee→calf) without stealing the hips root', () => {
+  // Parallel to the arm (Shoulder/Elbow): the thigh is "Hip" and the calf "Knee" (foot keeps its name).
+  // The central root must stay on Pelvis, not a per-side L_Hip.
+  const names = ['Pelvis', 'Spine1', 'Spine2', 'Neck', 'Head',
+    'L_Hip', 'L_Knee', 'L_Foot', 'R_Hip', 'R_Knee', 'R_Foot'];
+  const { bones } = autoHumanoid(names);
+  assert.equal(bones.hips, 'Pelvis', 'central root stays Pelvis, not L_Hip');
+  assert.equal(bones.thighL, 'L_Hip', 'Hip bone → thigh');
+  assert.equal(bones.calfL, 'L_Knee', 'Knee bone → calf');
+  assert.equal(bones.thighR, 'R_Hip');
+  assert.equal(bones.calfR, 'R_Knee');
+  // the common segment-named conventions still map (regression guard)
+  for (const [t, c] of [['L_Thigh', 'L_Calf'], ['L_UpLeg', 'L_LowLeg'], ['thigh_l', 'calf_l']]) {
+    const b = autoHumanoid(['Pelvis', t, c, 'L_Foot']).bones;
+    assert.equal(b.thighL, t, `${t} still maps`); assert.equal(b.calfL, c, `${c} still maps`);
+    assert.equal(b.hips, 'Pelvis');
+  }
+});
