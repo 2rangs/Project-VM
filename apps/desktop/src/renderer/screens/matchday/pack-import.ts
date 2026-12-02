@@ -509,9 +509,10 @@ export interface ImportProposal {
 }
 
 /** Produce the auto-proposal for one file at a chosen (or guessed) kind. The wizard overrides freely. */
-export function proposeImport(summary: GltfSummary, forcedKind?: ImportKind): ImportProposal {
+export function proposeImport(summary: GltfSummary, forcedKind?: ImportKind, hint?: FileNameHint): ImportProposal {
   const kindGuess = guessKind(summary);
-  const kind = forcedKind ?? kindGuess.kind;
+  // the file name's explicit fp/cs/weapon/prop mark beats the shape guess; a forced kind beats both
+  const kind = forcedKind ?? hint?.kind ?? kindGuess.kind;
   const warnings: string[] = [];
   const scale = kind === 'character' ? estimateScale(summary.box) : 1;
   const forwardAxis = kind === 'character' ? estimateForwardAxis(summary.box) : '+z';
@@ -548,10 +549,69 @@ export function proposeImport(summary: GltfSummary, forcedKind?: ImportKind): Im
 
   return {
     kind, kindGuess, summary,
-    suggestedKey: defaultKeyFor(kind),
+    suggestedKey: keyForKind(kind, hint),
     scale, forwardAxis, originY: estimateOriginY(),
     bones, boneConf, humanoid, humanoidConf, weaponBone, clips, clipConf, muzzle, warnings,
   };
+}
+
+// ── file-name hint: "cypher_fp.glb" → first-person arms for Cypher ───────────────────────────────
+
+/** Agent list entry the hint matches against: the runtime slug and the display name ("KAY/O"). */
+export interface HintAgent { readonly slug: string; readonly name: string }
+export interface FileNameHint { readonly kind?: ImportKind; readonly key?: string; readonly reasons: string[] }
+
+const FP_TOKENS = new Set(['fp', '1p', '1st', 'firstperson', 'arms', 'arm', 'viewmodel', 'vm', 'hands']);
+const CS_TOKENS = new Set(['cs', '3p', 'tp', 'thirdperson', 'body', 'char', 'character', 'fullbody', 'full', 'tpose']);
+const WEAPON_RES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/phantom/, 'carbine'], [/guardian|marshal|outlaw/, 'marksman'], [/vandal|bulldog/, 'rifle'], [/operator/, 'sniper'],
+  [/spectre|stinger/, 'smg'], [/bucky/, 'pump'], [/judge/, 'shotgun'], [/shorty/, 'sawnoff'], [/odin|ares/, 'lmg'],
+  [/sheriff/, 'handcannon'], [/frenzy/, 'autopistol'], [/classic|ghost/, 'pistol'],
+];
+const PROP_RES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/spike|bomb/, 'spike'], [/smoke/, 'smoke'], [/wall/, 'wall'], [/molly|molotov|area|fire/, 'area'], [/flash/, 'flash'], [/orb/, 'orb'],
+];
+const flat = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/**
+ * Read what the user already said in the file name: which agent (slug or display name, as a token or
+ * inside a joined name — "cypher_cs", "KAYO-fp", "Sova FirstPerson"), first-person vs full body, a weapon
+ * name, or an ability-prop word. Pure; nothing is fitted, and an empty hint leaves the glTF-based guess.
+ */
+export function hintFromFileName(fileName: string, agents: readonly HintAgent[]): FileNameHint {
+  const base = fileName.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '').toLowerCase();
+  const tokens = base.split(/[^a-z0-9]+/).filter(Boolean);
+  const joined = tokens.join('');
+  const reasons: string[] = [];
+  let agent: string | undefined, best = 0;
+  for (const a of agents) {
+    for (const k of new Set([flat(a.slug), flat(a.name)])) {
+      if (k.length < 3) continue;
+      const hit = tokens.includes(k) || (k.length >= 4 && joined.includes(k));
+      if (hit && k.length > best) { best = k.length; agent = a.slug; }
+    }
+  }
+  const fp = tokens.some((t) => FP_TOKENS.has(t)) || /firstperson|viewmodel/.test(joined);
+  const cs = tokens.some((t) => CS_TOKENS.has(t)) || /thirdperson|fullbody/.test(joined);
+  const weapon = WEAPON_RES.find(([re]) => re.test(joined))?.[1];
+  const prop = PROP_RES.find(([re]) => tokens.some((t) => re.test(t)))?.[1];
+  if (agent) reasons.push(`파일명에서 요원 "${agent}"`);
+  if (fp && !cs) { reasons.push('파일명 표기: 1인칭(fp)'); return { kind: 'firstPerson', key: agent ?? 'default', reasons }; }
+  if (cs && !fp) { reasons.push('파일명 표기: 전신(cs)'); return { kind: 'character', key: agent, reasons }; }
+  if (prop && agent && prop !== 'spike') { reasons.push(`파일명에서 스킬 "${prop}"`); return { kind: 'prop', key: `${agent}:${prop}`, reasons }; }
+  if (weapon && !agent) { reasons.push(`파일명에서 무기 → ${weapon}`); return { kind: 'weapon', key: weapon, reasons }; }
+  if (prop && !agent) { reasons.push(`파일명에서 스킬 "${prop}"`); return { kind: 'prop', key: prop, reasons }; }
+  return { key: agent, reasons };
+}
+
+/** Slot key for `kind` from a file-name hint, when the hint fits that kind; else the kind default. */
+export function keyForKind(kind: ImportKind, hint: FileNameHint | undefined): string {
+  if (hint?.key) {
+    const isAgentKey = !hint.key.includes(':') && !(WEAPON_RES.some(([, c]) => c === hint.key)) && !PROP_RES.some(([, k]) => k === hint.key);
+    if ((kind === 'character' || kind === 'firstPerson') && isAgentKey && hint.key !== 'default') return hint.key;
+    if (kind === hint.kind) return hint.key;
+  }
+  return defaultKeyFor(kind);
 }
 
 function defaultKeyFor(kind: ImportKind): string {

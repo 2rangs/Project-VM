@@ -40,7 +40,7 @@ export function configFor(quality: GraphicsQuality): GraphicsConfig {
 }
 
 // ── hardware probe (first-run default) ───────────────────────────────────────────────────────
-type GpuClass = 'software' | 'integrated' | 'discrete' | 'unknown';
+type GpuClass = 'software' | 'integrated' | 'apple' | 'discrete' | 'unknown';
 
 /** Read the GPU name via WebGL and bucket it. A throwaway context — not the match renderer. */
 export function detectGpu(): GpuClass {
@@ -54,6 +54,8 @@ export function detectGpu(): GpuClass {
     gl.getExtension('WEBGL_lose_context')?.loseContext();
     if (/swiftshader|llvmpipe|software|microsoft basic|basic render/.test(s)) return 'software';
     if (/nvidia|geforce|quadro|radeon rx|radeon pro|amd\b|discrete/.test(s)) return 'discrete';
+    // Apple silicon (M1+) GPUs run the 3D wall comfortably — not a low-spec integrated part.
+    if (/apple m\d|apple gpu|\bm[1-9]\b/.test(s)) return 'apple';
     if (/intel|uhd|iris|hd graphics|apple|adreno|mali|integrated|vega\b/.test(s)) return 'integrated';
     return 'unknown';
   } catch { return 'unknown'; }
@@ -65,19 +67,26 @@ export function detectQuality(): GraphicsQuality {
   if (gpu === 'software') return 'low';
   const cores = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 4;
   const mem = (typeof navigator !== 'undefined' && (navigator as { deviceMemory?: number }).deviceMemory) || 8; // GB (Chromium caps at 8)
+  if (gpu === 'apple') return cores >= 8 ? 'high' : 'medium';
   const screenW = (typeof window !== 'undefined' && window.screen?.width) || 1920;
   if (gpu === 'discrete' && cores >= 8 && mem >= 16) return 'high';
-  const weak = [gpu === 'integrated', cores <= 4, mem <= 8, screenW <= 1366].filter(Boolean).length;
+  // deviceMemory is capped at 8 by Chromium, so 8 means "8 GB or more": only < 8 is a weak signal.
+  const weak = [gpu === 'integrated', cores <= 4, mem < 8, screenW <= 1366].filter(Boolean).length;
   return weak >= 2 ? 'low' : 'medium';
 }
 
 // ── persistence + React context ───────────────────────────────────────────────────────────────
 const KEY = 'pv-graphics-quality';
+/** Set when the manager picked the quality in settings. Without it the stored value was only an
+ * earlier auto-detection, and is re-detected (an older probe put every Mac on low: no team cams). */
+const KEY_USER = 'pv-graphics-quality-user';
 
 function initialQuality(): GraphicsQuality {
   try {
     const v = globalThis.localStorage?.getItem(KEY);
-    if (v === 'low' || v === 'medium' || v === 'high') return v;
+    const chosen = globalThis.localStorage?.getItem(KEY_USER) === '1';
+    // A stored medium/high stands; a stored low is trusted only if the manager chose it.
+    if (v === 'medium' || v === 'high' || (chosen && v === 'low')) return v;
   } catch { /* no storage */ }
   const auto = detectQuality();
   try { globalThis.localStorage?.setItem(KEY, auto); } catch { /* no storage */ }
@@ -91,7 +100,7 @@ export function GraphicsProvider({ children }: { children: ReactNode }) {
   const [quality, setQualityState] = useState<GraphicsQuality>(initialQuality);
   const setQuality = useCallback((q: GraphicsQuality) => {
     setQualityState(q);
-    try { globalThis.localStorage?.setItem(KEY, q); } catch { /* no storage */ }
+    try { globalThis.localStorage?.setItem(KEY, q); globalThis.localStorage?.setItem(KEY_USER, '1'); } catch { /* no storage */ }
   }, []);
   const value = useMemo<GraphicsCtx>(() => ({ quality, config: configFor(quality), setQuality }), [quality, setQuality]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

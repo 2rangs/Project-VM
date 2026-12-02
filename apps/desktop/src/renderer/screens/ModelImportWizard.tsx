@@ -7,14 +7,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { bridge } from '../platform.ts';
 import {
-  gltfJsonFromBuffer, summarizeGltf, proposeImport, buildPackJson, buildSlot,
+  gltfJsonFromBuffer, summarizeGltf, proposeImport, hintFromFileName, buildPackJson, buildSlot,
   type ImportKind, type ImportProposal, type ImportEntry,
 } from './matchday/pack-import.ts';
 import {
   validatePack, CHAR_BONES, CHAR_CLIPS, FP_CLIPS, WEAPON_CLIPS, HUMANOID_BONES, humanoidIsDrivable,
   type Axis, type CharBone, type HumanoidBone, type CharacterSlot,
 } from './matchday/model-packs.ts';
-import { agentTargets, weaponTargets, propTargets } from './matchday/pack-targets.ts';
+import { agentTargets, weaponTargets, propTargets, AGENTS } from './matchday/pack-targets.ts';
 import { loadCharacter, loadWeapon, loadFirstPerson, loadProp, parseGltf, orientCharacter } from './matchday/model-pack-loader.ts';
 import { summarizeSlot, downscaleTextures, PACK_BUDGET, loadUserPack } from './matchday/model-pack-source.ts';
 import { HumanoidRetarget, bakeClips } from './matchday/pack-retarget.ts';
@@ -112,7 +112,7 @@ export function ModelImportWizard({ onApplied }: { onApplied?: () => void }) {
         const json = gltfJsonFromBuffer(buf);
         if (!json) { setStatus(`${f.name}: glTF로 읽을 수 없습니다(손상/비표준).`); continue; }
         const summary = summarizeGltf(json);
-        const proposal = proposeImport(summary);
+        const proposal = proposeImport(summary, undefined, hintFromFileName(f.name, AGENTS));
         const file = safeImportPath(f.name, taken);
         const res = await bridge.packWriteFile(file, new Uint8Array(buf));
         if (!res.ok) { setStatus(`${f.name}: 복사 실패 — ${res.error ?? ''}`); continue; }
@@ -214,7 +214,7 @@ function ItemEditor({ item, onChange, onRemove, onOptimize, onBake }: { item: Wi
 
   const changeKind = (kind: ImportKind) => {
     // re-propose from the same summary for the new kind, keep the saved file
-    const p = proposeImport(s, kind);
+    const p = proposeImport(s, kind, hintFromFileName(item.name, AGENTS));
     onChange({ kind, key: p.suggestedKey, scale: p.scale, forwardAxis: p.forwardAxis, originY: p.originY, bones: { ...p.bones }, humanoid: { ...p.humanoid }, weaponBone: p.weaponBone ?? '', clips: { ...p.clips }, muzzle: p.muzzle, proposal: { ...item.proposal } });
   };
 
