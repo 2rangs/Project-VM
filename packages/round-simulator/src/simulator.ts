@@ -52,6 +52,8 @@ import type {
   TrackFrame,
   NavTraceEvent,
 } from "./types.js";
+import { DEFAULT_DRAWN_WEAPON, DrawnWeapons, firstSightMs, hashUnit } from "./drawn-weapon.js";
+import { barrierAreas } from "./buy-phase.js";
 import { AVERAGE_TRAITS, BODY_OVERLAP_UNITS, LEGACY_STOP_MS, DEFAULT_CONFIG, type AbilityCue, type PlantRecord, type RoundStats, type ShotCue } from "./types.js";
 import {
   BODY_HALF_WIDTH, abilityCastCueConfidence, angleAdvantageDelays, clutchReactionMs, crossfirePenaltyMs, infoWeight as infoFreshness,
@@ -394,6 +396,10 @@ export class RoundSimulator {
     // Navigation: every player takes its own standing spot; from here on only the executor moves them.
     this.mover = new MovementExecutor(this.spatial, { runUnitsPerSec: RUN_UNITS_PER_SEC, walkUnitsPerSec: WALK_UNITS_PER_SEC });
     this.mover.reset(state.players);
+    // Drawn weapon (config.drawnWeapon): what each body holds decides its run speed. Off → no hook.
+    this.drawn = this.cfg.drawnWeapon ? new DrawnWeapons({ ...DEFAULT_DRAWN_WEAPON, ...(typeof this.cfg.drawnWeapon === "object" ? this.cfg.drawnWeapon : {}) }) : null;
+    this.travelMsCache.clear(); this.sightZonesCache.clear(); this.enemyReach = null;
+    this.attachDrawn();
     this.spikeRunner = null;
     this.plantPlans.clear();
     this.guardPosts.clear();
@@ -440,8 +446,10 @@ export class RoundSimulator {
       });
       this.mover = new MovementExecutor(this.spatial, { runUnitsPerSec: RUN_UNITS_PER_SEC, walkUnitsPerSec: WALK_UNITS_PER_SEC });
       this.mover.reset(state.players);
+      this.attachDrawn(); // the round's executor is new: it needs the run-speed hook again
       this.publishZones(state);
     }
+    if (this.drawn) this.initEnemyReach(state, buyPhase !== null);
 
     const push = (e: SimEvent) => events.push(e);
     push({ kind: "roundStart", tick: 0, elapsedMs: 0 });
@@ -553,6 +561,7 @@ export class RoundSimulator {
           }
         }
         this.prevPos.set(p.id, { x: p.position.x, y: p.position.y });
+        this.decideDrawn(p, state);
         // a jiggler is back behind its cover until it has re-acquired (then it re-peeks)
         if (!((this.coverUntil.get(p.id) ?? 0) > state.elapsedMs)) this.mover.step(p, dt, alive, hooks);
         // A stationary player aims at its hold zone (aimZone → targetZone → default enemy choke),
@@ -805,7 +814,7 @@ export class RoundSimulator {
         tracks.push({
           tick: state.tick, elapsedMs: state.elapsedMs,
           players: state.players.map((p) => {
-            const base = { id: p.id, side: p.side, x: p.position.x, y: p.position.y, z: p.position.z, alive: p.alive };
+            const base = { id: p.id, side: p.side, x: p.position.x, y: p.position.y, z: p.position.z, alive: p.alive, ...(p.alive && this.drawn?.isKnifeOut(p.id) ? { knife: true as const } : {}) };
             // dead before this tick: no sight. Killed on it: the sight it had when the duel began.
             if (!p.alive && !killedNow.has(p.id)) return base;
             // the sight the engagement step decided on this tick (resolveEngagements' `sees`)
@@ -845,6 +854,7 @@ export class RoundSimulator {
       },
       roster: Object.fromEntries(state.players.map((p) => [p.id, p.side])),
       tracks: this.cfg.recordTracks ? tracks : undefined,
+      ...(this.drawn ? { drawnWeapon: { ...this.drawn.tally } } : {}),
       ...(buyPhase ? { buyPhase: { durationMs: buyPhase.durationMs, ...(this.cfg.recordTracks ? { tracks: buyPhase.frames } : {}), setups: buyPhase.setups } } : {}),
       navTrace: this.cfg.traceCommands || this.cfg.recordTracks ? navEvents : undefined,
       perception: this.cfg.recordPerception
@@ -1824,6 +1834,105 @@ export class RoundSimulator {
   /** The round's movement styles (config.movementStyle), or null. */
   private styles: RoundMovementStyles | null = null;
 
+  /** Drawn-weapon state for the round (config.drawnWeapon), or null. */
+  private drawn: DrawnWeapons | null = null;
+  /** Run time between two zones' standing points (ms), cached for the round (the floor does not change). */
+  private readonly travelMsCache = new Map<string, number>();
+  private travelMs(from: string, to: string): number {
+    if (from === to) return 0;
+    const key = `${from}>${to}`;
+    let ms = this.travelMsCache.get(key);
+    if (ms === undefined) { ms = this.spatial.shortestTravelTimeMs(from, to, "run") ?? Number.POSITIVE_INFINITY; this.travelMsCache.set(key, ms); }
+    return ms;
+  }
+  /** Give the round's executor the drawn-weapon run-speed hook (config.drawnWeapon). */
+  private attachDrawn(): void {
+    const drawn = this.drawn;
+    if (drawn) this.mover.runScale = (p) => drawn.speedScale(p.id, this.weapons[p.weaponId]?.category ?? "Rifles");
+  }
+  /**
+   * Per side, the run time (ms) from where it could stand when the barriers dropped to each zone. A
+   * side is free behind its barrier for the whole buy phase (buy-phase.ts barrierAreas), so every zone
+   * of that area — and wherever its players actually stood at tick 0 — is 0: a defender may be holding
+   * its site the moment the round goes live. Beyond the area it is the run from the area's nearest zone.
+   */
+  private enemyReach: Record<Side, Map<string, number>> | null = null;
+  private initEnemyReach(state: SimState, hadBuyPhase: boolean): void {
+    const startOf = (side: Side) => state.players.filter((p) => p.side === side).map((p) => p.zoneId);
+    const areas = hadBuyPhase ? barrierAreas(this.spatial, startOf("defense")) : { attack: new Set<string>(), defense: new Set<string>() };
+    const reach = (side: Side): Map<string, number> => {
+      const from = [...new Set([...areas[side], ...startOf(side)])];
+      const out = new Map<string, number>();
+      for (const z of this.spatial.zones) {
+        let best = Number.POSITIVE_INFINITY;
+        for (const f of from) { const ms = this.travelMs(f, z.id); if (ms < best) best = ms; if (best === 0) break; }
+        out.set(z.id, best);
+      }
+      return out;
+    };
+    this.enemyReach = { attack: reach("attack"), defense: reach("defense") };
+  }
+  /** Zones a holder standing in `zone` can see into (itself included), cached for the round. */
+  private readonly sightZonesCache = new Map<string, readonly string[]>();
+  private sightZones(zone: string): readonly string[] {
+    let v = this.sightZonesCache.get(zone);
+    if (!v) { v = [zone, ...this.spatial.visibleZonesFrom(zone).filter((z) => z !== zone)]; this.sightZonesCache.set(zone, v); }
+    return v;
+  }
+  /**
+   * Soonest `p` can be in an enemy's sights, by what its side can know (drawn-weapon.ts):
+   *
+   *     contact = min over zones Z of  max( T_me(sight of Z),  T_enemy(Z) − elapsed )
+   *
+   * Z is anywhere an enemy could stand: T_enemy(Z) is its run time there from where it could be when
+   * the barriers dropped (initEnemyReach), so once the round is older than that it may ALREADY be holding Z (the term is ≤ 0) and what is left is my own
+   * run time to the nearest floor a holder in Z sees — zero if I am standing on it. Before that it is
+   * a race to Z. A zone the side believes threatened counts as occupied now. Both a runner coming at
+   * me and a holder I am walking into are the same expression.
+   */
+  private contactMsFor(p: SimPlayer, state: SimState, threatLevel: number): number {
+    const enemySide: Side = p.side === "attack" ? "defense" : "attack";
+    const reach = this.enemyReach?.[enemySide];
+    const believed = new Set<string>();
+    for (const t of this.beliefNow[p.side]?.threatZones ?? []) if (t.threatLevel >= threatLevel) believed.add(t.zoneId);
+    // My run time to a zone is measured from where I AM on my route, not from my zone's standing point:
+    // the time left to the next zone on the route, then zone to zone from there. (Zone-to-zone alone
+    // stays flat across a long zone and collapses at its far edge — too late to raise a gun.)
+    const next = this.mover.isMoving(p) ? this.mover.nextZoneOf(p) : null;
+    const toNext = next && next !== p.zoneId ? Math.max(0, this.mover.msToNextZone(p) ?? 0) : null;
+    const myMs = (v: string): number => {
+      if (v === p.zoneId) return 0;
+      const direct = this.travelMs(p.zoneId, v);
+      return toNext !== null ? Math.min(direct, toNext + this.travelMs(next!, v)) : direct;
+    };
+    let best = Number.POSITIVE_INFINITY;
+    for (const z of this.spatial.zones) {
+      const enemyMs = believed.has(z.id) ? 0 : (reach?.get(z.id) ?? Number.POSITIVE_INFINITY) - state.elapsedMs;
+      if (enemyMs >= best) continue;
+      let mine = Number.POSITIVE_INFINITY;
+      for (const v of this.sightZones(z.id)) { const ms = myMs(v); if (ms < mine) mine = ms; if (mine === 0) break; }
+      const ms = firstSightMs(mine, enemyMs);
+      if (ms < best) best = ms;
+    }
+    return best;
+  }
+  /** Hold the knife or the gun this tick (config.drawnWeapon); the mover reads the result as run speed. */
+  private decideDrawn(p: SimPlayer, state: SimState): void {
+    const drawn = this.drawn;
+    if (!drawn) return;
+    const weapon = this.weapons[p.weaponId];
+    const equipMs = weapon?.equipTimeMs ?? 1000;
+    // one misjudgement per decision interval, so the estimate does not flicker tick to tick
+    const slot = Math.floor(state.tick / Math.max(1, this.cfg.decisionIntervalTicks));
+    let idHash = 0; for (let i = 0; i < p.id.length; i++) idHash = (Math.imul(idHash, 31) + p.id.charCodeAt(i)) | 0;
+    drawn.decide(p.id, {
+      running: p.moveMode === "run" && this.mover.isMoving(p),
+      contactMs: this.contactMsFor(p, state, drawn.params.threatLevel),
+      equipMs, gameSense: (p.traits ?? AVERAGE_TRAITS).gameSense,
+      u: hashUnit(this.cfg.seed, idHash, slot), nowMs: state.elapsedMs,
+    });
+  }
+
   /** The threat level a side's belief puts on a zone (0 when it has none). */
   private threatOf(side: Side, zoneId: string): number {
     for (const t of this.beliefNow[side]?.threatZones ?? []) if (t.zoneId === zoneId) return t.threatLevel;
@@ -2059,6 +2168,11 @@ export class RoundSimulator {
           const speed = (pusher.moveMode === "run" ? RUN_UNITS_PER_SEC : WALK_UNITS_PER_SEC) * (this.weapons[pusher.weaponId]?.runSpeedMultiplier ?? 1);
           aAngleMs = aWatched ? smokeExitDelayMs(speed) : 0;
           bAngleMs = bWatched ? smokeExitDelayMs(speed) : 0;
+        }
+        // Drawn weapon: a player met with the knife out, or mid-draw, owes the rest of its equip time.
+        if (this.drawn) {
+          aAngleMs += this.drawn.contactDebtMs(a.id, this.weapons[a.weaponId]?.equipTimeMs ?? 1000, state.elapsedMs, a.side);
+          bAngleMs += this.drawn.contactDebtMs(b.id, this.weapons[b.weaponId]?.equipTimeMs ?? 1000, state.elapsedMs, b.side);
         }
         const aPeek = peek && peek.peeker === a ? peek : undefined;
         const bPeek = peek && peek.peeker === b ? peek : undefined;

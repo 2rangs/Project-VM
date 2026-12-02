@@ -193,6 +193,13 @@ export interface MatchConfig {
    * ships behind this flag pending a recalibration pass. docs/handoff/pv7-wall-sight.md.
    */
   readonly wallSight?: boolean;
+  /**
+   * Drawn weapon (round-simulator SimConfig.drawnWeapon; docs/ENGINE_TRUTH.md §13): a runner holds the
+   * knife while no enemy can reach it sooner than its gun takes to raise, and runs faster for it; a gun
+   * up runs at its class's share of that speed; contact mid-draw owes the rest of the equip time.
+   * `true` uses the default parameters, an object overrides them. Default off (one run speed for all).
+   */
+  readonly drawnWeapon?: boolean | Partial<import("@pv/round-simulator").DrawnWeaponParams>;
   /** Sound detail: landings off drops, gunfire masking (SimConfig.soundDetail; ENGINE_TRUTH §9). Default off. */
   readonly soundDetail?: boolean;
   /**
@@ -358,6 +365,8 @@ export interface RoundRecord {
    * it is what the navigation debug view draws.
    */
   readonly navTrace?: readonly NavTraceEvent[];
+  /** Drawn-weapon tally of the round (config.drawnWeapon): knife time, draws, contacts that owed equip time. */
+  readonly drawnWeapon?: NonNullable<import("@pv/round-simulator").RoundResult["drawnWeapon"]>;
   /** Report-only movement / crowd measurements of the round; present only when `collectStats` is on. */
   readonly stats?: RoundStats;
   /** Per-player gunfire tally (damage / headshots / shots) of the round; present only when `boxScore` is on. */
@@ -925,7 +934,7 @@ export class MatchEngine {
       mapId: config.map,
       matchId: this.matchId,
       roundId: `r${roundNumber}`,
-      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.utilityIntel ? { utilityIntel: true } : {}), ...(config.collectStats ? { collectStats: true } : {}), ...(config.boxScore ? { collectBoxScore: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.wallSight ? { wallSight: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), ...(config.mapAwareRetake ? { mapAwareRetake: true } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...this.simTuning },
+      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.utilityIntel ? { utilityIntel: true } : {}), ...(config.collectStats ? { collectStats: true } : {}), ...(config.boxScore ? { collectBoxScore: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.wallSight ? { wallSight: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), ...(config.mapAwareRetake ? { mapAwareRetake: true } : {}), ...(config.drawnWeapon ? { drawnWeapon: config.drawnWeapon } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...this.simTuning },
     });
     // Clear orders so they do not leak into the next round (the session re-sets them each round).
     this.policies.attack.setOrder(null);
@@ -1027,6 +1036,7 @@ export class MatchEngine {
       }),
       ...(result.navTrace ? { navTrace: result.navTrace } : {}),
       ...(result.stats ? { stats: result.stats } : {}),
+      ...(result.drawnWeapon ? { drawnWeapon: result.drawnWeapon } : {}),
       ...(result.combat ? { combat: result.combat } : {}),
       ...(config.traceEngagements && result.engagementTrace ? { engagements: result.engagementTrace } : {}),
       ...(result.plant ? { plant: result.plant } : {}),
