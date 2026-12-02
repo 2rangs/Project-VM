@@ -640,7 +640,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     // before, the order only relabelled a plan bound to the IGL's own call. No order → unchanged.
     // Only for orders that ask for it (asOpening) — other orders keep the old relabel-only behaviour.
     const forced = this.order?.asOpening ? this.order.strategy : undefined;
-    const opening = forced && strategySide(forced) === view.side ? forced : selectStrategy(view, this.spatial, rng, this.opponentRead, this.siteLetters(), this.midEnabled() ? midCallWeight(this.options.tactics?.midArea) : undefined);
+    const opening = forced && strategySide(forced) === view.side ? forced : selectStrategy(view, this.spatial, rng, this.opponentRead, this.siteLetters(), this.midEnabled() ? midCallWeight(this.options.tactics?.midArea) : undefined, this.options.tactics?.siteBias);
     this.plan = {
       contextId: view.contextId, side: view.side, opening, strategy: opening,
       objective: null, feint: null, executeGo: false, uncommitted: false, slowSide: null, savedFrom: null, chasers: new Set<string>(),

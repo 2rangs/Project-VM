@@ -39,6 +39,7 @@ import {
   loadUltOrbs,
 } from "./setup.js";
 import { loadAbilityCatalog, agentAbilityLoadout, ASCENT_COMP } from "./abilities.js";
+import { mapSiteBias } from "./comp-tactics.js";
 import {
   newTeamEconomy,
   decideTeamBuy,
@@ -250,6 +251,14 @@ export interface MatchConfig {
    * false until gated.
    */
   readonly saverHunt?: boolean;
+  /**
+   * Comp-/map-aware tactics (comp-tactics.ts; default false until gated). When on, the attack IGL's
+   * full-buy site choice is tilted by the map's cited plant-site preference (`MapTactics.siteBias`),
+   * so the simulated plant-site distribution matches real pro play per map instead of the flat
+   * ~50/50 the default path gives. Only maps with a cited prior are affected; the rest are
+   * unchanged. Off → byte-identical to before (no siteBias is attached to the tactics).
+   */
+  readonly compTactics?: boolean;
   /**
    * Minimum throw rates (throws per second of holding a post-plant posture). A player's floor is
    * the larger of their team's and their own entry; nobody throws less often than their floor,
@@ -516,6 +525,12 @@ export class MatchEngine {
     this.spatial = loadSpatial(geometryOf(config));
     this.sq = makeSpatialQuery(this.spatial);
     this.tactics = loadTactics(geometryOf(config), this.spatial);
+    // compTactics (default off): tilt the attack's full-buy site choice by the map's cited plant-site
+    // prior. Off → no siteBias on the tactics, so the IGL keeps its flat per-site choice (unchanged).
+    if (config.compTactics === true) {
+      const siteBias = mapSiteBias(config.map, this.tactics.sites.map((s) => s.site));
+      if (siteBias) this.tactics = { ...this.tactics, siteBias };
+    }
     this.orbs = loadUltOrbs(geometryOf(config));
     this.maxRounds = config.maxRounds ?? 60;
     const ro = config.rosters ?? {};

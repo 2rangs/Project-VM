@@ -140,12 +140,22 @@ export function selectStrategy(
   view: PolicyView, spatial: SpatialQuery, rng: RandomSource, read?: OpponentRead, sites: readonly string[] = ["A", "B"],
   /** Weight of the mid-control call (mid-control.ts midCallWeight: what mid is worth on this map). */
   midWeight = 0.8,
+  /**
+   * ATTACK map site preference (compTactics): a multiplicative factor per site letter, already
+   * normalised so the mean over the map's sites is ≈1 (the caller passes the cited per-map
+   * plant-site prior). Undefined → every site 1 (the default, byte-identical path). It tilts which
+   * site a full buy executes/fakes onto so the plant-site distribution matches real pro play per
+   * map (e.g. Ascent A-favoured, Breeze A-heavy); it never removes a site, so the call stays a
+   * sample and the in-round enemy read and opponent tendency still dominate.
+   */
+  siteWeight?: Readonly<Partial<Record<SiteLetter, number>>>,
 ): TeamStrategy {
   const planted = view.spike.phase === "planted";
   const bias = enemySiteBias(view, spatial);
   // A third site: the same reasoning over three. (A two-site map takes the code below unchanged.)
   const hasC = sites.includes("C");
   const of = (k: SiteLetter): number => bias[k] ?? 0;
+  const sw = (k: SiteLetter): number => siteWeight?.[k] ?? 1;
   const letters: readonly SiteLetter[] = ["A", "B", "C"];
 
   if (view.side === "defense") {
@@ -183,20 +193,21 @@ export function selectStrategy(
     // other two. The cross-round read still only knows A and B, so C carries no tendency factor.
     const thin = (k: SiteLetter): number => 1 + Math.max(0, Math.max(...letters.filter((o) => o !== k).map(of)) - of(k));
     return weightedPick(rng, [
-      ["aExecute", thin("A") * (1 + TENDENCY_WEIGHT * Math.max(0, -defA))],
-      ["bExecute", thin("B") * (1 + TENDENCY_WEIGHT * Math.max(0, defA))],
+      ["aExecute", thin("A") * (1 + TENDENCY_WEIGHT * Math.max(0, -defA)) * sw("A")],
+      ["bExecute", thin("B") * (1 + TENDENCY_WEIGHT * Math.max(0, defA)) * sw("B")],
       ["midControl", midWeight],
-      ["fakeAtoB", (bias.A > bias.B ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, defA))],
-      ["fakeBtoA", (bias.B > bias.A ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, -defA))],
-      ["cExecute", thin("C")],
+      ["fakeAtoB", (bias.A > bias.B ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, defA)) * sw("B")],
+      ["fakeBtoA", (bias.B > bias.A ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, -defA)) * sw("A")],
+      ["cExecute", thin("C") * sw("C")],
     ] as const);
   }
   return weightedPick(rng, [
-    ["aExecute", aWeight],
-    ["bExecute", bWeight],
+    ["aExecute", aWeight * sw("A")],
+    ["bExecute", bWeight * sw("B")],
     ["midControl", 0.8],
-    ["fakeAtoB", (bias.A > bias.B ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, defA))],
-    ["fakeBtoA", (bias.B > bias.A ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, -defA))],
+    // A fake that shows A and hits B plants on B, so it carries B's site preference, and vice-versa.
+    ["fakeAtoB", (bias.A > bias.B ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, defA)) * sw("B")],
+    ["fakeBtoA", (bias.B > bias.A ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, -defA)) * sw("A")],
   ] as const);
 }
 

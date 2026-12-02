@@ -41,6 +41,8 @@
 //   --eco-stack        eco-defence pre-contact stack on (MatchConfig.ecoDefenseStack; default off)
 //   --saver-hunt       attack post-plant saver hunt on (MatchConfig.saverHunt; default off): 1-2 guns
 //                      leave the spike to dig out a hidden saver when a retake is read as abandoned
+//   --comp-tactics     comp-/map-aware tactics on (MatchConfig.compTactics; default off): the attack's
+//                      full-buy site choice is tilted by the map's cited plant-site prior (comp-tactics.ts)
 //   --teams-only       print the paired teams' first-five combat skills as JSON and exit (the
 //                      roster check in tests/test_sim_batch_runner.py uses it)
 //   --mirror           both teams league-average players (every attribute and trait at the
@@ -137,6 +139,22 @@ function batchTeams(mirror: boolean): TeamRef[] {
   return teams;
 }
 
+/** Site letter (A/B/C) a zone id belongs to by prefix; mid/other/null → null. Report-only. */
+function siteOfZone(zone: string | null | undefined): "A" | "B" | "C" | null {
+  if (!zone) return null;
+  const s = String(zone);
+  if (s.startsWith("a-")) return "A";
+  if (s.startsWith("b-")) return "B";
+  if (s.startsWith("c-")) return "C";
+  return null;
+}
+
+/** The site label of the defence's last pre-plant rotation (report-only); null if it never rotated. */
+function lastRotationSite(rotations: ReadonlyArray<{ site: string | null }> | undefined): string | null {
+  if (!rotations || rotations.length === 0) return null;
+  return rotations[rotations.length - 1]!.site;
+}
+
 /** Mean combat skill of a team's first five (what the round fields). */
 function strengthOf(team: TeamRef): number {
   const five = rosterSkills(team.id, 5);
@@ -207,7 +225,7 @@ async function main(): Promise<void> {
   const t0 = Date.now();
   for (let i = 0; i < matches; i++) {
     const [teamA, teamB] = pairFor(i);
-    const config: MatchConfig = { teamA, teamB, map, seed: seedStart + i, collectStats: true, ...(args["gaze"] === true ? { gaze: true } : {}), ...(args["mid-control"] === true ? { midControl: true } : {}), ...(args["plant-tactics"] === true ? { plantTactics: true } : {}), ...(args["sound"] === true ? { soundDetail: true } : {}), ...(args["no-buy-phase"] === true ? { buyPhase: false } : {}), ...(args["style"] === true ? { movementStyle: true } : args["no-style"] === true ? { movementStyle: false } : args["style-off"] ? { movementStyle: Object.fromEntries(String(args["style-off"]).split(",").map((k) => [k.trim(), false])) } : {}), ...(tuning ? { tuning } : {}), ...(maxRounds ? { maxRounds } : {}), ...(enableAbilities ? { enableAbilities: true } : {}), ...(args["ult-orbs"] === true ? { ultOrbs: true } : {}), ...(ownGeometry ? { geometry: "own" as const } : {}), ...(economy ? { economy } : {}), ...(args["no-weapon-modes"] === true ? { weaponModes: false } : args["weapon-modes"] === true ? { weaponModes: true } : {}), ...(args["information"] === true ? { informationLayer: true } : {}), ...(args["eco-stack"] === true ? { ecoDefenseStack: true } : {}), ...(args["saver-hunt"] === true ? { saverHunt: true } : {}) };
+    const config: MatchConfig = { teamA, teamB, map, seed: seedStart + i, collectStats: true, ...(args["gaze"] === true ? { gaze: true } : {}), ...(args["mid-control"] === true ? { midControl: true } : {}), ...(args["plant-tactics"] === true ? { plantTactics: true } : {}), ...(args["sound"] === true ? { soundDetail: true } : {}), ...(args["no-buy-phase"] === true ? { buyPhase: false } : {}), ...(args["style"] === true ? { movementStyle: true } : args["no-style"] === true ? { movementStyle: false } : args["style-off"] ? { movementStyle: Object.fromEntries(String(args["style-off"]).split(",").map((k) => [k.trim(), false])) } : {}), ...(tuning ? { tuning } : {}), ...(maxRounds ? { maxRounds } : {}), ...(enableAbilities ? { enableAbilities: true } : {}), ...(args["ult-orbs"] === true ? { ultOrbs: true } : {}), ...(ownGeometry ? { geometry: "own" as const } : {}), ...(economy ? { economy } : {}), ...(args["no-weapon-modes"] === true ? { weaponModes: false } : args["weapon-modes"] === true ? { weaponModes: true } : {}), ...(args["information"] === true ? { informationLayer: true } : {}), ...(args["eco-stack"] === true ? { ecoDefenseStack: true } : {}), ...(args["saver-hunt"] === true ? { saverHunt: true } : {}), ...(args["comp-tactics"] === true ? { compTactics: true } : {}) };
     const m = runMatch(config);
     if (m.wentToOvertime) otMatches++;
     const strength = { A: strengthOf(teamA), B: strengthOf(teamB) };
@@ -238,6 +256,29 @@ async function main(): Promise<void> {
           defense: r.decisions.plans[def]?.mid ?? null,
           truth: r.mid ? { final: r.mid.final, heldMs: r.mid.heldMs, firstHeld: r.mid.firstHeld } : null,
         } } : {}),
+        // Tactical plan (report-only, never judged): the IGL's opening call and final strategy for each
+        // side, the attack's objective site, its fake show, and the defence's final pre-plant rotation.
+        // Feeds the comp/map diversity analysis (site-selection, execution-type and rotation entropy).
+        // Derived from decisions.plans only — it does NOT change the simulation.
+        tactics: {
+          attack: {
+            opening: r.decisions.plans[atk]?.opening ?? null,
+            strategy: r.decisions.plans[atk]?.strategy ?? null,
+            site: siteOfZone(r.decisions.plans[atk]?.objective ?? null),
+            feint: r.decisions.plans[atk]?.feint ?? null,
+            showers: r.decisions.plans[atk]?.showers ?? null,
+          },
+          defense: {
+            opening: r.decisions.plans[def]?.opening ?? null,
+            strategy: r.decisions.plans[def]?.strategy ?? null,
+            shownSite: r.decisions.plans[def]?.shownSite ?? null,
+            // Pre-plant rotations: how many times the defence re-committed bodies, and where it last
+            // sent them. (The initial 2-1-2 placement is geometry-derived; see engine `defenderStarts`.)
+            rotations: r.decisions.plans[def]?.rotations?.length ?? 0,
+            lastRotationSite: lastRotationSite(r.decisions.plans[def]?.rotations),
+            retake: r.decisions.plans[def]?.retake?.approach ?? null,
+          },
+        },
       });
       totalRounds++;
       reasonCounts[r.reason] = (reasonCounts[r.reason] ?? 0) + 1;
