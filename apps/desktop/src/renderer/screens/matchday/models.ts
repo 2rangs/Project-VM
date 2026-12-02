@@ -844,13 +844,24 @@ export function poseOperator(op: Operator, st: AnimState, tMs: number, phase = 0
     const run = st.locomotion === 'run';
     const stride = (run ? ANIM.runStrideMs : ANIM.walkStrideMs) / Math.max(0.35, run ? st.gait : st.gait / (ANIM.walkSpeedUU / ANIM.runSpeedUU));
     const p = (tMs / stride) * Math.PI * 2 + phase;
-    const amp = run ? 0.55 : 0.32, knee = run ? 1.05 : 0.6;
-    const sw = Math.sin(p) * amp;
-    op.thighL.rotation.z = sw; op.thighR.rotation.z = -sw;
-    op.shinL.rotation.z = -Math.max(0, -Math.sin(p)) * knee - 0.05;
-    op.shinR.rotation.z = -Math.max(0, Math.sin(p)) * knee - 0.05;
-    op.hips.position.y = hipY - (run ? 0.03 : 0.015) + Math.abs(Math.cos(p)) * (run ? 0.045 : 0.025);
-    op.hips.rotation.y = Math.sin(p) * (run ? 0.08 : 0.05);
+    const amp = run ? 0.55 : 0.32, knee = run ? 1.25 : 0.72;
+    // A leg's cycle (phase q): the thigh swings forward on sin(q) — reaching further ahead than it
+    // trails (a hip extends less than it flexes). The KNEE folds while the leg travels forward
+    // (cos(q) > 0, peaking in early swing) so the foot clears the ground, is nearly straight at
+    // heel strike, and gives a little as the weight lands. Folding the knee only at the back of the
+    // stride — a pendulum with a late kink — drags the foot through the floor and reads as a limp.
+    const leg = (q: number): { thigh: number; shin: number } => {
+      const swing = Math.max(0, Math.cos(q + 0.45));                 // forward-swing fold
+      const load = Math.max(0, Math.sin(q - 0.2)) * Math.max(0, -Math.cos(q)); // brief give after heel strike
+      return { thigh: (Math.sin(q) + 0.18) * amp, shin: -(0.06 + knee * Math.pow(swing, 1.4) + (run ? 0.3 : 0.16) * load) };
+    };
+    const lL = leg(p), lR = leg(p + Math.PI);
+    op.thighL.rotation.z = lL.thigh; op.thighR.rotation.z = lR.thigh;
+    op.shinL.rotation.z = lL.shin; op.shinR.rotation.z = lR.shin;
+    // the body is highest over the planted leg (legs passing) and lowest when both feet are apart
+    op.hips.position.y = hipY - (run ? 0.045 : 0.022) + Math.abs(Math.cos(p)) * (run ? 0.05 : 0.026);
+    op.hips.rotation.y = Math.sin(p) * (run ? 0.1 : 0.06);                     // pelvis follows the leading leg
+    op.hips.rotation.x = Math.cos(p) * (run ? 0.035 : 0.025);                  // and drops toward the swinging one
     op.spine.rotation.z = run ? -0.13 : -0.05;
     if (Math.abs(st.strafe) > 0.25) {
       // side-stepping: legs part sideways (hip roll) instead of swinging forward, torso leans into the move

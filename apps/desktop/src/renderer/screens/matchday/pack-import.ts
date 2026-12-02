@@ -8,7 +8,7 @@
 //
 // Kept free of three.js so it is unit-testable against synthetic glTF JSON with Mixamo/UE/Rigify names.
 
-import type { MaterialTable } from './pack-materials.ts';
+import type { MaterialTable, SlotFixups, HeldTable, WeaponTiming } from './pack-materials.ts';
 import {
   CHAR_BONES, CHAR_CLIPS, FP_CLIPS, WEAPON_CLIPS, PROP_SLOT_KEYS, HUMANOID_BONES,
   type Axis, type CharBone, type CharClip, type FpClip, type WeaponClip, type PropKind, type HumanoidBone,
@@ -375,6 +375,10 @@ function isAncestor(byName: Map<string, JointInfo>, child: string, ancestor: str
 
 /** Find a single weapon-mount bone for first-person arms (right hand or an explicit weapon bone). */
 export function autoWeaponBone(names: readonly string[]): BoneGuess {
+  // a rig with a dedicated right "weapon master" bone carries the gun there (it is what the gun's
+  // first-person motion animates) — not on a prop socket or the bare hand
+  const master = names.find((n) => normalizeBoneName(n) === 'rweaponmaster');
+  if (master) return { name: master, confidence: 0.95 };
   const sock = matchBone('weaponSocket', names);
   if (sock.name && sock.confidence >= 0.5) return sock;
   const hand = matchBone('handR', names);
@@ -425,29 +429,43 @@ export interface ClipGuess { readonly name: string | null; readonly confidence: 
 export function matchClipFrom(syns: readonly string[], names: readonly string[]): ClipGuess {
   let best = 0, bestName: string | null = null;
   for (const raw of names) {
-    const n = normClip(raw);
-    let score = 0;
-    for (const syn of syns) {
-      if (n === syn) score = Math.max(score, 1);
-      else if (n.startsWith(syn) || n.endsWith(syn)) score = Math.max(score, 0.8);
-      else if (n.includes(syn)) score = Math.max(score, 0.6);
-    }
+    const score = clipScore(syns, raw);
     if (score > best) { best = score; bestName = raw; }
   }
   return { name: best > 0 ? bestName : null, confidence: best };
+}
+function clipScore(syns: readonly string[], raw: string): number {
+  const n = normClip(raw);
+  let score = 0;
+  for (const syn of syns) {
+    if (n === syn) score = Math.max(score, 1);
+    else if (n.startsWith(syn) || n.endsWith(syn)) score = Math.max(score, 0.8);
+    else if (n.includes(syn)) score = Math.max(score, 0.6);
+  }
+  return score;
 }
 
 function autoClips<T extends string>(syns: Record<T, readonly string[]>, names: readonly string[]): { clips: Partial<Record<T, string>>; conf: Partial<Record<T, number>> } {
   const clips: Partial<Record<T, string>> = {};
   const conf: Partial<Record<T, number>> = {};
-  const used = new Set<string>();
-  // map most-specific first so e.g. "reload" isn't eaten by a loose "fire" rule (independent here, but
-  // we still avoid giving the same clip to two targets)
-  for (const target of Object.keys(syns) as T[]) {
-    const g = matchClipFrom(syns[target], names.filter((n) => !used.has(n)));
-    if (g.name) { clips[target] = g.name; conf[target] = g.confidence; used.add(g.name); }
+  // Strongest (target, clip) pairs claim first, one clip per target and one target per clip — so a loose
+  // contains-match never eats another target's clear clip. Real case: "…BasePistol_S0_Fire" contains the
+  // idle synonym "base"; in target order idle took it and the gun had no fire motion. Ties keep the
+  // declared target order, then clip order.
+  const targets = Object.keys(syns) as T[];
+  const pairs: Array<{ ti: number; ni: number; score: number }> = [];
+  targets.forEach((t, ti) => names.forEach((n, ni) => { const score = clipScore(syns[t], n); if (score > 0) pairs.push({ ti, ni, score }); }));
+  pairs.sort((a, b) => b.score - a.score || a.ti - b.ti || a.ni - b.ni);
+  const used = new Set<number>();
+  for (const { ti, ni, score } of pairs) {
+    const t = targets[ti]!;
+    if (clips[t] !== undefined || used.has(ni)) continue;
+    clips[t] = names[ni]!; conf[t] = score; used.add(ni);
   }
-  return { clips, conf };
+  // keep the declared target order in the result (callers/tests iterate it)
+  const ordered: Partial<Record<T, string>> = {}; const orderedConf: Partial<Record<T, number>> = {};
+  for (const t of targets) if (clips[t] !== undefined) { ordered[t] = clips[t]; orderedConf[t] = conf[t]; }
+  return { clips: ordered, conf: orderedConf };
 }
 export const autoCharClips = (names: readonly string[]) => autoClips(CHAR_CLIP_SYNS, names);
 export const autoFpClips = (names: readonly string[]) => autoClips(FP_CLIP_SYNS, names);
@@ -682,11 +700,13 @@ export const WEAPON_IDS: Readonly<Record<string, string>> = {
   stinger: 'smg', spectre: 'smg', bandit: 'smg', bucky: 'pump', judge: 'shotgun', bulldog: 'rifle', vandal: 'rifle',
   phantom: 'carbine', guardian: 'marksman', warden: 'marksman', marshal: 'marksman', outlaw: 'marksman', operator: 'sniper',
   ares: 'lmg', odin: 'lmg',
+  // the knife: carried while sprinting between fights (its own model + first-person motion)
+  melee: 'melee',
 };
 /** Internal dev codenames seen on dumped animation/weapon files → our weapon id. `bandit`/`warden` are
  *  retail-equivalent ids (added to WEAPON_IDS above); `ak` is the Vandal's rig/animation codename
  *  (clips are "FP_Core_AK_S0_Fire"). Matched only as a whole token, never as a substring. */
-const WEAPON_CODENAME_ALIASES: Readonly<Record<string, string>> = { ak: 'vandal' };
+const WEAPON_CODENAME_ALIASES: Readonly<Record<string, string>> = { ak: 'vandal', knife: 'melee' };
 
 /** Find a weapon id in a file/folder's tokens: a WEAPON_IDS key or a known codename (ak→vandal),
  *  matched token-exact (so "ak" never fires inside "break"). Returns the weapon id, or undefined. */
@@ -697,7 +717,7 @@ export function weaponIdFromTokens(tokens: readonly string[]): string | undefine
   }
   return undefined;
 }
-const WEAPON_CLASS_KEYS = new Set(Object.values(WEAPON_IDS));
+const WEAPON_CLASS_KEYS = new Set(Object.values(WEAPON_IDS).filter((c) => c !== 'melee'));
 const PROP_RES: ReadonlyArray<readonly [RegExp, string]> = [
   [/spike|bomb/, 'spike'], [/smoke/, 'smoke'], [/wall/, 'wall'], [/molly|molotov|area|fire/, 'area'], [/flash/, 'flash'], [/orb/, 'orb'],
 ];
@@ -877,6 +897,12 @@ export interface ImportEntry {
   readonly muzzle?: [number, number, number];
   /** animation entries only: which rig library the file joins ('fp' = FP arms, 'weapon' = gun). */
   readonly animTarget?: 'fp' | 'weapon';
+  /** sidecar fixups (attached parts, hidden helper materials) */
+  readonly fixups?: SlotFixups;
+  /** first-person entries: how each weapon is held (sidecar) */
+  readonly held?: HeldTable;
+  /** weapon entries: real action lengths (sidecar) */
+  readonly timing?: WeaponTiming;
 }
 
 type Section = 'characters' | 'firstPerson' | 'weapons' | 'props';
@@ -892,7 +918,8 @@ const pick = <T extends string>(obj: Record<string, string>, allowed: readonly T
 /** Build the single pack.json slot object for one entry (validatePack-compatible). */
 export function buildSlot(e: ImportEntry): Record<string, unknown> {
   const m = e.materials && Object.keys(e.materials).length ? { materials: e.materials } : {};
-  return { ...buildSlotCore(e), ...m };
+  const f = e.fixups && (e.fixups.attach?.length || e.fixups.hideMaterials?.length) ? { fixups: e.fixups } : {};
+  return { ...buildSlotCore(e), ...m, ...f };
 }
 
 function buildSlotCore(e: ImportEntry): Record<string, unknown> {
@@ -909,6 +936,7 @@ function buildSlotCore(e: ImportEntry): Record<string, unknown> {
     return {
       file: e.file, camOffset: e.camOffset ?? [0, -0.1, -0.3], fov: e.fov ?? 70,
       ...(e.weaponBone ? { weaponBone: e.weaponBone } : {}),
+      ...(e.held && Object.keys(e.held).length ? { held: e.held } : {}),
       clips: pick(e.clips, FP_CLIPS),
     };
   }
@@ -916,6 +944,7 @@ function buildSlotCore(e: ImportEntry): Record<string, unknown> {
     return {
       file: e.file,
       ...(e.muzzle ? { muzzle: { pos: e.muzzle } } : {}),
+      ...(e.timing ? { timing: e.timing } : {}),
       clips: pick(e.clips, WEAPON_CLIPS),
     };
   }

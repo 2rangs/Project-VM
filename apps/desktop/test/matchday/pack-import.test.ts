@@ -470,3 +470,24 @@ test('chest anchors to the spine segment the clavicles attach to (multi-segment 
   assert.equal(bones.shoulderL, 'L_Clavicle');
   assert.equal(bones.upperArmL, 'L_Shoulder');
 });
+
+test('clip mapping: a loose contains-match never takes another slot\'s clear clip (real gun motion names)', () => {
+  // "BasePistol" contains the idle synonym "base": mapped in slot order, idle took the Fire clip and the
+  // gun had no fire motion at all. Strongest pairs must claim first.
+  const pistol = ['FP_Core_BasePistol_S0_Equip', 'FP_Core_BasePistol_S0_Fire', 'FP_Core_BasePistol_S0_IdleAdd', 'FP_Core_BasePistol_S0_Inspect', 'FP_Core_BasePistol_S0_Reload'];
+  assert.deepEqual(autoFpClips(pistol).clips, {
+    equip: 'FP_Core_BasePistol_S0_Equip', idle: 'FP_Core_BasePistol_S0_IdleAdd', fire: 'FP_Core_BasePistol_S0_Fire',
+    reload: 'FP_Core_BasePistol_S0_Reload', inspect: 'FP_Core_BasePistol_S0_Inspect',
+  });
+  // additive-suffixed fire, a pose-named idle, and an alternate fire next to the main one
+  const burst = autoFpClips(['FP_Core_Burst_S0_Equip', 'FP_Core_Burst_S0_FireAdd', 'FP_Core_Burst_S0_IdleAdd', 'FP_Core_Burst_S0_Inspect', 'FP_Core_Burst_S0_Reload']).clips;
+  assert.equal(burst.fire, 'FP_Core_Burst_S0_FireAdd'); assert.equal(burst.idle, 'FP_Core_Burst_S0_IdleAdd');
+  const pump = autoFpClips(['FP_Core_PumpShotgun_Fire_Alt', 'FP_Core_PumpShotgun_S0_Equip', 'FP_Core_PumpShotgun_S0_Fire', 'FP_Core_PumpShotgun_S0_IdleAdd', 'FP_Core_PumpShotgun_S0_Reload']).clips;
+  assert.equal(pump.fire, 'FP_Core_PumpShotgun_S0_Fire', 'the main fire clip beats the alternate');
+  assert.deepEqual(autoWeaponClips(['GN_Core_AK_S0_Equip', 'GN_Core_AK_S0_Fire', 'GN_Core_AK_S0_Reload']).clips, { fire: 'GN_Core_AK_S0_Fire', reload: 'GN_Core_AK_S0_Reload', equip: 'GN_Core_AK_S0_Equip' });
+});
+
+test('first-person weapon bone: a right weapon-master bone wins over prop sockets and the bare hand', () => {
+  const g = autoWeaponBone(['Root', 'R_Hand', 'Gauntlet_Socket', 'MasterWeapon', 'L_WeaponMaster', 'R_WeaponMaster', 'R_Weapon_HandTarget']);
+  assert.equal(g.name, 'R_WeaponMaster');
+});

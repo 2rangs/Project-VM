@@ -17,7 +17,7 @@ import {
 import { agentTargets, weaponTargets, propTargets, AGENTS, LIVE_COMP_SLUGS } from './matchday/pack-targets.ts';
 import { abilitySubjectForName } from './matchday/ability-data-bundle.ts';
 import { loadCharacter, loadWeapon, loadFirstPerson, loadProp, parsePackGltf, orientCharacter, setPackTextureFetcher } from './matchday/model-pack-loader.ts';
-import { buildMaterialTable, IMAGE_EXT, type MaterialTable } from './matchday/pack-materials.ts';
+import { buildMaterialTable, IMAGE_EXT, type MaterialTable, type SlotFixups, type HeldTable, type WeaponTiming, sidecarTextureRefs, sidecarFixups, sidecarHeld, sidecarTiming, normalizeRelPath } from './matchday/pack-materials.ts';
 import { fetchPackFile } from './matchday/model-pack-source.ts';
 import { summarizeSlot, downscaleTextures, PACK_BUDGET, loadUserPack } from './matchday/model-pack-source.ts';
 import { HumanoidRetarget, bakeClips } from './matchday/pack-retarget.ts';
@@ -62,6 +62,12 @@ interface WizardItem {
   animTarget: 'fp' | 'weapon';
   /** sidecar textures (<name>.materials.json + textures/) bound to this model's materials */
   materials?: MaterialTable;
+  /** sidecar fixups: loose parts hung on bones (magazine, sight), helper materials hidden */
+  fixups?: SlotFixups;
+  /** first-person rigs: how each weapon is held (bone + rotation), from the sidecar */
+  held?: HeldTable;
+  /** weapons: real equip / reload / fire timing, from the sidecar */
+  timing?: WeaponTiming;
   texNote?: string;
   saveError?: string;
   optNote?: string;
@@ -98,7 +104,7 @@ function entryOf(it: WizardItem): ImportEntry {
     scale: it.scale, forwardAxis: it.forwardAxis, originY: it.originY,
     bones: it.bones, humanoid: it.kind === 'character' ? it.humanoid : undefined, weaponBone: it.weaponBone || undefined,
     camOffset: it.camOffset, fov: it.fov, clips: it.clips, muzzle: it.muzzle,
-    materials: it.materials, animTarget: it.kind === 'animation' ? it.animTarget : undefined,
+    materials: it.materials, fixups: it.fixups, held: it.kind === 'firstPerson' ? it.held : undefined, timing: it.kind === 'weapon' ? it.timing : undefined, animTarget: it.kind === 'animation' ? it.animTarget : undefined,
   };
 }
 
@@ -181,7 +187,7 @@ export function ModelImportWizard({ onApplied }: { onApplied?: () => void }) {
         const proposal = proposeImport(summary, undefined, hintFromFileName(d.rel, AGENTS, ABILITY_RESOLVE));
         const side = sidecarsOf(d, all);
         let file: string;
-        let materials: MaterialTable | undefined, texNote: string | undefined;
+        let materials: MaterialTable | undefined, texNote: string | undefined, fixups: SlotFixups | undefined, held: HeldTable | undefined, timing: WeaponTiming | undefined;
         if (side.textures.length || side.json) {
           // model + its textures go together under imported/<name>/ (textures flattened into textures/)
           // folder from the parent folder + file name, so agents/yoru/fp.glb and agents/jett/fp.glb do not collide
@@ -189,6 +195,17 @@ export function ModelImportWizard({ onApplied }: { onApplied?: () => void }) {
           const st = stemOf(f.name);
           const folder = safeSeg(parent && !st.toLowerCase().includes(parent.toLowerCase()) ? `${parent}_${st}` : st).replace(/\./g, '_');
           file = `imported/${folder}/${safeSeg(f.name)}`;
+          let sideJson: unknown = null;
+          if (side.json) { try { sideJson = JSON.parse(await side.json.file.text()); } catch { /* unreadable → name matching only */ } }
+          // textures the sidecar points at OUTSIDE this model's folder (shared attachments, eyes, a
+          // companion model's maps): resolve the written relative path against the dropped tree
+          const dirHere = dirOf(d.rel);
+          const have = new Set(side.textures.map((t) => t.rel));
+          for (const ref of sidecarTextureRefs(sideJson, materialNamesOf(json))) {
+            const rel = normalizeRelPath(`${dirHere}/${ref}`);
+            const hit = have.has(rel) ? null : all.find((x) => x.rel === rel);
+            if (hit) { side.textures.push(hit); have.add(rel); }
+          }
           const texPaths: string[] = []; let skipped = 0;
           for (const t of side.textures) {
             if (/\.(dds|ktx2)$/i.test(t.rel)) { skipped++; continue; }
@@ -196,9 +213,10 @@ export function ModelImportWizard({ onApplied }: { onApplied?: () => void }) {
             const r = await bridge.packWriteFile(tp, new Uint8Array(await t.file.arrayBuffer()));
             if (r.ok) texPaths.push(tp); else skipped++;
           }
-          let sideJson: unknown = null;
-          if (side.json) { try { sideJson = JSON.parse(await side.json.file.text()); } catch { /* unreadable → name matching only */ } }
           const matNames = materialNamesOf(json);
+          { const f = sidecarFixups(sideJson); if (f.attach?.length || f.hideMaterials?.length) fixups = f; }
+          { const h = sidecarHeld(sideJson); if (Object.keys(h).length) held = h; }
+          timing = sidecarTiming(sideJson);
           materials = buildMaterialTable(sideJson, texPaths, matNames);
           const bound = Object.keys(materials).length;
           texNote = `텍스처 ${texPaths.length}개 복사 · 재질 ${bound}/${matNames.length}개 연결${side.json ? ` (${side.json.file.name})` : ''}${skipped ? ` · ${skipped}개 건너뜀(DDS/KTX2는 PNG로 변환 필요)` : ''}`;
@@ -210,7 +228,7 @@ export function ModelImportWizard({ onApplied }: { onApplied?: () => void }) {
         taken.add(file);
         const res = await bridge.packWriteFile(file, new Uint8Array(buf));
         if (!res.ok) { setStatus(`${f.name}: 복사 실패 — ${res.error ?? ''}`); continue; }
-        added.push({ ...itemFromProposal(d.rel, file, buf, proposal, proposal.kind), materials, texNote });
+        added.push({ ...itemFromProposal(d.rel, file, buf, proposal, proposal.kind), materials, fixups, held, timing, texNote });
       } catch (e) { setStatus(`${f.name}: 처리 실패 — ${String((e as Error).message)}`); }
     }
     if (added.length) { setItems((xs) => [...xs, ...added]); setStatus(`${added.length}개 추가됨 — 종류와 매핑을 확인하세요.`); }
@@ -604,7 +622,8 @@ async function bakeAutoGlb(item: WizardItem): Promise<{ ok: boolean; outFile?: s
   if (!slot || !humanoidIsDrivable(slot.humanoid)) return { ok: false, error: '자동 모션 본(골반+다리+팔)이 부족합니다' };
   const gltf = await parsePackGltf(item.buf.slice(0), item.materials);
   orientCharacter(gltf.scene, slot.scale, slot.forwardAxis, slot.originY);
-  const rt = new HumanoidRetarget(gltf.scene, slot.humanoid!);
+  const frame = new THREE.Group(); frame.add(gltf.scene); // character frame (+X forward) = the oriented model's parent
+  const rt = new HumanoidRetarget(gltf.scene, slot.humanoid!, undefined, frame);
   if (!rt.active) return { ok: false, error: '본을 찾지 못했습니다' };
   const { clips } = bakeClips(rt, selectAnimState);
   rt.resetBind();                                   // export from a neutral pose; clips carry the motion
@@ -625,7 +644,20 @@ function ItemPreview({ item }: { item: WizardItem }) {
   // rebuild the preview when the mapping that affects geometry/orientation changes
   const slotKey = useMemo(() => JSON.stringify([item.kind, item.file, item.scale, item.forwardAxis, item.originY, item.bones, item.humanoid, item.clips, item.weaponBone, item.camOffset, item.fov, item.muzzle]), [item]);
 
+  // A browser allows only ~16 live WebGL contexts; a whole-folder import yields hundreds of items, so the
+  // preview (one renderer each) is only built while its box is on/near the screen and released when it
+  // scrolls away — otherwise the oldest contexts are lost and three.js throws on every shader compile.
+  const [near, setNear] = useState(false);
   useEffect(() => {
+    const el = mountRef.current; if (!el) return;
+    const io = new IntersectionObserver((es) => { for (const e of es) setNear(e.isIntersecting); }, { rootMargin: '300px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!near) return;
+    setWarns([]);
     let alive = true; const mount = mountRef.current!; const W = 360, H = 300;
     const fp = item.kind === 'firstPerson';
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -700,9 +732,9 @@ function ItemPreview({ item }: { item: WizardItem }) {
       alive = false; cancelAnimationFrame(raf);
       renderer.domElement.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp);
-      disposer?.(); renderer.dispose(); renderer.domElement.remove();
+      disposer?.(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
     };
-  }, [slotKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [slotKey, near]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const previewClips = item.kind === 'character' ? ['idle', 'walk', 'run', 'crouch', 'aim', 'shoot', 'reload', 'death'] : item.kind === 'firstPerson' ? ['idle', 'fire'] : [];
   return (
