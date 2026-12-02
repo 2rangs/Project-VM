@@ -70,7 +70,7 @@ function resetForMap(mapId: string): void {
  * cannot hang. Loads the map's committed geometry (for the 2D map / 3D blockout), its minimap image
  * and, on higher graphics, its real mesh — only for the map being played.
  */
-export function preloadMatchAssets(mapId = 'ascent', maxWaitMs = 20000, want3d = true): Promise<void> {
+export function preloadMatchAssets(mapId = 'ascent', maxWaitMs = 20000, want3d = true, quality?: 'low' | 'medium' | 'high'): Promise<void> {
   const id = toMapId(mapId) ?? 'ascent';
   // A different map than the one in flight / cached: drop the old assets and start fresh.
   if (!pending && store.mapId !== id) resetForMap(id);
@@ -78,6 +78,8 @@ export function preloadMatchAssets(mapId = 'ascent', maxWaitMs = 20000, want3d =
   // never read — only the minimap and geometry the tactical 2D map needs are prepared.
   if (!pending) pending = Promise.all([
     want3d ? loadMesh(id) : Promise.resolve(),
+    // the user's local model pack (if any): parsed now so the cams open with the real models in place
+    want3d ? import('./pack-preload.ts').then((m) => m.preloadPackForMatch(quality ?? 'medium')).catch(() => undefined) : Promise.resolve(),
     loadMinimap(id),
     loadMapGeometry(id).then(() => undefined),
   ]).then(() => undefined, () => undefined).finally(() => { pending = null; });

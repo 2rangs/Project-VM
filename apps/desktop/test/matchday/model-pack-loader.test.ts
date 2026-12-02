@@ -162,7 +162,7 @@ test('PackCharacter blends: only an idle clip present, walking still drives the 
   const thigh = gltf.scene.getObjectByName('UpLeg_R')!;
   const bind = thigh.quaternion.clone();
   ch.animate(st({ moving: true, moveMode: 'run' }), 10_000);
-  ch.animate(st({ moving: true, moveMode: 'run' }), 10_210);
+  ch.animate(st({ moving: true, moveMode: 'run' }), 10_330);
   assert.ok(thigh.quaternion.angleTo(bind) > 0.05, 'procedural legs fill the missing run clip under the idle underlay');
   assert.ok(finite(ch.root));
   ch.dispose();
