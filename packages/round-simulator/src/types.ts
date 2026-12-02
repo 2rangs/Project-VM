@@ -608,6 +608,28 @@ export interface SimConfig {
    */
   readonly gaze?: boolean;
   /**
+   * Wall-aware line of sight (perception-engine Navigator.segmentClear): a positive sight is verified
+   * against the map geometry along the real eye-line, not just between the two roadmap nodes the
+   * bodies snap to — so a defender cannot "see through a wall" by snapping to the open node beside
+   * their cover. Committed data only (nav + vis); no per-tick mesh raycast. Default OFF (flag): the
+   * check is correct but shifts the engagement mix defense-ward on the pre-fix-calibrated constants.
+   */
+  readonly wallSight?: boolean;
+  /**
+   * Map-sense pre-aim (docs/handoff/pv7-wall-sight.md §6): a wallSight-ON compensator. An attacker
+   * entering blind onto a stationary holder pre-places its crosshair on the commonly-held angle from
+   * map knowledge, discounting its surprise delay — the role the removed false through-wall sight used
+   * to play, earned from map sense instead. Default OFF; only meaningful with wallSight ON.
+   */
+  readonly attackPreaim?: boolean;
+  /**
+   * Entry trade (docs/handoff/pv7-wall-sight.md §9): a wallSight-ON compensator. A teammate's death
+   * writes a high-confidence call on the killer into the team's duel intel, so the next teammate to
+   * fight that killer swings pre-aimed (a trade) instead of entering blind. Grounded in open-aim's
+   * trade model (ally death → a swing within ~1 s, once per kill). Default OFF.
+   */
+  readonly entryTrade?: boolean;
+  /**
    * Sound detail (docs/ENGINE_TRUTH.md §9): a landing off a drop is a sound whose reach grows with
    * the fall (perception-engine landingSound), and gunfire masks quieter cues (footsteps, landings)
    * for listeners it is much louder for (isMasked). OFF by default until measured into calibration.
@@ -718,6 +740,12 @@ export const DEFAULT_CONFIG: SimConfig = {
   recordTracks: false,
   recordPerception: false,
   traceCommands: false,
+  attackPreaim: false, // map-sense pre-aim (wallSight-ON compensator); default OFF
+  entryTrade: false, // entry trade: a kill seeds a trade call to the loser's team; default OFF
+  wallSight: false, // wall-aware LoS behind a flag (default OFF): ON passes the wall check but shifts
+  //                   the engagement mix defense-ward on the current (pre-fix-calibrated) constants,
+  //                   so it does not meet the Ascent gate. docs/handoff/pv7-wall-sight.md.
+
   mollyDamagePerTick: 6, // ~60 HP/s inside a fire patch (manual-approx)
   slowSpeedMultiplier: 0.5, // manual-approx (no catalog value)
   crossfirePenaltyMs: 60, // Hick–Hyman slope (ms/bit); calibrated on 160 Ascent matches (8/8 judged)

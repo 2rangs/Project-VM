@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
-import { createEngine, type SpatialEngine } from "@pv/spatial-engine";
+import { createEngine, loadMap, type SpatialEngine } from "@pv/spatial-engine";
 import type {
   AbilityState,
   GameEvent,
@@ -19,6 +19,11 @@ export function loadSpatial(): SpatialEngine {
   const nav = JSON.parse(readFileSync(resolve(dataDir, "ascent.navgraph.json"), "utf8"));
   const cs = JSON.parse(readFileSync(resolve(dataDir, "coordinate-system.json"), "utf8"));
   return createEngine(nav, cs.transform);
+}
+
+/** Ascent with its navigation roadmap AND measured node-to-node visibility (for wallSight tests). */
+export function loadSpatialWithRoadmap(): SpatialEngine {
+  return loadMap("ascent");
 }
 
 /** Zone center position (real valorant-api coords). */

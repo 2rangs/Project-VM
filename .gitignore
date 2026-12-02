@@ -30,3 +30,4 @@ tools/career/calibration-data.large.*.json
 # scratch diagnostic scripts (session-local, not committed)
 packages/*/scripts/_*.mts
 tools/*/scripts/_*.mts
+valorant_models/

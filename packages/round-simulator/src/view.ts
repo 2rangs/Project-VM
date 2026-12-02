@@ -192,8 +192,12 @@ type PWorldExtras = { extraSounds?: ReadonlyArray<{ kind: "landing" | "traversal
  * game rule it is defined by — a running player is heard within the spike's blast radius
  * (@pv/game-rules SPIKE_RULES.blastRadiusM). One number, one place.
  */
-export function roundPerceptionParams(): PerceptionParams {
-  return { ...DEFAULT_PARAMS, hearing: { ...DEFAULT_PARAMS.hearing, footstepRadiusUnits: spikeBlastRadiusUnits() } };
+export function roundPerceptionParams(wallSight = false): PerceptionParams {
+  return {
+    ...DEFAULT_PARAMS,
+    vision: { ...DEFAULT_PARAMS.vision, wallSight },
+    hearing: { ...DEFAULT_PARAMS.hearing, footstepRadiusUnits: spikeBlastRadiusUnits() },
+  };
 }
 
 /**
