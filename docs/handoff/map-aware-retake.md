@@ -190,6 +190,62 @@ levers that actually own them (the retake duel/Lanchester model; `plant-gaze.md`
 `maps-own-geometry.md` §6 `saverHunt` and per-map `defenderStarts`). The two-sided form that also weakened
 covered retakes is documented above as the measured dead end for `maps-own-geometry.md` §8.5 option (A).
 
+## 3b. The retake-duel / Lanchester side — investigated (the over-defuse is guard GAZE, not duel math)
+
+§3(1) named "the retake duel / Lanchester model" as the owner of Ascent's over-defuse. Investigated
+directly; the result sharpens the diagnosis and reassigns the lever.
+
+1. **There is no Lanchester in the retake duel.** `combat-engine/engine.ts resolveDuel` is a first-shot
+   shot-clock: whoever's `seesEnemyAtMs + perception + aim + reaction` is earliest shoots first, with a
+   per-shot hit chance (no square-law, no N-count term in the 1v1). Lanchester (`D²/(D²+κA²)`) appears
+   **only** in the save↔retake *decision* (`policy.ts retakeViable`), which §1.3 already moved — it needs
+   κ ≳ 2.5 to give up a 2v3, which is extreme and buries the big maps, so there is no lever there.
+
+2. **The retaker's over-win is the GUARD being off-angle, not the duel over-crediting the retaker.**
+   Post-plant duel breakdown (`tools/data-validator/scripts/postplant-duels.mts`, gaze+plantTactics,
+   Ascent), attack(=guard) win by lane with the guard's crosshair offset:
+
+   | lane (guard zone ← retaker zone) | n | guard win | guard offset |
+   |---|---|---|---|
+   | a-site ← a-site (on the spike) | 44 | **0.84** | 11° |
+   | b-site ← defender-spawn | 253 | 0.60 | 24° |
+   | a-tree ← a-garden | 90 | 0.61 | 42° |
+   | **a-site ← a-garden** | **172** | **0.38** | **49°** |
+   | **b-site ← b-site** | **140** | **0.25** | **90°** |
+   | mid-market lanes | 15 | 0.20 | 75° |
+
+   When the guard's crosshair is on the lane (11–24°) it wins 0.60–0.84; when it is 49–90° off it wins
+   0.25–0.38. The defuses come from the **off-angle lanes** — the guard is watching the wrong way in. The
+   duel math is fine; its *input* (guard aim) is wrong on specific lanes.
+
+3. **Why the §1.2 floor could not bite.** The floor scales the peeker-advantage penalty by the guard's
+   crosshair offset `t = offset/halfFOV`; at 49–90° `t ≈ 1`, so the guard already pays almost the full
+   penalty and the floor (which only lowers the *floor* of that penalty) is irrelevant. The floor helps
+   only the already-on-angle guards (which already win). That is the mechanical reason the duel-side knob
+   moved nothing (§3-1).
+
+4. **So the real owner is the post-plant guard GAZE / crossfire coverage** (`simulator.ts crossfireArcFor`
+   / `guardPostFor`, plant-gaze.md §V), not the duel or Lanchester. The headroom is real (the 0.25–0.38
+   lanes vs 0.84 on-angle), and it is **geometric**: the guard is off-angle because a site has **more
+   retake lanes than the ~2–3 guards alive post-plant can pre-aim** (Ascent a-site: a-garden + a-main +
+   a-tree + the spike anchor), so one lane is always uncovered and its retaker catches a guard 49–90° off.
+   This is exactly the crossfire-arc lever §V built and reported bottoming out — one guard cannot hold two
+   spread lanes, and splitting dilutes (maps-own-geometry §8.1). Lowering Ascent defuse needs the guards
+   **on more of the lanes**, which the available guard count structurally cannot do on a multi-entry site.
+
+5. **Map-aware implication (the honest §8.5(A) restatement).** The quantity that predicts the over-defuse
+   is **retake-lanes-vs-guards coverage**, a geometric property. The promising (unbuilt) lever is a
+   **map-aware post-plant guard assignment** — cover the widest-angle gap first, hold deeper where lanes
+   outnumber guards — under V's crossfire-arc scope, distinct from this session's retake-strength flag
+   (why it is logged here, not built under `mapAwareRetake`). **Open question before building it:** whether
+   it is anti-correlated with the big maps like the strength knobs were. The *a priori* reason to hope it
+   is not — big-map detonation is substantially save-rounds and a high plant rate, where the defence does
+   not contest — is **only partly true**: Split still defuses 0.395/plant, i.e. it contests and wins a lot,
+   so better guards there would also convert some of those retaker wins into eliminations. Whether that
+   lowers or raises Split's *detonation* (a killed retaker with teammates saved can still detonate) is not
+   settled by this investigation and must be measured, not assumed, before the guard-assignment lever is
+   built. That measurement (contested-loss vs save split of each map's detonations) is the next step.
+
 ## 4. Files
 - `round-simulator/src/simulator.ts`: `retakeOpennessFor` (+ cache), `mapAwareRetakeFloor` (exported),
   `peekPenaltyMs` uses it under `cfg.mapAwareRetake`; `SimConfig.mapAwareRetake`.
