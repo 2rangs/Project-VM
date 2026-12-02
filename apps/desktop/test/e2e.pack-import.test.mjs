@@ -113,6 +113,11 @@ async function main() {
   assert.equal(await dirItem.locator('[data-testid^="import-key-"]').inputValue(), 'jett', 'folder name gave the agent');
   assert.equal(await dirItem.locator('[data-testid^="import-kind-"]').inputValue(), 'character', 'cs mark gave full body');
 
+  // the 요원별 배정 grid reflects the imported jett character in jett's cs cell
+  assert.ok(await page.getByTestId('import-agent-table').count(), 'agent assignment grid shown');
+  const jettCs = page.locator('[data-testid="import-agent-row-jett"] td').nth(1).locator('select');
+  assert.notEqual(await jettCs.inputValue(), '', 'jett cs cell shows the imported jett character');
+
   // ── dumped-dump layout: FP_/GN_ animation files, an abilities/ skill, and an unknown plushie ──
   // The synthetic .glb fixtures stand in for the real meshes; the FILE NAMES / PATHS drive classification
   // (FP_<Gun> → fp animation, GN_<Gun> → weapon animation, abilities/<skill> → prop, plushies → 미지정).
