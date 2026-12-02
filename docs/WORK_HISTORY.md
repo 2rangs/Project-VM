@@ -476,6 +476,12 @@
 - `claude/pv6-preplant-gaze` @ `58f9f8a`: gaze 경로에서 홀더 크로스헤어 배치가 피커 이점을 줄임(설치 전 FLOOR 0.8, 설치 후 0.55). gaze 기본 OFF라 기본 경로 무변경. gaze+plantTactics 최선 6/6 두 구간, 해체율 0.214/0.217·오프닝 ~0.02 초과로 8/8 불가 → 묶음 OFF 유지. 해체율 바닥은 리테이크 강도(defuse/plant 0.33 vs VCT 0.266) — 다음 레버.
 - 리테이크 조사(Q, `claude/pv6-retake-exec` 문서만 머지): 리테이크 실행은 전 맵 공통이라 약화하면 Ascent 해체율은 내려가도 Split·Lotus 폭발이 올라감(트레이드). 상수 없이 손댈 레버 없음. **결정: 이번 묶음 마감 — gaze·plantTactics 기본 OFF 유지, Lotus·Split ~0.22는 현 최선.** 남은 선택지(맵 인식 리테이크, gaze 쪽 Ascent 수비 완화, opening↔economy 분리)는 백로그.
 
+### 36차 main 머지 (2026-12-02) — 맵 인식 리테이크(플래그), 모델 가져오기 확장, Mac 팀캠 복구
+- 오케스트레이터: Apple 실리콘 Mac이 그래픽 자동 감지에서 저사양으로 잡혀 3D 팀캠이 사라지던 문제 수정. 모델 가져오기 마법사에 파일명·폴더 기반 슬롯 매칭, sidecar 텍스처(`<이름>.materials.json` + textures/), 무기 스킨 인식, 폴더 선택 추가.
+- `claude/pv7-map-aware-retake`: 열린 사이트만 리테이크 강화(플래그, 기본 OFF, Ascent 바이트 동일). Split 폭발 0.186→0.174. Ascent 8/8은 리테이크 레버로 불가 — 과다 해체 원인은 레인 수 > 가드 수인 설치 후 가드 커버리지.
+- `claude/pv7-model-import-anim`: FP_/GN_ 애니메이션 라이브러리(팀캠 팔·총에 총별 동작 바인딩), 스킬 폴더 분류, 미지정 항목 저장 제외, 요원별 cs/fp 배정 표, 실측 리그 본 매핑(Shoulder=상완, Elbow=전완, Hip=대퇴, Knee=종아리, 가슴=쇄골 부착 분절). 데스크톱 unit 80·matchday 194·engine 10·e2e·e2e:pack·e2e:fp 통과.
+- 진행 중: PV7-C(조합 인식 전술), PV7-D(선수 인간적 면모), PV7-E(벽 너머 사격 — 교전 11.8%가 벽 너머 시야로 판정), PV7-F(open-aim 심층 분석).
+
 ## 6. 다음 단계
 
 1. PV-4 라운드 엔진 개선분과 PV-2 시나리오 v2를 통합 브랜치에 반영.
