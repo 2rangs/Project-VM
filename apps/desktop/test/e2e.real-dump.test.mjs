@@ -177,7 +177,11 @@ async function main() {
     // motion playing — not tilted off by a leftover clip blending in
     for (const sl of anim.slots.filter((x) => x.pose && x.weapon && x.weapon !== 'melee' && (x.clip === 'idle' || x.clip === 'fire'))) {
       assert.ok(sl.pose.weaponDir[2] < -0.9, `slot ${sl.slot} holds its gun pointing ahead (${JSON.stringify(sl.pose)})`);
-      assert.equal(sl.pose.active.length, 1, `slot ${sl.slot} plays exactly one first-person motion (${JSON.stringify(sl.pose.active)})`);
+      // entries are "name:weight": one motion carries the pose; a second may be mid cross-fade (0.1 s), and
+      // faded-out ones linger at weight 0 — what must never happen is several at full weight at once
+      const weights = sl.pose.active.map((x) => Number(x.split(':')[1].replace('p', '')));
+      const total = weights.reduce((a, b) => a + b, 0);
+      assert.ok(total > 0.9 && total < 1.1, `slot ${sl.slot}: first-person motions blend to one pose, not several at full weight (${JSON.stringify(sl.pose.active)})`);
     }
     assert.equal(errors.length, 0, `0 page errors (${errors.join(' | ')})`);
     console.log('REAL DUMP E2E OK — folder imported, pack FP arms on every monitor, gun FP motion bound, 0 page errors');
