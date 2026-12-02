@@ -1,6 +1,6 @@
 # Handoff — 선수 인간미 모델 (player humanity)
 
-브랜치 `claude/pv7-player-humanity`. main `9c093f5`에서 시작, 최신 main `5dd549e` merge(병합 `3fe24aa`).
+브랜치 `claude/pv7-player-humanity`. main `9c093f5`에서 시작, 최신 main `8351494` merge(병합 `0e1aa51`).
 **플래그 뒤(`MatchConfig.playerHumanity`), 기본 OFF.** OFF면 완전 무변경. ON이어도 abilities OFF·압박
 라운드가 아니면 기본 경로는 그대로다(아래 §3 스코핑).
 
