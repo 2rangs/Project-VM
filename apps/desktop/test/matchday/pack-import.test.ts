@@ -444,3 +444,29 @@ test('autoHumanoid on real dumped VALORANT rig names: full-body and first-person
     shoulderR: 'R_Clavicle', upperArmR: 'R_Shoulder', foreArmR: 'R_Elbow', handR: 'R_Hand',
   });
 });
+
+test('chest anchors to the spine segment the clavicles attach to (multi-segment VALORANT spine)', () => {
+  // A 4-segment spine (Spine1..Spine4) with clavicles hanging off Spine3. A plain contains-match would
+  // put the chest at Spine2 (first match); with joint structure the chest should follow the clavicle to
+  // Spine3 — the natural upper-torso anchor for aim/twist.
+  const g = gltf({
+    bones: ['Pelvis', 'Spine1', 'Spine2', 'Spine3', 'Spine4', 'Neck', 'Head',
+      'L_Clavicle', 'L_Shoulder', 'L_Elbow', 'L_Hand', 'R_Clavicle', 'R_Shoulder', 'R_Elbow', 'R_Hand'],
+    box: { min: [-0.3, 0, -0.2], max: [0.3, 1.8, 0.2] },
+  });
+  // wire a parent chain: Pelvis→Spine1→Spine2→Spine3→(Neck, L/R_Clavicle→Shoulder→Elbow→Hand), Spine3→Spine4
+  const nodes = g.nodes as Array<Record<string, unknown>>;
+  const idx = (nm: string) => nodes.findIndex((n) => n.name === nm);
+  const kids: Record<string, string[]> = {
+    Pelvis: ['Spine1'], Spine1: ['Spine2'], Spine2: ['Spine3'], Spine3: ['Spine4', 'Neck', 'L_Clavicle', 'R_Clavicle'],
+    Neck: ['Head'], L_Clavicle: ['L_Shoulder'], L_Shoulder: ['L_Elbow'], L_Elbow: ['L_Hand'],
+    R_Clavicle: ['R_Shoulder'], R_Shoulder: ['R_Elbow'], R_Elbow: ['R_Hand'],
+  };
+  for (const [p, cs] of Object.entries(kids)) nodes[idx(p)]!.children = cs.map(idx);
+  const s = summarizeGltf(g);
+  const { bones } = autoHumanoid(s.boneNames, s.joints);
+  assert.equal(bones.spine, 'Spine1');
+  assert.equal(bones.chest, 'Spine3', 'chest follows the clavicle parent, not the first spine2 match');
+  assert.equal(bones.shoulderL, 'L_Clavicle');
+  assert.equal(bones.upperArmL, 'L_Shoulder');
+});

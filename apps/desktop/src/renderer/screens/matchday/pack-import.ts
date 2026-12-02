@@ -311,6 +311,23 @@ export function autoHumanoid(names: readonly string[], joints: readonly JointInf
   const nameEq = (a: string | undefined, b: string | undefined) => !!a && !!b && a === b;
   const stripSide = (s: string) => s.toLowerCase().replace(/right|left|[_.\- :]/g, '').replace(/(^|[^a-z])[rl]($|[^a-z])/g, '$1$2');
 
+  // Chest anchor from structure: the clavicles hang off the UPPER spine, so the chest is the spine
+  // segment they attach to. For a multi-segment spine (e.g. VALORANT's Spine1..Spine4) this places the
+  // chest higher — more natural for upper-body aim/twist — than a contains-match that grabs the first
+  // "spine2". Applied only with joint structure, walking up from a clavicle to the first spine-ish bone,
+  // and only when that bone differs from the lower 'spine' joint and the neck/head.
+  if (joints.length) {
+    const clavBone = bones.shoulderL ?? bones.shoulderR;
+    let cur = clavBone ? byName.get(clavBone)?.parent ?? null : null, guard = 0, chestBone: string | null = null;
+    while (cur && guard++ < 32) {
+      if (/spine|chest|ribcage|torso/.test(normalizeBoneName(cur))) { chestBone = cur; break; }
+      cur = byName.get(cur)?.parent ?? null;
+    }
+    if (chestBone && chestBone !== bones.spine && chestBone !== bones.neck && chestBone !== bones.head) {
+      bones.chest = chestBone; conf.chest = Math.max(conf.chest ?? 0, 0.85);
+    }
+  }
+
   // symmetry: both sides present → boost; and a boost if they are true mirror names
   for (const role of HUMANOID_BONES) {
     const m = MIRROR[role];
