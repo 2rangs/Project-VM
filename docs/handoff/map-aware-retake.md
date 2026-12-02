@@ -30,14 +30,16 @@ is retaken through) against the **retaker** (moving, swinging onto the site). Th
 (`simulator.ts toCombatant`) already prices this: a stationary holder pays the peeker's-advantage
 penalty `peekerAdvantageMs`, scaled by how far its crosshair is off the peeker's line, down to a
 **floor** it always pays because the shoulder physically clears first. Post-plant that floor is
-`PREAIM_PEEK_FLOOR_POST = 0.55` — a guard pre-aimed with the spike down and full set-up time negates
-~45% of the peeker's advantage.
+`PREAIM_PEEK_FLOOR_POST = 0.55` — a guard pre-aimed with the spike down and full set-up time still
+pays 55% of the peeker's advantage (a **lower** floor is a **stronger** guard — it pays less — and so
+a **weaker** retake).
 
-**That 0.55 is one number for every map — and that is the Ascent-tuning.** How much of the peek a
-pre-aimed guard really negates depends on the site: if the retaker must show itself across one tight
-corner the guard is already looking at, the guard clicks as the shoulder clears (it negates almost all
-of the advantage); if the retaker's swing is spread across a wide, open mouth that no single crosshair
-covers, the guard is pre-aimed at one slice of it and reacts late to the rest (it negates little).
+**That 0.55 is one number for every map — and that is the Ascent-tuning.** How much a pre-aimed guard
+really pays depends on the site: if the retaker must show itself across one tight corner the guard is
+already looking at, the guard clicks as the shoulder clears and pays almost nothing (a low floor → a
+strong guard → a weak retake); if the retaker's swing is spread across a wide, open mouth that no
+single crosshair covers, the guard is pre-aimed at one slice of it and pays the advantage on the rest
+(a high floor → a weaker guard → a stronger retake).
 
 So the floor should be a **function of the site's retake geometry**, not a constant.
 
@@ -73,17 +75,19 @@ floor(open) = clamp( PREAIM_PEEK_FLOOR_POST + GAIN·(REF − open),  FLOOR_MIN, 
 ```
 
 Linear in openness about a **neutral mouth-openness** `REF`, where the floor equals the global 0.55,
-clamped to a physical band. Tighter than the reference → a higher floor → the guard negates more of
-the peek → the naked retake is **weaker** (Ascent). Opener → a lower floor → the retake digs the spike
+clamped to a physical band. Tighter than the reference → a **lower** floor → the guard pays less of
+the peek → the naked retake is **weaker** (Ascent's covered sites, which the global constant
+over-rewards). Opener → a **higher** floor → the guard pays the advantage → the retake digs the spike
 out **more** (what open-map retakes do with the utility this abilities-off model cannot throw — §8.3
-point 2). Monotonically decreasing; same function on every map. `REF / GAIN / band` are model
-parameters (like `PREAIM_PEEK_FLOOR` itself), **not** a per-map table and **not** fitted to a per-map
-result:
+point 2). Monotonically increasing in openness; same function on every map. `REF / GAIN / band` are
+model parameters (like `PREAIM_PEEK_FLOOR` itself), **not** a per-map table and **not** fitted to a
+per-map result:
 
-- `REF = <TBD>` — <physical justification of the neutral mouth-openness>.
-- `GAIN = <TBD>`, band `[<TBD>, <TBD>]` — a guard on a wide-open mouth still sees the shoulder clear
-  first (floor never below FLOOR_MIN); one pre-aimed on a single tight corner approaches the pre-plant
-  holder's 0.8 (never above FLOOR_MAX).
+- `REF = <TBD>` — the neutral mouth-openness at which the floor is the unchanged global 0.55.
+- `GAIN = <TBD>`, band `[FLOOR_MIN, FLOOR_MAX] = [<TBD>, <TBD>]` — a guard on a covered plant the
+  retake cannot see negates most of the peek (a low floor) but never all of it (the shoulder clears
+  first → FLOOR_MIN); a guard on a wide-open front pays the advantage like a pre-plant holder (~0.8)
+  but no more (FLOOR_MAX).
 
 Gaze-gated (it scales a gaze-only floor), so the default game is byte-identical; requires
 `plantTactics` for the plant-spot-aware duel. The whole change lives in the post-plant guard duel.

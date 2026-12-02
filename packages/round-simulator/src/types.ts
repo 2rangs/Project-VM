@@ -627,12 +627,13 @@ export interface SimConfig {
    * Map-aware retake execution (docs/handoff/map-aware-retake.md). With it, the post-plant guard's
    * crosshair-placement advantage over the swinging retaker (PREAIM_PEEK_FLOOR_POST) is no longer a
    * single global constant: it scales with the site's measured retake geometry (how tightly the
-   * guards can pre-aim the swing the retaker must clear). On a short, covered site where a guard
-   * holds the one angle the retaker shows on, the guard negates almost all of the peeker's
-   * advantage (a higher floor → the naked retake is weaker, which it is on Ascent-like geometry); on
-   * an open site where the retaker's swing spreads across sightlines no single pre-aim covers, the
-   * guard negates less (a lower floor → the retake digs the spike out more, as real open-map retakes
-   * do with the utility this abilities-off model lacks). The geometry is measured once per plant
+   * guards can pre-aim the swing the retaker must clear). The floor is the share of the peeker's
+   * advantage the guard still pays, so a lower floor is a stronger guard. On a short, covered site
+   * where a guard holds the one angle the retaker shows on, it pays almost nothing (a lower floor →
+   * the naked retake is weaker, which it is on Ascent-like geometry); on an open site where the
+   * retaker's swing spreads across sightlines no single pre-aim covers, the guard pays the advantage
+   * (a higher floor → the retake digs the spike out more, as real open-map retakes do with the
+   * utility this abilities-off model lacks). The geometry is measured once per plant
    * zone and cached (no per-tick cost). Requires the gaze model; OFF (undefined) by default, so the
    * default game and the gaze/plantTactics bundle are byte-identical without it. See the handoff for
    * the physical derivation.

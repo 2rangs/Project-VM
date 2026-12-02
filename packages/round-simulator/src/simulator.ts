@@ -161,34 +161,42 @@ const PREAIM_PEEK_FLOOR_POST = 0.55;
 // post-plant floor is no longer the single Ascent-calibrated PREAIM_PEEK_FLOOR_POST; it scales with
 // how OPEN the site's retake entries are onto the planted spike — `retakeOpenness`, the share of the
 // retake-entry mouths with a direct line onto the spike, measured once per plant zone from the sight
-// table (retakeOpennessFor). A tight mouth (low openness) shows the retaker on the one corner the
-// guard pre-aims → the guard negates MORE of the peek (a higher floor → the naked retake is weaker,
-// which is how it behaves on Ascent's short, covered sites, where the global constant over-rewards
-// it). A wide mouth (high openness) spreads the retaker's possible show across a front no single
-// crosshair covers → the guard negates LESS (a lower floor → the retake digs the spike out more, as
-// real open-map retakes do with the utility this abilities-off model cannot throw). The floor is
-// linear in openness about a neutral mouth-openness and clamped to a physical band. REF / GAIN / the
-// band are model parameters (like PREAIM_PEEK_FLOOR itself), one global function of a measured
-// geometric quantity — not a per-map table and not fitted to a per-map result.
-// REF: a quarter of the entry mouth looking onto the spike ≈ a single crosshair-cone swing (neutral).
-const RETAKE_OPENNESS_REF = numEnv("PV_RETAKE_REF", 0.25);
+// table (retakeOpennessFor). The floor is the share of the peeker's advantage the guard still pays, so
+// a LOWER floor is a STRONGER guard and a weaker retake. A tight mouth (low openness) shows the
+// retaker on the one corner the guard holds dead-on → the guard pays almost nothing (a lower floor →
+// the naked retake is weaker, as on Ascent's short, covered sites that the global constant over-
+// rewards). A wide mouth (high openness) spreads the retaker's show across a front no single crosshair
+// covers → the guard pays the advantage (a higher floor → the retake digs the spike out more, as real
+// open-map retakes do with the utility this abilities-off model cannot throw). The floor is linear in
+// openness about a neutral mouth-openness and clamped to a physical band. REF / GAIN / the band are
+// model parameters (like PREAIM_PEEK_FLOOR itself), one global function of a measured geometric
+// quantity — not a per-map table and not fitted to a per-map result.
+// REF: the neutral mouth-openness at which the floor is the unchanged global PREAIM_PEEK_FLOOR_POST.
+const RETAKE_OPENNESS_REF = numEnv("PV_RETAKE_REF", 0.33);
 const RETAKE_OPENNESS_GAIN = numEnv("PV_RETAKE_GAIN", 1.0);
-// A guard on a wide-open mouth still sees the shoulder clear first (can't negate less than this);
-// a guard pre-aimed on one tight corner approaches the pre-plant holder's floor (0.8), not beyond.
-const RETAKE_FLOOR_MIN = numEnv("PV_RETAKE_FLOORMIN", 0.4);
+// A guard pre-aimed on one tight corner (a covered plant the retake cannot see) negates most of the
+// peek — a low floor — but never the whole of it (the shoulder clears first): RETAKE_FLOOR_MIN. A
+// guard on a wide-open front pays the advantage like a pre-plant holder (~0.8) but no more:
+// RETAKE_FLOOR_MAX.
+const RETAKE_FLOOR_MIN = numEnv("PV_RETAKE_FLOORMIN", 0.3);
 const RETAKE_FLOOR_MAX = numEnv("PV_RETAKE_FLOORMAX", 0.82);
 
 /**
- * The map-aware post-plant pre-aim floor as a function of the site's measured retake openness
- * (retakeOpennessFor, 0 = a tight single-corner mouth, 1 = a wide-open front). Linear about the
- * neutral mouth-openness RETAKE_OPENNESS_REF, where the floor equals the global PREAIM_PEEK_FLOOR_POST,
- * then clamped to the physical band [RETAKE_FLOOR_MIN, RETAKE_FLOOR_MAX]. A tighter mouth than the
- * reference raises the floor (the guard pre-aims the one corner → it negates more of the peek → a
- * weaker naked retake); an opener mouth lowers it (the swing spreads past one crosshair → a stronger
- * retake). Monotonically decreasing in openness. Exported for the unit tests and the handoff model.
+ * The map-aware post-plant pre-aim FLOOR — the share of the peeker's advantage a pre-aimed guard
+ * still pays (combat model: a LOWER floor is a STRONGER guard, a weaker retake) — as a function of
+ * the site's measured retake openness (retakeOpennessFor, 0 = a tight single-corner mouth, 1 = a
+ * wide-open front). Linear about the neutral mouth-openness RETAKE_OPENNESS_REF, where the floor
+ * equals the global PREAIM_PEEK_FLOOR_POST, then clamped to the physical band
+ * [RETAKE_FLOOR_MIN, RETAKE_FLOOR_MAX]. A tighter mouth than the reference LOWERS the floor (the guard
+ * holds the one corner the retaker must clear dead-on, clicks as the shoulder shows, negates almost
+ * all of the peek → the naked retake is weaker, which is how it behaves on Ascent's short covered
+ * sites that the single global constant over-rewards); an opener mouth RAISES it (the retaker swings
+ * from a front no single crosshair covers → the guard pays the advantage → a stronger retake, as real
+ * open-map retakes are with the utility this abilities-off model cannot throw). Monotonically
+ * increasing in openness. Exported for the unit tests and the handoff model.
  */
 export function mapAwareRetakeFloor(openness: number): number {
-  const raw = PREAIM_PEEK_FLOOR_POST + RETAKE_OPENNESS_GAIN * (RETAKE_OPENNESS_REF - openness);
+  const raw = PREAIM_PEEK_FLOOR_POST + RETAKE_OPENNESS_GAIN * (openness - RETAKE_OPENNESS_REF);
   return Math.max(RETAKE_FLOOR_MIN, Math.min(RETAKE_FLOOR_MAX, raw));
 }
 function numEnv(name: string, dflt: number): number {
@@ -2304,8 +2312,8 @@ export class RoundSimulator {
       const spikeDown = state.spike.phase === "planted" || state.spike.phase === "defusing";
       let floor = spikeDown ? PREAIM_PEEK_FLOOR_POST : PREAIM_PEEK_FLOOR;
       // Map-aware retake: post-plant, scale the guard's pre-aim floor by how open the site's retake
-      // is onto the spike (tight mouth → higher floor → weaker retake; open mouth → lower floor →
-      // stronger retake). One global function of a measured geometric quantity; see the constants.
+      // is onto the spike (tight mouth → lower floor → stronger guard → weaker retake; open mouth →
+      // higher floor → stronger retake). One global function of a measured geometric quantity.
       if (spikeDown && this.cfg.mapAwareRetake && state.spike.position && state.spike.zoneId) {
         const open = this.retakeOpennessFor(state.spike.zoneId, state.spike.position);
         floor = mapAwareRetakeFloor(open);
