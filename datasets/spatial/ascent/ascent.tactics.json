@@ -3,10 +3,32 @@
   "schemaVersion": "1.0.0",
   "note": "Hand-authored tactical values for Ascent that replace the values derived from the map (packages/spatial-engine/src/tactics.ts). Everything not listed here is derived. These are the values the Ascent balance was validated with.",
   "provenance": "manual-approx (PV-1 tactics KB execute utilityRequirements; PV-3 defense anchors)",
-  "aim": { "mid-courtyard": "mid-top" },
+  "aim": {
+    "mid-courtyard": "mid-top"
+  },
   "smokes": {
-    "a-site": ["a-main", "a-rafters", "a-wine"],
-    "b-site": ["b-main", "b-boathouse"],
-    "mid-courtyard": ["mid-top"]
-  }
+    "a-site": [
+      "a-main",
+      "a-rafters",
+      "a-wine"
+    ],
+    "b-site": [
+      "b-main",
+      "b-boathouse"
+    ],
+    "mid-courtyard": [
+      "mid-top"
+    ]
+  },
+  "forwardHolds": {
+    "A": [
+      "a-main",
+      "a-wine"
+    ],
+    "B": [
+      "b-main",
+      "b-boathouse"
+    ]
+  },
+  "forwardHoldsNote": "Forward defensive hold candidates per site (open-aim attacker drills), ordered best-first. Engine derives each zone's aim (the way in it is reached through); selection in team-engine (forwardHoldStarts) picks per round by role/economy/count/opponent. tools/open-aim-import/gen_forward_holds.mts."
 }

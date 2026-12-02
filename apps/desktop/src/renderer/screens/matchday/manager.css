@@ -1,9 +1,9 @@
 /* In-match manager controls, half-time talk, pre-match report + plan, post-match summary.
    Colours from styles.css (--line, --muted, --accent, --panel) with fallbacks inside the live view. */
-.mgr-toggle { position: absolute; top: 64px; right: 16px; z-index: 5; background: #0f1823ee; color: var(--fg, #e6edf3); border: 1px solid #39506a; border-radius: 8px; padding: 7px 12px; cursor: pointer; font-weight: 600; }
+.mgr-toggle { position: absolute; top: 64px; right: 16px; z-index: 45; background: #0f1823ee; color: var(--fg, #e6edf3); border: 1px solid #39506a; border-radius: 8px; padding: 7px 12px; cursor: pointer; font-weight: 600; }
 .mgr-toggle.alert { border-color: #f0b429; box-shadow: 0 0 0 2px #f0b42944; }
 .mgr-dot { margin-left: 6px; background: #f0b429; color: #111; border-radius: 999px; padding: 0 6px; font-size: 11px; }
-.mgr-drawer { position: absolute; top: 104px; right: 16px; bottom: 76px; z-index: 5; width: min(380px, calc(100% - 32px)); overflow-y: auto;
+.mgr-drawer { position: absolute; top: 104px; right: 16px; bottom: 76px; z-index: 45; width: min(380px, calc(100% - 32px)); overflow-y: auto;
   background: #0d141ced; border: 1px solid #2a3a4d; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 12px; user-select: text; }
 .mgr-head { display: flex; align-items: center; justify-content: space-between; }
 .mgr-close { background: none; border: 0; color: var(--muted, #8b98a9); cursor: pointer; font-size: 14px; }

@@ -5,11 +5,14 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Replay } from '@pv/replay-engine';
 import type { ScreenCtx } from '../../App.tsx';
 import { bridge, runtime } from '../../platform.ts';
-import { teams } from '../../data.ts';
+import { players, teams } from '../../data.ts';
 import { useT } from '../../i18n/index.tsx';
 import type { SeriesFormat, SeriesStartRequest, SeriesTeam, SeriesView } from '../../../shared/series.ts';
 import { useSeries } from '../../series/useSeries.ts';
-import { usesBorrowedGeometry, vetoLogLine } from '../../series/view.ts';
+import { hasBoxScore, seriesBoxScore, usesBorrowedGeometry, vetoLogLine } from '../../series/view.ts';
+import { activeCareerWorld } from '../../career/session.ts';
+import { BoxScore } from '../BoxScore.tsx';
+import { MapResult } from '../matchday/MapResult.tsx';
 import { toMapId } from '../../../shared/maps.ts';
 import { MatchDayScreen } from '../MatchDayScreen.tsx';
 import { VetoBoard } from './VetoBoard.tsx';
@@ -56,6 +59,45 @@ function SeriesScore({ view }: { view: SeriesView }) {
           })}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/** Real player id → display handle (career world first, then the dataset, else the raw id). */
+function usePlayerNames(): (id: string) => string {
+  return useMemo(() => {
+    const world = activeCareerWorld();
+    const ds = new Map(players().map((p) => [p.playerId, p.handle]));
+    return (id: string) => world?.players[id]?.handle ?? ds.get(id) ?? id;
+  }, []);
+}
+
+/** Post-match player box scores: the series total, then each played map. */
+function SeriesBoxScores({ view }: { view: SeriesView }) {
+  const t = useT();
+  const nameOf = usePlayerNames();
+  if (!hasBoxScore(view)) return null;
+  const played = view.games.filter((g) => g.box && Object.keys(g.box).length > 0);
+  const total = seriesBoxScore(view);
+  return (
+    <div className="ser-boxscores" data-testid="series-boxscores">
+      {played.length > 1 && (
+        <>
+          <div className="attr-grouplabel">{t('box.series')}</div>
+          <BoxScore players={total} nameOf={nameOf} highlightTeam={view.teams.A.id} testId="series-box-total" />
+        </>
+      )}
+      <div className="attr-grouplabel">{t('box.perMap')}</div>
+      {played.map((g) => (
+        <div key={g.gameNumber} className="ser-boxmap">
+          <MapResult
+            teams={{ A: { id: view.teams.A.id, name: view.teams.A.name }, B: { id: view.teams.B.id, name: view.teams.B.name } }}
+            map={g.map} score={g.score} winner={g.winner} box={g.box!} nameOf={nameOf}
+            testId={`map-result-${g.gameNumber}`}
+            details={<BoxScore players={g.box!} nameOf={nameOf} highlightTeam={view.teams.A.id} caption={false} testId={`series-box-map-${g.gameNumber}`} />}
+          />
+        </div>
+      ))}
     </div>
   );
 }
@@ -239,6 +281,7 @@ export function SeriesScreen({ ctx, fixture }: { ctx: ScreenCtx; fixture?: Caree
         <>
           <GeometryNote view={view} />
           <SeriesScore view={view} />
+          <SeriesBoxScores view={view} />
           {view.phase === 'playing' && view.nextGame && (
             <div className="ser-next" data-testid="series-next">
               <div>

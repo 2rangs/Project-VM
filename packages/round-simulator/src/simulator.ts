@@ -20,6 +20,7 @@ import {
   OPEN_POSTURE,
   type Combatant,
   type WeaponSpec,
+  type DuelResult,
 } from "@pv/combat-engine";
 import {
   AbilityEngine,
@@ -42,6 +43,7 @@ import type {
   PerceptionTrack,
   RoundEndReason,
   RoundResult,
+  PlayerCombatTally,
   Side,
   SimEvent,
   SimPlayer,
@@ -79,6 +81,8 @@ export interface RoundSimulatorDeps {
   readonly policies: Readonly<Record<Side, DecisionPolicy>>;
   readonly weapons: Readonly<Record<string, WeaponSpec>>;
   readonly abilities: AbilityCatalog;
+  /** Agent-slug → tactical role, for the identity a heard ability cast carries (utility-intel). */
+  readonly roleOf?: (agentId: string) => string | null | undefined;
   readonly config?: Partial<SimConfig>;
 }
 
@@ -130,6 +134,16 @@ interface GuardPost {
   readonly within: string | null;
 }
 
+/** A lane of the post-plant crossfire arc (crossfireArcFor): one retake way and the guards' posts on it. */
+interface GuardLane {
+  readonly entry: string;
+  readonly weight: number;
+  readonly posts: ReadonlyArray<{ readonly position: { x: number; y: number; z: number }; readonly show: { x: number; y: number; z: number }; readonly zoneId: string }>;
+}
+
+/** How many distinct hold posts a crossfire lane keeps, so guards doubling up on a lane still spread. */
+const GUARD_POSTS_PER_LANE = 1;
+
 /** A guard this close (uu) to its post stands on it (the mover's "at" tolerance). */
 const GUARD_POST_TOLERANCE_UNITS = 100;
 
@@ -140,6 +154,54 @@ const GUARD_POST_TOLERANCE_UNITS = 100;
 export const DEFUSE_REACH_UNITS = 150;
 
 const SURPRISE_DELAY_MS = 300; // reaction penalty for the side that did not see first
+// Crosshair placement (gaze model): a stationary holder already pre-aimed on the peeker's line sees
+// the shoulder clear onto its crosshair and clicks — real crosshair placement negates most of the
+// peeker's advantage, which a holder looking away pays in full. A dead-on holder still pays this
+// FLOOR of the peeker advantage (the shoulder does physically clear first); the penalty scales up to
+// the full value as the holder's crosshair strays toward the edge of its field of view.
+const PREAIM_PEEK_FLOOR = 0.8;
+// Post-plant a guard holds a known retake angle with the spike down and full set-up time — its
+// crosshair is on the angle more tightly than a pre-plant holder reacting to an unknown execute — so
+// it negates MORE of the peeker's advantage (a lower floor) than the pre-plant holder.
+const PREAIM_PEEK_FLOOR_POST = 0.55;
+// Map-aware retake (SimConfig.mapAwareRetake, docs/handoff/map-aware-retake.md). With it the
+// post-plant floor is no longer the single Ascent-calibrated PREAIM_PEEK_FLOOR_POST; it scales with
+// how OPEN the site's retake entries are onto the planted spike — `retakeOpenness`, the share of the
+// retake-entry mouths with a direct line onto the spike, measured once per plant zone from the sight
+// table (retakeOpennessFor). The floor is the share of the peeker's advantage the guard still pays, so
+// a LOWER floor is a STRONGER guard and a weaker retake; a HIGHER floor is a weaker guard and a
+// stronger retake. STRENGTHEN-OPEN-ONLY form (the measured ship form — see the handoff §3): the floor
+// only RISES above the global PREAIM_PEEK_FLOOR_POST, and only on sites OPENER than the neutral
+// reference, where a wide mouth spreads the retaker's show across a front no single crosshair covers →
+// the guard pays the advantage → the retake digs the spike out more (as real open-map retakes do with
+// the utility this abilities-off model cannot throw). On covered sites (openness ≤ REF, e.g. every
+// Ascent plant) the floor clamps to PREAIM_PEEK_FLOOR_POST, so those plants are byte-identical — the
+// two-sided form that also weakened covered retakes raised the big maps' detonation for no Ascent gain
+// and was dropped. REF / GAIN / the band are model parameters (like PREAIM_PEEK_FLOOR itself), one
+// global function of a measured geometric quantity — not a per-map table, not fitted to a per-map
+// result. REF: the neutral mouth-openness at/below which the floor is the unchanged global floor.
+const RETAKE_OPENNESS_REF = 0.33;
+const RETAKE_OPENNESS_GAIN = 1.0;
+// FLOOR_MIN = the global post-plant floor: a covered retake is never made weaker than it already is.
+// FLOOR_MAX: a guard on a wide-open front pays the advantage like a pre-plant holder (~0.8) but no more.
+const RETAKE_FLOOR_MIN = PREAIM_PEEK_FLOOR_POST;
+const RETAKE_FLOOR_MAX = 0.82;
+
+/**
+ * The map-aware post-plant pre-aim FLOOR — the share of the peeker's advantage a pre-aimed guard
+ * still pays (combat model: a LOWER floor is a STRONGER guard, a weaker retake) — as a function of
+ * the site's measured retake openness (retakeOpennessFor, 0 = a tight single-corner mouth, 1 = a
+ * wide-open front). Linear about the neutral mouth-openness RETAKE_OPENNESS_REF, clamped to the band
+ * [RETAKE_FLOOR_MIN = PREAIM_PEEK_FLOOR_POST, RETAKE_FLOOR_MAX]. Because FLOOR_MIN is the global floor,
+ * a site at or below the reference keeps the global floor (byte-identical — covered plants are never
+ * weakened); an opener site RAISES the floor (the guard pays the advantage → a stronger retake, as real
+ * open-map retakes are with the utility this abilities-off model cannot throw). Monotonically
+ * non-decreasing in openness. Exported for the unit tests and the handoff model.
+ */
+export function mapAwareRetakeFloor(openness: number): number {
+  const raw = PREAIM_PEEK_FLOOR_POST + RETAKE_OPENNESS_GAIN * (openness - RETAKE_OPENNESS_REF);
+  return Math.max(RETAKE_FLOOR_MIN, Math.min(RETAKE_FLOOR_MAX, raw));
+}
 // Passable hazard (molly / area-denial): a fire patch is a disc on the route (situational.ts
 // patchExposureMs). It is priced in TIME only — what it costs is the wait for it to burn out — so
 // no HP↔time exchange rate is needed: a mover waits it out, or goes round when the detour is
@@ -236,6 +298,7 @@ export class RoundSimulator {
   private readonly policies: Readonly<Record<Side, DecisionPolicy>>;
   private readonly weapons: Readonly<Record<string, WeaponSpec>>;
   private readonly abilitiesCatalog: AbilityCatalog;
+  private readonly roleOf?: (agentId: string) => string | null | undefined;
   private readonly cfg: SimConfig;
   // Round-scoped posture sets (reset in runRound; always empty when no ground patch exists).
   /** Players currently leaving / crossing a fire patch: on the move, and unable to plant or defuse. */
@@ -267,6 +330,7 @@ export class RoundSimulator {
     this.policies = deps.policies;
     this.weapons = deps.weapons;
     this.abilitiesCatalog = deps.abilities;
+    this.roleOf = deps.roleOf;
     this.cfg = { ...DEFAULT_CONFIG, ...deps.config };
   }
 
@@ -326,6 +390,8 @@ export class RoundSimulator {
     const stackStats = { waits: 0, ticks: 0, timeouts: 0 };
     // Report-only round measurements (config.collectStats).
     const collect = this.cfg.collectStats === true;
+    // Report-only per-player gunfire tally (config.collectBoxScore), summed from the duels.
+    this.combatTally = this.cfg.collectBoxScore === true ? new Map() : null;
     let overlapTicks = 0, minPairDistance = Number.POSITIVE_INFINITY;
     const siteArrivals: Array<{ playerId: string; zoneId: string; atMs: number }> = [];
     const zonePresence: Array<{ atMs: number; attack: string[]; defense: string[] }> = [];
@@ -340,6 +406,8 @@ export class RoundSimulator {
     this.plantPlans.clear();
     this.guardPosts.clear();
     this.guardPostZone.clear();
+    this.crossfireArc.clear();
+    this.retakeOpenness.clear();
     this.plantRecord = null;
     this.publishZones(state);
     const navEvents: NavTraceEvent[] = [];
@@ -366,7 +434,7 @@ export class RoundSimulator {
       for (const side of ["attack", "defense"] as const) {
         const view = buildPolicyView(side, state, perception, spatialQuery, null, 0, {
           activeAbilities: toPerceptionAbilityStates(abilityEngine), abilityEngine, cues, elapsedMs: state.elapsedMs,
-          abilityCues, abilityCatalog: this.abilitiesCatalog, transitOf: (p) => this.transitOf(p), stationaryIds: this.edgeWaiting,
+          abilityCues, abilityCatalog: this.abilitiesCatalog, roleOf: this.roleOf, transitOf: (p) => this.transitOf(p), stationaryIds: this.edgeWaiting,
         });
         opening[side] = { view, decision: this.policies[side].decide(view, rngOf[side]) };
       }
@@ -405,12 +473,12 @@ export class RoundSimulator {
           const view = state.tick === 0 && opening[side] ? opening[side]!.view : buildPolicyView(side, state, perception, spatialQuery, prevBelief[side], dt, {
             ...(sound ? { extraSounds: sound.extraSounds, maskers: sound.maskers } : {}),
             activeAbilities, abilityEngine, cues, elapsedMs: state.elapsedMs,
-            abilityCues, abilityCatalog: this.abilitiesCatalog, transitOf: (p) => this.transitOf(p), stationaryIds: this.edgeWaiting,
+            abilityCues, abilityCatalog: this.abilitiesCatalog, roleOf: this.roleOf, transitOf: (p) => this.transitOf(p), stationaryIds: this.edgeWaiting,
           });
           prevBelief[side] = view.belief;
           // PV-6 fog-of-war / belief heatmap: sample per-team observation+belief (opt-in).
           if (this.cfg.recordPerception && state.tick % perceptionInterval === 0) {
-            perceptionSnaps[side].push(toPerceptionSnapshot(view, spatialQuery, state.elapsedMs));
+            perceptionSnaps[side].push(toPerceptionSnapshot(view, spatialQuery, state.elapsedMs, { utilityIntel: this.cfg.utilityIntel === true }));
           }
           const decision = state.tick === 0 && opening[side] ? opening[side]!.decision : this.policies[side].decide(view, rngOf[side]);
           decided.push(decision);
@@ -853,6 +921,7 @@ export class RoundSimulator {
             } satisfies RoundStats,
           }
         : {}),
+      ...(this.combatTally ? { combat: Object.fromEntries(this.combatTally) } : {}),
     };
   }
 
@@ -885,6 +954,8 @@ export class RoundSimulator {
   private readonly prevPos = new Map<string, { x: number; y: number }>();
   /** Peeks this round by technique (report-only; RoundStats.peeks). */
   private peekCount: Record<PeekKind | "rePeek" | "disengage", number> = { walkIn: 0, swing: 0, slice: 0, jiggle: 0, rePeek: 0, disengage: 0 };
+  /** Per-player gunfire tally for the round (config.collectBoxScore); null = not collecting. */
+  private combatTally: Map<string, PlayerCombatTally> | null = null;
   /** A jiggler is back behind its cover until this elapsedMs. */
   private readonly coverUntil = new Map<string, number>();
   /** A jiggler's re-peek target: the enemy it disengaged from (its next duel with it is a pre-aimed swing). */
@@ -1284,6 +1355,7 @@ export class RoundSimulator {
     const zonePosition = { ...(this.spatial.getZone(caster.zoneId)?.position ?? caster.position) };
     out.push({
       tick: state.tick, elapsedMs: state.elapsedMs, casterId: caster.id, abilityId: spec.abilityId, effectType: spec.effectType,
+      agentId: caster.agentId ?? spec.agentId ?? null,
       zoneId: caster.zoneId, zonePosition, observerSide, channel: "sound", confidence,
     });
     let m = intel.get(observerSide);
@@ -1542,63 +1614,146 @@ export class RoundSimulator {
     if (known !== undefined && (known === null ? this.guardPostZone.get(p.id) === within : known.within === within)) return known;
     this.guardPostZone.set(p.id, within);
     if (known) this.guardPosts.delete(p.id);
+    const lanes = this.crossfireArcFor(sp.zoneId, within, sp.position);
+    if (lanes.length === 0) { this.guardPosts.set(p.id, null); return null; }
+    // Fan the guards out across the ways in: take the lane with the fewest guards on it (ties to the
+    // heavier weight), and its slot-th ranked post. So a few guards hold distinct angles — a crossfire
+    // the retaker cannot clear with one swing — rather than stacking the single fastest entry.
+    const perLane = new Map<string, number>();
+    for (const [id, gpst] of this.guardPosts) if (id !== p.id && gpst) perLane.set(gpst.entry, (perLane.get(gpst.entry) ?? 0) + 1);
+    let pick = lanes[0]!;
+    for (const lane of lanes) {
+      const c = perLane.get(lane.entry) ?? 0, pc = perLane.get(pick.entry) ?? 0;
+      if (c < pc || (c === pc && (lane.weight > pick.weight || (lane.weight === pick.weight && lane.entry < pick.entry)))) pick = lane;
+    }
+    const slot = Math.min(perLane.get(pick.entry) ?? 0, pick.posts.length - 1);
+    const spot = pick.posts[slot]!;
+    const post: GuardPost = { entry: pick.entry, zoneId: spot.zoneId, position: spot.position, show: spot.show, within };
+    this.guardPosts.set(p.id, post);
+    return post;
+  }
+
+  /**
+   * The crossfire arc for a spike zone (and the hold zone an order named, if any): the retake ways the
+   * guards fan out across, each with its weight and its ranked hold posts. Built once per round and
+   * cached (the spike is fixed once down), so this is pre-match-style precompute, not per-tick O(n²).
+   * open-aim's retake drills show the guards a retaker faces spread ~50–130° across the site's hold
+   * zones; a guard on a lane pre-aims the SWING POINT — the node of its way in nearest the spike it can
+   * see, where a retaker shows itself clearing the corner onto the site — rather than a generic
+   * fastest-route point.
+   */
+  private crossfireArcFor(zone: string, within: string | null, spike: { x: number; y: number; z: number }): GuardLane[] {
+    const key = `${zone}|${within ?? ""}`;
+    const hit = this.crossfireArc.get(key);
+    if (hit) return hit;
     const nav = this.spatial.nav;
-    const site = plantSpotsOf(this.spatial).get(sp.zoneId);
-    const spikeNode = nav && nav.hasVisibility ? nav.locate(sp.position) : null;
-    if (!nav || !site || spikeNode === null) { this.guardPosts.set(p.id, null); return null; }
-    const spike = sp.position;
-    const entries = this.spatial.zones.map((z) => z.id).filter((z) => z !== sp.zoneId && z !== "attacker-spawn" && this.adjacent(z, sp.zoneId!));
-    const tR = entries.map((r) => {
+    const site = plantSpotsOf(this.spatial).get(zone);
+    const spikeNode = nav && nav.hasVisibility ? nav.locate(spike) : null;
+    if (!nav || !site || spikeNode === null) { this.crossfireArc.set(key, []); return []; }
+    const entries = (site.retakeEntries.length > 0 ? site.retakeEntries
+      : this.spatial.zones.map((z) => z.id).filter((z) => z !== zone && z !== "attacker-spawn" && this.adjacent(z, zone)))
+      .filter((r) => r !== zone && r !== "attacker-spawn");
+    const tR = new Map(entries.map((r) => {
       const a = r === "defender-spawn" ? 0 : this.spatial.shortestTravelTimeMs("defender-spawn", r, "run");
-      const b = this.spatial.shortestTravelTimeMs(r, sp.zoneId!, "run");
-      return a == null || b == null ? Infinity : a + b + 1;
-    });
-    const tmin = Math.min(...tR);
+      const b = this.spatial.shortestTravelTimeMs(r, zone, "run");
+      return [r, a == null || b == null ? Infinity : a + b + 1] as const;
+    }));
+    const tmin = Math.min(...tR.values());
     const threat = new Map((this.beliefNow.attack?.threatZones ?? []).map((t) => [t.zoneId, t.threatLevel]));
-    const w = entries.map((r, i) => (Number.isFinite(tR[i]!) ? tmin / tR[i]! : 0) + (threat.get(r) ?? 0));
-    const count = entries.map((r) => [...this.guardPosts.values()].filter((g) => g?.entry === r).length);
-    const order = entries.map((_, i) => i).filter((i) => w[i]! > 0)
-      .sort((a, b) => count[a]! / w[a]! - count[b]! / w[b]! || w[b]! - w[a]!);
-    const g = (p.traits ?? AVERAGE_TRAITS).gameSense;
-    const pool = (within ? [within] : [...new Set([sp.zoneId, ...site.attackEntries])]).flatMap((z) => [...nav.zoneNodes(z)]).filter((n) => nav.nodesVisible(n, spikeNode));
-    for (const i of order) {
-      const r = entries[i]!;
-      const anchor = nav.anchorNode(r);
-      if (anchor === undefined) continue;
-      const route = nav.findPath({ actorId: `route:${r}`, start: nav.nodePosition(anchor), destination: spike, movementMode: "run", routePreference: "FASTEST" });
-      if (route.status !== "SUCCESS") continue;
-      const steps = route.waypoints.filter((wp) => wp.node >= 0).map((wp) => wp.node);
-      if (steps.length === 0) continue;
-      const others = (n: number): number => entries.reduce((a, q) => (q === r ? a : a + nav.sightInto(n, q)), 0);
-      let maxO = 1;
-      const cands: Array<{ n: number; k: number; o: number }> = [];
+    const pool = (within ? [within] : [...new Set([zone, ...site.attackEntries])]).flatMap((z) => [...nav.zoneNodes(z)]).filter((n) => nav.nodesVisible(n, spikeNode));
+    const lanes: GuardLane[] = [];
+    for (const r of entries) {
+      const rNodes = [...nav.zoneNodes(r)];
+      // candidate posts: spike-seeing nodes that also look into r; the swing point is the node of r
+      // they see nearest the SPIKE (the corner the retaker clears onto the site).
+      const cands: Array<{ n: number; show: number; sight: number; expo: number }> = [];
       for (const n of pool) {
-        const k = steps.findIndex((m) => nav.nodesVisible(n, m));
-        if (k < 0) continue;
-        const o = others(n);
-        maxO = Math.max(maxO, o);
-        cands.push({ n, k, o });
+        if (nav.sightInto(n, r) <= 0) continue;
+        let swing = -1, sd = Infinity;
+        for (const c of rNodes) {
+          if (!nav.nodesVisible(n, c)) continue;
+          const q = nav.nodePosition(c), d = Math.hypot(q.x - spike.x, q.y - spike.y, q.z - spike.z);
+          if (d < sd) { sd = d; swing = c; }
+        }
+        if (swing < 0) continue;
+        cands.push({ n, show: swing, sight: nav.sightInto(n, r), expo: nav.exposure(n, zone) });
       }
       if (cands.length === 0) continue;
-      const budget = Math.max(1000, tR[i]!);
-      let best = cands[0]!, bestC = Infinity;
-      for (const c of cands) {
-        const q = nav.nodePosition(c.n);
-        const cost = g * (c.o / maxO + c.k / steps.length) / 2 + Math.hypot(q.x - p.position.x, q.y - p.position.y) / 0.675 / budget;
-        if (cost < bestC || (cost === bestC && c.n < best.n)) { bestC = cost; best = c; }
-      }
-      const position = nav.nodePosition(best.n);
-      const post: GuardPost = { entry: r, zoneId: nav.zoneAt(position) ?? sp.zoneId, position, show: nav.nodePosition(steps[best.k]!), within };
-      this.guardPosts.set(p.id, post);
-      return post;
+      // watch the way in best, then be the least exposed, then nearest the spike; overlap onto other
+      // ways in (the crossfire) is allowed, not penalised.
+      cands.sort((a, b) => b.sight - a.sight || a.expo - b.expo || a.n - b.n);
+      const posts = cands.slice(0, GUARD_POSTS_PER_LANE).map((c) => {
+        const position = nav.nodePosition(c.n);
+        return { position, show: nav.nodePosition(c.show), zoneId: nav.zoneAt(position) ?? zone };
+      });
+      const reach = Number.isFinite(tR.get(r)!) ? tmin / tR.get(r)! : 0;
+      const weight = reach + (threat.get(r) ?? 0);
+      if (weight <= 0) continue;
+      lanes.push({ entry: r, weight, posts });
     }
-    this.guardPosts.set(p.id, null);
-    return null;
+    lanes.sort((a, b) => b.weight - a.weight || (a.entry < b.entry ? -1 : 1));
+    // One guard ANCHORS the spike itself — it watches the defuse point, so a retaker that reaches the
+    // spike from an angle no entry-watcher covers (the on-site defuser that caught the entry guards
+    // 100°+ off) is still in a guard's cone. The entry lanes crossfire the ways in; the anchor closes
+    // the middle. Its weight sits between the heaviest way in and the next, so a lone guard still takes
+    // the main way in and the anchor is the SECOND guard's post.
+    if (lanes.length > 0) {
+      const anchor = pool
+        .map((n) => ({ n, expo: nav.exposure(n, zone), d: Math.hypot(nav.nodePosition(n).x - spike.x, nav.nodePosition(n).y - spike.y) }))
+        .filter((c) => c.d > GUARD_POST_TOLERANCE_UNITS)
+        .sort((a, b) => a.expo - b.expo || a.d - b.d || a.n - b.n)[0];
+      if (anchor) {
+        const position = nav.nodePosition(anchor.n);
+        const top = lanes[0]!.weight, second = lanes[1]?.weight ?? 0;
+        lanes.splice(1, 0, { entry: `${zone}#anchor`, weight: (top + second) / 2, posts: [{ position, show: spike, zoneId: nav.zoneAt(position) ?? zone }] });
+      }
+    }
+    this.crossfireArc.set(key, lanes);
+    return lanes;
   }
   /** Post-plant guard posts this round (null: none found for that guard). */
   private readonly guardPosts = new Map<string, GuardPost | null>();
   /** The zone each guard's post was chosen within (null: on the spike or off it, by cost). */
   private readonly guardPostZone = new Map<string, string | null>();
+  /** The crossfire arc per spike zone (and named hold zone), built once per round. */
+  private readonly crossfireArc = new Map<string, GuardLane[]>();
+  /** Map-aware retake openness per plant zone (retakeOpennessFor), measured once per plant and cached. */
+  private readonly retakeOpenness = new Map<string, number>();
+
+  /**
+   * How OPEN a planted site's retake is onto the spike, in [0,1] (map-aware retake). It is the mean,
+   * over the site's retake entries, of the share of each entry's standing points that have a direct
+   * line onto the planted spike — how wide the mouth the retaker shows itself across is. A tight
+   * doorway (one corner sees the spike) scores low; a wide, open way in scores high. Measured once
+   * per plant zone from the roadmap + sight table and cached for the round (no per-tick cost); it is
+   * a geometric property of the map, not a map-name constant. Returns the neutral reference when the
+   * map has no sight data, so the floor is unchanged there.
+   */
+  private retakeOpennessFor(zone: string, spike: { x: number; y: number; z: number }): number {
+    const hit = this.retakeOpenness.get(zone);
+    if (hit !== undefined) return hit;
+    const nav = this.spatial.nav;
+    const spikeNode = nav && nav.hasVisibility ? nav.locate(spike) : null;
+    let open = RETAKE_OPENNESS_REF;
+    if (nav && spikeNode !== null) {
+      const site = plantSpotsOf(this.spatial).get(zone);
+      const entries = (site && site.retakeEntries.length > 0 ? site.retakeEntries
+        : this.spatial.zones.map((z) => z.id).filter((z) => z !== zone && z !== "attacker-spawn" && this.adjacent(z, zone)))
+        .filter((r) => r !== zone && r !== "attacker-spawn");
+      let sum = 0, n = 0;
+      for (const r of entries) {
+        const rNodes = nav.zoneNodes(r);
+        if (rNodes.length === 0) continue;
+        const seeing = rNodes.filter((m) => nav.nodesVisible(m, spikeNode)).length;
+        sum += seeing / rNodes.length;
+        n++;
+      }
+      if (n > 0) open = sum / n;
+    }
+    this.retakeOpenness.set(zone, open);
+    return open;
+  }
+
 
   /** Plant decision per site zone this round (null: no candidates there). */
   private readonly plantPlans = new Map<string, PlantDecision | null>();
@@ -1803,6 +1958,37 @@ export class RoundSimulator {
     return r.path[r.path.length - 2]; // the choke adjacent to this zone on the enemy's approach
   }
 
+  /**
+   * Sum one resolved duel's gunfire into the round's per-player tally (report-only box score).
+   * A pure read of the already-resolved DuelResult — it never touches state, the RNG or the
+   * outcome, so collecting it cannot change the round. Molly / detonation deaths are not duels and
+   * are counted nowhere here.
+   */
+  private tallyDuel(r: DuelResult, aId: string, bId: string): void {
+    const tally = this.combatTally;
+    if (!tally) return;
+    const slot = (id: string): PlayerCombatTally => {
+      let t = tally.get(id);
+      if (!t) tally.set(id, (t = { damageDealt: 0, headshotHits: 0, bodyHits: 0, legHits: 0, shotsFired: 0, shotsHit: 0 }));
+      return t;
+    };
+    for (const ev of r.events) {
+      if (ev.kind !== "damage" || !ev.amount || ev.amount <= 0) continue;
+      const t = slot(ev.actor);
+      t.damageDealt += ev.amount;
+      if (ev.location === "head") t.headshotHits += 1;
+      else if (ev.location === "leg") t.legHits += 1;
+      else t.bodyHits += 1;
+    }
+    for (const id of [aId, bId]) {
+      const o = r.outcomes[id];
+      if (!o) continue;
+      const t = slot(id);
+      t.shotsFired += o.shotsFired;
+      t.shotsHit += o.shotsHit;
+    }
+  }
+
   private resolveEngagements(
     state: SimState,
     sight: ReturnType<PerceptionEngine["perceive"]>,
@@ -1981,6 +2167,9 @@ export class RoundSimulator {
             if (this.cfg.soundDetail) this.shotLog.push({ position: { ...shooter.position }, elapsedMs: state.elapsedMs });
           }
         }
+        // Report-only box-score tally: sum this duel's gunfire into each shooter's round totals.
+        // Pure read of the already-resolved duel — never touches state, RNG or the outcome.
+        if (this.combatTally) this.tallyDuel(r, a.id, b.id);
         // Attrition: whoever survives the duel keeps a share (cfg.damageCarryover) of the damage it
         // took into the next fight. At 0 a winner re-fights every duel at full health, so one player
         // can chain 1v1s against a group; the carry-over is the Lanchester attrition that makes
@@ -2156,7 +2345,26 @@ export class RoundSimulator {
     // A blinded player first sees the enemy when the blind ends — the combat engine adds that wait
     // itself (flashBlindMs + its re-acquisition penalty), so no separate surprise term is stacked on it.
     const blindMs = abilityEngine.blindRemainingMs(p.id, state.elapsedMs);
-    const base = blindMs > 0 ? 0 : !seesEnemy ? SURPRISE_DELAY_MS * (1 - infoWeight) : stationary && opponentMoving ? this.cfg.peekerAdvantageMs : 0;
+    // A stationary holder reacts late to a peeker (peekerAdvantageMs). With the gaze model, how late
+    // depends on CROSSHAIR PLACEMENT: a holder pre-aimed on the peeker's line negates most of the
+    // advantage (PREAIM_PEEK_FLOOR of it), one looking a field-of-view away pays it in full. Without
+    // gaze (no measured crosshair) the full advantage stands, as before.
+    const peekPenaltyMs = (): number => {
+      if (!(this.cfg.gaze && opponent)) return this.cfg.peekerAdvantageMs;
+      const off = offsetDeg(p.facing, p.position, opponent.position);
+      const fovDeg = (HALF_FOV_RAD * 180) / Math.PI;
+      const t = Math.max(0, Math.min(1, off / fovDeg));
+      const spikeDown = state.spike.phase === "planted" || state.spike.phase === "defusing";
+      let floor = spikeDown ? PREAIM_PEEK_FLOOR_POST : PREAIM_PEEK_FLOOR;
+      // Map-aware retake (strengthen-open-only): post-plant, an OPEN site's retake entries onto the
+      // spike raise the guard's floor → the guard pays the peeker's advantage → a stronger retake; a
+      // covered site keeps the global floor (byte-identical). One global function of measured geometry.
+      if (spikeDown && this.cfg.mapAwareRetake && state.spike.position && state.spike.zoneId) {
+        floor = mapAwareRetakeFloor(this.retakeOpennessFor(state.spike.zoneId, state.spike.position));
+      }
+      return this.cfg.peekerAdvantageMs * (floor + (1 - floor) * t);
+    };
+    const base = blindMs > 0 ? 0 : !seesEnemy ? SURPRISE_DELAY_MS * (1 - infoWeight) : stationary && opponentMoving ? peekPenaltyMs() : 0;
     const traits = p.traits ?? AVERAGE_TRAITS;
     // Crossfire — Hick–Hyman law: choice reaction time grows with the log of the alternatives,
     // RT = b · log2(n + 1), n = extra enemy guns on this player, b = crossfirePenaltyMs (ms per bit).

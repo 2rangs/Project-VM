@@ -238,11 +238,49 @@ export interface ZoneBelief {
   readonly p: number;
 }
 
-/** A sound contact localized to a zone. */
+/** A sound contact localized to a zone. For an ability cast (utility-intel) it may carry identity. */
 export interface SoundCue {
   readonly zone: string;
   readonly kind?: string | null;
   readonly tMsAgo?: number;
+  /** For a heard ability cast: the agent (if the cast was clear enough), else null. */
+  readonly agentId?: string | null;
+  /** For a heard ability cast: the effect family (smoke/flash/recon/...), else null. */
+  readonly abilityKind?: string | null;
+  /** 0..1 confidence of the cue (drives the icon's alpha on the 2D map). */
+  readonly confidence?: number;
+}
+
+/** One region's estimated enemy headcount in a {@link TeamHypothesis}. */
+export interface HypothesisHeadcount {
+  readonly region: string;
+  readonly low: number;
+  readonly high: number;
+  readonly estimate: number;
+}
+/** An agent the hypothesis located to a region from a heard / seen cast. */
+export interface HypothesisLocatedAgent {
+  readonly agentId: string | null;
+  readonly abilityKind: string | null;
+  readonly region: string | null;
+  readonly zone: string;
+}
+/**
+ * The IGL's explicit utility-intel read for display (DECISION-004: observation/belief only).
+ *
+ * STRUCTURED, ASCII-ONLY: the Korean sentence is built in the renderer from these fields, never
+ * serialized here. (A Korean string in the per-tick perception stream corrupts at the line
+ * protocol's chunk boundaries — see docs/handoff/utility-intel.md §determinism.)
+ */
+export interface TeamHypothesis {
+  readonly planHint: string | null;
+  readonly targetRegion: string | null;
+  readonly stackedRegion: string | null;
+  readonly confidence: number;
+  readonly headcounts: readonly HypothesisHeadcount[];
+  readonly located: readonly HypothesisLocatedAgent[];
+  /** Zones of the evidence behind the read (for the UI to highlight). */
+  readonly evidenceZones: readonly string[];
 }
 
 /** One team's belief at one sampled instant. tMs is round-relative (the match merger offsets it). */
@@ -252,6 +290,8 @@ export interface PerceptionSnapshot {
   readonly observedEnemies: readonly PerceptionObservedEnemy[];
   readonly beliefZones: readonly ZoneBelief[];
   readonly sounds?: readonly SoundCue[];
+  /** The utility-intel hypothesis this team held at this instant (only when utility-intel is on). */
+  readonly hypothesis?: TeamHypothesis;
 }
 
 /**
@@ -386,6 +426,8 @@ export interface AbilityCue {
   readonly casterId: PlayerId;
   readonly abilityId: string;
   readonly effectType: string;
+  /** The caster's agent (utility-intel): the audio's identity, degraded by clarity when heard. */
+  readonly agentId?: string | null;
   readonly zoneId: string;
   readonly zonePosition: Vector3;
   readonly observerSide: Side;
@@ -437,6 +479,25 @@ export const LEGACY_STOP_MS = { run: 700, walk: 350 } as const;
 /** Two bodies whose centres are closer than this (uu, ≈ 0.85 body widths) overlap (report-only metric). */
 export const BODY_OVERLAP_UNITS = 30;
 
+/**
+ * Per-player combat tally of a round, summed from each duel's shot events (config.collectBoxScore).
+ * Report-only: the simulation never reads it, so collecting it cannot change the round outcome —
+ * it is gunfire only (molly / detonation deaths are not duels and are not counted here). Gives the
+ * post-match box score its damage-based columns (ADR, headshot %). Shots with a location:
+ * headshotHits + bodyHits + legHits = shotsHit.
+ */
+export interface PlayerCombatTally {
+  /** Total post-armor damage this player dealt to enemies with gunfire. */
+  damageDealt: number;
+  headshotHits: number;
+  bodyHits: number;
+  legHits: number;
+  shotsFired: number;
+  shotsHit: number;
+}
+
+export type RoundCombatTally = Readonly<Record<PlayerId, PlayerCombatTally>>;
+
 export interface RoundResult {
   readonly winner: Side;
   readonly reason: RoundEndReason;
@@ -462,6 +523,8 @@ export interface RoundResult {
   readonly engagementTrace?: readonly EngagementRecord[];
   /** Report-only movement / crowd measurements, present only when config.collectStats is true. */
   readonly stats?: RoundStats;
+  /** Per-player gunfire tally (damage / headshots / shots); present only when config.collectBoxScore is true. */
+  readonly combat?: RoundCombatTally;
   /**
    * Each side policy's information trace (per-player knowledge, comms events, minimap spots, trust),
    * present when config.traceCommands or config.recordPerception is on and the policy provides one.
@@ -518,10 +581,22 @@ export interface SimConfig {
   readonly recordTracks: boolean;
   /** Record per-team observation/belief snapshots (PV-6 fog-of-war). Off by default (cost). */
   readonly recordPerception: boolean;
+  /**
+   * Attach the utility-intel hypothesis (IGL skill-sound read) to each recorded perception snapshot
+   * for the desktop intel panel / 2D map. Only matters with recordPerception on. Off by default.
+   */
+  readonly utilityIntel?: boolean;
   /** Record a command→execution trace (policy debugging for PV-3). Off by default. */
   readonly traceCommands: boolean;
   /** Collect report-only movement / crowd measurements (RoundResult.stats). Off by default; passive. */
   readonly collectStats?: boolean;
+  /**
+   * Collect the per-player gunfire tally (RoundResult.combat): damage, headshots and shots summed
+   * from each duel's shot events, for the post-match box score (ADR, headshot %). Off by default;
+   * passive — summing already-resolved duel events never touches the RNG or the outcome, and it is
+   * O(duels), not per-tick, so the tick cost is zero.
+   */
+  readonly collectBoxScore?: boolean;
   /**
    * Gaze model (gaze.ts, docs/ENGINE_TRUTH.md §8): facing is state that turns at a bounded rate
    * toward what the player chooses to watch (an enemy it sees > a believed threat no teammate
@@ -555,6 +630,22 @@ export interface SimConfig {
    * either way.
    */
   readonly plantTactics?: boolean;
+  /**
+   * Map-aware retake execution (docs/handoff/map-aware-retake.md). With it, the post-plant guard's
+   * crosshair-placement advantage over the swinging retaker (PREAIM_PEEK_FLOOR_POST) is no longer a
+   * single global constant: it scales with the site's measured retake geometry (how tightly the
+   * guards can pre-aim the swing the retaker must clear). The floor is the share of the peeker's
+   * advantage the guard still pays, so a lower floor is a stronger guard. On a short, covered site
+   * where a guard holds the one angle the retaker shows on, it pays almost nothing (a lower floor →
+   * the naked retake is weaker, which it is on Ascent-like geometry); on an open site where the
+   * retaker's swing spreads across sightlines no single pre-aim covers, the guard pays the advantage
+   * (a higher floor → the retake digs the spike out more, as real open-map retakes do with the
+   * utility this abilities-off model lacks). The geometry is measured once per plant
+   * zone and cached (no per-tick cost). Requires the gaze model; OFF (undefined) by default, so the
+   * default game and the gaze/plantTactics bundle are byte-identical without it. See the handoff for
+   * the physical derivation.
+   */
+  readonly mapAwareRetake?: boolean;
   /** Sampling interval for recordPerception, in ticks. Defaults to decisionIntervalTicks. */
   readonly perceptionIntervalTicks?: number;
   /** HP lost per tick while a body is inside a molly / area-denial patch (manual-approx). */

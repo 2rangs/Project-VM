@@ -38,10 +38,10 @@ import type {
   RetakePlans,
 } from "@pv/shared-types";
 import { planForSpot } from "@pv/shared-types";
-import { buildTeamBelief, enemyPressureOnZone, InformationLayer, type CommsLedger, type InfoProfile, type InformationTrace } from "@pv/decision-engine";
+import { buildTeamBelief, enemyPressureOnZone, InformationLayer, buildUtilityIntelHypothesis, type CommsLedger, type InfoProfile, type InformationTrace, type UtilityIntelHypothesis, type HypothesisPriors } from "@pv/decision-engine";
 import { generateActions, type GenerationResult } from "@pv/action-generator";
 import { synthContextFromView } from "./view.js";
-import { assignRoles, enemySiteBias, isEco, isPartialBuy, profileFor, reconsider, selectStrategy } from "./igl.js";
+import { assignRoles, enemySiteBias, isEco, isPartialBuy, profileFor, reconsider, selectStrategy, type SiteLetter, type StrategyHint } from "./igl.js";
 import { DEFAULT_MID_CONTROL_TUNING, decideMidCall, midCallWeight, midControlState, ownControl, stepMidControl, type MidCall } from "./mid-control.js";
 import { tendencyLean, type OpponentRead } from "./opponent-model.js";
 import { choosePlayerCommand, type PlayerChoice } from "./player-policy.js";
@@ -122,6 +122,14 @@ export interface TeamPolicyOptions {
   /** Test hook: replace the information layer's deterministic draws (salt → u in [0,1)). */
   readonly informationDraw?: (salt: string) => number;
   /**
+   * Utility-intel (docs/handoff/utility-intel.md): the IGL forms an explicit hypothesis from heard
+   * skill sounds (identity-tiered), footsteps, sight and the opponent read, then nudges the opening
+   * call and mid-round swing toward the thin site it reads (fake the stacked one, hit the thin one,
+   * split on a mid read). Default OFF — with it off no hypothesis is built and the call is
+   * byte-identical to the pooled engine. Builds on `information` where that is also on.
+   */
+  readonly utilityIntel?: boolean;
+  /**
    * Eco-defence stack (docs/handoff/attack-closing.md): on a save/eco defence, group a stack onto
    * the site the attack is likeliest to hit BEFORE contact, so the cheap guns meet the entry in a
    * close crossfire (the only way an eco defence steals a round) instead of losing five spread
@@ -138,6 +146,17 @@ export interface TeamPolicyOptions {
    * Default OFF until it clears the real-roster Ascent gate.
    */
   readonly saverHunt?: boolean;
+  /**
+   * Map-aware retake execution (docs/handoff/map-aware-retake.md). With it, the defence's save↔retake
+   * decision (retakeViable) no longer uses a single global holder edge κ: κ scales with the planted
+   * site's measured retake openness (retakeOpenness — the mean share of the retake entries' standing
+   * points with a line onto the spike, from pointSight). Strengthen-open-only: on an OPEN site the
+   * retaker can fight onto the spike (high openness) the edge is lower → the defence plays more of
+   * those retakes; a covered site keeps the base edge (byte-identical). One global function of a
+   * measured geometric quantity; cached per plant zone. Requires pointSight (plantTactics). OFF by
+   * default — byte-identical without it.
+   */
+  readonly mapAwareRetake?: boolean;
 }
 
 /** Footstep audio range when none is injected (mirrors game-rules SPIKE_RULES.blastRadiusM = 50 m, a manual approximation). */
@@ -240,6 +259,23 @@ export const DEFAULT_POLICY_TUNING: PolicyTuning = {
 const HERO_AGGRESSION = 0.75;
 /** Slack kept on top of travel + defuse when the retake waits for the group to stage. */
 const RETAKE_TIME_MARGIN_MS = 3000;
+/**
+ * Map-aware retake (DecisionPolicyOptions.mapAwareRetake): the defence's holder edge κ in the
+ * save↔retake decision scales with the planted site's retake openness o (0 = a covered plant the
+ * retake cannot see, 1 = a wide-open front): κ_eff = κ · (1 + MAP_AWARE_RETAKE_KAPPA_GAIN · (o_ref −
+ * o)), clamped. STRENGTHEN-OPEN-ONLY form (the measured ship form — docs/handoff/map-aware-retake.md
+ * §3): the clamp max is 1, so a covered plant (o ≤ o_ref) keeps the base edge and the decision is
+ * byte-identical; only an OPEN site (o > o_ref) lowers the edge → the defence plays more of those
+ * retakes on more even terms. (Raising the edge on covered plants — making the defence give up more
+ * marginal retakes — was measured to worsen the big maps' detonation for no Ascent gain and was
+ * dropped.) One global function of a measured geometric quantity; o_ref is where κ is unchanged. Not
+ * fitted to a per-map result; not keyed to a map name.
+ */
+const MAP_AWARE_RETAKE_OPENNESS_REF = 0.33;
+const MAP_AWARE_RETAKE_KAPPA_GAIN = 1.4;
+/** κ_eff clamp: an open plant down to this fraction of the base edge; covered plants stay at 1 (no-op). */
+const MAP_AWARE_RETAKE_KAPPA_MIN = 0.7;
+const MAP_AWARE_RETAKE_KAPPA_MAX = 1.0;
 /** Plant duration (game-rules SPIKE_RULES.plantDurationMs; round-simulator default). */
 const PLANT_DURATION_MS = 4000;
 /** Spare clock kept on top of travel + plant before the execute is forced. */
@@ -462,6 +498,41 @@ export interface PolicyOrder {
   readonly asOpening?: boolean;
 }
 
+const EXECUTE_STRATEGY_OF: Readonly<Record<SiteLetter, TeamStrategy>> = { A: "aExecute", B: "bExecute", C: "cExecute" };
+
+/**
+ * Turn a utility-intel hypothesis into the IGL's {@link StrategyHint}: boost the strategy the read
+ * argues for (execute the thin site, fake the stacked one toward the thin one, or split on a mid
+ * read), scaled by how confident the read is, and lower the mid-round swing bar by that confidence.
+ */
+function strategyHintFrom(h: UtilityIntelHypothesis): StrategyHint {
+  const boosts: Partial<Record<TeamStrategy, number>> = {};
+  const BOOST = 1 + 2 * h.confidence; // up to 3× at full confidence
+  const asSite = (r: UtilityIntelHypothesis["targetRegion"]): SiteLetter | undefined =>
+    r === "A" || r === "B" || r === "C" ? r : undefined;
+  const thin = asSite(h.targetRegion);
+  const stacked = asSite(h.stackedRegion);
+  switch (h.planHint) {
+    case "executeA": boosts.aExecute = BOOST; break;
+    case "executeB": boosts.bExecute = BOOST; break;
+    case "executeC": boosts.cExecute = BOOST; break;
+    case "split": boosts.midControl = BOOST; break;
+    case "fakeThenRotate":
+      if (stacked === "A" && thin === "B") boosts.fakeAtoB = BOOST;
+      else if (stacked === "B" && thin === "A") boosts.fakeBtoA = BOOST;
+      else if (thin) boosts[EXECUTE_STRATEGY_OF[thin]] = BOOST;
+      break;
+    default: break; // defaultLateExecute / midControl-on-defence: no boost, let the base call stand
+  }
+  return {
+    boosts,
+    ...(thin ? { thinSite: thin } : {}),
+    ...(stacked ? { stackedSite: stacked } : {}),
+    swingBias: Number((h.confidence).toFixed(3)),
+    confidence: h.confidence,
+  };
+}
+
 export class TeamDecisionPolicy implements DecisionPolicy {
   private order: PolicyOrder | null = null;
   private profiles: ReadonlyMap<string, PlayerProfile> | undefined;
@@ -472,6 +543,8 @@ export class TeamDecisionPolicy implements DecisionPolicy {
   private opponentRead: OpponentRead | undefined;
   /** The standing plan for the round in progress. */
   private plan: StandingPlan | null = null;
+  /** The most recent utility-intel hypothesis this side formed (for the trace / desktop panel). */
+  private lastHypo: UtilityIntelHypothesis | null = null;
   /** The team's pre-match mid plan for this side (see setMidPlan). */
   private midPlan: ResolvedMidSidePlan | null = null;
   private throwFloors: ReadonlyMap<string, number> | undefined;
@@ -628,6 +701,51 @@ export class TeamDecisionPolicy implements DecisionPolicy {
    * The round's standing plan. A new round (new context id, or the round clock jumping back up)
    * starts a new plan with one opening call; within a round the same plan object is returned.
    */
+  /** The most recent utility-intel hypothesis (null when utility-intel is off or none formed yet). */
+  utilityHypothesis(): UtilityIntelHypothesis | null {
+    return this.lastHypo;
+  }
+
+  /**
+   * Build the utility-intel hypothesis for this decision and turn it into a {@link StrategyHint}
+   * (utility-intel, docs/handoff/utility-intel.md). Returns undefined when the flag is off, so the
+   * opening call and swing are byte-identical to the pooled engine. Called when the plan is
+   * (re)decided — event-driven, not per tick.
+   */
+  private utilityHint(view: PolicyView): StrategyHint | undefined {
+    if (this.options.utilityIntel !== true) return undefined;
+    const priors = this.hypothesisPriors(view.side);
+    const h = buildUtilityIntelHypothesis(
+      {
+        observation: view.observation,
+        belief: view.belief,
+        side: view.side,
+        spikePlanted: view.spike.phase === "planted",
+        knownEnemyAlive: view.knownEnemyAliveCount,
+        ...(priors ? { priors } : {}),
+        roundNumber: view.roundNumber ?? 1,
+      },
+      this.spatial,
+    );
+    this.lastHypo = h;
+    return strategyHintFrom(h);
+  }
+
+  /** Cross-round lean for the hypothesis priors, from the opponent read (null = no memory). */
+  private hypothesisPriors(side: PolicyView["side"]): HypothesisPriors | undefined {
+    const read = this.opponentRead;
+    if (!read) return undefined;
+    // On attack we care where the DEFENCE sets up; on defence, where they ATTACK.
+    const t = side === "attack" ? read.defenseSite : read.attackSite;
+    const c = t.confidence;
+    if (c <= 0) return undefined;
+    const regionLean: Partial<Record<"A" | "B" | "C" | "mid", number>> = {};
+    for (const [k, p] of Object.entries(t.probability)) {
+      if (k === "A" || k === "B" || k === "C") regionLean[k] = p * c;
+    }
+    return { regionLean };
+  }
+
   private currentPlan(view: PolicyView, rng: RandomSource): StandingPlan {
     const p = this.plan;
     const sameRound = p && p.contextId === view.contextId && p.side === view.side && view.timeRemainingMs <= p.lastSeenClockMs;
@@ -640,7 +758,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     // before, the order only relabelled a plan bound to the IGL's own call. No order → unchanged.
     // Only for orders that ask for it (asOpening) — other orders keep the old relabel-only behaviour.
     const forced = this.order?.asOpening ? this.order.strategy : undefined;
-    const opening = forced && strategySide(forced) === view.side ? forced : selectStrategy(view, this.spatial, rng, this.opponentRead, this.siteLetters(), this.midEnabled() ? midCallWeight(this.options.tactics?.midArea) : undefined);
+    const opening = forced && strategySide(forced) === view.side ? forced : selectStrategy(view, this.spatial, rng, this.opponentRead, this.siteLetters(), this.midEnabled() ? midCallWeight(this.options.tactics?.midArea) : undefined, this.utilityHint(view));
     this.plan = {
       contextId: view.contextId, side: view.side, opening, strategy: opening,
       objective: null, feint: null, executeGo: false, uncommitted: false, slowSide: null, savedFrom: null, chasers: new Set<string>(),
@@ -659,7 +777,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
    */
   private revisePlan(view: PolicyView, plan: StandingPlan, rng: RandomSource): { reason: string } {
     if (plan.savedFrom) return { reason: "round called lost — saving" };
-    const recon = reconsider(view, this.spatial, plan.strategy, rng, this.siteLetters());
+    const recon = reconsider(view, this.spatial, plan.strategy, rng, this.siteLetters(), this.utilityHint(view));
     if (!recon.changed) return { reason: recon.reason };
     // An execute that has been called is committed: the enemies now seen on the site are the fight
     // the team came for, not a reason to leave it (and never to walk off a half-taken site).
@@ -1187,7 +1305,11 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     // Candidate guns: the ones holding the spike (near it), least needed on the angle first
     // (most aggressive / best game sense leave to hunt — the mirror of the flank watcher pick).
     const near = (p: (typeof alive)[number]) => { const z = zoneOf(p); return z === plantZone || (this.spatial.shortestTravelTimeMs(z, plantZone, "run") ?? Infinity) <= 3000; };
-    const holders = alive.filter(near);
+    // Only a free gun hunts: a holder mid-ability or defusing keeps its command (the hunt leaves
+    // utility and the defuse alone), so it is never reserved as a hunter — otherwise its slot is
+    // spent and no gun actually leaves the spike.
+    const overridable = new Set(commands.filter((c) => c.kind !== "useAbility" && c.kind !== "defuse").map((c) => String(c.playerId)));
+    const holders = alive.filter((p) => near(p) && overridable.has(String(p.id)));
     // Where the saver is believed to be: last-seen zones of defenders no longer in sight, else the
     // cached hides that watch the spike from the defenders' side of the site.
     const seenZones = view.observation.visibleEnemies
@@ -1224,10 +1346,13 @@ export class TeamDecisionPolicy implements DecisionPolicy {
   }
 
   /**
-   * Cached saver hides for a plant zone: zones that can see the spike (whole-zone sight onto the
-   * plant zone) and sit on the defenders' side of the site (nearer the defender spawn than the plant
-   * zone is), nearest the spike first — where a saver lurks to deny the defuse or catch a late push.
-   * Computed once per plant zone (O(zones)); the map's sightlines decide the hides, no map-specific data.
+   * Cached saver hides for a plant zone, the exact mirror of where postPlantSave/saveZone sends a
+   * saving defender: it breaks line of sight with the spike and hides in the nearest zone the plant
+   * CANNOT see, on its own side of the site (nearer the defender spawn than the plant). So the saver
+   * sits OUT of the spike's sight on the defenders' ground — a defender the plant could be shot from
+   * would not live to the detonation. Hunt those hides, nearest the spike first (the hunters sweep
+   * the closest blind corners toward the defenders' spawn). Computed once per plant zone (O(zones),
+   * cached); the map's own sightlines decide the hides, no map-specific data and no per-tick cost.
    */
   private saverZonesFor(plantZone: ZoneId): readonly ZoneId[] {
     const key = String(plantZone);
@@ -1237,7 +1362,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
       const plantToSpawn = this.legMs(plantZone, spawn);
       zs = this.spatial.allZones()
         .filter((z) => z !== plantZone
-          && this.spatial.hasLineOfSight(z, plantZone)
+          && !this.spatial.hasLineOfSight(z, plantZone) // the saver breaks LOS with the spike (saveZone)
           && this.spatial.isReachable(plantZone, z)
           && this.legMs(z, spawn) < plantToSpawn) // between the site and the defenders' ground
         .sort((a, b) => this.legMs(plantZone, a) - this.legMs(plantZone, b));
@@ -2273,7 +2398,12 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     // (the saver would re-peek 1v3 and die) — only an even-or-better man count reopens it.
     const attackersAlive = view.knownEnemyAliveCount;
     if (this.saveCommitted && attackersAlive != null && attackersAlive <= defenders.length) this.saveCommitted = false;
-    if (this.saveCommitted || !this.retakeOn(view, defenders, bestMs, rt.plan)) {
+    // With every attacker dead the gunfight is already won: the defence goes for the defuse (or
+    // loses to the detonation timer), it never flees. A round whose defuse can no longer finish in
+    // time is lost to the spike, but it is NOT a save — there is nobody to flee from and no gear to
+    // keep — so it must not be recorded as one (savedAtMs) or send the defenders off the site. Only
+    // a round with a live attacker can be saved.
+    if (attackersAlive !== 0 && (this.saveCommitted || !this.retakeOn(view, defenders, bestMs, rt.plan))) {
       if (!this.saveCommitted && this.retake && this.retake.decision.savedAtMs === null) this.retake.decision = { ...this.retake.decision, savedAtMs: view.timeRemainingMs };
       this.saveCommitted = true;
       return this.postPlantSave(view, plantZone, out);
@@ -2569,7 +2699,50 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     if (attackers == null || attackers <= 0) return true;
     const hero = defenders.length === 1 && profileFor(defenders[0]!.id, this.profiles).aggression >= HERO_AGGRESSION;
     const t = this.tuning;
-    return lanchesterWinChance(defenders.length, attackers, t.postPlantHolderEdge) >= (hero ? t.heroMinWinChance : t.retakeMinWinChance);
+    const kappa = t.postPlantHolderEdge * this.retakeHolderEdgeScale(view);
+    return lanchesterWinChance(defenders.length, attackers, kappa) >= (hero ? t.heroMinWinChance : t.retakeMinWinChance);
+  }
+
+  /**
+   * Map-aware retake (options.mapAwareRetake): the holder-edge multiplier for the save↔retake
+   * decision, from the planted site's retake openness. 1 without the flag or without pointSight, so
+   * the default decision is unchanged. Strengthen-open-only: an OPEN plant (openness above the neutral
+   * reference) lowers the edge (κ < base → more of those retakes are played); a covered plant clamps
+   * to 1 (unchanged).
+   */
+  private retakeHolderEdgeScale(view: PolicyView): number {
+    if (!this.options.mapAwareRetake || !view.spike.position) return 1;
+    const pz = this.spatial.nearestZone({ x: view.spike.position.x, y: view.spike.position.y });
+    const open = this.retakeOpenness(pz, view.spike.position);
+    const g = 1 + MAP_AWARE_RETAKE_KAPPA_GAIN * (MAP_AWARE_RETAKE_OPENNESS_REF - open);
+    return Math.max(MAP_AWARE_RETAKE_KAPPA_MIN, Math.min(MAP_AWARE_RETAKE_KAPPA_MAX, g));
+  }
+
+  private readonly retakeOpennessCache = new Map<string, number>();
+  /**
+   * How OPEN a planted site's retake is onto the spike, in [0,1]: the mean, over the site's
+   * defender-side retake entries, of the share of each entry's standing points with a line onto the
+   * planted spike (pointSight). A covered plant no retake entry sees scores ~0; a wide-open front ~1.
+   * A geometric property of the map, read from the sight table and cached per plant zone + spot (no
+   * per-tick recompute). Falls back to the neutral reference without pointSight.
+   */
+  private retakeOpenness(plantZone: ZoneId, spike: Vector3): number {
+    const key = `${plantZone}|${Math.round(spike.x)},${Math.round(spike.y)}`;
+    const hit = this.retakeOpennessCache.get(key);
+    if (hit !== undefined) return hit;
+    let open = MAP_AWARE_RETAKE_OPENNESS_REF;
+    const ps = this.options.pointSight;
+    if (ps) {
+      const onAttackGround = new Set((this.options.tactics?.attackerGround ?? []).map(String));
+      const entries = this.entriesOf(plantZone).filter(
+        (e) => e !== plantZone && String(e) !== ATTACK_FALLBACK_ZONE && !onAttackGround.has(String(e)),
+      );
+      let sum = 0, n = 0;
+      for (const e of entries) { sum += ps(String(e), spike); n++; }
+      if (n > 0) open = sum / n;
+    }
+    this.retakeOpennessCache.set(key, open);
+    return open;
   }
 
   /**

@@ -106,10 +106,15 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
     const teams: Record<string, number> = {};
     if (minThrow.A > 0) teams[refOf(teamA).id] = minThrow.A;
     if (minThrow.B > 0) teams[refOf(teamB).id] = minThrow.B;
+    // demo toggle (localStorage 'pv-demo-abilities'): simulate utility so the match screen shows the
+    // per-agent smokes/walls/mollies. Off by default, so a normal match keeps the engine's default config.
+    let demoAbilities = false;
+    try { demoAbilities = localStorage.getItem('pv-demo-abilities') === '1'; } catch { /* no storage */ }
     const o: MatchOptions = {
       ...(opponentMemory ? {} : { opponentMemory: false }),
       ...(mgrExperimental ? { moodEffects: true, aiManager: true, timeoutsPerHalf: 1 } : {}),
       ...(Object.keys(teams).length > 0 ? { minThrowRates: { teams } } : {}),
+      ...(demoAbilities ? { enableAbilities: true } : {}),
     };
     return Object.keys(o).length > 0 ? o : undefined;
   };
@@ -136,7 +141,7 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
   async function runMatch() {
     setRunning(true); setPct(0); setLog([]); setMatch(null); setSimStep(null); setRunError(null); setLoadPhase('work');
     // the live view's assets (3D map for the team cams, minimap) load alongside the simulation
-    const assets = preloadMatchAssets(mapId, 20000, gfx.cams3d);
+    const assets = preloadMatchAssets(mapId, 20000, gfx.cams3d, gfx.quality);
     try {
       const res = await bridge.runSimulation(
         { mapId, seed, rounds: 13, teamA: refOf(teamA), teamB: refOf(teamB), options: matchOptions(), ...(series ? { seriesGame: true } : {}) },
@@ -158,7 +163,7 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
   async function startInteractive() {
     setTab('match'); setAutoPlay(false); setOrdersOpen(false); setSource('match-runner'); setImmersive(true);
     setSessPreparing(true); setLoadPhase('work');
-    const assets = preloadMatchAssets(mapId, 20000, gfx.cams3d);
+    const assets = preloadMatchAssets(mapId, 20000, gfx.cams3d, gfx.quality);
     try {
       const enginePlan = series ? undefined : planForEngine(plan); // [manager] a series map uses the series' own setup
       const scouting = !series && plan.useScouting && report && report.them.id === refOf(teamB).id ? { logs: report.logs } : undefined;

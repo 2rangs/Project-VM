@@ -6,6 +6,7 @@ import agents from '../../../../../../packages/game-data/data/agents.json';
 import { COMP_SLUGS } from '../../matchday/roster.ts';
 import { WEAPON_CLASSES } from './models.ts';
 import { PROP_SLOT_KEYS } from './model-packs.ts';
+import { WEAPON_IDS } from './pack-import.ts';
 
 export interface TargetOption { readonly value: string; readonly label: string; readonly live?: boolean }
 
@@ -30,7 +31,8 @@ export function agentTargets(): TargetOption[] {
 
 /** Weapon target keys: the weapon classes (a specific weapon id can still be typed by the user). */
 export function weaponTargets(): TargetOption[] {
-  return WEAPON_CLASSES.map((c) => ({ value: c, label: c }));
+  const ids = Object.entries(WEAPON_IDS).map(([id, c]) => ({ value: id, label: `${id} (${c})` }));
+  return [...WEAPON_CLASSES.map((c) => ({ value: c, label: `분류: ${c}` })), ...ids];
 }
 
 /** Prop/ability target keys: a bare ability kind, plus per-agent variants for the live comp agents. */

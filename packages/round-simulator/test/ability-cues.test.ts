@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { RoundSimulator, type AbilityCue, type PolicyView } from "../src/index.js";
-import { abilityCastCueConfidence, DEPLOYED_EFFECT_CUE_CONFIDENCE } from "../src/situational.js";
+import { RoundSimulator, toPerceptionSnapshot, type AbilityCue, type PolicyView } from "../src/index.js";
+import { SpatialQueryAdapter } from "../src/view.js";
+import { abilityCastCueConfidence, abilityIdentityTier, ABILITY_CAST_CONFIDENCE_CEIL, DEPLOYED_EFFECT_CUE_CONFIDENCE } from "../src/situational.js";
 import { catalog, charges, player, scene, scripted, spatial, weapons, SMOKE } from "./fixtures/ability-scenes.js";
 
 /**
@@ -96,5 +97,40 @@ describe("ability cues: a cast leaves evidence for whoever can physically observ
 
   it("same seed and state → identical cues", () => {
     expect(run("a-main", "a-site", 9).cues).toEqual(run("a-main", "a-site", 9).cues);
+  });
+
+  it("identity tier: a cast's clarity (confidence ÷ ceiling) decides how much the sound names", () => {
+    const ceil = ABILITY_CAST_CONFIDENCE_CEIL;
+    expect(abilityIdentityTier(0)).toBe("none");
+    expect(abilityIdentityTier(ceil)).toBe("agent"); // clarity 1 (caster's own zone)
+    expect(abilityIdentityTier(ceil * 0.8)).toBe("agent"); // ≥ 0.78
+    expect(abilityIdentityTier(ceil * 0.6)).toBe("role"); // ≥ 0.5, < 0.78
+    expect(abilityIdentityTier(ceil * 0.45)).toBe("cast"); // < 0.5 → "someone cast something"
+  });
+
+  it("the perception snapshot carries the utility-intel hypothesis + heard-cast identity (desktop feed)", () => {
+    // A main → A site: the defence hears the smoke cast; its snapshot (utility-intel on) gets the read.
+    const { views } = run("a-main", "a-site");
+    const defView = [...views].reverse().find((v) => v.side === "defense" && v.observation.audibleEvents.some((s) => s.kind === "abilityCast"))!;
+    const sq = new SpatialQueryAdapter(spatial);
+    const snap = toPerceptionSnapshot(defView, sq, 1000, { utilityIntel: true });
+    // sound identity survives into the snapshot's SoundCue
+    const castCue = snap.sounds?.find((s) => s.kind === "abilityCast");
+    expect(castCue?.abilityKind ?? castCue?.agentId).toBeTruthy();
+    // and an explicit hypothesis is attached (off without the flag)
+    expect(snap.hypothesis).toBeTruthy();
+    // Structured, ASCII-only (the Korean sentence is built in the renderer, not serialized here).
+    expect(Array.isArray(snap.hypothesis!.headcounts)).toBe(true);
+    expect(JSON.stringify(snap.hypothesis)).toMatch(/^[\x00-\x7F]*$/); // no multibyte in the stream
+    expect(toPerceptionSnapshot(defView, sq, 1000).hypothesis).toBeUndefined();
+  });
+
+  it("a heard cast carries identity by its clarity; a SEEN effect names the utility in full", () => {
+    // A main → A site: strength 0.8 → clarity 0.8 → the agent tier (exact agent + ability).
+    const heard = run("a-main", "a-site").heard.find((s) => s.identity);
+    expect(heard?.identity).toEqual({ abilityKind: "smoke", role: null, agentId: "a", abilityId: "omen:Ability2" });
+    // A seen smoke (sight channel) always names the effect family and the ability, from the floor it landed on.
+    const seen = run("a-lobby", "a-site").heard.find((s) => s.identity);
+    expect(seen?.identity).toMatchObject({ abilityKind: "smoke", abilityId: "omen:Ability2" });
   });
 });

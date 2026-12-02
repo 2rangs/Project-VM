@@ -84,6 +84,8 @@ export interface MatchRoundInput {
   readonly spatial: SpatialEngine;
   readonly weapons: Readonly<Record<string, WeaponSpec>>;
   readonly abilities: AbilityCatalog;
+  /** Agent-slug → tactical role, for the identity a heard ability cast carries (utility-intel). */
+  readonly roleOf?: (agentId: string) => string | null | undefined;
   readonly policies: Readonly<Record<Side, DecisionPolicy>>;
 
   readonly attackers: MatchRoundTeam;
@@ -226,6 +228,7 @@ export function runMatchRound(input: MatchRoundInput): MatchRoundOutput {
     spatial: input.spatial,
     weapons: input.weapons,
     abilities: input.abilities,
+    ...(input.roleOf ? { roleOf: input.roleOf } : {}),
     policies: input.policies,
     config: { ...input.config, seed: input.seed },
   });
