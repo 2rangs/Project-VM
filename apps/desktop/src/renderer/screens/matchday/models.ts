@@ -844,13 +844,24 @@ export function poseOperator(op: Operator, st: AnimState, tMs: number, phase = 0
     const run = st.locomotion === 'run';
     const stride = (run ? ANIM.runStrideMs : ANIM.walkStrideMs) / Math.max(0.35, run ? st.gait : st.gait / (ANIM.walkSpeedUU / ANIM.runSpeedUU));
     const p = (tMs / stride) * Math.PI * 2 + phase;
-    const amp = run ? 0.55 : 0.32, knee = run ? 1.05 : 0.6;
-    const sw = Math.sin(p) * amp;
-    op.thighL.rotation.z = sw; op.thighR.rotation.z = -sw;
-    op.shinL.rotation.z = -Math.max(0, -Math.sin(p)) * knee - 0.05;
-    op.shinR.rotation.z = -Math.max(0, Math.sin(p)) * knee - 0.05;
-    op.hips.position.y = hipY - (run ? 0.03 : 0.015) + Math.abs(Math.cos(p)) * (run ? 0.045 : 0.025);
-    op.hips.rotation.y = Math.sin(p) * (run ? 0.08 : 0.05);
+    const amp = run ? 0.55 : 0.32, knee = run ? 1.25 : 0.72;
+    // A leg's cycle (phase q): the thigh swings forward on sin(q) — reaching further ahead than it
+    // trails (a hip extends less than it flexes). The KNEE folds while the leg travels forward
+    // (cos(q) > 0, peaking in early swing) so the foot clears the ground, is nearly straight at
+    // heel strike, and gives a little as the weight lands. Folding the knee only at the back of the
+    // stride — a pendulum with a late kink — drags the foot through the floor and reads as a limp.
+    const leg = (q: number): { thigh: number; shin: number } => {
+      const swing = Math.max(0, Math.cos(q + 0.45));                 // forward-swing fold
+      const load = Math.max(0, Math.sin(q - 0.2)) * Math.max(0, -Math.cos(q)); // brief give after heel strike
+      return { thigh: (Math.sin(q) + 0.18) * amp, shin: -(0.06 + knee * Math.pow(swing, 1.4) + (run ? 0.3 : 0.16) * load) };
+    };
+    const lL = leg(p), lR = leg(p + Math.PI);
+    op.thighL.rotation.z = lL.thigh; op.thighR.rotation.z = lR.thigh;
+    op.shinL.rotation.z = lL.shin; op.shinR.rotation.z = lR.shin;
+    // the body is highest over the planted leg (legs passing) and lowest when both feet are apart
+    op.hips.position.y = hipY - (run ? 0.045 : 0.022) + Math.abs(Math.cos(p)) * (run ? 0.05 : 0.026);
+    op.hips.rotation.y = Math.sin(p) * (run ? 0.1 : 0.06);                     // pelvis follows the leading leg
+    op.hips.rotation.x = Math.cos(p) * (run ? 0.035 : 0.025);                  // and drops toward the swinging one
     op.spine.rotation.z = run ? -0.13 : -0.05;
     if (Math.abs(st.strafe) > 0.25) {
       // side-stepping: legs part sideways (hip roll) instead of swinging forward, torso leans into the move
@@ -1149,7 +1160,11 @@ export function pulseSpike(sp: SpikeProp, remainingMs: number | null, tMs: numbe
 }
 
 export type AbilityKind = 'smoke' | 'wall' | 'area' | 'flash' | 'orb';
-/** Which placeholder stands for an ability (engine ids/names are catalog strings; we classify by keyword). */
+/**
+ * Keyword fallback for an ability id. Real engine ids are "<slug>:<slot>" (no descriptive word), so this
+ * only ever fires for ids game-data does not know — the precise classifier is ability-data.ts
+ * (classifyKind, resolved via ability-data-bundle.ts). Kept for ids outside the bundle and old fixtures.
+ */
 export function abilityKindOf(abilityId: string | null | undefined): AbilityKind {
   const n = (abilityId ?? '').toLowerCase();
   if (/smoke|cloud|sky|dark.?cover|eclipse|cove|mist|dome|veil|nebula/.test(n)) return 'smoke';
@@ -1163,54 +1178,120 @@ export const ABILITY_LIFE_MS: Readonly<Record<AbilityKind, number>> = { smoke: 1
 
 const abilityMat = (colour: number, opacity: number, emissive = 0.4, depthWrite = false): THREE.MeshStandardMaterial =>
   new THREE.MeshStandardMaterial({ color: colour, emissive: colour, emissiveIntensity: emissive, transparent: true, opacity, depthWrite, roughness: 0.9, side: THREE.DoubleSide });
-const abilityGeo: { [K in AbilityKind]?: THREE.BufferGeometry } = {};
+
+// Unit geometries (radius/half-size 1) shared across instances; the per-use size comes from the group
+// scale (the game-data radius, in metres = scene units). Decorations cached per (detail) so repeated
+// utility never churns GPU buffers. `${kind}:${detail}` keys the base mesh, `deco:*` the extras.
+const abilityGeo = new Map<string, THREE.BufferGeometry>();
+const geoFor = (key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry => {
+  let g = abilityGeo.get(key); if (!g) { g = make(); abilityGeo.set(key, g); } return g;
+};
+
+/** Visual style for an ability prop (from ability-data.ts styleFor); a subset so models.ts stays pure. */
+export interface AbilityPropStyle { readonly color: number; readonly edge: number; readonly texture: string; readonly opacity: number }
+export interface AbilityPropOpts {
+  /** Per-agent colour / texture (Omen shadow, Viper toxic, Jett wind, …). Omitted → kind default. */
+  readonly style?: AbilityPropStyle;
+  /** Effect radius in metres (= scene units). Omitted → a per-kind default. */
+  readonly radiusM?: number;
+  /** 'high' adds the texture flourishes (nebula stars, cage posts, water ripple); 'medium' is the plain volume. */
+  readonly detail?: ProceduralDetail;
+}
+
+const KIND_RADIUS_M: Readonly<Record<AbilityKind, number>> = { smoke: 4, wall: 4.5, area: 4.5, flash: 1.5, orb: 1 };
+const KIND_COLOR: Readonly<Record<AbilityKind, number>> = { smoke: 0xb8c4d0, wall: 0x6aa0ff, area: 0xff7a2e, flash: 0xffffff, orb: 0x9fb0c0 };
+const KIND_EDGE: Readonly<Record<AbilityKind, number>> = { smoke: 0xe4ecf4, wall: 0xbcd4ff, area: 0xffb060, flash: 0xffffff, orb: 0xdfe8f0 };
 
 /**
- * One placeholder: smoke = soft grey-blue sphere (4 m), wall = translucent slab with a bright top edge,
- * area = a glowing ground disc with a rim (molly-style zone, 4.5 m), flash = a bright burst, orb = a small
- * team-coloured projectile / device. Geometry shared per kind; own materials so fades are per instance.
+ * One procedural ability volume, styled per casting agent (our own shapes — no game texture or effect is
+ * reproduced): smoke = a soft tinted sphere sized to the game-data radius, with a texture flourish on
+ * "high" (Astra nebula specks, Cypher cage posts, Harbor water ripple, Jett wispy thinning); wall = a
+ * translucent slab with a bright top edge (fire/ice read through colour); area = a glowing ground disc +
+ * rim (molly zone); flash = a bright burst; orb = a small device. The per-use size is the group scale.
  */
-export function buildAbilityProp(kind: AbilityKind, accent: number): THREE.Group {
+export function buildAbilityProp(kind: AbilityKind, accent: number, opts: AbilityPropOpts = {}): THREE.Group {
+  const detail = opts.detail ?? 'medium';
+  const high = detail === 'high';
+  const color = opts.style?.color ?? KIND_COLOR[kind];
+  const edge = opts.style?.edge ?? KIND_EDGE[kind];
+  const tex = opts.style?.texture ?? 'plain';
+  const op = opts.style?.opacity ?? (kind === 'smoke' ? 0.82 : kind === 'wall' ? 0.4 : kind === 'area' ? 0.45 : 0.95);
+  const radiusM = opts.radiusM ?? KIND_RADIUS_M[kind];
   const g = new THREE.Group();
-  const geo = (key: AbilityKind, make: () => THREE.BufferGeometry): THREE.BufferGeometry => (abilityGeo[key] ??= make());
   switch (kind) {
     case 'smoke': {
-      const m = new THREE.Mesh(geo('smoke', () => new THREE.IcosahedronGeometry(4, 2)), abilityMat(0xb8c4d0, 0.82, 0.05, true));
-      m.position.y = 3.2; m.scale.y = 0.85; g.add(m); break;
+      const seg = high ? 2 : 1;
+      const body = new THREE.Mesh(geoFor(`smoke:${seg}`, () => new THREE.IcosahedronGeometry(1, seg)), abilityMat(color, op, tex === 'wind' ? 0.02 : 0.06, true));
+      body.scale.set(1, tex === 'wind' ? 0.7 : 0.85, 1); body.position.y = 0.8;
+      g.add(body);
+      if (high) {
+        // a faint brighter inner shell gives the volume a lit core / edge without a second draw per frame
+        const core = new THREE.Mesh(geoFor(`smoke:${seg}`, () => new THREE.IcosahedronGeometry(1, seg)), abilityMat(edge, op * 0.35, 0.25, false));
+        core.scale.set(0.72, 0.6, 0.72); core.position.y = 0.8; g.add(core);
+        if (tex === 'nebula') for (let i = 0; i < 5; i++) { // Astra star specks
+          const s = new THREE.Mesh(geoFor('deco:spark', () => new THREE.IcosahedronGeometry(0.08, 0)), abilityMat(edge, 0.95, 2.2, false));
+          const a = (i / 5) * Math.PI * 2; s.position.set(Math.cos(a) * 0.6, 0.8 + Math.sin(a * 1.7) * 0.4, Math.sin(a) * 0.6); g.add(s);
+        }
+        if (tex === 'cage') for (let i = 0; i < 6; i++) { // Cypher cage posts around the rim
+          const post = new THREE.Mesh(geoFor('deco:post', () => new THREE.CylinderGeometry(0.04, 0.04, 1.6, 5)), abilityMat(edge, 0.85, 1.6, false));
+          const a = (i / 6) * Math.PI * 2; post.position.set(Math.cos(a), 0.8, Math.sin(a)); g.add(post);
+        }
+        if (tex === 'water') { // Harbor ground ripple
+          const ring = new THREE.Mesh(geoFor('deco:ripple', () => new THREE.RingGeometry(0.9, 1.0, 24)), abilityMat(edge, 0.7, 1.0, false));
+          ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g.add(ring);
+        }
+      }
+      break;
     }
     case 'wall': {
-      const m = new THREE.Mesh(geo('wall', () => new THREE.BoxGeometry(0.3, 4, 9)), abilityMat(accent, 0.38, 0.6));
+      // length ~9 m, height ~4 m; the game-data radius does not drive a wall's length, so it stays fixed.
+      const m = new THREE.Mesh(geoFor('wall', () => new THREE.BoxGeometry(0.3, 4, 9)), abilityMat(color, tex === 'ice' ? Math.min(0.6, op + 0.15) : op, tex === 'fire' ? 0.9 : 0.6));
       m.position.y = 2; g.add(m);
-      const edge = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 9.04), abilityMat(accent, 0.95, 2.0)); edge.position.y = 4; g.add(edge); break;
+      const topEdge = new THREE.Mesh(geoFor('wall:edge', () => new THREE.BoxGeometry(0.34, 0.1, 9.04)), abilityMat(edge, 0.95, 2.0)); topEdge.position.y = 4; g.add(topEdge);
+      if (high) { const baseEdge = new THREE.Mesh(geoFor('wall:edge', () => new THREE.BoxGeometry(0.34, 0.1, 9.04)), abilityMat(edge, 0.7, 1.2)); baseEdge.position.y = 0.06; g.add(baseEdge); }
+      g.userData.flicker = tex === 'fire';
+      break;
     }
     case 'area': {
-      const disc = new THREE.Mesh(geo('area', () => new THREE.CircleGeometry(4.5, 28)), abilityMat(0xff7a2e, 0.42, 0.9));
+      const seg = high ? 32 : 20;
+      const disc = new THREE.Mesh(geoFor(`area:${seg}`, () => new THREE.CircleGeometry(1, seg)), abilityMat(color, op, 0.9));
       disc.rotation.x = -Math.PI / 2; disc.position.y = 0.06; g.add(disc);
-      const rim = new THREE.Mesh(new THREE.RingGeometry(4.2, 4.5, 28), abilityMat(0xffb060, 0.9, 1.6));
-      rim.rotation.x = -Math.PI / 2; rim.position.y = 0.07; g.add(rim); break;
+      const rim = new THREE.Mesh(geoFor(`area:rim:${seg}`, () => new THREE.RingGeometry(0.93, 1, seg)), abilityMat(edge, 0.9, 1.6));
+      rim.rotation.x = -Math.PI / 2; rim.position.y = 0.07; g.add(rim);
+      g.userData.flicker = tex === 'fire';
+      break;
     }
     case 'flash': {
-      g.add(new THREE.Mesh(geo('flash', () => new THREE.IcosahedronGeometry(0.5, 1)), abilityMat(0xffffff, 0.95, 3.0))); break;
+      g.add(new THREE.Mesh(geoFor('flash', () => new THREE.IcosahedronGeometry(1, 1)), abilityMat(color, op, 3.0)));
+      break;
     }
     default: {
-      g.add(new THREE.Mesh(geo('orb', () => new THREE.IcosahedronGeometry(0.16, 1)), abilityMat(accent, 0.95, 2.0)));
+      g.add(new THREE.Mesh(geoFor('orb', () => new THREE.IcosahedronGeometry(1, 1)), abilityMat(color, op, 2.0)));
     }
   }
   g.userData.kind = kind;
+  g.userData.radiusM = radiusM;
   return g;
 }
-/** Grow / fade a placeholder by its age (ms since it appeared). Returns false once it is over. */
-export function updateAbilityProp(g: THREE.Group, ageMs: number): boolean {
+/**
+ * Grow / fade a placeholder by its age (ms since it appeared). `lifeMs` is the game-data duration
+ * (falls back to ABILITY_LIFE_MS). Returns false once it is over. The per-use size is the group scale
+ * (the game-data radius × a grow curve), so one unit mesh serves every radius.
+ */
+export function updateAbilityProp(g: THREE.Group, ageMs: number, lifeMs?: number): boolean {
   const kind = g.userData.kind as AbilityKind;
-  const life = ABILITY_LIFE_MS[kind];
+  const life = lifeMs ?? ABILITY_LIFE_MS[kind];
   if (ageMs < 0 || ageMs >= life) { g.visible = false; return false; }
   g.visible = true;
+  const r = (g.userData.radiusM as number | undefined) ?? 1;
   const grow = Math.min(1, ageMs / (kind === 'smoke' ? 600 : kind === 'wall' ? 400 : kind === 'flash' ? 120 : 250));
   const fade = Math.min(1, (life - ageMs) / Math.min(1200, life * 0.3));
-  g.scale.setScalar(kind === 'smoke' || kind === 'area' || kind === 'flash' ? 0.2 + 0.8 * grow : 1);
-  if (kind === 'wall') g.scale.y = grow;
+  if (kind === 'smoke' || kind === 'area' || kind === 'flash') g.scale.setScalar(r * (0.2 + 0.8 * grow));
+  else if (kind === 'wall') g.scale.y = grow;
   if (kind === 'orb') g.position.y = Math.max(g.userData.baseY ?? 0, 0) + 0.2 * Math.sin(ageMs / 160);
-  g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { const mat = m.material as THREE.MeshStandardMaterial; mat.userData.base ??= mat.opacity; mat.opacity = (mat.userData.base as number) * fade; } });
+  // fire walls / mollies flicker; everything else holds a steady opacity
+  const flick = g.userData.flicker ? 0.82 + 0.18 * Math.sin(ageMs / 90) : 1;
+  g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { const mat = m.material as THREE.MeshStandardMaterial; mat.userData.base ??= mat.opacity; mat.opacity = (mat.userData.base as number) * fade * flick; } });
   return true;
 }
 

@@ -50,6 +50,16 @@ export interface SiteTactics {
   readonly plantSpots: readonly PlantSpot[];
 }
 
+/** A forward (off-site) defensive hold: where a defender stands and the way in it watches. */
+export interface ForwardHold {
+  /** Site letter this hold defends ("A", "B", "C"). */
+  readonly site: string;
+  /** The off-site zone the defender holds. */
+  readonly zone: string;
+  /** The way in it watches: the zone it is reached through from the attacker spawn, or null. */
+  readonly aim: string | null;
+}
+
 export interface MapTactics {
   readonly mapId: string;
   readonly attackerSpawn: string;
@@ -63,6 +73,13 @@ export interface MapTactics {
   readonly smokes: Readonly<Record<string, readonly string[]>>;
   /** Where the five defenders start, by roster index. */
   readonly defenderStarts: readonly string[];
+  /**
+   * Forward defensive hold candidates per site: off-site angles real defenders hold (open-aim),
+   * each with the way in it watches (aim = the zone it is reached through from the attacker spawn).
+   * Best candidate first per site; empty on a map with no authored list. The per-round choice of
+   * which defenders take a forward hold is the policy's (team-engine forwardHoldStarts).
+   */
+  readonly forwardHolds: readonly ForwardHold[];
   /**
    * Ground the attack holds first: zones the attackers reach from their spawn before the defenders
    * reach them from theirs (spawns and sites excluded).
@@ -152,6 +169,8 @@ export interface MapTacticsOverrides {
   readonly aim?: Readonly<Record<string, string>>;
   /** The five defender start zones. */
   readonly defenderStarts?: readonly string[];
+  /** Forward hold candidate zones per site letter, best first (open-aim). Aim is derived. */
+  readonly forwardHolds?: Readonly<Record<string, readonly string[]>>;
 }
 
 const ATTACKER_SPAWN = "attacker-spawn";
@@ -262,6 +281,27 @@ export function deriveMapTactics(engine: SpatialEngine, overrides: MapTacticsOve
     defenderStarts = defenderStarts.slice(0, DEFENDERS);
   }
 
+  // forward holds: per site, the authored off-site candidate zones (open-aim), each with a derived
+  // aim — the zone it is reached through from the attacker spawn (the way in it watches). Only
+  // zones that exist, are not a site's own plant zone, and have such an aim are kept.
+  const siteZoneSet = new Set(sites.map((s) => s.zone));
+  const forwardHolds: ForwardHold[] = [];
+  for (const s of sites) {
+    for (const zone of overrides.forwardHolds?.[s.site] ?? []) {
+      if (!has(zone) || siteZoneSet.has(zone)) continue;
+      const watch = before(zone);
+      if (watch === null || watch === zone) continue;
+      // a usable hold must see the way in it watches (else the defender pre-aims nothing):
+      // some standing point of the zone has measured line of sight into the aim zone
+      const nav = engine.nav;
+      if (nav?.hasVisibility && !nav.zoneNodes(zone).some((n) => nav.sightInto(n, watch) > 0)) continue;
+      forwardHolds.push({ site: s.site, zone, aim: watch });
+      // a defender holding this forward zone watches its way in (the policy reads tactics.aim)
+      if (!(zone in aim)) aim[zone] = watch;
+    }
+  }
+  if (overrides.forwardHolds) authored.push("forwardHolds");
+
   // ground the attack holds first
   const siteZones = new Set(sites.map((s) => s.zone));
   const attackerGround = engine.zones.map((z) => z.id as string)
@@ -287,7 +327,7 @@ export function deriveMapTactics(engine: SpatialEngine, overrides: MapTacticsOve
 
   const midArea = deriveMidArea(engine, sites, approachSide);
 
-  return { mapId: engine.mapId, attackerSpawn: ATTACKER_SPAWN, defenderSpawn: DEFENDER_SPAWN, sites, mid, aim, smokes, defenderStarts, attackerGround, approachSide, midArea, authored };
+  return { mapId: engine.mapId, attackerSpawn: ATTACKER_SPAWN, defenderSpawn: DEFENDER_SPAWN, sites, mid, aim, smokes, defenderStarts, forwardHolds, attackerGround, approachSide, midArea, authored };
 }
 
 /**

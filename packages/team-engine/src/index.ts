@@ -18,6 +18,7 @@ export {
   ECO_BANK_THRESHOLD,
 } from "./igl.js";
 export type { Reconsideration } from "./igl.js";
+export { forwardHoldStarts, forwardBudget, type ForwardHoldInputs, type DefenseBuy } from "./forward-holds.js";
 export { choosePlayerCommand } from "./player-policy.js";
 export type { PlayerChoice } from "./player-policy.js";
 export { applyTeamwork } from "./teamwork.js";

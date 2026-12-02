@@ -45,11 +45,24 @@ const SRC: Partial<Record<HumanoidBone, SrcMap>> = {
   calfR: { op: BONE.shinR, region: 'lower' },
 };
 
+/** Limb roles whose bind direction (bone → this child role) is aligned to the reference operator's rest
+ *  direction before the motion deltas apply. The operator rests arms-down / legs-straight; a model bound
+ *  in a T- or A-pose would otherwise replay every pose offset by its bind spread (arms held out sideways
+ *  while "aiming"). Value: [child role on the target, operator bone, operator child bone]. */
+const ALIGN_CHILD: Partial<Record<HumanoidBone, readonly [HumanoidBone, number, number]>> = {
+  upperArmL: ['foreArmL', BONE.upperArmL, BONE.foreArmL], upperArmR: ['foreArmR', BONE.upperArmR, BONE.foreArmR],
+  // the operator has no hand bone: its forearm continues the upper arm's rest direction
+  foreArmL: ['handL', BONE.upperArmL, BONE.foreArmL], foreArmR: ['handR', BONE.upperArmR, BONE.foreArmR],
+  thighL: ['calfL', BONE.thighL, BONE.shinL], thighR: ['calfR', BONE.thighR, BONE.shinR],
+  calfL: ['footL', BONE.thighL, BONE.shinL], calfR: ['footR', BONE.thighR, BONE.shinR],
+};
+
 interface Driven {
   readonly role: HumanoidBone;
   readonly bone: THREE.Object3D;
   readonly src: SrcMap;
-  /** Bind world quaternion relative to the retarget root (character frame). */
+  /** Bind world quaternion in the character frame, pre-multiplied by the rest alignment (see ALIGN_CHILD):
+   *  the orientation this bone has when its limb points the way the reference operator's does at rest. */
   readonly bindWorldQ: THREE.Quaternion;
   /** Bind local rotation + position (to restore a neutral pose after baking). */
   readonly bindLocalQ: THREE.Quaternion;
@@ -93,20 +106,29 @@ function worldQuatRelRoot(o: THREE.Object3D, rootWorldInv: THREE.Quaternion, out
  */
 export class HumanoidRetarget {
   private readonly root: THREE.Object3D;
+  /** The object whose orientation IS the character frame (+X forward, +Y up) the operator's deltas are
+   *  expressed in. For a model turned to face +X by a rotation on its own root (forwardAxis ≠ +x) that is
+   *  the root's PARENT — using the root itself would apply the deltas in the model's native axes (a
+   *  forward leg swing becoming a sideways one). */
+  private readonly frame: THREE.Object3D;
   private readonly ref: Operator;
   private readonly driven: Driven[] = [];
   readonly roles: HumanoidBone[] = [];
   private readonly opHipRestY: number;
   private readonly hipBindRootY: number;
 
-  constructor(root: THREE.Object3D, humanoid: Readonly<Partial<Record<HumanoidBone, string>>>, refRole: Parameters<typeof buildOperator>[0] = 'duelist') {
+  constructor(root: THREE.Object3D, humanoid: Readonly<Partial<Record<HumanoidBone, string>>>, refRole: Parameters<typeof buildOperator>[0] = 'duelist', frame: THREE.Object3D = root) {
     this.root = root;
+    this.frame = frame;
     this.ref = buildOperator(refRole, 0);            // bones-only use; its meshes are never added to a scene
     this.opHipRestY = this.ref.rest[BONE.hips]![1];
 
+    this.frame.updateMatrixWorld(true);
     root.updateMatrixWorld(true);
-    this.root.matrixWorld.decompose(_tmpP, _rootInv, _tmpS);
+    this.frame.matrixWorld.decompose(_tmpP, _rootInv, _tmpS);
     _rootInv.invert();
+    const frameInv = new THREE.Matrix4().copy(this.frame.matrixWorld).invert();
+    const posInFrame = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(frameInv);
     let hipY = this.opHipRestY;
     for (const role of Object.keys(humanoid) as HumanoidBone[]) {
       const src = SRC[role];
@@ -115,6 +137,16 @@ export class HumanoidRetarget {
       const bone = resolveBone(root, name);
       if (!bone) continue;
       const bindWorldQ = worldQuatRelRoot(bone, _rootInv, new THREE.Quaternion());
+      const al = ALIGN_CHILD[role];
+      const child = al ? resolveBone(root, humanoid[al[0]]) : null;
+      if (al && child) {
+        const have = posInFrame(child).sub(posInFrame(bone));
+        // operator bones rest unrotated and `rest` holds parent-relative offsets, so the child's rest
+        // offset IS the parent limb's direction
+        const r1 = this.ref.rest[al[2]]!;
+        const want = new THREE.Vector3(r1[0], r1[1], r1[2]);
+        if (have.lengthSq() > 1e-8 && want.lengthSq() > 1e-8) bindWorldQ.premultiply(new THREE.Quaternion().setFromUnitVectors(have.normalize(), want.normalize()));
+      }
       const d: Driven = { role, bone, src, bindWorldQ, bindLocalQ: bone.quaternion.clone(), bindLocalPos: bone.position.clone() };
       this.driven.push(d);
       this.roles.push(role);
@@ -152,9 +184,9 @@ export class HumanoidRetarget {
     poseOperator(this.ref, st, tMs, phase);
     this.ref.root.updateMatrixWorld(true);
 
-    // 2) root inverse (the figure may have moved the character this frame)
+    // 2) character-frame inverse (the figure may have moved the character this frame)
     this.root.updateWorldMatrix(true, false);
-    this.root.matrixWorld.decompose(_tmpP, _rootInv, _tmpS);
+    this.frame.matrixWorld.decompose(_tmpP, _rootInv, _tmpS);
     _rootInv.invert();
 
     const hipBob = (this.ref.hips.position.y - this.opHipRestY) * (this.hipBindRootY / this.opHipRestY);

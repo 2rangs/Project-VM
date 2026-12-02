@@ -64,6 +64,34 @@ export function onFloor(idx: WalkIndex, x: number, y: number, z: number): boolea
 
 export interface FanOptions { readonly rays?: number; readonly maxRange?: number; readonly step?: number; readonly maxMiss?: number; readonly startGrace?: number }
 
+/**
+ * Clip the straight line a→b at the first wall in the display's floor model, so a contact line drawn
+ * between two bodies never crosses a wall on screen even when the engine's coarser line of sight
+ * counted the enemy as seen through it. Returns the furthest point along a→b that sight reaches and
+ * whether it reached b. Same floor model as the sight fans (minimap mask or roadmap floor).
+ */
+export function sightClip(
+  floor: WalkIndex | FloorTest,
+  a: Vec3,
+  b: { x: number; y: number; z: number },
+  opts: Pick<FanOptions, "step" | "maxMiss" | "startGrace"> = {},
+): { x: number; y: number; clear: boolean } {
+  const test: FloorTest = typeof floor === "function" ? floor : roadFloor(floor);
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-6) return { x: a.x, y: a.y, clear: true };
+  const step = opts.step ?? 50, maxMiss = opts.maxMiss ?? MAX_MISS, grace = opts.startGrace ?? 0;
+  const ux = dx / len, uy = dy / len;
+  let last = 0, miss = 0;
+  for (let d = step; d <= len; d += step) {
+    const t = d / len;
+    const z = a.z + (b.z - a.z) * t;
+    if (test(a.x + ux * d, a.y + uy * d, z)) { last = d; miss = 0; }
+    else if (d > grace && ++miss > maxMiss) return { x: a.x + ux * last, y: a.y + uy * last, clear: false };
+  }
+  return { x: b.x, y: b.y, clear: true };
+}
+
 /** Floor test used by the fan: (x, y, z) in game units → can sight pass here? */
 export type FloorTest = (x: number, y: number, z: number) => boolean;
 

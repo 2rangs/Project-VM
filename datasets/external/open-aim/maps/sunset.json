@@ -1,0 +1,3040 @@
+{
+ "mapId": "sunset",
+ "openAimCode": "juliett",
+ "scenarios": [
+  {
+   "shareCode": "1071e62347b16dcb",
+   "name": "Sunset A PRE AIM",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     -1440,
+     2900,
+     0
+    ],
+    "zone": "a-lobby",
+    "yawRad": 4.712
+   },
+   "enemyCount": 19,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      260,
+      4220,
+      130
+     ],
+     "zone": "a-elbow",
+     "zoneDistM": 0.6,
+     "bearingDeg": 37.8,
+     "rangeM": 21.5
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      550,
+      3630,
+      130
+     ],
+     "zone": "a-site",
+     "zoneDistM": 6.2,
+     "bearingDeg": 20.1,
+     "rangeM": 21.2
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      500,
+      2690,
+      133
+     ],
+     "zone": "a-site",
+     "zoneDistM": 7.1,
+     "bearingDeg": -6.2,
+     "rangeM": 19.5
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      -190,
+      2250,
+      133
+     ],
+     "zone": "a-main",
+     "zoneDistM": 2.2,
+     "bearingDeg": -27.5,
+     "rangeM": 14.1
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      620,
+      5290,
+      230
+     ],
+     "zone": "a-elbow",
+     "zoneDistM": 11.7,
+     "bearingDeg": 49.2,
+     "rangeM": 31.6
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      1330,
+      5720,
+      230
+     ],
+     "zone": "a-elbow",
+     "zoneDistM": 18.9,
+     "bearingDeg": 45.5,
+     "rangeM": 39.5
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      -140,
+      5950,
+      232
+     ],
+     "zone": "a-elbow",
+     "zoneDistM": 17.8,
+     "bearingDeg": 66.9,
+     "rangeM": 33.2
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      350,
+      5970,
+      230
+     ],
+     "zone": "a-elbow",
+     "zoneDistM": 17.8,
+     "bearingDeg": 59.8,
+     "rangeM": 35.5
+    },
+    {
+     "label": "Holder 10",
+     "uu": [
+      1860,
+      5590,
+      230
+     ],
+     "zone": "a-elbow",
+     "zoneDistM": 21.7,
+     "bearingDeg": 39.2,
+     "rangeM": 42.6
+    },
+    {
+     "label": "Holder 11",
+     "uu": [
+      2320,
+      5210,
+      230
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 19.4,
+     "bearingDeg": 31.6,
+     "rangeM": 44.1
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      1860,
+      5960,
+      232
+     ],
+     "zone": "a-elbow",
+     "zoneDistM": 24.2,
+     "bearingDeg": 42.8,
+     "rangeM": 45.0
+    },
+    {
+     "label": "Holder 13",
+     "uu": [
+      2750,
+      3980,
+      130
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 7.5,
+     "bearingDeg": 14.5,
+     "rangeM": 43.3
+    },
+    {
+     "label": "Holder 14",
+     "uu": [
+      1050,
+      3370,
+      133
+     ],
+     "zone": "a-site",
+     "zoneDistM": 1.8,
+     "bearingDeg": 10.7,
+     "rangeM": 25.3
+    },
+    {
+     "label": "Holder 15",
+     "uu": [
+      1200,
+      3050,
+      130
+     ],
+     "zone": "a-site",
+     "zoneDistM": 2.5,
+     "bearingDeg": 3.3,
+     "rangeM": 26.4
+    },
+    {
+     "label": "Holder 16",
+     "uu": [
+      1550,
+      4580,
+      130
+     ],
+     "zone": "a-elbow",
+     "zoneDistM": 14.0,
+     "bearingDeg": 29.3,
+     "rangeM": 34.3
+    },
+    {
+     "label": "Holder 17",
+     "uu": [
+      2460,
+      3440,
+      133
+     ],
+     "zone": "a-link",
+     "zoneDistM": 5.1,
+     "bearingDeg": 7.9,
+     "rangeM": 39.4
+    },
+    {
+     "label": "Holder 18",
+     "uu": [
+      1390,
+      4360,
+      130
+     ],
+     "zone": "a-elbow",
+     "zoneDistM": 12.0,
+     "bearingDeg": 27.3,
+     "rangeM": 31.8
+    },
+    {
+     "label": "Holder 19",
+     "uu": [
+      4150,
+      3590,
+      130
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 7.5,
+     "bearingDeg": 7.0,
+     "rangeM": 56.3
+    },
+    {
+     "label": "Holder 20",
+     "uu": [
+      4020,
+      3550,
+      530
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 6.2,
+     "bearingDeg": 6.8,
+     "rangeM": 55.0
+    }
+   ]
+  },
+  {
+   "shareCode": "99b1250865c04b3e",
+   "name": "SUNSET A V2",
+   "openAimType": "hold",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [
+    "easy"
+   ],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     -1420,
+     2840,
+     0
+    ],
+    "zone": "a-lobby",
+    "yawRad": 4.712
+   },
+   "enemyCount": 20,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      320,
+      4230,
+      130
+     ],
+     "zone": "a-elbow",
+     "zoneDistM": 1.2,
+     "bearingDeg": 38.6,
+     "rangeM": 22.3
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      -140,
+      3410,
+      130
+     ],
+     "zone": "a-elbow",
+     "zoneDistM": 8.6,
+     "bearingDeg": 24.0,
+     "rangeM": 14.0
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      530,
+      3640,
+      133
+     ],
+     "zone": "a-site",
+     "zoneDistM": 6.4,
+     "bearingDeg": 22.3,
+     "rangeM": 21.1
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      470,
+      2680,
+      130
+     ],
+     "zone": "a-site",
+     "zoneDistM": 7.4,
+     "bearingDeg": -4.8,
+     "rangeM": 19.0
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      -200,
+      2320,
+      133
+     ],
+     "zone": "a-main",
+     "zoneDistM": 2.3,
+     "bearingDeg": -23.1,
+     "rangeM": 13.3
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      1470,
+      2250,
+      330
+     ],
+     "zone": "a-link",
+     "zoneDistM": 10.5,
+     "bearingDeg": -11.5,
+     "rangeM": 29.5
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      560,
+      2810,
+      530
+     ],
+     "zone": "a-site",
+     "zoneDistM": 5.9,
+     "bearingDeg": -0.9,
+     "rangeM": 19.8
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      2900,
+      2200,
+      330
+     ],
+     "zone": "a-link",
+     "zoneDistM": 10.6,
+     "bearingDeg": -8.4,
+     "rangeM": 43.7
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      2370,
+      2800,
+      330
+     ],
+     "zone": "a-link",
+     "zoneDistM": 2.6,
+     "bearingDeg": -0.6,
+     "rangeM": 37.9
+    },
+    {
+     "label": "Holder 10",
+     "uu": [
+      2690,
+      2190,
+      630
+     ],
+     "zone": "a-link",
+     "zoneDistM": 9.5,
+     "bearingDeg": -9.0,
+     "rangeM": 41.6
+    },
+    {
+     "label": "Holder 11",
+     "uu": [
+      2030,
+      2940,
+      230
+     ],
+     "zone": "a-link",
+     "zoneDistM": 1.8,
+     "bearingDeg": 1.7,
+     "rangeM": 34.5
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      1050,
+      3350,
+      130
+     ],
+     "zone": "a-site",
+     "zoneDistM": 1.6,
+     "bearingDeg": 11.7,
+     "rangeM": 25.2
+    },
+    {
+     "label": "Holder 13",
+     "uu": [
+      2410,
+      3460,
+      133
+     ],
+     "zone": "a-link",
+     "zoneDistM": 5.1,
+     "bearingDeg": 9.2,
+     "rangeM": 38.8
+    },
+    {
+     "label": "Holder 14",
+     "uu": [
+      1250,
+      4230,
+      130
+     ],
+     "zone": "a-elbow",
+     "zoneDistM": 10.5,
+     "bearingDeg": 27.5,
+     "rangeM": 30.1
+    },
+    {
+     "label": "Holder 15",
+     "uu": [
+      2840,
+      5040,
+      232
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 15.5,
+     "bearingDeg": 27.3,
+     "rangeM": 47.9
+    },
+    {
+     "label": "Holder 16",
+     "uu": [
+      4190,
+      3590,
+      130
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 7.9,
+     "bearingDeg": 7.6,
+     "rangeM": 56.6
+    },
+    {
+     "label": "Holder 17",
+     "uu": [
+      3850,
+      4330,
+      130
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 8.6,
+     "bearingDeg": 15.8,
+     "rangeM": 54.8
+    },
+    {
+     "label": "Holder 18",
+     "uu": [
+      1330,
+      2260,
+      130
+     ],
+     "zone": "a-site",
+     "zoneDistM": 10.0,
+     "bearingDeg": -11.9,
+     "rangeM": 28.1
+    },
+    {
+     "label": "Holder 19",
+     "uu": [
+      2490,
+      4040,
+      130
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 10.1,
+     "bearingDeg": 17.1,
+     "rangeM": 40.9
+    },
+    {
+     "label": "Holder 20",
+     "uu": [
+      1810,
+      4450,
+      130
+     ],
+     "zone": "a-site",
+     "zoneDistM": 14.9,
+     "bearingDeg": 26.5,
+     "rangeM": 36.1
+    }
+   ]
+  },
+  {
+   "shareCode": "ba7444ba1ace1c6e",
+   "name": "Sunset A",
+   "openAimType": "hold",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [
+    "easy"
+   ],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     -1420,
+     2840,
+     0
+    ],
+    "zone": "a-lobby",
+    "yawRad": 4.712
+   },
+   "enemyCount": 19,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      470,
+      2680,
+      130
+     ],
+     "zone": "a-site",
+     "zoneDistM": 7.4,
+     "bearingDeg": -4.8,
+     "rangeM": 19.0
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      1470,
+      2250,
+      330
+     ],
+     "zone": "a-link",
+     "zoneDistM": 10.5,
+     "bearingDeg": -11.5,
+     "rangeM": 29.5
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      2900,
+      2200,
+      330
+     ],
+     "zone": "a-link",
+     "zoneDistM": 10.6,
+     "bearingDeg": -8.4,
+     "rangeM": 43.7
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      2370,
+      2800,
+      330
+     ],
+     "zone": "a-link",
+     "zoneDistM": 2.6,
+     "bearingDeg": -0.6,
+     "rangeM": 37.9
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      2690,
+      2190,
+      630
+     ],
+     "zone": "a-link",
+     "zoneDistM": 9.5,
+     "bearingDeg": -9.0,
+     "rangeM": 41.6
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      2030,
+      2940,
+      230
+     ],
+     "zone": "a-link",
+     "zoneDistM": 1.8,
+     "bearingDeg": 1.7,
+     "rangeM": 34.5
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      1050,
+      3350,
+      130
+     ],
+     "zone": "a-site",
+     "zoneDistM": 1.6,
+     "bearingDeg": 11.7,
+     "rangeM": 25.2
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      2410,
+      3460,
+      133
+     ],
+     "zone": "a-link",
+     "zoneDistM": 5.1,
+     "bearingDeg": 9.2,
+     "rangeM": 38.8
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      1250,
+      4230,
+      130
+     ],
+     "zone": "a-elbow",
+     "zoneDistM": 10.5,
+     "bearingDeg": 27.5,
+     "rangeM": 30.1
+    },
+    {
+     "label": "Holder 10",
+     "uu": [
+      2840,
+      5040,
+      232
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 15.5,
+     "bearingDeg": 27.3,
+     "rangeM": 47.9
+    },
+    {
+     "label": "Holder 11",
+     "uu": [
+      4190,
+      3590,
+      130
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 7.9,
+     "bearingDeg": 7.6,
+     "rangeM": 56.6
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      3850,
+      4330,
+      130
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 8.6,
+     "bearingDeg": 15.8,
+     "rangeM": 54.8
+    },
+    {
+     "label": "Holder 13",
+     "uu": [
+      1330,
+      2260,
+      130
+     ],
+     "zone": "a-site",
+     "zoneDistM": 10.0,
+     "bearingDeg": -11.9,
+     "rangeM": 28.1
+    },
+    {
+     "label": "Copycat 1",
+     "uu": [
+      260,
+      4340,
+      100
+     ],
+     "zone": "a-elbow",
+     "zoneDistM": 1.5,
+     "bearingDeg": 41.8,
+     "rangeM": 22.5
+    },
+    {
+     "label": "Holder 14",
+     "uu": [
+      550,
+      3610,
+      133
+     ],
+     "zone": "a-site",
+     "zoneDistM": 6.1,
+     "bearingDeg": 21.3,
+     "rangeM": 21.2
+    },
+    {
+     "label": "Strafer 1",
+     "uu": [
+      580,
+      2800,
+      530
+     ],
+     "zone": "a-site",
+     "zoneDistM": 5.8,
+     "bearingDeg": -1.1,
+     "rangeM": 20.0
+    },
+    {
+     "label": "Strafer 2",
+     "uu": [
+      -160,
+      2270,
+      130
+     ],
+     "zone": "a-main",
+     "zoneDistM": 2.5,
+     "bearingDeg": -24.3,
+     "rangeM": 13.8
+    },
+    {
+     "label": "Strafer 3",
+     "uu": [
+      2560,
+      4160,
+      130
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 10.1,
+     "bearingDeg": 18.3,
+     "rangeM": 41.9
+    },
+    {
+     "label": "Peeker 1",
+     "uu": [
+      1690,
+      4570,
+      130
+     ],
+     "zone": "a-site",
+     "zoneDistM": 15.3,
+     "bearingDeg": 29.1,
+     "rangeM": 35.6
+    }
+   ]
+  },
+  {
+   "shareCode": "ecd82f5bf93ce11b",
+   "name": "SUNSET B RETAKE FROM DEf flashes",
+   "openAimType": "hold",
+   "playerRole": "retaker",
+   "enemyMeaning": "post-plant-holders",
+   "playCount": 0,
+   "difficulties": [
+    "easy"
+   ],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     2510,
+     -1670,
+     400
+    ],
+    "zone": "mid-top",
+    "yawRad": 0
+   },
+   "enemyCount": 24,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      2470,
+      -4750,
+      430
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 2.7,
+     "bearingDeg": -90.7,
+     "rangeM": 30.8
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      2460,
+      -3270,
+      430
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 13.5,
+     "bearingDeg": -91.8,
+     "rangeM": 16.0
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      1310,
+      -2810,
+      230
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 10.6,
+     "bearingDeg": -136.5,
+     "rangeM": 16.6
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      400,
+      -2500,
+      630
+     ],
+     "zone": "b-market",
+     "zoneDistM": 10.8,
+     "bearingDeg": -158.5,
+     "rangeM": 22.7
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      1880,
+      -5750,
+      419
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 10.0,
+     "bearingDeg": -98.8,
+     "rangeM": 41.3
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      2140,
+      -5360,
+      419
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 5.6,
+     "bearingDeg": -95.7,
+     "rangeM": 37.1
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      1430,
+      -3460,
+      430
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 15.5,
+     "bearingDeg": -121.1,
+     "rangeM": 20.9
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      230,
+      -3420,
+      234
+     ],
+     "zone": "b-market",
+     "zoneDistM": 4.3,
+     "bearingDeg": -142.5,
+     "rangeM": 28.7
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      140,
+      -5750,
+      234
+     ],
+     "zone": "b-site",
+     "zoneDistM": 7.5,
+     "bearingDeg": -120.2,
+     "rangeM": 47.2
+    },
+    {
+     "label": "Holder 10",
+     "uu": [
+      710,
+      -4860,
+      234
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 14.9,
+     "bearingDeg": -119.4,
+     "rangeM": 36.6
+    },
+    {
+     "label": "Holder 11",
+     "uu": [
+      -1250,
+      -4720,
+      230
+     ],
+     "zone": "b-main",
+     "zoneDistM": 11.9,
+     "bearingDeg": -141.0,
+     "rangeM": 48.4
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      -480,
+      -4220,
+      234
+     ],
+     "zone": "b-market",
+     "zoneDistM": 8.7,
+     "bearingDeg": -139.5,
+     "rangeM": 39.3
+    },
+    {
+     "label": "Holder 13",
+     "uu": [
+      -480,
+      -5780,
+      230
+     ],
+     "zone": "b-site",
+     "zoneDistM": 1.4,
+     "bearingDeg": -126.0,
+     "rangeM": 50.8
+    },
+    {
+     "label": "Holder 14",
+     "uu": [
+      -160,
+      -3770,
+      234
+     ],
+     "zone": "b-market",
+     "zoneDistM": 3.7,
+     "bearingDeg": -141.8,
+     "rangeM": 34.0
+    },
+    {
+     "label": "Holder 15",
+     "uu": [
+      230,
+      -3180,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 4.8,
+     "bearingDeg": -146.5,
+     "rangeM": 27.3
+    },
+    {
+     "label": "Holder 16",
+     "uu": [
+      960,
+      -3970,
+      330
+     ],
+     "zone": "b-market",
+     "zoneDistM": 12.9,
+     "bearingDeg": -124.0,
+     "rangeM": 27.7
+    },
+    {
+     "label": "Holder 17",
+     "uu": [
+      750,
+      -4340,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 13.4,
+     "bearingDeg": -123.4,
+     "rangeM": 32.0
+    },
+    {
+     "label": "Holder 18",
+     "uu": [
+      -1920,
+      -4980,
+      424
+     ],
+     "zone": "b-main",
+     "zoneDistM": 6.7,
+     "bearingDeg": -143.2,
+     "rangeM": 55.3
+    },
+    {
+     "label": "Holder 19",
+     "uu": [
+      2470,
+      -3710,
+      730
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 11.2,
+     "bearingDeg": -91.1,
+     "rangeM": 20.4
+    },
+    {
+     "label": "Strafer 1",
+     "uu": [
+      3060,
+      -2920,
+      430
+     ],
+     "zone": "defender-spawn",
+     "zoneDistM": 11.9,
+     "bearingDeg": -66.3,
+     "rangeM": 13.7
+    },
+    {
+     "label": "Copycat 1",
+     "uu": [
+      -1100,
+      -5380,
+      200
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.9,
+     "bearingDeg": -134.2,
+     "rangeM": 51.8
+    },
+    {
+     "label": "Strafer 2",
+     "uu": [
+      1480,
+      -4570,
+      430
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 7.6,
+     "bearingDeg": -109.6,
+     "rangeM": 30.8
+    },
+    {
+     "label": "Strafer 3",
+     "uu": [
+      110,
+      -2670,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 7.9,
+     "bearingDeg": -157.4,
+     "rangeM": 26.0
+    },
+    {
+     "label": "Peeker 4",
+     "uu": [
+      540,
+      -4770,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 15.6,
+     "bearingDeg": -122.4,
+     "rangeM": 36.7
+    }
+   ]
+  },
+  {
+   "shareCode": "084eab03089c6bfa",
+   "name": "SUNSET B RETAKE FROM DEFENDER",
+   "openAimType": "aim",
+   "playerRole": "retaker",
+   "enemyMeaning": "post-plant-holders",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     2510,
+     -1670,
+     400
+    ],
+    "zone": "mid-top",
+    "yawRad": 0
+   },
+   "enemyCount": 29,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      2470,
+      -4750,
+      430
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 2.7,
+     "bearingDeg": -90.7,
+     "rangeM": 30.8
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      2820,
+      -3880,
+      430
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 11.1,
+     "bearingDeg": -82.0,
+     "rangeM": 22.3
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      3350,
+      -4290,
+      430
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 12.6,
+     "bearingDeg": -72.2,
+     "rangeM": 27.5
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      2460,
+      -3270,
+      430
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 13.5,
+     "bearingDeg": -91.8,
+     "rangeM": 16.0
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      1310,
+      -2810,
+      230
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 10.6,
+     "bearingDeg": -136.5,
+     "rangeM": 16.6
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      80,
+      -2600,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 8.5,
+     "bearingDeg": -159.1,
+     "rangeM": 26.0
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      400,
+      -2500,
+      630
+     ],
+     "zone": "b-market",
+     "zoneDistM": 10.8,
+     "bearingDeg": -158.5,
+     "rangeM": 22.7
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      1360,
+      -5070,
+      330
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 8.8,
+     "bearingDeg": -108.7,
+     "rangeM": 35.9
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      1060,
+      -5750,
+      330
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 14.8,
+     "bearingDeg": -109.6,
+     "rangeM": 43.3
+    },
+    {
+     "label": "Holder 10",
+     "uu": [
+      1880,
+      -5750,
+      419
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 10.0,
+     "bearingDeg": -98.8,
+     "rangeM": 41.3
+    },
+    {
+     "label": "Holder 11",
+     "uu": [
+      2140,
+      -5360,
+      419
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 5.6,
+     "bearingDeg": -95.7,
+     "rangeM": 37.1
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      2130,
+      -3460,
+      430
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 13.4,
+     "bearingDeg": -102.0,
+     "rangeM": 18.3
+    },
+    {
+     "label": "Holder 13",
+     "uu": [
+      1430,
+      -3460,
+      430
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 15.5,
+     "bearingDeg": -121.1,
+     "rangeM": 20.9
+    },
+    {
+     "label": "Holder 14",
+     "uu": [
+      230,
+      -3420,
+      234
+     ],
+     "zone": "b-market",
+     "zoneDistM": 4.3,
+     "bearingDeg": -142.5,
+     "rangeM": 28.7
+    },
+    {
+     "label": "Holder 15",
+     "uu": [
+      140,
+      -5750,
+      234
+     ],
+     "zone": "b-site",
+     "zoneDistM": 7.5,
+     "bearingDeg": -120.2,
+     "rangeM": 47.2
+    },
+    {
+     "label": "Holder 16",
+     "uu": [
+      710,
+      -4860,
+      234
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 14.9,
+     "bearingDeg": -119.4,
+     "rangeM": 36.6
+    },
+    {
+     "label": "Holder 17",
+     "uu": [
+      500,
+      -5010,
+      230
+     ],
+     "zone": "b-site",
+     "zoneDistM": 13.8,
+     "bearingDeg": -121.0,
+     "rangeM": 39.0
+    },
+    {
+     "label": "Holder 18",
+     "uu": [
+      -1050,
+      -5270,
+      230
+     ],
+     "zone": "b-site",
+     "zoneDistM": 7.3,
+     "bearingDeg": -134.7,
+     "rangeM": 50.6
+    },
+    {
+     "label": "Holder 19",
+     "uu": [
+      -1250,
+      -4720,
+      230
+     ],
+     "zone": "b-main",
+     "zoneDistM": 11.9,
+     "bearingDeg": -141.0,
+     "rangeM": 48.4
+    },
+    {
+     "label": "Holder 20",
+     "uu": [
+      -480,
+      -4220,
+      234
+     ],
+     "zone": "b-market",
+     "zoneDistM": 8.7,
+     "bearingDeg": -139.5,
+     "rangeM": 39.3
+    },
+    {
+     "label": "Holder 21",
+     "uu": [
+      -480,
+      -5780,
+      230
+     ],
+     "zone": "b-site",
+     "zoneDistM": 1.4,
+     "bearingDeg": -126.0,
+     "rangeM": 50.8
+    },
+    {
+     "label": "Holder 22",
+     "uu": [
+      120,
+      -5400,
+      230
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.5,
+     "bearingDeg": -122.6,
+     "rangeM": 44.3
+    },
+    {
+     "label": "Holder 23",
+     "uu": [
+      -160,
+      -3770,
+      234
+     ],
+     "zone": "b-market",
+     "zoneDistM": 3.7,
+     "bearingDeg": -141.8,
+     "rangeM": 34.0
+    },
+    {
+     "label": "Holder 24",
+     "uu": [
+      230,
+      -3180,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 4.8,
+     "bearingDeg": -146.5,
+     "rangeM": 27.3
+    },
+    {
+     "label": "Holder 25",
+     "uu": [
+      960,
+      -3970,
+      330
+     ],
+     "zone": "b-market",
+     "zoneDistM": 12.9,
+     "bearingDeg": -124.0,
+     "rangeM": 27.7
+    },
+    {
+     "label": "Holder 26",
+     "uu": [
+      750,
+      -4340,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 13.4,
+     "bearingDeg": -123.4,
+     "rangeM": 32.0
+    },
+    {
+     "label": "Holder 27",
+     "uu": [
+      -1920,
+      -4980,
+      424
+     ],
+     "zone": "b-main",
+     "zoneDistM": 6.7,
+     "bearingDeg": -143.2,
+     "rangeM": 55.3
+    },
+    {
+     "label": "Holder 28",
+     "uu": [
+      3030,
+      -2890,
+      430
+     ],
+     "zone": "defender-spawn",
+     "zoneDistM": 11.9,
+     "bearingDeg": -66.9,
+     "rangeM": 13.3
+    },
+    {
+     "label": "Holder 29",
+     "uu": [
+      2510,
+      -3660,
+      730
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 11.8,
+     "bearingDeg": -90.0,
+     "rangeM": 19.9
+    }
+   ]
+  },
+  {
+   "shareCode": "e2170ffc15b47deb",
+   "name": "Sunset drill b site easy-hard",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     -1970,
+     -3110,
+     400
+    ],
+    "zone": "mid-bottom",
+    "yawRad": 0
+   },
+   "enemyCount": 26,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      -1930,
+      -3860,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 17.9,
+     "bearingDeg": -86.9,
+     "rangeM": 7.5
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      -1190,
+      -4800,
+      234
+     ],
+     "zone": "b-main",
+     "zoneDistM": 11.7,
+     "bearingDeg": -65.2,
+     "rangeM": 18.6
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      -1950,
+      -5180,
+      230
+     ],
+     "zone": "b-main",
+     "zoneDistM": 4.7,
+     "bearingDeg": -89.4,
+     "rangeM": 20.7
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      -1780,
+      -5200,
+      230
+     ],
+     "zone": "b-main",
+     "zoneDistM": 5.0,
+     "bearingDeg": -84.8,
+     "rangeM": 21.0
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      -520,
+      -5750,
+      230
+     ],
+     "zone": "b-site",
+     "zoneDistM": 1.3,
+     "bearingDeg": -61.2,
+     "rangeM": 30.1
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      -520,
+      -4230,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 8.9,
+     "bearingDeg": -37.7,
+     "rangeM": 18.3
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      -150,
+      -3780,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 3.8,
+     "bearingDeg": -20.2,
+     "rangeM": 19.4
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      730,
+      -4130,
+      234
+     ],
+     "zone": "b-market",
+     "zoneDistM": 11.8,
+     "bearingDeg": -20.7,
+     "rangeM": 28.9
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      1120,
+      -3500,
+      430
+     ],
+     "zone": "b-market",
+     "zoneDistM": 13.2,
+     "bearingDeg": -7.2,
+     "rangeM": 31.1
+    },
+    {
+     "label": "Holder 10",
+     "uu": [
+      1760,
+      -3450,
+      430
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 14.2,
+     "bearingDeg": -5.2,
+     "rangeM": 37.5
+    },
+    {
+     "label": "Holder 11",
+     "uu": [
+      1450,
+      -4480,
+      430
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 8.2,
+     "bearingDeg": -21.8,
+     "rangeM": 36.8
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      1060,
+      -5750,
+      330
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 14.8,
+     "bearingDeg": -41.1,
+     "rangeM": 40.2
+    },
+    {
+     "label": "Holder 13",
+     "uu": [
+      1740,
+      -5740,
+      330
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 10.5,
+     "bearingDeg": -35.3,
+     "rangeM": 45.5
+    },
+    {
+     "label": "Holder 14",
+     "uu": [
+      2460,
+      -4770,
+      430
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 2.6,
+     "bearingDeg": -20.5,
+     "rangeM": 47.3
+    },
+    {
+     "label": "Holder 15",
+     "uu": [
+      -1110,
+      -4610,
+      630
+     ],
+     "zone": "b-site",
+     "zoneDistM": 13.4,
+     "bearingDeg": -60.2,
+     "rangeM": 17.3
+    },
+    {
+     "label": "Holder 16",
+     "uu": [
+      1090,
+      -3750,
+      430
+     ],
+     "zone": "b-market",
+     "zoneDistM": 13.4,
+     "bearingDeg": -11.8,
+     "rangeM": 31.3
+    },
+    {
+     "label": "Holder 17",
+     "uu": [
+      2870,
+      -3760,
+      430
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 12.4,
+     "bearingDeg": -7.6,
+     "rangeM": 48.8
+    },
+    {
+     "label": "Holder 18",
+     "uu": [
+      2550,
+      -3720,
+      730
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 11.4,
+     "bearingDeg": -7.7,
+     "rangeM": 45.6
+    },
+    {
+     "label": "Holder 19",
+     "uu": [
+      2060,
+      -5230,
+      629
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 4.5,
+     "bearingDeg": -27.7,
+     "rangeM": 45.5
+    },
+    {
+     "label": "Holder 20",
+     "uu": [
+      720,
+      -4640,
+      230
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 14.9,
+     "bearingDeg": -29.6,
+     "rangeM": 30.9
+    },
+    {
+     "label": "Holder 21",
+     "uu": [
+      450,
+      -2450,
+      630
+     ],
+     "zone": "b-market",
+     "zoneDistM": 11.5,
+     "bearingDeg": 15.3,
+     "rangeM": 25.1
+    },
+    {
+     "label": "Holder 22",
+     "uu": [
+      310,
+      -3120,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 5.8,
+     "bearingDeg": -0.3,
+     "rangeM": 22.8
+    },
+    {
+     "label": "Holder 23",
+     "uu": [
+      130,
+      -2410,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 10.4,
+     "bearingDeg": 18.4,
+     "rangeM": 22.1
+    },
+    {
+     "label": "Strafer 1",
+     "uu": [
+      260,
+      -2480,
+      630
+     ],
+     "zone": "b-market",
+     "zoneDistM": 10.3,
+     "bearingDeg": 15.8,
+     "rangeM": 23.2
+    },
+    {
+     "label": "Holder 24",
+     "uu": [
+      -80,
+      -5630,
+      230
+     ],
+     "zone": "b-site",
+     "zoneDistM": 5.6,
+     "bearingDeg": -53.1,
+     "rangeM": 31.5
+    },
+    {
+     "label": "Strafer 2",
+     "uu": [
+      760,
+      -5210,
+      270
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 15.0,
+     "bearingDeg": -37.6,
+     "rangeM": 34.4
+    }
+   ]
+  },
+  {
+   "shareCode": "0831f3a05a93ade7",
+   "name": "Sunset drill mid clear from a",
+   "openAimType": "hold",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [
+    "easy"
+   ],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     -1360,
+     2370,
+     0
+    ],
+    "zone": "a-lobby",
+    "yawRad": 0
+   },
+   "enemyCount": 18,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      -590,
+      1130,
+      130
+     ],
+     "zone": "a-main",
+     "zoneDistM": 10.9,
+     "bearingDeg": -58.2,
+     "rangeM": 14.6
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      -960,
+      680,
+      130
+     ],
+     "zone": "mid-tiles",
+     "zoneDistM": 8.9,
+     "bearingDeg": -76.7,
+     "rangeM": 17.4
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      -1350,
+      780,
+      153
+     ],
+     "zone": "mid-tiles",
+     "zoneDistM": 5.9,
+     "bearingDeg": -89.6,
+     "rangeM": 15.9
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      -1370,
+      1550,
+      130
+     ],
+     "zone": "a-lobby",
+     "zoneDistM": 6.2,
+     "bearingDeg": -90.7,
+     "rangeM": 8.2
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      -150,
+      1340,
+      130
+     ],
+     "zone": "a-main",
+     "zoneDistM": 9.0,
+     "bearingDeg": -40.4,
+     "rangeM": 15.9
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      130,
+      660,
+      130
+     ],
+     "zone": "a-main",
+     "zoneDistM": 16.3,
+     "bearingDeg": -48.9,
+     "rangeM": 22.7
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      550,
+      800,
+      147
+     ],
+     "zone": "a-main",
+     "zoneDistM": 16.9,
+     "bearingDeg": -39.4,
+     "rangeM": 24.7
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      770,
+      -410,
+      230
+     ],
+     "zone": "mid-courtyard",
+     "zoneDistM": 15.8,
+     "bearingDeg": -52.5,
+     "rangeM": 35.0
+    },
+    {
+     "label": "Holder 10",
+     "uu": [
+      610,
+      -1830,
+      230
+     ],
+     "zone": "mid-courtyard",
+     "zoneDistM": 13.6,
+     "bearingDeg": -64.9,
+     "rangeM": 46.4
+    },
+    {
+     "label": "Holder 11",
+     "uu": [
+      650,
+      -2630,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 11.5,
+     "bearingDeg": -68.1,
+     "rangeM": 53.9
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      1710,
+      -1120,
+      530
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 9.3,
+     "bearingDeg": -48.7,
+     "rangeM": 46.5
+    },
+    {
+     "label": "Holder 13",
+     "uu": [
+      -540,
+      -650,
+      230
+     ],
+     "zone": "mid-courtyard",
+     "zoneDistM": 5.5,
+     "bearingDeg": -74.8,
+     "rangeM": 31.3
+    },
+    {
+     "label": "Holder 14",
+     "uu": [
+      -620,
+      320,
+      234
+     ],
+     "zone": "mid-tiles",
+     "zoneDistM": 11.8,
+     "bearingDeg": -70.2,
+     "rangeM": 21.8
+    },
+    {
+     "label": "Holder 15",
+     "uu": [
+      2260,
+      -330,
+      430
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 16.9,
+     "bearingDeg": -36.7,
+     "rangeM": 45.2
+    },
+    {
+     "label": "Holder 16",
+     "uu": [
+      3120,
+      -720,
+      530
+     ],
+     "zone": "defender-spawn",
+     "zoneDistM": 14.4,
+     "bearingDeg": -34.6,
+     "rangeM": 54.4
+    },
+    {
+     "label": "Holder 18",
+     "uu": [
+      1700,
+      -330,
+      310
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 17.0,
+     "bearingDeg": -41.4,
+     "rangeM": 40.8
+    },
+    {
+     "label": "Peeker 1",
+     "uu": [
+      1130,
+      -2580,
+      230
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 10.5,
+     "bearingDeg": -63.3,
+     "rangeM": 55.4
+    },
+    {
+     "label": "Holder 19",
+     "uu": [
+      1550,
+      -1140,
+      230
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 9.7,
+     "bearingDeg": -50.3,
+     "rangeM": 45.6
+    }
+   ]
+  },
+  {
+   "shareCode": "810e008e5da7d1f7",
+   "name": "Sunset drill MID TO GARAGE TO B",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     -1310,
+     -1140,
+     200
+    ],
+    "zone": "mid-courtyard",
+    "yawRad": 4.695
+   },
+   "enemyCount": 24,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      -650,
+      350,
+      230
+     ],
+     "zone": "mid-tiles",
+     "zoneDistM": 11.5,
+     "bearingDeg": 66.1,
+     "rangeM": 16.3
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      -560,
+      -670,
+      230
+     ],
+     "zone": "mid-courtyard",
+     "zoneDistM": 5.3,
+     "bearingDeg": 32.1,
+     "rangeM": 8.9
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      2270,
+      290,
+      430
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 23.1,
+     "bearingDeg": 21.8,
+     "rangeM": 38.6
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      650,
+      -1200,
+      230
+     ],
+     "zone": "mid-courtyard",
+     "zoneDistM": 12.5,
+     "bearingDeg": -1.8,
+     "rangeM": 19.6
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      3090,
+      150,
+      530
+     ],
+     "zone": "defender-spawn",
+     "zoneDistM": 22.6,
+     "bearingDeg": 16.3,
+     "rangeM": 45.9
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      2270,
+      -270,
+      430
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 17.5,
+     "bearingDeg": 13.7,
+     "rangeM": 36.8
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      2990,
+      -130,
+      630
+     ],
+     "zone": "defender-spawn",
+     "zoneDistM": 20.3,
+     "bearingDeg": 13.2,
+     "rangeM": 44.2
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      -130,
+      -1840,
+      234
+     ],
+     "zone": "mid-courtyard",
+     "zoneDistM": 7.9,
+     "bearingDeg": -30.7,
+     "rangeM": 13.7
+    },
+    {
+     "label": "Holder 10",
+     "uu": [
+      80,
+      -2460,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 9.8,
+     "bearingDeg": -43.5,
+     "rangeM": 19.2
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      1460,
+      -2850,
+      234
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 10.1,
+     "bearingDeg": -31.7,
+     "rangeM": 32.6
+    },
+    {
+     "label": "Holder 13",
+     "uu": [
+      2500,
+      -3200,
+      430
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 13.0,
+     "bearingDeg": -28.4,
+     "rangeM": 43.3
+    },
+    {
+     "label": "Holder 14",
+     "uu": [
+      240,
+      -2490,
+      630
+     ],
+     "zone": "b-market",
+     "zoneDistM": 10.1,
+     "bearingDeg": -41.1,
+     "rangeM": 20.6
+    },
+    {
+     "label": "Holder 15",
+     "uu": [
+      -110,
+      -3370,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 0.9,
+     "bearingDeg": -61.7,
+     "rangeM": 25.3
+    },
+    {
+     "label": "Holder 16",
+     "uu": [
+      600,
+      -5080,
+      234
+     ],
+     "zone": "b-site",
+     "zoneDistM": 14.3,
+     "bearingDeg": -64.1,
+     "rangeM": 43.8
+    },
+    {
+     "label": "Holder 17",
+     "uu": [
+      -500,
+      -4240,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 8.9,
+     "bearingDeg": -75.4,
+     "rangeM": 32.0
+    },
+    {
+     "label": "Holder 18",
+     "uu": [
+      1030,
+      -4110,
+      430
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 13.6,
+     "bearingDeg": -51.8,
+     "rangeM": 37.8
+    },
+    {
+     "label": "Holder 19",
+     "uu": [
+      1590,
+      -3480,
+      610
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 14.5,
+     "bearingDeg": -38.9,
+     "rangeM": 37.3
+    },
+    {
+     "label": "Holder 20",
+     "uu": [
+      950,
+      -3450,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 11.5,
+     "bearingDeg": -45.6,
+     "rangeM": 32.3
+    },
+    {
+     "label": "Holder 21",
+     "uu": [
+      590,
+      410,
+      228
+     ],
+     "zone": "mid-courtyard",
+     "zoneDistM": 20.0,
+     "bearingDeg": 39.2,
+     "rangeM": 24.5
+    },
+    {
+     "label": "Holder 22",
+     "uu": [
+      3100,
+      -2810,
+      430
+     ],
+     "zone": "defender-spawn",
+     "zoneDistM": 10.8,
+     "bearingDeg": -20.7,
+     "rangeM": 47.2
+    },
+    {
+     "label": "Holder 23",
+     "uu": [
+      740,
+      -4340,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 13.3,
+     "bearingDeg": -57.4,
+     "rangeM": 38.0
+    },
+    {
+     "label": "Holder 24",
+     "uu": [
+      -1070,
+      -5310,
+      230
+     ],
+     "zone": "b-site",
+     "zoneDistM": 7.2,
+     "bearingDeg": -86.7,
+     "rangeM": 41.8
+    },
+    {
+     "label": "Holder 25",
+     "uu": [
+      -550,
+      -950,
+      230
+     ],
+     "zone": "mid-courtyard",
+     "zoneDistM": 2.5,
+     "bearingDeg": 14.0,
+     "rangeM": 7.8
+    },
+    {
+     "label": "Holder 26",
+     "uu": [
+      330,
+      -2660,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 9.1,
+     "bearingDeg": -42.8,
+     "rangeM": 22.4
+    }
+   ]
+  },
+  {
+   "shareCode": "363d1273ad930ab9",
+   "name": "Sunset drill RETAKE 2",
+   "openAimType": "aim",
+   "playerRole": "retaker",
+   "enemyMeaning": "post-plant-holders",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     4340,
+     2920,
+     100
+    ],
+    "zone": "a-alley",
+    "yawRad": 4.73
+   },
+   "enemyCount": 13,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      2220,
+      5280,
+      232
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 20.5,
+     "bearingDeg": 131.9,
+     "rangeM": 31.7
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      2930,
+      5910,
+      230
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 23.6,
+     "bearingDeg": 115.2,
+     "rangeM": 33.1
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      2770,
+      3660,
+      130
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 6.3,
+     "bearingDeg": 154.8,
+     "rangeM": 17.4
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      1580,
+      4580,
+      130
+     ],
+     "zone": "a-elbow",
+     "zoneDistM": 14.3,
+     "bearingDeg": 149.0,
+     "rangeM": 32.2
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      2450,
+      3440,
+      130
+     ],
+     "zone": "a-link",
+     "zoneDistM": 5.1,
+     "bearingDeg": 164.6,
+     "rangeM": 19.6
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      1910,
+      5910,
+      232
+     ],
+     "zone": "a-elbow",
+     "zoneDistM": 24.2,
+     "bearingDeg": 129.1,
+     "rangeM": 38.5
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      1750,
+      3280,
+      130
+     ],
+     "zone": "a-link",
+     "zoneDistM": 5.3,
+     "bearingDeg": 172.1,
+     "rangeM": 26.1
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      1070,
+      3050,
+      130
+     ],
+     "zone": "a-site",
+     "zoneDistM": 1.7,
+     "bearingDeg": 177.7,
+     "rangeM": 32.7
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      1500,
+      2280,
+      130
+     ],
+     "zone": "a-link",
+     "zoneDistM": 10.0,
+     "bearingDeg": -167.3,
+     "rangeM": 29.1
+    },
+    {
+     "label": "Holder 10",
+     "uu": [
+      2860,
+      2170,
+      330
+     ],
+     "zone": "a-link",
+     "zoneDistM": 10.6,
+     "bearingDeg": -153.1,
+     "rangeM": 16.6
+    },
+    {
+     "label": "Holder 11",
+     "uu": [
+      2030,
+      2920,
+      130
+     ],
+     "zone": "a-link",
+     "zoneDistM": 1.9,
+     "bearingDeg": 180.0,
+     "rangeM": 23.1
+    },
+    {
+     "label": "Strafer 1",
+     "uu": [
+      1430,
+      3720,
+      130
+     ],
+     "zone": "a-site",
+     "zoneDistM": 6.7,
+     "bearingDeg": 164.6,
+     "rangeM": 30.2
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      2590,
+      3920,
+      530
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 8.7,
+     "bearingDeg": 150.3,
+     "rangeM": 20.2
+    }
+   ]
+  },
+  {
+   "shareCode": "d0c1a179fe759965",
+   "name": "Sunset drill RETAKE A FROM SHORT",
+   "openAimType": "aim",
+   "playerRole": "retaker",
+   "enemyMeaning": "post-plant-holders",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     2900,
+     960,
+     300
+    ],
+    "zone": "a-link",
+    "yawRad": 4.73
+   },
+   "enemyCount": 16,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      2370,
+      2930,
+      330
+     ],
+     "zone": "a-link",
+     "zoneDistM": 1.8,
+     "bearingDeg": 105.1,
+     "rangeM": 20.4
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      2700,
+      2280,
+      330
+     ],
+     "zone": "a-link",
+     "zoneDistM": 8.8,
+     "bearingDeg": 98.6,
+     "rangeM": 13.4
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      1140,
+      3220,
+      430
+     ],
+     "zone": "a-site",
+     "zoneDistM": 1.4,
+     "bearingDeg": 127.9,
+     "rangeM": 28.6
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      1480,
+      2290,
+      330
+     ],
+     "zone": "a-link",
+     "zoneDistM": 10.1,
+     "bearingDeg": 136.9,
+     "rangeM": 19.5
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      1730,
+      3020,
+      130
+     ],
+     "zone": "a-link",
+     "zoneDistM": 4.7,
+     "bearingDeg": 119.6,
+     "rangeM": 23.7
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      2050,
+      2950,
+      230
+     ],
+     "zone": "a-link",
+     "zoneDistM": 1.6,
+     "bearingDeg": 113.1,
+     "rangeM": 21.6
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      1350,
+      2270,
+      133
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.9,
+     "bearingDeg": 139.8,
+     "rangeM": 20.3
+    },
+    {
+     "label": "Strafer 1",
+     "uu": [
+      620,
+      2760,
+      530
+     ],
+     "zone": "a-site",
+     "zoneDistM": 5.8,
+     "bearingDeg": 141.7,
+     "rangeM": 29.0
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      1020,
+      3340,
+      130
+     ],
+     "zone": "a-site",
+     "zoneDistM": 1.4,
+     "bearingDeg": 128.3,
+     "rangeM": 30.3
+    },
+    {
+     "label": "Strafer 2",
+     "uu": [
+      1160,
+      4500,
+      130
+     ],
+     "zone": "a-elbow",
+     "zoneDistM": 10.1,
+     "bearingDeg": 116.2,
+     "rangeM": 39.4
+    },
+    {
+     "label": "Holder 9",
+     "uu": [
+      1480,
+      4470,
+      130
+     ],
+     "zone": "a-elbow",
+     "zoneDistM": 13.1,
+     "bearingDeg": 112.0,
+     "rangeM": 37.9
+    },
+    {
+     "label": "Holder 10",
+     "uu": [
+      2580,
+      3890,
+      530
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 8.7,
+     "bearingDeg": 96.2,
+     "rangeM": 29.5
+    },
+    {
+     "label": "Holder 11",
+     "uu": [
+      4150,
+      3600,
+      130
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 7.5,
+     "bearingDeg": 64.7,
+     "rangeM": 29.2
+    },
+    {
+     "label": "Holder 12",
+     "uu": [
+      3850,
+      4360,
+      130
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 8.8,
+     "bearingDeg": 74.4,
+     "rangeM": 35.3
+    },
+    {
+     "label": "Holder 13",
+     "uu": [
+      1810,
+      4470,
+      130
+     ],
+     "zone": "a-site",
+     "zoneDistM": 15.1,
+     "bearingDeg": 107.3,
+     "rangeM": 36.8
+    },
+    {
+     "label": "Holder 14",
+     "uu": [
+      2750,
+      3680,
+      130
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 6.5,
+     "bearingDeg": 93.2,
+     "rangeM": 27.2
+    }
+   ]
+  },
+  {
+   "shareCode": "495941d35d9239d8",
+   "name": "Sunset drill top mid holding",
+   "openAimType": "hold",
+   "playerRole": "defender-hold",
+   "enemyMeaning": "attacker-peekers",
+   "playCount": 0,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     2750,
+     280,
+     400
+    ],
+    "zone": "mid-top",
+    "yawRad": 3.019
+   },
+   "enemyCount": 0,
+   "enemies": []
+  },
+  {
+   "shareCode": "619b9be17396cd6e",
+   "name": "Sunset hold site B",
+   "openAimType": "hold",
+   "playerRole": "defender-hold",
+   "enemyMeaning": "attacker-peekers",
+   "playCount": 0,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     920,
+     -5190,
+     284
+    ],
+    "zone": "b-boba",
+    "yawRad": 3.089
+   },
+   "enemyCount": 0,
+   "enemies": []
+  },
+  {
+   "shareCode": "f39e3d384b4c914d",
+   "name": "Sunset hold site",
+   "openAimType": "hold",
+   "playerRole": "defender-hold",
+   "enemyMeaning": "attacker-peekers",
+   "playCount": 0,
+   "difficulties": [
+    "easy"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     1320,
+     4540,
+     100
+    ],
+    "zone": "a-elbow",
+    "yawRad": 0.855
+   },
+   "enemyCount": 2,
+   "enemies": [
+    {
+     "label": "Strafer 1",
+     "uu": [
+      2440,
+      4240,
+      130
+     ],
+     "zone": "a-alley",
+     "zoneDistM": 11.5,
+     "bearingDeg": -15.0,
+     "rangeM": 11.6
+    },
+    {
+     "label": "Peeker 4",
+     "uu": [
+      1990,
+      2960,
+      225
+     ],
+     "zone": "a-link",
+     "zoneDistM": 2.1,
+     "bearingDeg": -67.0,
+     "rangeM": 17.2
+    }
+   ]
+  },
+  {
+   "shareCode": "05b7da6c9f364aac",
+   "name": "Sunset LOWER MID HOLD AGAINST PEEKERS",
+   "openAimType": "hold",
+   "playerRole": "defender-hold",
+   "enemyMeaning": "attacker-peekers",
+   "playCount": 0,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     -1310,
+     -240,
+     200
+    ],
+    "zone": "mid-tiles",
+    "yawRad": 6.161
+   },
+   "enemyCount": 0,
+   "enemies": []
+  },
+  {
+   "shareCode": "453dc8365b6c993c",
+   "name": "SUNSET PEEKERS STRAFER EASY",
+   "openAimType": "hold",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [
+    "easy",
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     -2330,
+     -3060,
+     400
+    ],
+    "zone": "mid-bottom",
+    "yawRad": 0
+   },
+   "enemyCount": 14,
+   "enemies": [
+    {
+     "label": "Holder 1",
+     "uu": [
+      -1930,
+      -3870,
+      234
+     ],
+     "zone": "b-main",
+     "zoneDistM": 17.8,
+     "bearingDeg": -63.7,
+     "rangeM": 9.0
+    },
+    {
+     "label": "Peeker 1",
+     "uu": [
+      -1060,
+      -4770,
+      230
+     ],
+     "zone": "b-site",
+     "zoneDistM": 11.7,
+     "bearingDeg": -53.4,
+     "rangeM": 21.3
+    },
+    {
+     "label": "Copycat 1",
+     "uu": [
+      -1130,
+      -4660,
+      600
+     ],
+     "zone": "b-site",
+     "zoneDistM": 13.0,
+     "bearingDeg": -53.1,
+     "rangeM": 20.0
+    },
+    {
+     "label": "Peeker 2",
+     "uu": [
+      1040,
+      -5570,
+      330
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 13.9,
+     "bearingDeg": -36.7,
+     "rangeM": 42.0
+    },
+    {
+     "label": "Holder 2",
+     "uu": [
+      750,
+      -4360,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 13.5,
+     "bearingDeg": -22.9,
+     "rangeM": 33.4
+    },
+    {
+     "label": "Holder 3",
+     "uu": [
+      -500,
+      -4250,
+      230
+     ],
+     "zone": "b-market",
+     "zoneDistM": 9.0,
+     "bearingDeg": -33.0,
+     "rangeM": 21.8
+    },
+    {
+     "label": "Strafer 1",
+     "uu": [
+      1880,
+      -5340,
+      330
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 6.3,
+     "bearingDeg": -28.4,
+     "rangeM": 47.9
+    },
+    {
+     "label": "Peeker 3",
+     "uu": [
+      -1970,
+      -5190,
+      230
+     ],
+     "zone": "b-main",
+     "zoneDistM": 4.6,
+     "bearingDeg": -80.4,
+     "rangeM": 21.6
+    },
+    {
+     "label": "Holder 4",
+     "uu": [
+      2870,
+      -3780,
+      430
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 12.2,
+     "bearingDeg": -7.9,
+     "rangeM": 52.5
+    },
+    {
+     "label": "Holder 5",
+     "uu": [
+      1760,
+      -3460,
+      430
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 14.1,
+     "bearingDeg": -5.6,
+     "rangeM": 41.1
+    },
+    {
+     "label": "Holder 6",
+     "uu": [
+      2450,
+      -4760,
+      430
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 2.5,
+     "bearingDeg": -19.6,
+     "rangeM": 50.7
+    },
+    {
+     "label": "Holder 7",
+     "uu": [
+      1050,
+      -5750,
+      330
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 14.9,
+     "bearingDeg": -38.5,
+     "rangeM": 43.2
+    },
+    {
+     "label": "Holder 8",
+     "uu": [
+      1470,
+      -4430,
+      430
+     ],
+     "zone": "b-boba",
+     "zoneDistM": 8.2,
+     "bearingDeg": -19.8,
+     "rangeM": 40.4
+    },
+    {
+     "label": "Copycat 2",
+     "uu": [
+      -470,
+      -5440,
+      200
+     ],
+     "zone": "b-site",
+     "zoneDistM": 4.3,
+     "bearingDeg": -52.0,
+     "rangeM": 30.2
+    }
+   ]
+  }
+ ]
+}

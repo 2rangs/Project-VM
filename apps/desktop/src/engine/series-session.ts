@@ -70,7 +70,7 @@ export function createSeriesHost(cfg: SeriesCfg): CommandHost {
       format: cfg.format ?? 'bo3',
       seed,
       ownGeometry: true, // each game on its own map geometry (Ascent unchanged; dataset-less pool maps fall back)
-      match: { recordPerception: true, recordTracks: true }, // positions + navigation trace for the live view
+      match: { recordPerception: true, recordTracks: true, boxScore: true }, // positions + navigation trace for the live view; boxScore → per-player VLR-style line (passive, outcome byte-identical)
     },
     { aiTeams: ['B'], managed: true }, // [manager]
   );
@@ -169,6 +169,8 @@ export function createSeriesHost(cfg: SeriesCfg): CommandHost {
       gameNumber: g.gameNumber, map: g.map, pickedBy: g.pickedBy, startingSides: g.startingSides,
       winner: g.winner, score: g.score, overtime: g.match.wentToOvertime,
       ...(cfg.rosters?.A && cfg.rosters?.B ? { players: killLines(g, cfg.rosters.A.map((p) => p.playerId), cfg.rosters.B.map((p) => p.playerId)) } : {}),
+      // Full post-match box score, keyed by real player id (the engine already handles the side swap).
+      ...(g.match.boxScore ? { box: g.match.boxScore.players } : {}),
     }));
     const next = st.phase === 'playing' ? st.maps[st.gamesPlayed] : undefined;
     return {

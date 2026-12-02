@@ -16,15 +16,20 @@ import type { Frame } from '../../matchday/frame.ts';
 import { EYE_HEIGHT_M, firstPersonPose, toScene, type Blockout } from '../../matchday/world3d.ts';
 import { HeadingSmoother } from '../../matchday/heading.ts';
 import {
-  ABILITY_LIFE_MS, FirstPersonRig, abilityKindOf, animInputFor, applyMapLighting, buildAbilityProp, buildOperator, buildSpike, buildWeapon, poseOperator, pulseSpike,
+  FirstPersonRig, abilityKindOf, animInputFor, applyMapLighting, buildAbilityProp, buildOperator, buildSpike, buildWeapon, drawCallsOf, poseOperator, pulseSpike,
   roleForSlot, selectAnimState, setOperatorWeapon, updateAbilityProp, weaponClassOf,
   type AbilityKind, type AnimState, type Operator, type ProceduralDetail, type Role, type WeaponClass,
 } from './models.ts';
 import { ModelRegistry, proceduralDetailFor, type GraphicsQuality } from './models-registry.ts';
+import { resolveAbility } from './ability-data-bundle.ts';
+import { styleFor } from './ability-data.ts';
 import { IconAtlas, FigureOverlay, type IconProvider } from './overlays.ts';
-import { characterFor, weaponFor, propFor, PROP_SLOT_KEYS, type ModelPack, type PropKind } from './model-packs.ts';
-import { instanceCharacter, loadWeapon, loadFirstPerson, loadProp, parseGltf, type PackCharacter, type PackWeapon, type PackFirstPerson, type PackProp } from './model-pack-loader.ts';
-import { loadUserPack, fetchPackFile } from './model-pack-source.ts';
+import { packSource, packAnimClips, usePackCache, loadedPackSources } from './pack-preload.ts';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { characterFor, weaponFor, propFor, firstPersonFor, fpAnimFor, weaponAnimFor, weaponIdOf, PROP_SLOT_KEYS, type ModelPack, type PropKind } from './model-packs.ts';
+import { instanceCharacter, instanceWeapon, instanceProp, instanceFirstPerson, type PackCharacter, type PackWeapon, type PackFirstPerson, type PackProp } from './model-pack-loader.ts';
+import { loadUserPack } from './model-pack-source.ts';
+import type { MaterialTable } from './pack-materials.ts';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { COMP_SLUGS } from '../../matchday/roster.ts';
 import { loadValorantApiIcons } from './icons-valorant-api.ts';
@@ -72,6 +77,10 @@ export interface CamView {
   readonly followId: string;
 }
 export interface CamOptions { readonly nameOf: (id: string) => string }
+/** Per-followed-slot first-person pack arms. `agent`/`file` record what is loaded so the arms swap
+ *  when the slot's followed agent changes; `wcls` tracks the attached FP weapon so it reattaches
+ *  only on a class change. `rig` null means "no pack FP slot for this agent → procedural arms". */
+interface FpSlotArms { agent: string; file: string | null; rig: PackFirstPerson | null; wcls: WeaponClass | null; wid: string | null; weapon: PackWeapon | null; loading: boolean }
 export interface CamPerf {
   /** CPU time of the last wall render (all monitors), ms. */
   lastMs: number;
@@ -106,6 +115,12 @@ function textSprite(text: string, color: string, px = 44): THREE.Sprite {
 // ── figures and the first-person view model ────────────────────────────────────────────────
 // Original models (./models.ts): role-shaped tactical operators and our own weapon family. The
 // identity of a player comes from our data (team colour, handle label), not from a model.
+
+const FIG_FORWARD = new THREE.Vector3(1, 0, 0);
+/** Pack weapon / animation key of the knife, and how long a sprint lasts before it comes out. */
+const KNIFE_ID = 'melee';
+const KNIFE_AFTER_SPRINT_MS = 900;
+const KNIFE_GUN_UP_BEFORE_MS = 3500, KNIFE_GUN_UP_AFTER_MS = 4000;
 
 class Figure {
   readonly group = new THREE.Group();
@@ -197,6 +212,13 @@ class Figure {
     if (this.packChar) { this.packChar.setWeaponClass(cls); this.packWeapon = null; this.clearSocketWeapon(); this.attachSocketWeapon(); } // class changed: drop the old pack weapon, show procedural until a new one loads
     else setOperatorWeapon(this.op, cls, this.color);
   }
+  /** One-handed carry (knife out): the procedural arms hold as for a sidearm, whatever the gun class. */
+  private sidearmPose = false;
+  setCarrySidearmPose(on: boolean): void {
+    if (on === this.sidearmPose) return;
+    this.sidearmPose = on;
+    this.packChar?.setWeaponClass(on ? 'pistol' : this.weaponCls ?? 'rifle');
+  }
   /** The weapon class this figure currently holds (for the pack-weapon loader). */
   get currentWeapon(): WeaponClass { return this.weaponCls ?? 'rifle'; }
   /** True while a pack character stands in for the operator. */
@@ -220,7 +242,12 @@ class Figure {
 
   /** Pose from the animation state (idle/walk/run/crouch, aim/peek/shoot, reload, plant/defuse, throw, death); `tMs` is match time, so it pauses with playback. */
   animate(st: AnimState, tMs: number, phase: number): void {
-    if (this.packChar) { this.packChar.animate(st, tMs, phase); this.packWeapon?.update(st, tMs); }
+    if (this.packChar) {
+      this.packChar.animate(st, tMs, phase);
+      const mount = this.packWeapon?.tpMount ?? this.socketWeaponProc;
+      if (mount) this.packChar.aimWeaponMount(mount, this.packWeapon?.forward ?? FIG_FORWARD);
+      this.packWeapon?.update(st, tMs);
+    }
     else poseOperator(this.op, st, tMs, phase);
     if (this.marker) this.marker.rotation.y = tMs / 400;
   }
@@ -241,8 +268,16 @@ export class CamStage3D {
   private readonly beacons: THREE.Mesh[] = [];
   private readonly spikeProp = buildSpike(C.enemy);
   private readonly spike: THREE.Group = this.spikeProp.group;
+  // Spike models swapped to the user pack's `spike` prop when it has one: the planted charge and the
+  // one carried on the planter's back before the plant. Rebuilt when the pack's spike prop changes.
+  private lastSpikeSrc: PackProp | null = null;
+  private packSpike: THREE.Group | null = null;   // planted spike, pack model (null → procedural `spike`)
+  private carriedSpike: THREE.Group | null = null; // carried spike (pack model, else procedural)
   private mapId = 'ascent';
   private readonly abilityProps = new Map<string, { g: THREE.Group; seen: number; pack?: boolean }>();
+  /** Cached tinted sprite materials for the real per-skill ability icons (valorant-api), keyed by
+   *  (agent, slot, colour) so repeated utility never churns textures. Cleared on provider swap / destroy. */
+  private readonly abilityBadgeMats = new Map<string, THREE.SpriteMaterial>();
   private abilitySweep = 0;
   private glb: THREE.Object3D | null = null;
   private readonly ray = new THREE.Raycaster();
@@ -280,16 +315,17 @@ export class CamStage3D {
   private slotAgents: string[] = [...COMP_SLUGS];
   /** User model pack (local-only) currently in effect, and caches for its async loads. */
   private pack: ModelPack | null = null;
-  private readonly packBytes = new Map<string, Promise<ArrayBuffer | null>>();
   /** Parsed source glTFs per file: a character file is parsed once, then SkeletonUtils-cloned per figure. */
-  private readonly packGltf = new Map<string, Promise<GLTF | null>>();
-  /** First-person pack arms (null → procedural FirstPersonRig) and their own small scene/camera. */
-  private packFp: PackFirstPerson | null = null;
+  /** Parsed animation-library clips per file (FP_<Gun>/GN_<Gun>): each motion file is parsed once and the
+   *  THREE.AnimationClips are reused across figures/rigs (clips bind by bone name, so they are shareable). */
+  /** First-person pack arms, one rig per followed slot so each monitor shows ITS player's agent's
+   *  arms (null rig → procedural FirstPersonRig for that slot). All rigs share one small scene; the
+   *  render loop shows only the slot being drawn. */
+  private readonly fpBySlot = new Map<number, FpSlotArms>();
   private readonly fpPackScene = new THREE.Scene();
   private readonly fpPackCamera = new THREE.PerspectiveCamera(70, 1, 0.01, 10);
   private fpPackLit = false;
-  private fpPackWeaponCls: WeaponClass | null = null;
-  private readonly figWeaponLoaded = new Map<Figure, WeaponClass>();
+  private readonly figWeaponLoaded = new Map<Figure, string>();
   /** Pre-loaded pack ability/skill props by slot key ("smoke" or "jett:smoke"); cloned per use in-match. */
   private readonly packProps = new Map<string, PackProp>();
   private packToken = 0; // bumped on each setModelPack so stale async loads are ignored
@@ -358,10 +394,38 @@ export class CamStage3D {
   /** The agent slug a slot plays (for 2D tokens and external-model resolution). */
   agentSlugOfSlot(slot: number): string { return this.slotAgents[(slot - 1) % this.slotAgents.length] ?? ''; }
 
+  /** Diagnostics for the per-slot first-person pack arms (e2e / dev): which agent each followed slot
+   *  loaded and whether it got pack arms (vs the procedural fallback). */
+  /** Diagnostics for the spike model swap (e2e / dev): whether the planted and carried spike are using
+   *  the user pack's spike prop (vs the procedural charge). syncSpikeModels must have run (in render). */
+  spikeModelDebug(): { packSpike: boolean; carriedIsPack: boolean; carriedPresent: boolean } {
+    return { packSpike: !!this.packSpike, carriedIsPack: !!this.carriedSpike && !this.carriedSpikeIsProcedural, carriedPresent: !!this.carriedSpike };
+  }
+
+  fpArmsDebug(): { pack: boolean; slots: Array<{ slot: number; agent: string; file: string | null; hasPackArms: boolean; loading: boolean }> } {
+    return {
+      pack: !!this.pack,
+      slots: [...this.fpBySlot.entries()].map(([slot, st]) => ({ slot, agent: st.agent, file: st.file, hasPackArms: !!st.rig, loading: st.loading })).sort((a, b) => a.slot - b.slot),
+    };
+  }
+
+  /** Diagnostics for the animation library: per followed slot, which weapon class the arms carry and the
+   *  FP motion slots (fire/reload/equip/inspect/idle) currently bound from the gun's FP_<Gun> file. A
+   *  non-empty `fpAnimSlots` means the team cam has actually layered the dumped motion onto the arms. */
+  animLibDebug(): { hasFpLib: boolean; hasWeaponLib: boolean; slots: Array<{ slot: number; agent: string; wcls: string | null; weapon: string | null; clip: string; pose: { weaponPos: number[]; weaponDir: number[]; active: string[] } | null; fpAnimSlots: string[] }> } {
+    return {
+      hasFpLib: !!this.pack && Object.keys(this.pack.animations.fp).length > 0,
+      hasWeaponLib: !!this.pack && Object.keys(this.pack.animations.weapon).length > 0,
+      slots: [...this.fpBySlot.entries()].map(([slot, st]) => ({ slot, agent: st.agent, wcls: st.wcls, weapon: st.wid, clip: st.rig ? st.rig.activeClip : '', pose: st.rig ? st.rig.debugPose() : null, fpAnimSlots: st.rig ? st.rig.fpAnimSlots : [] })).sort((a, b) => a.slot - b.slot),
+    };
+  }
+
   /** Swap the icon source for the figure overlays (e.g. a valorant-api-backed provider). Rebuilds the
    *  overlays, keeping each figure's role/weapon state. Pass null to drop overlays. */
   setIconProvider(provider: IconProvider | null): void {
     this.iconProvider = provider;
+    for (const m of this.abilityBadgeMats.values()) { m.map?.dispose(); m.dispose(); }
+    this.abilityBadgeMats.clear();
     for (const f of [...this.allies, ...this.enemies]) f.setIconProvider(provider);
   }
 
@@ -377,24 +441,33 @@ export class CamStage3D {
 
   // ── user model pack (local-only, FM face-pack style) ────────────────────────────────────────
 
-  private packFileBytes(file: string): Promise<ArrayBuffer | null> {
-    let p = this.packBytes.get(file);
-    if (!p) { p = fetchPackFile(file); this.packBytes.set(file, p); }
-    return p;
-  }
-  /** Parse a pack glTF once (cached); clones for each figure come from SkeletonUtils, not re-parsing. */
-  private packSourceGltf(file: string): Promise<GLTF | null> {
-    let p = this.packGltf.get(file);
-    if (!p) { p = this.packFileBytes(file).then((buf) => (buf ? parseGltf(buf).catch(() => null) : null)); this.packGltf.set(file, p); }
-    return p;
-  }
+  /** Pack sources come from the shared cache the loading screen fills (pack-preload.ts): a glTF is parsed
+   *  once and cloned per figure; an animation-library file is parsed once and its clips shared. */
+  private packSourceGltf(file: string, materials?: MaterialTable): Promise<GLTF | null> { return packSource(file, materials); }
+  private packAnimClips(file: string): Promise<THREE.AnimationClip[]> { return packAnimClips(file); }
 
   /** Load the user's local pack (if any) and swap matching players to its models. Call on match start.
    *  Does nothing at "low" quality (3D is off). Safe to call repeatedly. */
   async loadUserModelPack(): Promise<void> {
     if (this.quality === 'low') return;
     const { pack } = await loadUserPack();
+    usePackCache(pack, this.quality); // normally already filled by the loading screen's preload
     this.setModelPack(pack);
+    // first-person arms for our five now, not on the first frame a monitor follows them
+    for (let slot = 1; slot <= 5; slot++) this.fpArmsForSlot(slot);
+    // upload what is already parsed, so opening the cams does not stall on first use
+    const renderer = this.renderer;
+    if (renderer && this.pack) void loadedPackSources().then((sources) => {
+      if (this.destroyed || this.renderer !== renderer) return;
+      const seen = new Set<THREE.Texture>();
+      for (const g of sources) g.scene.traverse((o) => {
+        const m = o as THREE.Mesh; if (!m.isMesh) return;
+        for (const mat of Array.isArray(m.material) ? m.material : [m.material]) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap'] as const) {
+          const t = (mat as unknown as Record<string, THREE.Texture | null>)[k];
+          if (t && t.image && !seen.has(t)) { seen.add(t); try { renderer.initTexture(t); } catch { /* uploaded on first draw instead */ } }
+        }
+      });
+    });
   }
 
   /** Swap pooled figures to a model pack's characters (agent id → role), else keep the procedural
@@ -403,7 +476,7 @@ export class CamStage3D {
     this.packToken += 1;
     const token = this.packToken;
     this.pack = this.quality === 'low' ? null : pack;
-    this.packBytes.clear(); this.packGltf.clear(); this.figWeaponLoaded.clear();
+    this.figWeaponLoaded.clear();
     const figs: Array<{ fig: Figure; slot: number }> = [];
     this.allies.forEach((fig, i) => figs.push({ fig, slot: i + 1 }));
     this.enemies.forEach((fig, i) => figs.push({ fig, slot: i + 1 }));
@@ -411,13 +484,13 @@ export class CamStage3D {
       const slotDef = this.pack ? characterFor(this.pack, this.agentSlugOfSlot(slot), roleForSlot(slot)) : null;
       if (!slotDef) { fig.setPackCharacter(null); continue; }
       // parse the file once (cached), then SkeletonUtils-clone an independent instance for this figure
-      this.packSourceGltf(slotDef.file).then((gltf) => {
+      this.packSourceGltf(slotDef.file, slotDef.materials).then((gltf) => {
         if (token !== this.packToken) return;
         if (!gltf) { fig.setPackCharacter(null); return; }
         try { fig.setPackCharacter(instanceCharacter(gltf, slotDef)); } catch { fig.setPackCharacter(null); }
       }).catch(() => { if (token === this.packToken) fig.setPackCharacter(null); });
     }
-    this.loadPackFirstPerson(token);
+    this.clearFpArms(); // FP arms reload lazily per followed slot/agent in render
     this.loadPackProps(token);
   }
 
@@ -427,76 +500,184 @@ export class CamStage3D {
     for (const p of this.packProps.values()) p.dispose();
     this.packProps.clear();
     if (!this.pack) return;
+    // only what this match can show: the spike, bare kinds, and the skills of the agents in play — a
+    // full dump carries dozens of other agents' skill models that would be parsed and uploaded for nothing
+    const flat = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const inPlay = new Set(this.slotAgents.map(flat));
     for (const [key, slot] of Object.entries(this.pack.props)) {
-      this.packFileBytes(slot.file).then((buf) => {
-        if (token !== this.packToken || !buf) return;
-        return loadProp(buf, slot).then((pr) => {
-          if (token === this.packToken && pr) this.packProps.set(key, pr); else pr?.dispose();
-        });
+      const i = key.indexOf(':');
+      if (i >= 0 && !inPlay.has(flat(key.slice(0, i)))) continue;
+      this.packSourceGltf(slot.file, slot.materials).then((gltf) => {
+        if (token !== this.packToken || !gltf) return;
+        // keyed by the flattened agent so the comp slug ("kayo") finds the pack's id ("kay-o")
+        const k = i >= 0 ? `${flat(key.slice(0, i))}:${key.slice(i + 1)}` : key;
+        try { this.packProps.set(k, instanceProp(gltf, slot)); } catch { /* keep the procedural ability prop */ }
       }).catch(() => { /* keep the procedural ability prop */ });
     }
   }
 
   /** The loaded pack prop for a caster's ability: per-agent ("jett:smoke") first, then the bare kind. */
   private packPropFor(agentSlug: string | undefined, kind: PropKind): PackProp | null {
-    if (agentSlug && this.packProps.has(`${agentSlug}:${kind}`)) return this.packProps.get(`${agentSlug}:${kind}`)!;
+    const k = agentSlug ? `${agentSlug.toLowerCase().replace(/[^a-z0-9]/g, '')}:${kind}` : '';
+    if (k && this.packProps.has(k)) return this.packProps.get(k)!;
     return this.packProps.get(kind) ?? null;
   }
 
-  /** Load the pack's first-person arms ('default', else the first entry) for the FP cam, if present. */
-  private loadPackFirstPerson(token: number): void {
-    this.setPackFp(null);
-    if (!this.pack) return;
-    const fpSlot = this.pack.firstPerson['default'] ?? Object.values(this.pack.firstPerson)[0];
-    if (!fpSlot) return;
-    this.packFileBytes(fpSlot.file).then((buf) => {
-      if (token !== this.packToken || !buf) return;
-      return loadFirstPerson(buf, fpSlot).then((fp) => { if (token === this.packToken) this.setPackFp(fp); else fp?.dispose(); });
-    }).catch(() => { /* keep the procedural first-person rig */ });
-  }
-
-  /** Swap the first-person arms (pack arms or null → procedural rig). Owns a small scene/camera. */
-  private setPackFp(fp: PackFirstPerson | null): void {
-    if (this.packFp) { this.fpPackScene.remove(this.packFp.root); this.packFp.dispose(); }
-    this.fpPackWeaponCls = null;
-    this.packFp = fp;
-    if (fp) {
-      if (!this.fpPackLit) { // light the FP pack scene once (same mood as the procedural FP rig)
-        this.fpPackScene.add(new THREE.HemisphereLight(0xe8f1ff, 0x3a3128, 1.4));
-        const key = new THREE.DirectionalLight(0xffe7cc, 1.6); key.position.set(-1, 2, 1); this.fpPackScene.add(key);
-        this.fpPackLit = true;
-      }
-      fp.root.position.set(fp.camOffset[0], fp.camOffset[1], fp.camOffset[2]);
-      this.fpPackCamera.fov = fp.fov; this.fpPackCamera.updateProjectionMatrix();
-      this.fpPackScene.add(fp.root);
+  /** Rebuild the planted / carried spike models when the pack's `spike` prop appears, changes or is
+   *  cleared. With a pack spike: the planted charge and the carried one both use it; otherwise the
+   *  planted spike stays the procedural `this.spike` and the carried one is a procedural spike. */
+  private carriedSpikeIsProcedural = false;
+  private syncSpikeModels(): void {
+    const src = this.packProps.get('spike') ?? null;
+    if (src === this.lastSpikeSrc) return;
+    this.lastSpikeSrc = src;
+    // Pack clones share geometry/materials with the loaded source (disposed on pack swap), so only
+    // remove them from the scene — don't dispose. The procedural carried spike owns its geometry.
+    if (this.packSpike) { this.scene.remove(this.packSpike); this.packSpike = null; }
+    if (this.carriedSpike) { this.scene.remove(this.carriedSpike); if (this.carriedSpikeIsProcedural) this.disposeGroup(this.carriedSpike); this.carriedSpike = null; }
+    if (src) {
+      this.packSpike = new THREE.Group(); this.packSpike.add(src.root.clone(true)); this.packSpike.visible = false; this.scene.add(this.packSpike);
+      this.carriedSpike = new THREE.Group(); this.carriedSpike.add(src.root.clone(true)); this.carriedSpike.visible = false; this.scene.add(this.carriedSpike);
+      this.carriedSpikeIsProcedural = false;
+    } else {
+      this.carriedSpike = buildSpike(C.enemy).group; this.carriedSpike.visible = false; this.scene.add(this.carriedSpike); // planted uses this.spike
+      this.carriedSpikeIsProcedural = true;
     }
   }
 
-  /** Attach the first-person weapon for the followed player's class (once per class change): the pack
-   *  weapon's fp mount if the pack has one, else our procedural weapon on the arms' weapon bone. */
-  private ensureFpPackWeapon(cls: WeaponClass): void {
-    if (!this.packFp || !this.pack || this.fpPackWeaponCls === cls) return;
-    this.fpPackWeaponCls = cls;
-    const slotDef = weaponFor(this.pack, undefined, cls);
-    if (!slotDef) { this.packFp.attachWeapon(buildWeapon(cls, C.ally)); return; } // no pack weapon → procedural arms gun
+  private disposeGroup(g: THREE.Object3D): void {
+    g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry?.dispose(); const mat = m.material; (Array.isArray(mat) ? mat : [mat]).forEach((x) => x?.dispose()); } });
+  }
+
+  /** A subtle scale blink for the pack planted spike (faster as the timer runs out) — the procedural
+   *  spike has its own pulse (pulseSpike); pack models carry no light, so blink the whole charge. */
+  private blinkSpike(g: THREE.Group, remainingMs: number | null, t: number): void {
+    const hz = remainingMs != null && remainingMs < 10000 ? 6 : 2;
+    g.scale.setScalar(1 + 0.05 * (0.5 + 0.5 * Math.sin((t / 1000) * hz * Math.PI * 2)));
+  }
+
+  /** Light the FP pack scene once (same mood as the procedural FP rig). */
+  private litFpPackScene(): void {
+    if (this.fpPackLit) return;
+    this.fpPackScene.add(new THREE.HemisphereLight(0xe8f1ff, 0x3a3128, 1.4));
+    const key = new THREE.DirectionalLight(0xffe7cc, 1.6); key.position.set(-1, 2, 1); this.fpPackScene.add(key);
+    this.fpPackLit = true;
+  }
+
+  /** Drop every loaded FP arm rig (pack change / teardown). */
+  private clearFpArms(): void {
+    for (const st of this.fpBySlot.values()) if (st.rig) { this.fpPackScene.remove(st.rig.root); st.rig.dispose(); }
+    this.fpBySlot.clear();
+  }
+
+  /**
+   * Resolve the first-person arms for the slot a monitor is following, by that slot's agent. The
+   * arms swap when the followed agent changes (a different monitor, or the same monitor re-pointed):
+   * load the agent's own `firstPerson` slot, else 'default'/first, else keep procedural arms. One
+   * rig per slot, so five monitors can each show their own player's agent's arms.
+   */
+  private fpArmsForSlot(slot: number): FpSlotArms {
+    let st = this.fpBySlot.get(slot);
+    if (!st) { st = { agent: '', file: null, rig: null, wcls: null, wid: null, weapon: null, loading: false }; this.fpBySlot.set(slot, st); }
+    const agent = this.agentSlugOfSlot(slot);
+    const slotDef = this.pack ? firstPersonFor(this.pack, agent) : null;
+    const wantFile = slotDef?.file ?? null;
+    if (st.agent === agent && st.file === wantFile && !(wantFile && !st.rig && !st.loading)) return st;
+    // the agent (or the pack) changed: tear the old rig down and load the new arms
+    if (st.rig) { this.fpPackScene.remove(st.rig.root); st.rig.dispose(); st.rig = null; }
+    st.agent = agent; st.file = wantFile; st.wcls = null; st.wid = null; st.weapon = null;
+    if (!this.pack || !slotDef) { st.loading = false; return st; } // procedural arms for this slot
+    st.loading = true;
     const token = this.packToken;
-    this.packFileBytes(slotDef.file).then((buf) => {
-      if (token !== this.packToken || !buf || !this.packFp || this.fpPackWeaponCls !== cls) return;
-      return loadWeapon(buf, slotDef).then((w) => { if (token === this.packToken && this.packFp && this.fpPackWeaponCls === cls && w) this.packFp.attachWeapon(w.fpMount); else w?.dispose(); });
-    }).catch(() => { if (this.packFp && this.fpPackWeaponCls === cls) this.packFp.attachWeapon(buildWeapon(cls, C.ally)); });
+    this.packSourceGltf(slotDef.file, slotDef.materials).then((gltf) => {
+      if (token !== this.packToken || !gltf) { const cur = this.fpBySlot.get(slot); if (cur && token === this.packToken) cur.loading = false; return; }
+      return Promise.resolve(instanceFirstPerson(gltf, slotDef)).then((fp) => {
+        const cur = this.fpBySlot.get(slot);
+        if (token !== this.packToken || !fp || !cur || cur.agent !== agent || cur.file !== wantFile) { fp?.dispose(); return; }
+        this.litFpPackScene();
+        if (!fp.rigCamera) fp.root.position.set(fp.camOffset[0], fp.camOffset[1], fp.camOffset[2]); // a rig with its own camera bone is viewed through it
+        fp.root.visible = false;
+        this.fpPackScene.add(fp.root);
+        cur.rig = fp; cur.loading = false; cur.wcls = null; cur.wid = null;
+      });
+    }).catch(() => { const cur = this.fpBySlot.get(slot); if (cur) cur.loading = false; });
+    return st;
+  }
+
+  /** Attach the FP weapon for a slot's arms (once per class change): the pack weapon's fp mount if the
+   *  pack has one for this class, else our procedural weapon on the arms' weapon bone. */
+  private ensureFpArmsWeapon(st: FpSlotArms, cls: WeaponClass, tMs: number, wid?: string): void {
+    const id = wid ?? null;
+    if (!st.rig || !this.pack || (st.wcls === cls && st.wid === id)) return;
+    st.wcls = cls; st.wid = id; st.weapon = null;
+    const same = () => st.wcls === cls && st.wid === id;
+    const rig = st.rig;
+    // layer the gun's first-person motion (FP_<Gun>.glb) onto the arms so fire/reload/equip/inspect/idle
+    // play even when the arms glTF itself shipped no clips (binds by bone name)
+    this.applyFpArmsAnim(st, cls, tMs, wid);
+    const slotDef = weaponFor(this.pack, wid, cls);
+    if (!slotDef) { rig.attachWeapon(buildWeapon(cls, C.ally)); return; } // no pack weapon → procedural arms gun
+    const token = this.packToken;
+    this.packSourceGltf(slotDef.file, slotDef.materials).then((gltf) => {
+      if (token !== this.packToken || !gltf || st.rig !== rig || !same()) return;
+      const w = instanceWeapon(gltf, slotDef);
+      st.weapon = w; // driven each frame in render so the gun's own fire/reload motion plays in the hands
+      rig.attachWeapon(w.fpMount, wid);
+      this.applyWeaponAnim(w, cls, () => st.rig === rig && same(), wid);
+    }).catch(() => { if (st.rig === rig && same()) rig.attachWeapon(buildWeapon(cls, C.ally)); });
+  }
+
+  /** When each player started their current unbroken sprint (match ms), for the knife-out rule. */
+  private readonly sprintSince = new Map<string, number>();
+  /** Knife out? A player who has been flat-out running for a moment with nothing else going on carries
+   *  the knife, as players do when rotating; any other state puts the gun back at once. Presentation
+   *  only — the engine does not model a drawn weapon — and only when the pack has a knife model. */
+  private knifeOut(id: string, st: AnimState, t: number, shotsMs: readonly number[] = []): boolean {
+    if (!this.pack?.weapons[KNIFE_ID]) return false;
+    // the gun is already up going into a fight and stays up for a while after one
+    const fighting = shotsMs.some((s) => s - t < KNIFE_GUN_UP_BEFORE_MS && t - s < KNIFE_GUN_UP_AFTER_MS);
+    const sprinting = !fighting && st.name !== 'dead' && st.locomotion === 'run' && st.action === 'none';
+    if (!sprinting) { this.sprintSince.delete(id); return false; }
+    let since = this.sprintSince.get(id);
+    if (since == null || t < since) { since = t; this.sprintSince.set(id, since); } // (re)started, or scrubbed back
+    return t - since >= KNIFE_AFTER_SPRINT_MS;
+  }
+
+  /** Layer a gun's first-person animation library (FP_<Gun>.glb) onto a slot's arms rig: parse once
+   *  (cached), then bind the clips by bone name and replay the equip transition so the now-present clip
+   *  shows. No-op when the pack has no fp animation for this weapon. */
+  private applyFpArmsAnim(st: FpSlotArms, cls: WeaponClass, tMs: number, wid?: string): void {
+    const file = this.pack ? fpAnimFor(this.pack, wid, cls) : null;
+    if (!file || !st.rig) return;
+    const rig = st.rig, token = this.packToken, id = wid ?? null;
+    this.packAnimClips(file).then((clips) => {
+      if (token === this.packToken && st.rig === rig && st.wcls === cls && st.wid === id && clips.length) { rig.useAnimationClips(clips, this.pack ? weaponFor(this.pack, wid, cls)?.timing : undefined); rig.triggerEquip(tMs); }
+    }).catch(() => { /* arms keep their own clips / static pose */ });
+  }
+
+  /** Layer a weapon's animation library (GN_<Gun>.glb) onto a loaded pack weapon so its fire/reload/
+   *  equip clips sync to engine events. `alive` guards the still-current class/rig. No-op when none. */
+  private applyWeaponAnim(w: PackWeapon, cls: WeaponClass, alive: () => boolean, wid?: string): void {
+    const file = this.pack ? weaponAnimFor(this.pack, wid, cls) : null;
+    if (!file) return;
+    const token = this.packToken;
+    this.packAnimClips(file).then((clips) => { if (token === this.packToken && alive() && clips.length) w.useAnimationClips(clips, this.pack ? weaponFor(this.pack, wid, cls)?.timing : undefined); }).catch(() => { /* weapon keeps its own clips */ });
   }
 
   /** Attach the pack's weapon for a figure's current class (once per class change); procedural otherwise. */
-  private ensurePackWeapon(fig: Figure, cls: WeaponClass): void {
+  private ensurePackWeapon(fig: Figure, cls: WeaponClass, wid?: string): void {
     if (!this.pack || !fig.hasPackChar) return;
-    if (this.figWeaponLoaded.get(fig) === cls) return;
-    this.figWeaponLoaded.set(fig, cls);
-    const slotDef = weaponFor(this.pack, undefined, cls);
+    const wkey = `${cls}:${wid ?? ''}`;
+    if (this.figWeaponLoaded.get(fig) === wkey) return;
+    this.figWeaponLoaded.set(fig, wkey);
+    const still = () => fig.hasPackChar && fig.currentWeapon === cls && this.figWeaponLoaded.get(fig) === wkey;
+    const slotDef = weaponFor(this.pack, wid, cls);
     if (!slotDef) { fig.setPackWeapon(null); return; } // no pack weapon for this class → procedural on the socket
     const token = this.packToken;
-    this.packFileBytes(slotDef.file).then((buf) => {
-      if (token !== this.packToken || !buf || !fig.hasPackChar || fig.currentWeapon !== cls) return;
-      return loadWeapon(buf, slotDef).then((w) => { if (token === this.packToken && fig.hasPackChar && fig.currentWeapon === cls) fig.setPackWeapon(w); else w?.dispose(); });
+    this.packSourceGltf(slotDef.file, slotDef.materials).then((gltf) => {
+      if (token !== this.packToken || !gltf || !still()) return;
+      const w = instanceWeapon(gltf, slotDef);
+      fig.setPackWeapon(w); this.applyWeaponAnim(w, cls, still, wid);
     }).catch(() => { /* keep the procedural socket weapon */ });
   }
 
@@ -519,8 +700,11 @@ export class CamStage3D {
     });
     disposeScene(this.scene);
     disposeScene(this.fp.scene);
-    this.packFp?.dispose(); disposeScene(this.fpPackScene);
+    for (const st of this.fpBySlot.values()) st.rig?.dispose();
+    this.fpBySlot.clear();
+    disposeScene(this.fpPackScene);
     for (const p of this.packProps.values()) p.dispose(); this.packProps.clear();
+    for (const m of this.abilityBadgeMats.values()) { m.map?.dispose(); m.dispose(); } this.abilityBadgeMats.clear();
     this.renderer?.dispose();
     this.renderer?.domElement.remove();
     this.renderer = null;
@@ -757,11 +941,13 @@ export class CamStage3D {
     for (const f of [...this.allies, ...this.enemies]) f.group.visible = false;
     const buys = frame.round.summary?.buys;
     const foe = frame.team === 'A' ? 'B' : 'A';
-    const gunOf = (team: 'A' | 'B', slot: number): WeaponClass => weaponClassOf(buys?.[team]?.players?.[slot - 1]?.weapon ?? buys?.[team]?.weapon);
+    const gunNameOf = (team: 'A' | 'B', slot: number) => buys?.[team]?.players?.[slot - 1]?.weapon ?? buys?.[team]?.weapon;
+    const gunOf = (team: 'A' | 'B', slot: number): WeaponClass => weaponClassOf(gunNameOf(team, slot));
+    const gunIdOf = (team: 'A' | 'B', slot: number): string | undefined => weaponIdOf(gunNameOf(team, slot));
     const round = frame.round;
     const abilityBy = new Map<string, number[]>();
     for (const a of round.abilities ?? []) { const l = abilityBy.get(a.playerId); if (l) l.push(a.tMs); else abilityBy.set(a.playerId, [a.tMs]); }
-    const states = new Map<string, { st: AnimState; cls: WeaponClass }>();
+    const states = new Map<string, { st: AnimState; cls: WeaponClass; wid: string | undefined }>();
     const allyBy = new Map<string, Figure>();
     for (const u of frame.units) {
       const fig = this.allies[u.slot - 1]; if (!fig) continue;
@@ -771,13 +957,18 @@ export class CamStage3D {
       fig.setLabel(opts.nameOf(u.id));
       const cls = gunOf(frame.team, u.slot);
       fig.setWeapon(cls);
-      this.ensurePackWeapon(fig, cls);
       const pr = round.players.find((p) => p.id === u.id);
-      const st = selectAnimState({ ...animInputFor(round, { id: u.id, deathMs: pr?.deathMs ?? null }, u.pose, t, cls, abilityBy.get(u.id)), headingRad: yaw });
+      const inp = animInputFor(round, { id: u.id, deathMs: pr?.deathMs ?? null }, u.pose, t, cls, abilityBy.get(u.id));
+      const st = selectAnimState({ ...inp, headingRad: yaw });
+      // sprinting between fights → knife in hand (when the pack has one); back to the gun the moment they slow or act
+      const knife = this.knifeOut(u.id, st, t, inp.shotsMs);
+      const wid = knife ? KNIFE_ID : gunIdOf(frame.team, u.slot);
+      fig.setCarrySidearmPose(knife);
+      this.ensurePackWeapon(fig, cls, wid);
       fig.setAgent(this.agentSlugOfSlot(u.slot), roleForSlot(u.slot));
       fig.animate(st, t, u.slot * 1.3);
       fig.setDead(st.name === 'dead');
-      states.set(u.id, { st, cls });
+      states.set(u.id, { st, cls, wid });
       allyBy.set(u.id, fig);
     }
     const enemyBy = new Map<string, { fig: Figure; seenBy: readonly string[] }>();
@@ -786,7 +977,7 @@ export class CamStage3D {
       fig.setLabel(opts.nameOf(e.id));
       const cls = gunOf(foe, e.slot);
       fig.setWeapon(cls);
-      this.ensurePackWeapon(fig, cls);
+      this.ensurePackWeapon(fig, cls, gunIdOf(foe, e.slot));
       fig.setAgent(this.agentSlugOfSlot(e.slot), roleForSlot(e.slot));
       fig.setDead(false); // only alive enemies are reported as seen
       fig.animate(selectAnimState(animInputFor(round, { id: e.id, deathMs: null }, { alive: true, moving: false, moveMode: null }, t, cls, abilityBy.get(e.id))), t, e.slot);
@@ -794,12 +985,35 @@ export class CamStage3D {
     }
     const { plant } = frame.round;
     const sp = frame.situation.spike;
+    this.syncSpikeModels(); // swap to the pack's spike prop when it has one (planted + carried)
+    // Planted spike: the pack model if present, else the procedural charge.
     const spikeOn = !!plant?.pos && (sp.phase === 'planted' || sp.phase === 'defusing');
-    this.spike.visible = spikeOn;
+    this.spike.visible = spikeOn && !this.packSpike;
+    if (this.packSpike) this.packSpike.visible = spikeOn;
     if (spikeOn) {
       const s = toScene(plant!.pos!);
-      this.spike.position.set(s.x, this.groundY(plant!.pos!), s.z);
-      pulseSpike(this.spikeProp, sp.remainingMs ?? null, t);
+      const y = this.groundY(plant!.pos!);
+      if (this.packSpike) { this.packSpike.position.set(s.x, y, s.z); this.blinkSpike(this.packSpike, sp.remainingMs ?? null, t); }
+      else { this.spike.position.set(s.x, y, s.z); pulseSpike(this.spikeProp, sp.remainingMs ?? null, t); }
+    }
+    // Carried spike: on the eventual planter's back, from the buy phase until the plant begins, while
+    // that player is visible (always for our team; a seen enemy when we defend). Pack model if present.
+    if (this.carriedSpike) {
+      let carried: { x: number; z: number; gy: number; facing: number } | null = null;
+      const carrierId = plant?.playerId ?? null;
+      const prePlant = !plant || t < plant.startMs; // not yet going down
+      if (carrierId && prePlant && sp.phase !== 'planted' && sp.phase !== 'defusing') {
+        const ally = frame.units.find((u) => u.id === carrierId && u.pose.alive);
+        const foe = ally ? null : frame.seen.find((e) => e.id === carrierId);
+        const pos = ally?.pose.pos ?? foe?.pos ?? null;
+        if (pos) { const s = toScene(pos); carried = { x: s.x, z: s.z, gy: this.groundY(pos), facing: ally?.facingRad ?? 0 }; }
+      }
+      this.carriedSpike.visible = !!carried;
+      if (carried) {
+        // ride on the upper back: a little behind the facing direction, chest height
+        this.carriedSpike.position.set(carried.x - Math.cos(carried.facing) * 0.3, carried.gy + 1.3, carried.z - Math.sin(carried.facing) * 0.3);
+        this.carriedSpike.rotation.y = Math.atan2(-Math.sin(carried.facing), Math.cos(carried.facing));
+      }
     }
     this.updateAbilities(frame, t);
 
@@ -848,16 +1062,24 @@ export class CamStage3D {
       renderer.setClearColor(this.clear, 1);
       renderer.clear();
       renderer.render(this.scene, this.camera);
-      // first-person view model on top (own depth range) — pack arms when the pack has them, else ours
+      // first-person view model on top (own depth range) — the followed player's agent's pack arms
+      // when the pack has them for that agent, else our procedural arms.
       const mine = states.get(me.id);
       const mineCls = mine?.cls ?? 'rifle';
       const mineSt = mine?.st ?? selectAnimState({ tMs: t, alive: true, moving: me.pose.moving, moveMode: me.pose.moveMode });
       renderer.clearDepth();
-      if (this.packFp) {
-        this.ensureFpPackWeapon(mineCls);
-        this.packFp.driveState(mineSt, t);
-        this.fpPackCamera.aspect = view.w / view.h; this.fpPackCamera.updateProjectionMatrix();
-        renderer.render(this.fpPackScene, this.fpPackCamera);
+      const arms = this.fpArmsForSlot(me.slot);
+      if (arms.rig) this.ensureFpArmsWeapon(arms, mineCls, t, mine ? mine.wid : gunIdOf(frame.team, me.slot));
+      // a camera-bone rig only reads right once a gun's first-person motion poses it (its bind pose is
+      // arms-out in body space); until then — or with no motion library — keep our own arms
+      if (arms.rig && (!arms.rig.rigCamera || arms.rig.hasClips)) {
+        for (const st of this.fpBySlot.values()) if (st.rig) st.rig.root.visible = st === arms; // show only this monitor's arms
+        arms.rig.driveState(mineSt, t, { buyPhase: t < frame.round.startMs });
+        arms.weapon?.update(mineSt, t);
+        let cam = this.fpPackCamera;
+        if (arms.rig.rigCamera) { cam = arms.rig.rigCamera; arms.rig.fitRigCamera(view.w / view.h); arms.rig.root.updateMatrixWorld(true); }
+        else { cam.fov = arms.rig.fov; cam.aspect = view.w / view.h; cam.updateProjectionMatrix(); }
+        renderer.render(this.fpPackScene, cam);
       } else {
         this.fp.update(mineCls, mineSt, t);
         this.fp.camera.aspect = view.w / view.h; this.fp.camera.updateProjectionMatrix();
@@ -879,28 +1101,31 @@ export class CamStage3D {
     const sweep = ++this.abilitySweep;
     const visibleEnemy = new Set(frame.seen.map((e) => e.id));
     uses.forEach((a, i) => {
-      const kind: AbilityKind = abilityKindOf(a.abilityId);
+      const caster = frame.units.find((u) => u.id === a.playerId);
+      const casterSlot = caster?.slot ?? frame.seen.find((e) => e.id === a.playerId)?.slot;
+      const agentSlug = casterSlot != null ? this.agentSlugOfSlot(casterSlot) : undefined;
+      // precise kind / per-agent style / radius / lifetime from game-data (keyword abilityKindOf only
+      // as a fallback for ids the bundle does not know); size and fade follow the data.
+      const resolved = resolveAbility(a.abilityId, agentSlug, abilityKindOf(a.abilityId));
+      const kind: AbilityKind = resolved.kind;
       const age = t - a.tMs;
-      if (age < 0 || age >= ABILITY_LIFE_MS[kind] || !a.pos) return;
+      if (age < 0 || age >= resolved.lifeMs || !a.pos) return;
       const ours = frame.units.some((u) => u.id === a.playerId);
       if (!ours && !visibleEnemy.has(a.playerId)) return;
       const key = `${frame.round.roundNum}:${i}`;
       let rec = this.abilityProps.get(key);
       if (!rec) {
-        const caster = frame.units.find((u) => u.id === a.playerId);
-        // per-agent skill model from the user's pack (caster's agent → kind), else the procedural prop
-        const casterSlot = caster?.slot ?? frame.seen.find((e) => e.id === a.playerId)?.slot;
-        const agentSlug = casterSlot != null ? this.agentSlugOfSlot(casterSlot) : undefined;
+        // per-agent skill model from the user's pack (caster's agent → kind), else our procedural prop
         const packProp = (PROP_SLOT_KEYS as readonly string[]).includes(kind) ? this.packPropFor(agentSlug, kind as PropKind) : null;
         let g: THREE.Group; let isPack = false;
-        if (packProp) { g = new THREE.Group(); g.add(packProp.root.clone(true)); g.userData.packProp = true; isPack = true; }
-        else g = buildAbilityProp(kind, ours ? C.ally : C.enemy);
+        if (packProp) { g = new THREE.Group(); g.add(cloneSkinned(packProp.root)); g.userData.packProp = true; isPack = true; g.userData.kind = kind; }
+        else g = buildAbilityProp(kind, ours ? C.ally : C.enemy, { style: resolved.style, radiusM: resolved.radiusM, detail: this.detail });
         const s = toScene(a.pos);
         g.position.set(s.x, this.groundY(a.pos) + (kind === 'orb' || kind === 'flash' ? 1.2 : 0), s.z);
         g.userData.baseY = g.position.y;
         if (caster) g.rotation.y = Math.atan2(-Math.sin(caster.facingRad), Math.cos(caster.facingRad));
-        if (this.iconAtlas) { // original glyph above the utility so the viewer can read which it is
-          const badge = this.iconAtlas.sharedSprite(`ability:${kind}`, ours ? C.ally : C.enemy);
+        if (this.iconAtlas) { // icon above the utility so the viewer can read which skill it is
+          const badge = this.abilityBadge(agentSlug, a.abilityId, kind, ours ? C.ally : C.enemy);
           badge.scale.set(0.6, 0.6, 1); badge.position.set(0, kind === 'smoke' || kind === 'wall' ? 4.4 : 1.3, 0);
           g.add(badge);
         }
@@ -908,7 +1133,7 @@ export class CamStage3D {
         rec = { g, seen: sweep, pack: isPack }; this.abilityProps.set(key, rec);
       }
       rec.seen = sweep;
-      if (!rec.pack) updateAbilityProp(rec.g, age); // procedural props pulse/fade; pack props sit (geometry shared with the source)
+      if (!rec.pack) updateAbilityProp(rec.g, age, resolved.lifeMs); // procedural props pulse/fade; pack props sit (geometry shared with the source)
     });
     for (const [key, rec] of this.abilityProps) {
       if (rec.seen !== sweep) { // out of its lifetime or scrubbed away: drop it
@@ -918,6 +1143,63 @@ export class CamStage3D {
         this.abilityProps.delete(key);
       }
     }
+  }
+
+  /** A billboard icon over an ability prop: the casting agent's real per-skill icon when the provider
+   *  has one (valorant-api), else the original kind glyph. Materials are cached and tinted by team. */
+  private abilityBadge(agentSlug: string | undefined, abilityId: string, kind: AbilityKind, color: number): THREE.Sprite {
+    const i = abilityId.lastIndexOf(':');
+    const slot = i >= 0 ? abilityId.slice(i + 1) : '';
+    const handle = this.iconProvider?.ability(kind, agentSlug, slot);
+    if (handle && this.iconAtlas && handle.texture !== this.iconAtlas.texture) {
+      const ck = `${agentSlug ?? ''}:${slot}:${color}`;
+      let mat = this.abilityBadgeMats.get(ck);
+      if (!mat) {
+        const view = handle.texture.clone(); view.needsUpdate = true;
+        view.offset.set(handle.uv.offset[0], handle.uv.offset[1]); view.repeat.set(handle.uv.repeat[0], handle.uv.repeat[1]);
+        mat = new THREE.SpriteMaterial({ map: view, transparent: true, depthWrite: false, color, fog: false });
+        this.abilityBadgeMats.set(ck, mat);
+      }
+      return new THREE.Sprite(mat);
+    }
+    return this.iconAtlas!.sharedSprite(`ability:${kind}`, color);
+  }
+
+  /** Number of ability props currently in the scene (perf diagnostics for the capture harness / dev). */
+  get abilityCount(): number { return this.abilityProps.size; }
+
+  /**
+   * Dev/diagnostics only (not used in play): spawn `count` styled ability volumes — a mix of agents
+   * and kinds (smoke/wall/molly) — at a steady state, measure the draw calls / triangles / render time
+   * they ADD at the current quality, then remove them. Lets the capture harness record the cost of many
+   * simultaneous smokes (the "6+ utility" perf check) deterministically, independent of match RNG.
+   */
+  perfProbeUtility(count = 8): { count: number; quality: GraphicsQuality; detail: ProceduralDetail; drawCalls: number; triangles: number; baseMs: number; ms: number } {
+    const zero = { count: 0, quality: this.quality, detail: this.detail, drawCalls: 0, triangles: 0, baseMs: 0, ms: 0 };
+    const r = this.renderer;
+    if (!r || this.quality === 'low') return zero;
+    const avg = (fn: () => void, n = 20): number => { let ms = 0; for (let i = 0; i < n; i++) { const t0 = performance.now(); fn(); ms += performance.now() - t0; } return ms / n; };
+    const draw = () => r.render(this.scene, this.camera);
+    const baseMs = avg(draw);
+    const agents = ['omen', 'viper', 'astra', 'harbor', 'jett', 'brimstone', 'cypher', 'clove', 'sage', 'phoenix'];
+    const kinds: AbilityKind[] = ['smoke', 'smoke', 'wall', 'smoke', 'smoke', 'area', 'smoke', 'smoke', 'wall', 'area'];
+    const made: THREE.Group[] = [];
+    for (let i = 0; i < count; i++) {
+      const kind = kinds[i % kinds.length]!;
+      const g = buildAbilityProp(kind, C.ally, { style: styleFor(agents[i % agents.length]!, kind), radiusM: 4, detail: this.detail });
+      g.position.set((i % 4) * 7 - 10, 0, -Math.floor(i / 4) * 7 - 10);
+      updateAbilityProp(g, 1500, kind === 'smoke' ? 14000 : 8000); // steady state (grown, not fading)
+      this.scene.add(g); made.push(g);
+    }
+    // draw calls from the added props = one per visible mesh (no instancing); triangles from a fresh render.
+    const drawCalls = made.reduce((s, g) => s + drawCallsOf(g), 0);
+    r.info.autoReset = true; r.info.reset(); draw();
+    const triangles = r.info.render.triangles;
+    const ms = avg(draw);
+    // dispose only the per-instance materials — the geometry is shared/cached across ability props.
+    for (const g of made) { this.scene.remove(g); g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).dispose(); }); }
+    draw();
+    return { count, quality: this.quality, detail: this.detail, drawCalls, triangles, baseMs, ms };
   }
 
   private sample(ms: number, renderer: THREE.WebGLRenderer): void {

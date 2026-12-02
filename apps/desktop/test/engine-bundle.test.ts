@@ -71,6 +71,8 @@ function tsxMatch(cfg: unknown): { json: string; progress: unknown[] } {
 async function tsxLines(script: string, args: string[], cmds: Array<Record<string, unknown>>, env: NodeJS.ProcessEnv = process.env): Promise<string[]> {
   const child = spawn(tsx, [path.join(appDir, 'scripts', script), ...args], { cwd: repoRoot, env, stdio: ['pipe', 'pipe', 'inherit'] });
   let buf = '';
+  // decode as one UTF-8 stream: a multi-byte character split across two chunks must not be mangled
+  child.stdout.setEncoding('utf8');
   const replies: string[] = [];
   const done = new Promise<void>((resolve, reject) => {
     child.stdout.on('data', (d) => {

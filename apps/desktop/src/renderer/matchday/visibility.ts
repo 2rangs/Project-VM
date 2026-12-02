@@ -25,6 +25,10 @@ import {
 export const PERCEPTION = {
   halfFovDeg: 55,
   maxViewDistanceUnits: 4500,
+  /** Footsteps / landings follow the engine's distance rule (perception-engine params.hearing.footstepRadiusUnits). */
+  footstepRadiusUnits: 5000,
+  /** Cues are zone-level (drawn at the source zone's centre): allow this much for the source being anywhere in its zone. */
+  zoneSlackUnits: 600,
   loudness: { footstep: 0.8, gunfire: 1.0, abilityCast: 0.7, spikePlant: 0.75, spikeDefuse: 0.75 } as Record<string, number>,
   threshold: { footstep: 0.45, gunfire: 0.1, abilityCast: 0.3, spikePlant: 0.25, spikeDefuse: 0.25 } as Record<string, number>,
   /** A remembered sighting older than this is drawn as fully faded (engine half-life 5 s, forget < 0.1). */
@@ -83,12 +87,18 @@ export interface IntelSound {
   readonly ageMs: number;
   /** The engine marked this cue as masked (drowned out by louder gunfire); undefined when it does not say. */
   readonly masked?: boolean;
+  /** Heard ability cast identity (utility-intel): the agent (if clear), the effect family, confidence. */
+  readonly agentId?: string | null;
+  readonly abilityKind?: string | null;
+  readonly confidence?: number;
 }
 export interface TeamIntel {
   readonly tMs: number;
   readonly enemies: readonly IntelEnemy[];
   readonly sounds: readonly IntelSound[];
   readonly belief: ReadonlyArray<{ zone: string; p: number }>;
+  /** The IGL's utility-intel hypothesis at this instant (only when utility-intel recorded it). */
+  readonly hypothesis?: PerceptionSnapshot['hypothesis'];
 }
 
 export interface IntelFrame { readonly tMs: number; readonly enemies: readonly IntelEnemy[]; readonly snap: PerceptionSnapshot }
@@ -168,12 +178,20 @@ export function teamIntelAt(track: IntelTrack, round: RoundTimeline, team: TeamS
     const kind = s.kind ?? 'other';
     if (kind === 'footstep' && own.has(s.zone)) continue;
     const ageMs = (s.tMsAgo ?? 0) + (tMs - frame.tMs);
-    const key = `${s.zone}|${kind}`;
+    // Ability casts key by their identity too, so a named cast is not collapsed with a faint one.
+    const sc = s as { masked?: boolean; agentId?: string | null; abilityKind?: string | null; confidence?: number };
+    const key = `${s.zone}|${kind}|${sc.agentId ?? sc.abilityKind ?? ''}`;
     const prev = byKey.get(key);
-    const masked = (s as { masked?: boolean }).masked;
-    if (!prev || ageMs < prev.ageMs) byKey.set(key, { zone: s.zone, kind, ageMs, ...(masked !== undefined ? { masked } : {}) });
+    const masked = sc.masked;
+    if (!prev || ageMs < prev.ageMs) byKey.set(key, {
+      zone: s.zone, kind, ageMs,
+      ...(masked !== undefined ? { masked } : {}),
+      ...(sc.agentId !== undefined ? { agentId: sc.agentId } : {}),
+      ...(sc.abilityKind !== undefined ? { abilityKind: sc.abilityKind } : {}),
+      ...(sc.confidence !== undefined ? { confidence: sc.confidence } : {}),
+    });
   }
-  return { tMs, enemies, sounds: [...byKey.values()], belief: frame.snap.beliefZones };
+  return { tMs, enemies, sounds: [...byKey.values()], belief: frame.snap.beliefZones, ...(frame.snap.hypothesis ? { hypothesis: frame.snap.hypothesis } : {}) };
 }
 
 // ── one player's view ───────────────────────────────────────────────────────────────────────
@@ -189,7 +207,16 @@ export interface PlayerView {
   readonly watched: readonly string[];
 }
 
-export function canHear(nav: NavModel, listenerZone: string, sound: Pick<IntelSound, 'zone' | 'kind'>): boolean {
+const DISTANCE_RULE = new Set(['footstep', 'landing', 'traversal']);
+
+export function canHear(nav: NavModel, listenerZone: string, sound: Pick<IntelSound, 'zone' | 'kind'>, listenerPos?: Vec3): boolean {
+  // Footsteps (and landings / rope-zipline-teleporter noise) are heard by distance, as in the engine:
+  // within footstepRadiusUnits of the runner, walls or not — never by zone adjacency.
+  if (DISTANCE_RULE.has(sound.kind)) {
+    const z = nav.zone(sound.zone);
+    if (!z || !listenerPos) return false;
+    return dist3(listenerPos, z.position) <= PERCEPTION.footstepRadiusUnits + PERCEPTION.zoneSlackUnits;
+  }
   const loud = PERCEPTION.loudness[sound.kind] ?? 0.5;
   const floor = PERCEPTION.threshold[sound.kind] ?? 0.4;
   return loud * nav.audible(sound.zone, listenerZone) >= floor;
@@ -231,7 +258,7 @@ export function playerViewAt(
 
   return {
     enemies,
-    sounds: intel.sounds.filter((s) => canHear(nav, seer.zone, s)),
+    sounds: intel.sounds.filter((s) => canHear(nav, seer.zone, s, seer.pos)),
     watched: watchedZones(nav, seer),
   };
 }

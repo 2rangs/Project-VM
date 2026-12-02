@@ -443,6 +443,54 @@
 - 후속 머지 `claude/pv4-auto-motion`: 클립 없는 휴머노이드 팩 모델에 절차적 모션 리타깃(`pack-retarget.ts` — pack.json `humanoid` 본 맵, Mixamo·UE·Rigify·축 무관, 상·하체 분리, 무기·반동·사망), 마법사 전신 본 자동 매핑·상태 미리보기·`<이름>.auto.glb` 클립 굽기. desktop unit 80·matchday 146·engine 10·e2e·e2e:pack 통과(렌더러만). 세이버 사냥 맵별 게이트 표·전 맵 e2e 스모크·맵별 스크린샷은 마감으로 미완.
 - 검증(이 통합 세션): 시드 1–160 15/15·161–320 13/15, 기존 8개 둘 다 8/8 — main과 동일(Ascent 바이트 동일). 데스크톱 엔진 경로로 11개 맵 각 1경기 정상 완주(Ascent 13-8 … Abyss 14-12). 루트 313/4 todo, match-runner 136, round-simulator 166, career 128, 데스크톱 typecheck·build·unit 80·matchday 126·engine 10·e2e·series e2e 통과.
 
+### 33차 main 머지 (2026-12-01) — 6차 1부: open-aim 데이터, 박스스코어, 감독 버튼 가림 수정
+- `claude/pv6-open-aim-analysis` @ `82999a2`: open-aim(MIT, unkwsr) 프리에임·홀드·리테이크 드릴을 우리 uu·zone으로 변환(9개 맵, 90드릴·~1,345지점, 8개 맵 오차 1cm 미만), `docs/research/OPEN_AIM_ANALYSIS.md`, `tools/open-aim-import/`. 오케스트레이터가 상류 MIT LICENSE 본문을 `datasets/external/open-aim/LICENSE`로 동봉.
+- `claude/pv6-stats` @ `2624083`: 경기 후 박스스코어(`MatchConfig.boxScore`, 경기 후 집계·틱 비용 0 — K/D/A·KAST·ADR·HS%·첫킬/첫데스·멀티킬·클러치·트레이드·이코노미), 결과·시리즈·선수 화면 표, 커리어 시즌 누적, sim-batch reported-only 분포. runMatch 해시 동일, sim-batch 1–160 15/15(이 통합 세션).
+- 수정(오케스트레이터): 3D 팀 캠 모드에서 감독 지시 버튼·서랍이 경기 화면 오버레이(z-index 40) 아래에 깔려 클릭 불가 → `manager.css` z-index 45. 시리즈 e2e가 그래픽 품질 자동 감지에 따라 간헐 실패하던 원인. 수정 후 시리즈 e2e 3회 중 3회 통과(첫 1회는 수정 전 빌드 캐시).
+- 후속 머지 `claude/pv6-desktop-finish`: `test:e2e:maps`(11개 맵 빠른 경기·사이트 라벨(Haven/Lotus C)·링크 수 대조·연속 3맵 힙 −2MB), `test:e2e:fp`, 맵별 2D 스크린샷 11장(`docs/screenshots/pv5-all-maps/`), 2D 전술맵 traversal 표시(텔레포터·짚라인·로프·점프), 요원별 1인칭 팔·FP 이벤트(fire/reload/ability/equip/inspect), 스파이크 모델 슬롯. 합성 GLB 픽스처 3개(각 ~2KB). 엔진 무변경. 시리즈 e2e는 무거운 e2e 직후 가끔 실패(5회 중 1회) — 원인 로그 미확보, 관찰 중.
+- 진행 중: Q(세이버 사냥 맵별 게이트 — Ascent 두 구간 8/8 통과, Abyss 폭발 0.243→0.165), R(데스크톱 마무리), U(전진 수비 홀드), V(설치 후 가드 크로스파이어).
+
+### 34차 main 머지 (2026-12-01) — 세이버 사냥(own 지형 기본 ON), 전진 수비 홀드(플래그), 발소리 표시 수정
+- `claude/pv6-saver-hunt` @ `905379c`: 세이버 사냥 기본값을 지오메트리에 결합 — 비 Ascent own 지형 자동 ON, Ascent OFF(바이트 동일). 수색 구역을 수비 save()의 비가시 사각과 정확히 미러, 사냥꾼은 총 든 홀더만. 10개 맵 폭발 평균 0.258→0.208(Abyss 0.243→0.128, Haven 0.322→0.203, Split 0.383→0.301; Sunset 보합), 공격 승률 노이즈 범위. Ascent 강제 ON에서도 핵심 8/8. sim-batch `--no-saver-hunt`.
+- `claude/pv6-forward-holds` @ (U): open-aim 실측 전진 홀드를 맵별 `forwardHolds`로(Ascent+8맵), 에코·피스톨 라운드 전진 픽만(`MatchConfig.forwardHolds`, **기본 OFF**). ON 시 핵심 8/8 두 구간, 161–320 15/15(에코 셀 밴드 진입), 1–160 14/15(semi/eco 0.985, 소표본 경계). 기본 ON은 보류.
+- 오케스트레이터: 발소리 표시가 엔진 거리 규칙(5000uu)과 다르게 구역 그래프로 판정되던 버그와 발소리 링이 사라지지 않던 버그 수정(`31df14d`).
+- 검증: 시드 1–160 15/15·161–320 13/15, 핵심 8/8 둘 다 — main과 동일. 루트 313, match-runner 140, round-sim 166, 데스크톱 unit 80·matchday 150·engine 10.
+- 진행 중: 맵 전담 세션 10개(Q 산하, 사용자 확인), V(설치 후 가드 아크), W(요원별 연막), X(스킬), Y(스킬 소리 정보전·IGL 가설), Z(중계식 HUD·맵 결과 화면).
+
+### 35차 main 머지 (2026-12-01) — 요원별 유틸 표시, 가드 크로스파이어·스킬(플래그), 중계식 UI, Icebox, mover 수정, 유틸 정보전(플래그)
+- `claude/pv6-agent-utility-visuals`: 요원별 연막·벽·몰리 표시와 스킬 id 해석. 2D·3D 오버레이에 valorant-api 스킬 아이콘(런타임 로드, git 미포함).
+- `claude/pv6-guard-crossfire`: 설치 후 가드 크로스파이어 아크. `plantTactics` 뒤에 있어 기본 OFF.
+- `claude/pv6-abilities`: 커뮤니티 스킬 사용 조사와 설치 후 정체 수정. `enableAbilities` ON에서만 적용되며 ON은 아직 제안하지 않음(수비가 리테이크 대신 세이브하는 문제로 막힘).
+- `claude/pv6-broadcast-ui`: VCT 중계식 공·수 선수 카드 HUD와 세트(맵) 결과 화면.
+- `claude/pv6-map-icebox`: Icebox 수비 시작 위치(맵 데이터만). own 지형 폭발 0.190→0.138.
+- `claude/pv6-mover-fix` @ `5e47ba3`: 멈춘 해체자가 노드가 비면 스파이크 지점을 다시 고르도록 수정. 공격 전멸 후에는 세이브를 기록하지 않음(Q 정책 수정).
+  - 큰 맵 폭발 과다의 주원인이었다. 수정 후 Abyss 0.089, Fracture 0.173, Haven 0.151, Sunset 0.162, Split 0.250, Lotus 0.220.
+  - 게이트: 1–160 14/15(semi/eco 0.981, 비핵심), 161–320 13/15, 핵심 8/8 둘 다, 해체율 0.196/0.199(밴드 상한 0.200 바로 아래).
+- `claude/pv6-utility-intel` → `0258519`: 스킬 소리로 상대 위치를 파악하고 IGL이 "이 스킬 쓰는 걸 보니~" 가설로 공격 플랜을 짜는 기능. `MatchConfig.utilityIntel`, **기본 OFF**, sim-batch `--utility-intel`. 직렬화된 가설은 ASCII 전용(번들·tsx 결과 일치).
+- 오케스트레이터: `engine-bundle.test.ts`가 자식 stdout을 청크별 `String(d)`로 읽어 청크 경계에서 멀티바이트 문자가 깨질 수 있었다 → `setEncoding('utf8')`로 수정(`68bb33f`).
+- 검증(`68bb33f`): 루트 typecheck, 테스트 324(4 todo), match-runner 140. 데스크톱 typecheck·build·unit 80·matchday 163·engine 10/10(2회)·e2e 통과.
+- 다음: V 번들 재보정(gaze+plantTactics, FLOOR, 가드 강도, 해체율 ≤ 0.200), Lotus·Split 맵 세션 재측정, midControl·forwardHolds 기본 ON 후보 검토.
+
+### 35차 후속 (2026-12-01) — 맵 재검증 결론, 설치 전/후 크로스헤어(gaze 전용)
+- Q 맵 재검증(새 main): Haven은 데이터 없이 균형(공격 0.598·폭발 0.151) → defenderStarts·sharedDefuse(mover 픽스와 중복) 머지 안 함. Icebox defenderStarts 유지(없음 0.160 → 있음 0.125). Lotus 0.220·Split 0.219만 밴드 밖, 맵 데이터 레버 소진. 맵 세션 10개 종료.
+- `claude/pv6-preplant-gaze` @ `58f9f8a`: gaze 경로에서 홀더 크로스헤어 배치가 피커 이점을 줄임(설치 전 FLOOR 0.8, 설치 후 0.55). gaze 기본 OFF라 기본 경로 무변경. gaze+plantTactics 최선 6/6 두 구간, 해체율 0.214/0.217·오프닝 ~0.02 초과로 8/8 불가 → 묶음 OFF 유지. 해체율 바닥은 리테이크 강도(defuse/plant 0.33 vs VCT 0.266) — 다음 레버.
+- 리테이크 조사(Q, `claude/pv6-retake-exec` 문서만 머지): 리테이크 실행은 전 맵 공통이라 약화하면 Ascent 해체율은 내려가도 Split·Lotus 폭발이 올라감(트레이드). 상수 없이 손댈 레버 없음. **결정: 이번 묶음 마감 — gaze·plantTactics 기본 OFF 유지, Lotus·Split ~0.22는 현 최선.** 남은 선택지(맵 인식 리테이크, gaze 쪽 Ascent 수비 완화, opening↔economy 분리)는 백로그.
+
+### 36차 main 머지 (2026-12-02) — 맵 인식 리테이크(플래그), 모델 가져오기 확장, Mac 팀캠 복구
+- 오케스트레이터: Apple 실리콘 Mac이 그래픽 자동 감지에서 저사양으로 잡혀 3D 팀캠이 사라지던 문제 수정. 모델 가져오기 마법사에 파일명·폴더 기반 슬롯 매칭, sidecar 텍스처(`<이름>.materials.json` + textures/), 무기 스킨 인식, 폴더 선택 추가.
+- `claude/pv7-map-aware-retake`: 열린 사이트만 리테이크 강화(플래그, 기본 OFF, Ascent 바이트 동일). Split 폭발 0.186→0.174. Ascent 8/8은 리테이크 레버로 불가 — 과다 해체 원인은 레인 수 > 가드 수인 설치 후 가드 커버리지.
+- `claude/pv7-model-import-anim`: FP_/GN_ 애니메이션 라이브러리(팀캠 팔·총에 총별 동작 바인딩), 스킬 폴더 분류, 미지정 항목 저장 제외, 요원별 cs/fp 배정 표, 실측 리그 본 매핑(Shoulder=상완, Elbow=전완, Hip=대퇴, Knee=종아리, 가슴=쇄골 부착 분절). 데스크톱 unit 80·matchday 194·engine 10·e2e·e2e:pack·e2e:fp 통과.
+- 진행 중: PV7-C(조합 인식 전술), PV7-D(선수 인간적 면모), PV7-E(벽 너머 사격 — 교전 11.8%가 벽 너머 시야로 판정), PV7-F(open-aim 심층 분석).
+
+### 37차 main 머지 (2026-12-02) — 실제 모델 팩이 팀캠에서 제대로 보이도록
+- `claude/pv7-model-import-anim` @ `7e72656`: 사용자 제공 덤프 전체를 마법사로 임포트해 경기까지 돌려 확인. 진단 훅은 통과하는데 화면이 틀리던 원인들을 수정.
+  - 1인칭: 리그의 `Camera` 본 시점 + 무기 마스터 본, 스켈레톤 복제(총이 손에 안 보이던 문제), 모션 교체 시 남은 클립 정지(총이 엉뚱하게 들리던 문제), 구매한 총 id로 모델·모션 선택, 사이드카의 장착·재장전 시간에 맞춘 재생, 달릴 때 칼(표시만 — 엔진 속도는 미반영).
+  - 임포트: 폴더 밖 공유 텍스처 복사, 부품 부착(탄창·조준기)과 숨김 재질, 무기별 잡는 각도, 클립 매핑 수정(다수 총에 사격 모션이 없던 문제), 미리보기 지연 생성(WebGL 컨텍스트 초과 에러).
+  - 3인칭 자동 모션: 캐릭터 좌표계와 바인드 자세 정렬, 걷기 사이클, 총은 손 위치·몸 방향.
+  - 로딩/비용: 경기 로딩 중 팩 사전 파싱(공유 캐시), 품질별 텍스처 축소 디코드, 경기 요원의 스킬 모델만 로드.
+- 검증: 데스크톱 unit 80 · matchday 200 · engine 10 · e2e · e2e:pack · e2e:fp · e2e:real(덤프 없으면 SKIP) 통과.
+- 남은 것: 칼 이동 속도(시뮬레이터 변경 + 160경기 검증 필요), 스킬 모델 자체 애니메이션, 3인칭 총 근접 확인.
+
 ## 6. 다음 단계
 
 1. PV-4 라운드 엔진 개선분과 PV-2 시나리오 v2를 통합 브랜치에 반영.

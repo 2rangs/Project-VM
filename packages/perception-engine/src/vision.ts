@@ -57,9 +57,38 @@ export interface SightPoint {
   readonly zoneId?: string | null;
 }
 
+/**
+ * A positive line-of-sight decision, reported to an installed {@link SightProbe}. The `branch` names
+ * which rule decided it, so an offline analysis can break "sees through a wall" down by cause without
+ * reconstructing the engine's zone bookkeeping (a player's zoneId follows its nav path, not
+ * nearestZone). Zero cost when no probe is installed (one null check per sight question).
+ */
+export interface SightDecision {
+  readonly a: SightPoint;
+  readonly b: SightPoint;
+  readonly za: string;
+  readonly zb: string;
+  readonly clear: boolean;
+  /** "segment" (real-segment wall check), "node-vis", "same-node", "beyond-range", "same-zone", "zone-table". */
+  readonly branch: string;
+  /** With wallSight on: what the real-segment check said, even when the node bit disagreed. */
+  readonly segmentClear?: boolean | null;
+}
+export type SightProbe = (d: SightDecision) => void;
+let SIGHT_PROBE: SightProbe | null = null;
+/** Install (or clear with null) a probe that observes every lineOfSight decision — debug/analysis only. */
+export function setSightProbe(p: SightProbe | null): void { SIGHT_PROBE = p; }
+
 export interface SightOptions {
   /** Use the map's measured node-to-node sight when it has one (default true). */
   readonly positionalSight?: boolean;
+  /**
+   * Verify the real eye-line against the map geometry, not just the two snapped roadmap nodes
+   * (Navigator.segmentClear). Fixes "sees through a wall": a body a metre behind cover snaps to the
+   * open node beside it, whose node-to-node bit sees the target. Committed data only (nav + vis). When
+   * a node is off the roadmap it falls back to an unconstrained snap before the zone rule.
+   */
+  readonly wallSight?: boolean;
   /** Zone fallback only: a same-zone pair sees each other (default true). */
   readonly sameZoneAlwaysVisible?: boolean;
   /** Vision-blocking volumes (smokes) in force. */
@@ -97,29 +126,45 @@ export function lineOfSight(spatial: SpatialEngine, a: SightPoint, b: SightPoint
   const zb = b.zoneId ?? spatial.nearestZone(b.position).id;
   const nav = spatial.nav;
   let positional: boolean | null = null;
+  let branch = "zone-table";
+  let segVerdict: boolean | null | undefined;
   if (opts.positionalSight !== false && nav) {
     const cache = opts.nodeCache;
-    if (cache) {
-      const nodeOf = (pos: SightPoint["position"], zone: string): number | null => {
-        let n = cache.get(pos);
-        if (n === undefined) { n = nav.locateInZone(pos, zone); cache.set(pos, n); }
-        return n;
-      };
-      positional = nav.seesNodes(nodeOf(a.position, za), nodeOf(b.position, zb), a.position, b.position);
+    const nodeOf = (pos: SightPoint["position"], zone: string): number | null => {
+      if (!cache) return nav.locateInZone(pos, zone);
+      let n = cache.get(pos);
+      if (n === undefined) { n = nav.locateInZone(pos, zone); cache.set(pos, n); }
+      return n;
+    };
+    let na = nodeOf(a.position, za);
+    let nb = nodeOf(b.position, zb);
+    if (opts.wallSight && nav.hasVisibility) {
+      // Real-segment wall check. If the zone-constrained snap put an endpoint off the roadmap, retry
+      // with an unconstrained nearest node (the body may be in a spot its zone has no node at) so the
+      // geometry test still runs instead of dropping to the zone rule.
+      if (na === null) na = nav.locate(a.position);
+      if (nb === null) nb = nav.locate(b.position);
+      segVerdict = nav.segmentClear(na, nb, a.position, b.position);
+      positional = segVerdict;
+      branch = "segment";
     } else {
-      positional = nav.sees(a.position, za, b.position, zb);
+      positional = nav.seesNodes(na, nb, a.position, b.position);
+      branch = na !== null && nb !== null ? (na === nb ? "same-node" : "node-vis") : "zone-table";
     }
   }
   let clear: boolean;
   if (positional !== null) clear = positional;
-  else if (za === zb) clear = opts.sameZoneAlwaysVisible ?? true;
-  else clear = spatial.hasLineOfSight(za, zb);
-  if (!clear) return false;
-  if (opts.occluders) return !occluded(a.position, b.position, opts.occluders);
-  if (opts.smokedPairs && opts.smokedPairs.length > 0 && za !== zb && opts.smokedPairs.some(([z]) => z === za || z === zb)) {
-    if (spatial.hasLineOfSight(za, zb) && !spatial.hasLineOfSight(za, zb, { smokedPairs: opts.smokedPairs as Array<[string, string]> })) return false;
+  else if (za === zb) { clear = opts.sameZoneAlwaysVisible ?? true; branch = "same-zone"; }
+  else { clear = spatial.hasLineOfSight(za, zb); branch = "zone-table"; }
+  let result = clear;
+  if (result) {
+    if (opts.occluders) result = !occluded(a.position, b.position, opts.occluders);
+    else if (opts.smokedPairs && opts.smokedPairs.length > 0 && za !== zb && opts.smokedPairs.some(([z]) => z === za || z === zb)) {
+      if (spatial.hasLineOfSight(za, zb) && !spatial.hasLineOfSight(za, zb, { smokedPairs: opts.smokedPairs as Array<[string, string]> })) result = false;
+    }
   }
-  return true;
+  if (SIGHT_PROBE) SIGHT_PROBE({ a, b, za, zb, clear: result, branch, segmentClear: segVerdict });
+  return result;
 }
 
 export interface VisionContext {
@@ -152,6 +197,7 @@ export function canSee(observer: PlayerState, target: PlayerState, ctx: VisionCo
   return lineOfSight(ctx.spatial, observer, target, {
     positionalSight: ctx.params.vision.positionalSight !== false,
     sameZoneAlwaysVisible: ctx.params.vision.sameZoneAlwaysVisible,
+    ...(ctx.params.vision.wallSight ? { wallSight: true } : {}),
     ...(ctx.nodeCache ? { nodeCache: ctx.nodeCache } : {}),
     ...(ctx.occluders ? { occluders: ctx.occluders } : { smokedPairs: ctx.smokedPairs }),
   });

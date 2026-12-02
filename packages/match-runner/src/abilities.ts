@@ -8,7 +8,7 @@
  * Ascent composition (a richer per-roster comp selection is a later pass). Abilities give the
  * policy real utility (smokes/flashes/recon) to deploy on execute and retake.
  */
-import { getAbilityEffects } from "@pv/game-data";
+import { getAbilityEffects, getAgent } from "@pv/game-data";
 import {
   abilitySpecFromCatalog,
   buildAbilityCatalog,
@@ -19,6 +19,14 @@ import type { RoundAbilityLoadout, LoadoutAbilitySlot } from "@pv/round-simulato
 /** A standard Ascent comp (controller/initiator×2/sentinel/duelist); all exist in game-data. */
 export const ASCENT_COMP: readonly string[] = ["omen", "sova", "kayo", "killjoy", "jett"];
 
+/**
+ * Agent-slug → lowercased tactical role (controller / initiator / duelist / sentinel) from
+ * game-data, for the identity a heard ability cast carries (utility-intel). null when unknown.
+ */
+export function agentRoleOf(agentId: string): string | null {
+  return getAgent(agentId)?.role?.toLowerCase() ?? null;
+}
+
 type RawEffect = { abilityId: string; slot: string; charges?: number };
 
 /** game-data slot (Ability1/Ability2/Grenade/Ultimate) → loadout slot (basic/signature/ultimate). */
@@ -28,7 +36,18 @@ function loadoutSlot(slot: string): LoadoutAbilitySlot {
   return "basic"; // Ability1 / Grenade
 }
 
-/** Default starting charges per slot (provisional; a basic/signature has 1–2, ult tracked by points). */
+/**
+ * Default starting charges per slot (provisional; a basic/signature has 1–2, ult tracked by points).
+ *
+ * NOTE (session X, ability-usage analysis): VALORANT's placeable utility is really mostly TWO
+ * charges (Omen Dark Cover, Jett Cloudburst, Sova Shock Bolt, Killjoy Nanoswarm, KAY/O FLASH/drive;
+ * see datasets/community/abilities.json group=ability_charges). Giving those their real 2 charges
+ * WAS tried and measured: it makes the cast counts realistic but REGRESSES the gate — attack win
+ * rate 0.522 -> 0.555 (out of band) and detonations rise, because the combat model treats a flashed
+ * duel as a near-certain loss (188/188), so more flashes just make the attack too strong. Real
+ * charge counts are therefore held back until the flash combat is de-deterministic (fade phase /
+ * turn-away). See docs/research/ABILITY_USAGE.md §7 backlog #1. Keeping the flat 1 for now.
+ */
 function defaultCharges(slot: LoadoutAbilitySlot): number {
   return slot === "ultimate" ? 0 : 1;
 }

@@ -1,0 +1,2883 @@
+{
+ "mapId": "ascent",
+ "openAimCode": "ascent",
+ "scenarios": [
+  {
+   "shareCode": "8bc169307d5a99cd",
+   "name": "Easy-Ascent \u2014 A Main attack, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 146683,
+   "difficulties": [
+    "easy"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     4470,
+     -3100,
+     400
+    ],
+    "zone": "a-lobby",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 14,
+   "enemies": [
+    {
+     "label": "A Main 1",
+     "uu": [
+      4780,
+      -4920,
+      400
+     ],
+     "zone": "a-main",
+     "zoneDistM": 5.8,
+     "bearingDeg": -80.3,
+     "rangeM": 18.5
+    },
+    {
+     "label": "A Main 2",
+     "uu": [
+      6300,
+      -5160,
+      400
+     ],
+     "zone": "a-main",
+     "zoneDistM": 10.8,
+     "bearingDeg": -48.4,
+     "rangeM": 27.6
+    },
+    {
+     "label": "A Main 3",
+     "uu": [
+      6530,
+      -4450,
+      400
+     ],
+     "zone": "a-wine",
+     "zoneDistM": 8.6,
+     "bearingDeg": -33.2,
+     "rangeM": 24.6
+    },
+    {
+     "label": "A Main 4",
+     "uu": [
+      6300,
+      -5390,
+      400
+     ],
+     "zone": "a-main",
+     "zoneDistM": 11.9,
+     "bearingDeg": -51.4,
+     "rangeM": 29.3
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      7010,
+      -6310,
+      444
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.1,
+     "bearingDeg": -51.6,
+     "rangeM": 40.9
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      7020,
+      -7070,
+      500
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.7,
+     "bearingDeg": -57.3,
+     "rangeM": 47.2
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      6730,
+      -7330,
+      500
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.1,
+     "bearingDeg": -61.9,
+     "rangeM": 48.0
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      6100,
+      -8200,
+      500
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 0.3,
+     "bearingDeg": -72.3,
+     "rangeM": 53.5
+    },
+    {
+     "label": "A Site 5",
+     "uu": [
+      5830,
+      -8040,
+      809
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 3.4,
+     "bearingDeg": -74.6,
+     "rangeM": 51.2
+    },
+    {
+     "label": "A Site 6",
+     "uu": [
+      5600,
+      -7530,
+      500
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 8.6,
+     "bearingDeg": -75.7,
+     "rangeM": 45.7
+    },
+    {
+     "label": "A Site 7",
+     "uu": [
+      5230,
+      -6960,
+      500
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.8,
+     "bearingDeg": -78.9,
+     "rangeM": 39.3
+    },
+    {
+     "label": "A Site 8",
+     "uu": [
+      5190,
+      -6420,
+      415
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.9,
+     "bearingDeg": -77.8,
+     "rangeM": 34.0
+    },
+    {
+     "label": "Cellar 1",
+     "uu": [
+      7010,
+      -4490,
+      300
+     ],
+     "zone": "a-wine",
+     "zoneDistM": 4.0,
+     "bearingDeg": -28.7,
+     "rangeM": 29.0
+    },
+    {
+     "label": "Switch 1",
+     "uu": [
+      4990,
+      -6410,
+      400
+     ],
+     "zone": "a-tree",
+     "zoneDistM": 11.1,
+     "bearingDeg": -81.1,
+     "rangeM": 33.5
+    }
+   ]
+  },
+  {
+   "shareCode": "87a361b2c17e0042",
+   "name": "Hard-Ascent \u2014 A Main attack, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 962831,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     4470,
+     -3100,
+     400
+    ],
+    "zone": "a-lobby",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 14,
+   "enemies": [
+    {
+     "label": "A Main 1",
+     "uu": [
+      4780,
+      -4920,
+      400
+     ],
+     "zone": "a-main",
+     "zoneDistM": 5.8,
+     "bearingDeg": -80.3,
+     "rangeM": 18.5
+    },
+    {
+     "label": "A Main 2",
+     "uu": [
+      6300,
+      -5160,
+      400
+     ],
+     "zone": "a-main",
+     "zoneDistM": 10.8,
+     "bearingDeg": -48.4,
+     "rangeM": 27.6
+    },
+    {
+     "label": "A Main 3",
+     "uu": [
+      6530,
+      -4450,
+      400
+     ],
+     "zone": "a-wine",
+     "zoneDistM": 8.6,
+     "bearingDeg": -33.2,
+     "rangeM": 24.6
+    },
+    {
+     "label": "A Main 4",
+     "uu": [
+      6300,
+      -5390,
+      400
+     ],
+     "zone": "a-main",
+     "zoneDistM": 11.9,
+     "bearingDeg": -51.4,
+     "rangeM": 29.3
+    },
+    {
+     "label": "A Site 1",
+     "uu": [
+      7010,
+      -6310,
+      444
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.1,
+     "bearingDeg": -51.6,
+     "rangeM": 40.9
+    },
+    {
+     "label": "A Site 2",
+     "uu": [
+      7020,
+      -7070,
+      500
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.7,
+     "bearingDeg": -57.3,
+     "rangeM": 47.2
+    },
+    {
+     "label": "A Site 3",
+     "uu": [
+      6730,
+      -7330,
+      500
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.1,
+     "bearingDeg": -61.9,
+     "rangeM": 48.0
+    },
+    {
+     "label": "A Site 4",
+     "uu": [
+      6100,
+      -8200,
+      500
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 0.3,
+     "bearingDeg": -72.3,
+     "rangeM": 53.5
+    },
+    {
+     "label": "A Site 5",
+     "uu": [
+      5830,
+      -8040,
+      809
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 3.4,
+     "bearingDeg": -74.6,
+     "rangeM": 51.2
+    },
+    {
+     "label": "A Site 6",
+     "uu": [
+      5600,
+      -7530,
+      500
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 8.6,
+     "bearingDeg": -75.7,
+     "rangeM": 45.7
+    },
+    {
+     "label": "A Site 7",
+     "uu": [
+      5230,
+      -6960,
+      500
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.8,
+     "bearingDeg": -78.9,
+     "rangeM": 39.3
+    },
+    {
+     "label": "A Site 8",
+     "uu": [
+      5190,
+      -6420,
+      415
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.9,
+     "bearingDeg": -77.8,
+     "rangeM": 34.0
+    },
+    {
+     "label": "Cellar 1",
+     "uu": [
+      6960,
+      -4450,
+      300
+     ],
+     "zone": "a-wine",
+     "zoneDistM": 4.7,
+     "bearingDeg": -28.5,
+     "rangeM": 28.3
+    },
+    {
+     "label": "Switch 1",
+     "uu": [
+      4990,
+      -6410,
+      400
+     ],
+     "zone": "a-tree",
+     "zoneDistM": 11.1,
+     "bearingDeg": -81.1,
+     "rangeM": 33.5
+    }
+   ]
+  },
+  {
+   "shareCode": "1b597bb63a48bf26",
+   "name": "Easy-Ascent \u2014 A retake, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "retaker",
+   "enemyMeaning": "post-plant-holders",
+   "playCount": 153341,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     3580,
+     -9540,
+     451
+    ],
+    "zone": "a-window",
+    "yawRad": -0.5235987755982988
+   },
+   "enemyCount": 19,
+   "enemies": [
+    {
+     "label": null,
+     "uu": [
+      5880,
+      -7880,
+      828
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 4.1,
+     "bearingDeg": 35.8,
+     "rangeM": 28.4
+    },
+    {
+     "label": null,
+     "uu": [
+      6730,
+      -8320,
+      809
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 6.1,
+     "bearingDeg": 21.2,
+     "rangeM": 33.8
+    },
+    {
+     "label": null,
+     "uu": [
+      7020,
+      -7720,
+      700
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 10.2,
+     "bearingDeg": 27.9,
+     "rangeM": 38.9
+    },
+    {
+     "label": null,
+     "uu": [
+      3980,
+      -8290,
+      800
+     ],
+     "zone": "a-window",
+     "zoneDistM": 1.2,
+     "bearingDeg": 72.3,
+     "rangeM": 13.1
+    },
+    {
+     "label": null,
+     "uu": [
+      5270,
+      -7950,
+      809
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 9.0,
+     "bearingDeg": 43.3,
+     "rangeM": 23.2
+    },
+    {
+     "label": null,
+     "uu": [
+      5180,
+      -7720,
+      500
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 10.7,
+     "bearingDeg": 48.7,
+     "rangeM": 24.2
+    },
+    {
+     "label": null,
+     "uu": [
+      5000,
+      -5590,
+      400
+     ],
+     "zone": "a-main",
+     "zoneDistM": 9.4,
+     "bearingDeg": 70.2,
+     "rangeM": 42.0
+    },
+    {
+     "label": null,
+     "uu": [
+      5850,
+      -4470,
+      400
+     ],
+     "zone": "a-main",
+     "zoneDistM": 5.8,
+     "bearingDeg": 65.9,
+     "rangeM": 55.5
+    },
+    {
+     "label": null,
+     "uu": [
+      6370,
+      -4480,
+      400
+     ],
+     "zone": "a-wine",
+     "zoneDistM": 10.1,
+     "bearingDeg": 61.1,
+     "rangeM": 57.8
+    },
+    {
+     "label": null,
+     "uu": [
+      5230,
+      -7260,
+      511
+     ],
+     "zone": "a-site",
+     "zoneDistM": 11.2,
+     "bearingDeg": 54.1,
+     "rangeM": 28.1
+    },
+    {
+     "label": null,
+     "uu": [
+      6330,
+      -6970,
+      500
+     ],
+     "zone": "a-site",
+     "zoneDistM": 3.9,
+     "bearingDeg": 43.1,
+     "rangeM": 37.6
+    },
+    {
+     "label": null,
+     "uu": [
+      5550,
+      -6650,
+      500
+     ],
+     "zone": "a-site",
+     "zoneDistM": 6.0,
+     "bearingDeg": 55.7,
+     "rangeM": 35.0
+    },
+    {
+     "label": null,
+     "uu": [
+      5630,
+      -8280,
+      500
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 5.0,
+     "bearingDeg": 31.6,
+     "rangeM": 24.1
+    },
+    {
+     "label": null,
+     "uu": [
+      6560,
+      -8300,
+      500
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 4.4,
+     "bearingDeg": 22.6,
+     "rangeM": 32.3
+    },
+    {
+     "label": null,
+     "uu": [
+      6910,
+      -6520,
+      529
+     ],
+     "zone": "a-site",
+     "zoneDistM": 7.6,
+     "bearingDeg": 42.2,
+     "rangeM": 45.0
+    },
+    {
+     "label": null,
+     "uu": [
+      4980,
+      -6410,
+      400
+     ],
+     "zone": "a-tree",
+     "zoneDistM": 11.0,
+     "bearingDeg": 65.9,
+     "rangeM": 34.3
+    },
+    {
+     "label": null,
+     "uu": [
+      6620,
+      -6980,
+      500
+     ],
+     "zone": "a-site",
+     "zoneDistM": 5.9,
+     "bearingDeg": 40.1,
+     "rangeM": 39.7
+    },
+    {
+     "label": null,
+     "uu": [
+      6600,
+      -7980,
+      500
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 5.2,
+     "bearingDeg": 27.3,
+     "rangeM": 34.0
+    },
+    {
+     "label": null,
+     "uu": [
+      6840,
+      -7730,
+      600
+     ],
+     "zone": "a-rafters",
+     "zoneDistM": 8.6,
+     "bearingDeg": 29.0,
+     "rangeM": 37.3
+    }
+   ]
+  },
+  {
+   "shareCode": "1a1342d870923895",
+   "name": "Hard-Ascent \u2014 B Main attack",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 641597,
+   "difficulties": [
+    "easy"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     -2180,
+     -4540,
+     100
+    ],
+    "zone": "b-main",
+    "yawRad": 3.141592653589793
+   },
+   "enemyCount": 18,
+   "enemies": [
+    {
+     "label": null,
+     "uu": [
+      -1260,
+      -6350,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 8.8,
+     "bearingDeg": -63.1,
+     "rangeM": 20.3
+    },
+    {
+     "label": null,
+     "uu": [
+      -720,
+      -5610,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 12.8,
+     "bearingDeg": -36.2,
+     "rangeM": 18.1
+    },
+    {
+     "label": null,
+     "uu": [
+      -1630,
+      -5380,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 5.8,
+     "bearingDeg": -56.8,
+     "rangeM": 10.0
+    },
+    {
+     "label": null,
+     "uu": [
+      -960,
+      -9090,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 20.7,
+     "bearingDeg": -75.0,
+     "rangeM": 47.1
+    },
+    {
+     "label": null,
+     "uu": [
+      -1410,
+      -9100,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 18.1,
+     "bearingDeg": -80.4,
+     "rangeM": 46.2
+    },
+    {
+     "label": null,
+     "uu": [
+      -310,
+      -7580,
+      300
+     ],
+     "zone": "mid-market",
+     "zoneDistM": 14.2,
+     "bearingDeg": -58.4,
+     "rangeM": 35.7
+    },
+    {
+     "label": null,
+     "uu": [
+      -700,
+      -8020,
+      247
+     ],
+     "zone": "b-site",
+     "zoneDistM": 17.1,
+     "bearingDeg": -67.0,
+     "rangeM": 37.8
+    },
+    {
+     "label": null,
+     "uu": [
+      -1860,
+      -8630,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 11.8,
+     "bearingDeg": -85.5,
+     "rangeM": 41.0
+    },
+    {
+     "label": null,
+     "uu": [
+      -520,
+      -6950,
+      100
+     ],
+     "zone": "mid-market",
+     "zoneDistM": 16.6,
+     "bearingDeg": -55.4,
+     "rangeM": 29.3
+    },
+    {
+     "label": null,
+     "uu": [
+      -2170,
+      -6940,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.3,
+     "bearingDeg": -89.8,
+     "rangeM": 24.0
+    },
+    {
+     "label": null,
+     "uu": [
+      -2800,
+      -6810,
+      163
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.7,
+     "bearingDeg": -105.3,
+     "rangeM": 23.5
+    },
+    {
+     "label": null,
+     "uu": [
+      -3910,
+      -6470,
+      150
+     ],
+     "zone": "b-boathouse",
+     "zoneDistM": 14.2,
+     "bearingDeg": -131.9,
+     "rangeM": 25.9
+    },
+    {
+     "label": null,
+     "uu": [
+      -4270,
+      -7470,
+      -100
+     ],
+     "zone": "b-boathouse",
+     "zoneDistM": 3.6,
+     "bearingDeg": -125.5,
+     "rangeM": 36.0
+    },
+    {
+     "label": null,
+     "uu": [
+      -3320,
+      -7870,
+      -100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 10.3,
+     "bearingDeg": -108.9,
+     "rangeM": 35.2
+    },
+    {
+     "label": null,
+     "uu": [
+      -3080,
+      -8610,
+      -100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 12.9,
+     "bearingDeg": -102.5,
+     "rangeM": 41.7
+    },
+    {
+     "label": null,
+     "uu": [
+      -4810,
+      -7130,
+      -79
+     ],
+     "zone": "b-boathouse",
+     "zoneDistM": 7.1,
+     "bearingDeg": -135.4,
+     "rangeM": 36.9
+    },
+    {
+     "label": null,
+     "uu": [
+      -2400,
+      -6920,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.3,
+     "bearingDeg": -95.3,
+     "rangeM": 23.9
+    },
+    {
+     "label": null,
+     "uu": [
+      -4800,
+      -8070,
+      -100
+     ],
+     "zone": "b-boathouse",
+     "zoneDistM": 4.4,
+     "bearingDeg": -126.6,
+     "rangeM": 44.0
+    }
+   ]
+  },
+  {
+   "shareCode": "e61b0a6469c91bd9",
+   "name": "Easy-Ascent \u2014 B Main attack, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 120085,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     -2320,
+     -4570,
+     100
+    ],
+    "zone": "b-main",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 17,
+   "enemies": [
+    {
+     "label": null,
+     "uu": [
+      -2070,
+      -6230,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 4.0,
+     "bearingDeg": -81.4,
+     "rangeM": 16.8
+    },
+    {
+     "label": null,
+     "uu": [
+      -1790,
+      -6240,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 4.4,
+     "bearingDeg": -72.4,
+     "rangeM": 17.5
+    },
+    {
+     "label": null,
+     "uu": [
+      -1280,
+      -6350,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 8.7,
+     "bearingDeg": -59.7,
+     "rangeM": 20.6
+    },
+    {
+     "label": null,
+     "uu": [
+      -700,
+      -6220,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 13.4,
+     "bearingDeg": -45.5,
+     "rangeM": 23.1
+    },
+    {
+     "label": null,
+     "uu": [
+      -680,
+      -5650,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 13.2,
+     "bearingDeg": -33.4,
+     "rangeM": 19.6
+    },
+    {
+     "label": null,
+     "uu": [
+      -1460,
+      -5370,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 7.0,
+     "bearingDeg": -42.9,
+     "rangeM": 11.7
+    },
+    {
+     "label": null,
+     "uu": [
+      -1650,
+      -5370,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 5.8,
+     "bearingDeg": -50.1,
+     "rangeM": 10.4
+    },
+    {
+     "label": null,
+     "uu": [
+      -670,
+      -7010,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 17.6,
+     "bearingDeg": -55.9,
+     "rangeM": 29.5
+    },
+    {
+     "label": null,
+     "uu": [
+      -250,
+      -7660,
+      300
+     ],
+     "zone": "mid-market",
+     "zoneDistM": 13.7,
+     "bearingDeg": -56.2,
+     "rangeM": 37.2
+    },
+    {
+     "label": null,
+     "uu": [
+      -460,
+      -8050,
+      300
+     ],
+     "zone": "mid-market",
+     "zoneDistM": 16.9,
+     "bearingDeg": -61.9,
+     "rangeM": 39.5
+    },
+    {
+     "label": null,
+     "uu": [
+      -790,
+      -8100,
+      181
+     ],
+     "zone": "b-site",
+     "zoneDistM": 16.5,
+     "bearingDeg": -66.6,
+     "rangeM": 38.5
+    },
+    {
+     "label": null,
+     "uu": [
+      -1020,
+      -8850,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 18.6,
+     "bearingDeg": -73.1,
+     "rangeM": 44.7
+    },
+    {
+     "label": null,
+     "uu": [
+      -1380,
+      -8870,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 16.4,
+     "bearingDeg": -77.7,
+     "rangeM": 44.0
+    },
+    {
+     "label": null,
+     "uu": [
+      -1800,
+      -8630,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 12.1,
+     "bearingDeg": -82.7,
+     "rangeM": 40.9
+    },
+    {
+     "label": null,
+     "uu": [
+      -2150,
+      -8160,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.4,
+     "bearingDeg": -87.3,
+     "rangeM": 35.9
+    },
+    {
+     "label": null,
+     "uu": [
+      -2020,
+      -6750,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.6,
+     "bearingDeg": -82.2,
+     "rangeM": 22.0
+    },
+    {
+     "label": null,
+     "uu": [
+      -2360,
+      -6750,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.0,
+     "bearingDeg": -91.1,
+     "rangeM": 21.8
+    }
+   ]
+  },
+  {
+   "shareCode": "391210d7bf192c0b",
+   "name": "Hard-Ascent \u2014 B Main attack, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 684014,
+   "difficulties": [
+    "easy",
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     -2320,
+     -4570,
+     100
+    ],
+    "zone": "b-main",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 17,
+   "enemies": [
+    {
+     "label": null,
+     "uu": [
+      -2070,
+      -6230,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 4.0,
+     "bearingDeg": -81.4,
+     "rangeM": 16.8
+    },
+    {
+     "label": null,
+     "uu": [
+      -1790,
+      -6240,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 4.4,
+     "bearingDeg": -72.4,
+     "rangeM": 17.5
+    },
+    {
+     "label": null,
+     "uu": [
+      -1280,
+      -6350,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 8.7,
+     "bearingDeg": -59.7,
+     "rangeM": 20.6
+    },
+    {
+     "label": null,
+     "uu": [
+      -700,
+      -6220,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 13.4,
+     "bearingDeg": -45.5,
+     "rangeM": 23.1
+    },
+    {
+     "label": null,
+     "uu": [
+      -680,
+      -5650,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 13.2,
+     "bearingDeg": -33.4,
+     "rangeM": 19.6
+    },
+    {
+     "label": null,
+     "uu": [
+      -1460,
+      -5370,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 7.0,
+     "bearingDeg": -42.9,
+     "rangeM": 11.7
+    },
+    {
+     "label": null,
+     "uu": [
+      -1650,
+      -5370,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 5.8,
+     "bearingDeg": -50.1,
+     "rangeM": 10.4
+    },
+    {
+     "label": null,
+     "uu": [
+      -670,
+      -7010,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 17.6,
+     "bearingDeg": -55.9,
+     "rangeM": 29.5
+    },
+    {
+     "label": null,
+     "uu": [
+      -250,
+      -7660,
+      300
+     ],
+     "zone": "mid-market",
+     "zoneDistM": 13.7,
+     "bearingDeg": -56.2,
+     "rangeM": 37.2
+    },
+    {
+     "label": null,
+     "uu": [
+      -460,
+      -8050,
+      300
+     ],
+     "zone": "mid-market",
+     "zoneDistM": 16.9,
+     "bearingDeg": -61.9,
+     "rangeM": 39.5
+    },
+    {
+     "label": null,
+     "uu": [
+      -800,
+      -8100,
+      174
+     ],
+     "zone": "b-site",
+     "zoneDistM": 16.4,
+     "bearingDeg": -66.7,
+     "rangeM": 38.4
+    },
+    {
+     "label": null,
+     "uu": [
+      -1020,
+      -8850,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 18.6,
+     "bearingDeg": -73.1,
+     "rangeM": 44.7
+    },
+    {
+     "label": null,
+     "uu": [
+      -1380,
+      -8870,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 16.4,
+     "bearingDeg": -77.7,
+     "rangeM": 44.0
+    },
+    {
+     "label": null,
+     "uu": [
+      -1800,
+      -8630,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 12.1,
+     "bearingDeg": -82.7,
+     "rangeM": 40.9
+    },
+    {
+     "label": null,
+     "uu": [
+      -2150,
+      -8160,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.4,
+     "bearingDeg": -87.3,
+     "rangeM": 35.9
+    },
+    {
+     "label": null,
+     "uu": [
+      -2020,
+      -6750,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.6,
+     "bearingDeg": -82.2,
+     "rangeM": 22.0
+    },
+    {
+     "label": null,
+     "uu": [
+      -2360,
+      -6750,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.0,
+     "bearingDeg": -91.1,
+     "rangeM": 21.8
+    }
+   ]
+  },
+  {
+   "shareCode": "49c858ec2fa5ae29",
+   "name": "Easy-Ascent \u2014 B retake from CT, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "retaker",
+   "enemyMeaning": "post-plant-holders",
+   "playCount": 27333,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     -180,
+     -9230,
+     101
+    ],
+    "zone": "defender-spawn",
+    "yawRad": 3.141592653589793
+   },
+   "enemyCount": 18,
+   "enemies": [
+    {
+     "label": "B Site 1",
+     "uu": [
+      -2530,
+      -8270,
+      -100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 7.5,
+     "bearingDeg": 157.8,
+     "rangeM": 25.4
+    },
+    {
+     "label": "B Site 2",
+     "uu": [
+      -3040,
+      -8660,
+      -95
+     ],
+     "zone": "b-site",
+     "zoneDistM": 13.1,
+     "bearingDeg": 168.7,
+     "rangeM": 29.2
+    },
+    {
+     "label": "B Site 3",
+     "uu": [
+      -2080,
+      -7630,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 2.8,
+     "bearingDeg": 139.9,
+     "rangeM": 24.8
+    },
+    {
+     "label": "B Main 1",
+     "uu": [
+      -470,
+      -8080,
+      300
+     ],
+     "zone": "mid-market",
+     "zoneDistM": 17.2,
+     "bearingDeg": 104.2,
+     "rangeM": 11.9
+    },
+    {
+     "label": "B Main 2",
+     "uu": [
+      -920,
+      -7070,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 15.0,
+     "bearingDeg": 108.9,
+     "rangeM": 22.8
+    },
+    {
+     "label": "B Main 3",
+     "uu": [
+      -1770,
+      -6720,
+      98
+     ],
+     "zone": "b-main",
+     "zoneDistM": 9.0,
+     "bearingDeg": 122.4,
+     "rangeM": 29.7
+    },
+    {
+     "label": "B Main 4",
+     "uu": [
+      -1390,
+      -6240,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 7.2,
+     "bearingDeg": 112.0,
+     "rangeM": 32.3
+    },
+    {
+     "label": "B Main no pre-aim",
+     "uu": [
+      -1330,
+      -8100,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 11.5,
+     "bearingDeg": 135.5,
+     "rangeM": 16.1
+    },
+    {
+     "label": "B Site 4",
+     "uu": [
+      -3410,
+      -7670,
+      -98
+     ],
+     "zone": "b-site",
+     "zoneDistM": 10.7,
+     "bearingDeg": 154.2,
+     "rangeM": 35.9
+    },
+    {
+     "label": "B Site 5",
+     "uu": [
+      -3930,
+      -6470,
+      150
+     ],
+     "zone": "b-boathouse",
+     "zoneDistM": 14.1,
+     "bearingDeg": 143.6,
+     "rangeM": 46.6
+    },
+    {
+     "label": "B Site 2",
+     "uu": [
+      -2370,
+      -6910,
+      96
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.4,
+     "bearingDeg": 133.3,
+     "rangeM": 31.9
+    },
+    {
+     "label": "B Main 5",
+     "uu": [
+      -2210,
+      -8190,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.6,
+     "bearingDeg": 152.9,
+     "rangeM": 22.8
+    },
+    {
+     "label": "B Boathouse 1",
+     "uu": [
+      -4210,
+      -8120,
+      -110
+     ],
+     "zone": "b-boathouse",
+     "zoneDistM": 4.5,
+     "bearingDeg": 164.6,
+     "rangeM": 41.8
+    },
+    {
+     "label": "B Main 5",
+     "uu": [
+      -940,
+      -8650,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 17.8,
+     "bearingDeg": 142.7,
+     "rangeM": 9.6
+    },
+    {
+     "label": "B Main 6",
+     "uu": [
+      -750,
+      -7430,
+      300
+     ],
+     "zone": "b-site",
+     "zoneDistM": 16.0,
+     "bearingDeg": 107.6,
+     "rangeM": 18.9
+    },
+    {
+     "label": "B Site 6",
+     "uu": [
+      -2770,
+      -6800,
+      162
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.6,
+     "bearingDeg": 136.8,
+     "rangeM": 35.5
+    },
+    {
+     "label": "B Site 7",
+     "uu": [
+      -3520,
+      -8660,
+      -105
+     ],
+     "zone": "b-boathouse",
+     "zoneDistM": 13.2,
+     "bearingDeg": 170.3,
+     "rangeM": 33.9
+    },
+    {
+     "label": "B Site 8",
+     "uu": [
+      -3320,
+      -7220,
+      -98
+     ],
+     "zone": "b-site",
+     "zoneDistM": 10.3,
+     "bearingDeg": 147.4,
+     "rangeM": 37.3
+    }
+   ]
+  },
+  {
+   "shareCode": "19c5ea522465b282",
+   "name": "Hard-Ascent \u2014 B retake from CT, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "retaker",
+   "enemyMeaning": "post-plant-holders",
+   "playCount": 330133,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     -190,
+     -9190,
+     101
+    ],
+    "zone": "mid-market",
+    "yawRad": 3.141592653589793
+   },
+   "enemyCount": 18,
+   "enemies": [
+    {
+     "label": "B Site 1",
+     "uu": [
+      -2530,
+      -8270,
+      -100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 7.5,
+     "bearingDeg": 158.5,
+     "rangeM": 25.1
+    },
+    {
+     "label": "B Site 2",
+     "uu": [
+      -3040,
+      -8660,
+      -95
+     ],
+     "zone": "b-site",
+     "zoneDistM": 13.1,
+     "bearingDeg": 169.5,
+     "rangeM": 29.0
+    },
+    {
+     "label": "B Site 3",
+     "uu": [
+      -2080,
+      -7630,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 2.8,
+     "bearingDeg": 140.5,
+     "rangeM": 24.5
+    },
+    {
+     "label": "B Main 1",
+     "uu": [
+      -470,
+      -8080,
+      300
+     ],
+     "zone": "mid-market",
+     "zoneDistM": 17.2,
+     "bearingDeg": 104.2,
+     "rangeM": 11.4
+    },
+    {
+     "label": "B Main 2",
+     "uu": [
+      -920,
+      -7070,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 15.0,
+     "bearingDeg": 109.0,
+     "rangeM": 22.4
+    },
+    {
+     "label": "B Main 3",
+     "uu": [
+      -1770,
+      -6720,
+      98
+     ],
+     "zone": "b-main",
+     "zoneDistM": 9.0,
+     "bearingDeg": 122.6,
+     "rangeM": 29.3
+    },
+    {
+     "label": "B Main 4",
+     "uu": [
+      -1390,
+      -6240,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 7.2,
+     "bearingDeg": 112.1,
+     "rangeM": 31.8
+    },
+    {
+     "label": "B Main no pre-aim",
+     "uu": [
+      -1330,
+      -8100,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 11.5,
+     "bearingDeg": 136.3,
+     "rangeM": 15.8
+    },
+    {
+     "label": "B Site 4",
+     "uu": [
+      -3410,
+      -7670,
+      -98
+     ],
+     "zone": "b-site",
+     "zoneDistM": 10.7,
+     "bearingDeg": 154.7,
+     "rangeM": 35.6
+    },
+    {
+     "label": "B Site 5",
+     "uu": [
+      -3930,
+      -6470,
+      150
+     ],
+     "zone": "b-boathouse",
+     "zoneDistM": 14.1,
+     "bearingDeg": 144.0,
+     "rangeM": 46.2
+    },
+    {
+     "label": "B Site 2",
+     "uu": [
+      -2370,
+      -6910,
+      96
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.4,
+     "bearingDeg": 133.7,
+     "rangeM": 31.5
+    },
+    {
+     "label": "B Main 5",
+     "uu": [
+      -2210,
+      -8190,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.6,
+     "bearingDeg": 153.7,
+     "rangeM": 22.5
+    },
+    {
+     "label": "B Boathouse 1",
+     "uu": [
+      -4210,
+      -8050,
+      -106
+     ],
+     "zone": "b-boathouse",
+     "zoneDistM": 4.0,
+     "bearingDeg": 164.2,
+     "rangeM": 41.8
+    },
+    {
+     "label": "B Main 5",
+     "uu": [
+      -940,
+      -8650,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 17.8,
+     "bearingDeg": 144.2,
+     "rangeM": 9.2
+    },
+    {
+     "label": "B Main 6",
+     "uu": [
+      -750,
+      -7430,
+      300
+     ],
+     "zone": "b-site",
+     "zoneDistM": 16.0,
+     "bearingDeg": 107.7,
+     "rangeM": 18.5
+    },
+    {
+     "label": "B Site 6",
+     "uu": [
+      -2770,
+      -6800,
+      162
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.6,
+     "bearingDeg": 137.2,
+     "rangeM": 35.2
+    },
+    {
+     "label": "B Site 7",
+     "uu": [
+      -3520,
+      -8660,
+      -105
+     ],
+     "zone": "b-boathouse",
+     "zoneDistM": 13.2,
+     "bearingDeg": 171.0,
+     "rangeM": 33.7
+    },
+    {
+     "label": "B Site 8",
+     "uu": [
+      -3320,
+      -7220,
+      -98
+     ],
+     "zone": "b-site",
+     "zoneDistM": 10.3,
+     "bearingDeg": 147.8,
+     "rangeM": 37.0
+    }
+   ]
+  },
+  {
+   "shareCode": "54145a349a983de4",
+   "name": "Easy-Ascent \u2014 B retake from Mid, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "retaker",
+   "enemyMeaning": "post-plant-holders",
+   "playCount": 74414,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     1200,
+     -8140,
+     300
+    ],
+    "zone": "mid-market",
+    "yawRad": 4.71238898038469
+   },
+   "enemyCount": 20,
+   "enemies": [
+    {
+     "label": "B Site 1",
+     "uu": [
+      -1860,
+      -8370,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 9.5,
+     "bearingDeg": -175.7,
+     "rangeM": 30.7
+    },
+    {
+     "label": "B Site 2",
+     "uu": [
+      -3040,
+      -8660,
+      -95
+     ],
+     "zone": "b-site",
+     "zoneDistM": 13.1,
+     "bearingDeg": -173.0,
+     "rangeM": 42.7
+    },
+    {
+     "label": "B Site 3",
+     "uu": [
+      -2080,
+      -7630,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 2.8,
+     "bearingDeg": 171.2,
+     "rangeM": 33.2
+    },
+    {
+     "label": "B Main 1",
+     "uu": [
+      -440,
+      -8080,
+      300
+     ],
+     "zone": "mid-market",
+     "zoneDistM": 16.9,
+     "bearingDeg": 177.9,
+     "rangeM": 16.4
+    },
+    {
+     "label": "B Main 2",
+     "uu": [
+      -440,
+      -7040,
+      100
+     ],
+     "zone": "mid-market",
+     "zoneDistM": 15.6,
+     "bearingDeg": 146.1,
+     "rangeM": 19.7
+    },
+    {
+     "label": "B Main 3",
+     "uu": [
+      -1830,
+      -6740,
+      98
+     ],
+     "zone": "b-main",
+     "zoneDistM": 9.1,
+     "bearingDeg": 155.2,
+     "rangeM": 33.4
+    },
+    {
+     "label": "B Main 4",
+     "uu": [
+      -1030,
+      -5360,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 10.7,
+     "bearingDeg": 128.7,
+     "rangeM": 35.6
+    },
+    {
+     "label": "B Site 4",
+     "uu": [
+      -3410,
+      -7670,
+      -98
+     ],
+     "zone": "b-site",
+     "zoneDistM": 10.7,
+     "bearingDeg": 174.2,
+     "rangeM": 46.3
+    },
+    {
+     "label": "B Site 5",
+     "uu": [
+      -3930,
+      -6470,
+      150
+     ],
+     "zone": "b-boathouse",
+     "zoneDistM": 14.1,
+     "bearingDeg": 162.0,
+     "rangeM": 53.9
+    },
+    {
+     "label": "B Site 2",
+     "uu": [
+      -2370,
+      -6910,
+      96
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.4,
+     "bearingDeg": 161.0,
+     "rangeM": 37.8
+    },
+    {
+     "label": "B Main 5",
+     "uu": [
+      -2210,
+      -8190,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.6,
+     "bearingDeg": -179.2,
+     "rangeM": 34.1
+    },
+    {
+     "label": "B Main 5",
+     "uu": [
+      -1370,
+      -8860,
+      101
+     ],
+     "zone": "b-site",
+     "zoneDistM": 16.3,
+     "bearingDeg": -164.3,
+     "rangeM": 26.7
+    },
+    {
+     "label": "B Main 6",
+     "uu": [
+      -470,
+      -7650,
+      300
+     ],
+     "zone": "mid-market",
+     "zoneDistM": 15.9,
+     "bearingDeg": 163.6,
+     "rangeM": 17.4
+    },
+    {
+     "label": "B Site 6",
+     "uu": [
+      -2770,
+      -6800,
+      162
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.6,
+     "bearingDeg": 161.3,
+     "rangeM": 41.9
+    },
+    {
+     "label": "B Site 7",
+     "uu": [
+      -3520,
+      -8660,
+      -105
+     ],
+     "zone": "b-boathouse",
+     "zoneDistM": 13.2,
+     "bearingDeg": -173.7,
+     "rangeM": 47.5
+    },
+    {
+     "label": "B Site 8",
+     "uu": [
+      -3320,
+      -7220,
+      -98
+     ],
+     "zone": "b-site",
+     "zoneDistM": 10.3,
+     "bearingDeg": 168.5,
+     "rangeM": 46.1
+    },
+    {
+     "label": "B Main 7",
+     "uu": [
+      -930,
+      -7460,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 14.2,
+     "bearingDeg": 162.3,
+     "rangeM": 22.4
+    },
+    {
+     "label": "B Main 8",
+     "uu": [
+      690,
+      -7850,
+      300
+     ],
+     "zone": "mid-market",
+     "zoneDistM": 6.3,
+     "bearingDeg": 150.4,
+     "rangeM": 5.9
+    },
+    {
+     "label": "B Main 9",
+     "uu": [
+      1910,
+      -7550,
+      322
+     ],
+     "zone": "mid-pizza",
+     "zoneDistM": 3.1,
+     "bearingDeg": 39.7,
+     "rangeM": 9.2
+    },
+    {
+     "label": "B Main 3",
+     "uu": [
+      -1390,
+      -6230,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 7.1,
+     "bearingDeg": 143.6,
+     "rangeM": 32.2
+    }
+   ]
+  },
+  {
+   "shareCode": "c935a7a37b985842",
+   "name": "Hard-Ascent \u2014 B retake from Mid, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "retaker",
+   "enemyMeaning": "post-plant-holders",
+   "playCount": 1266036,
+   "difficulties": [
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     1200,
+     -8140,
+     300
+    ],
+    "zone": "mid-market",
+    "yawRad": 4.71238898038469
+   },
+   "enemyCount": 20,
+   "enemies": [
+    {
+     "label": "B Site 1",
+     "uu": [
+      -1860,
+      -8370,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 9.5,
+     "bearingDeg": -175.7,
+     "rangeM": 30.7
+    },
+    {
+     "label": "B Site 2",
+     "uu": [
+      -3040,
+      -8660,
+      -95
+     ],
+     "zone": "b-site",
+     "zoneDistM": 13.1,
+     "bearingDeg": -173.0,
+     "rangeM": 42.7
+    },
+    {
+     "label": "B Site 3",
+     "uu": [
+      -2080,
+      -7630,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 2.8,
+     "bearingDeg": 171.2,
+     "rangeM": 33.2
+    },
+    {
+     "label": "B Main 1",
+     "uu": [
+      -440,
+      -8080,
+      300
+     ],
+     "zone": "mid-market",
+     "zoneDistM": 16.9,
+     "bearingDeg": 177.9,
+     "rangeM": 16.4
+    },
+    {
+     "label": "B Main 2",
+     "uu": [
+      -440,
+      -7040,
+      100
+     ],
+     "zone": "mid-market",
+     "zoneDistM": 15.6,
+     "bearingDeg": 146.1,
+     "rangeM": 19.7
+    },
+    {
+     "label": "B Main 3",
+     "uu": [
+      -1830,
+      -6740,
+      98
+     ],
+     "zone": "b-main",
+     "zoneDistM": 9.1,
+     "bearingDeg": 155.2,
+     "rangeM": 33.4
+    },
+    {
+     "label": "B Main 4",
+     "uu": [
+      -1030,
+      -5360,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 10.7,
+     "bearingDeg": 128.7,
+     "rangeM": 35.6
+    },
+    {
+     "label": "B Site 4",
+     "uu": [
+      -3410,
+      -7670,
+      -98
+     ],
+     "zone": "b-site",
+     "zoneDistM": 10.7,
+     "bearingDeg": 174.2,
+     "rangeM": 46.3
+    },
+    {
+     "label": "B Site 5",
+     "uu": [
+      -3930,
+      -6470,
+      150
+     ],
+     "zone": "b-boathouse",
+     "zoneDistM": 14.1,
+     "bearingDeg": 162.0,
+     "rangeM": 53.9
+    },
+    {
+     "label": "B Site 2",
+     "uu": [
+      -2370,
+      -6910,
+      96
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.4,
+     "bearingDeg": 161.0,
+     "rangeM": 37.8
+    },
+    {
+     "label": "B Main 5",
+     "uu": [
+      -2210,
+      -8190,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 6.6,
+     "bearingDeg": -179.2,
+     "rangeM": 34.1
+    },
+    {
+     "label": "B Main 5",
+     "uu": [
+      -1370,
+      -8860,
+      101
+     ],
+     "zone": "b-site",
+     "zoneDistM": 16.3,
+     "bearingDeg": -164.3,
+     "rangeM": 26.7
+    },
+    {
+     "label": "B Main 6",
+     "uu": [
+      -470,
+      -7650,
+      300
+     ],
+     "zone": "mid-market",
+     "zoneDistM": 15.9,
+     "bearingDeg": 163.6,
+     "rangeM": 17.4
+    },
+    {
+     "label": "B Site 6",
+     "uu": [
+      -2770,
+      -6800,
+      162
+     ],
+     "zone": "b-site",
+     "zoneDistM": 8.6,
+     "bearingDeg": 161.3,
+     "rangeM": 41.9
+    },
+    {
+     "label": "B Site 7",
+     "uu": [
+      -3520,
+      -8660,
+      -105
+     ],
+     "zone": "b-boathouse",
+     "zoneDistM": 13.2,
+     "bearingDeg": -173.7,
+     "rangeM": 47.5
+    },
+    {
+     "label": "B Site 8",
+     "uu": [
+      -3320,
+      -7220,
+      -98
+     ],
+     "zone": "b-site",
+     "zoneDistM": 10.3,
+     "bearingDeg": 168.5,
+     "rangeM": 46.1
+    },
+    {
+     "label": "B Main 7",
+     "uu": [
+      -930,
+      -7460,
+      100
+     ],
+     "zone": "b-site",
+     "zoneDistM": 14.2,
+     "bearingDeg": 162.3,
+     "rangeM": 22.4
+    },
+    {
+     "label": "B Main 8",
+     "uu": [
+      690,
+      -7850,
+      300
+     ],
+     "zone": "mid-market",
+     "zoneDistM": 6.3,
+     "bearingDeg": 150.4,
+     "rangeM": 5.9
+    },
+    {
+     "label": "B Main 9",
+     "uu": [
+      1910,
+      -7550,
+      322
+     ],
+     "zone": "mid-pizza",
+     "zoneDistM": 3.1,
+     "bearingDeg": 39.7,
+     "rangeM": 9.2
+    },
+    {
+     "label": "B Main 3",
+     "uu": [
+      -1390,
+      -6230,
+      100
+     ],
+     "zone": "b-main",
+     "zoneDistM": 7.1,
+     "bearingDeg": 143.6,
+     "rangeM": 32.2
+    }
+   ]
+  },
+  {
+   "shareCode": "d5a8557a5d9537e3",
+   "name": "Hard-Ascent \u2014 Dock hold vs. flashes",
+   "openAimType": "flash",
+   "playerRole": "defender-hold",
+   "enemyMeaning": "attacker-peekers",
+   "playCount": 86551,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     -4350,
+     -7810,
+     -103
+    ],
+    "zone": "b-boathouse",
+    "yawRad": 0
+   },
+   "enemyCount": 0,
+   "enemies": []
+  },
+  {
+   "shareCode": "b840a9b06efea122",
+   "name": "Easy-Ascent \u2014 Mid to A Short, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 305983,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     2750,
+     -2190,
+     400
+    ],
+    "zone": "mid-top",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 15,
+   "enemies": [
+    {
+     "label": null,
+     "uu": [
+      1230,
+      -5560,
+      200
+     ],
+     "zone": "mid-bottom",
+     "zoneDistM": 4.1,
+     "bearingDeg": -114.3,
+     "rangeM": 37.0
+    },
+    {
+     "label": null,
+     "uu": [
+      2410,
+      -5350,
+      400
+     ],
+     "zone": "mid-cubby",
+     "zoneDistM": 10.0,
+     "bearingDeg": -96.1,
+     "rangeM": 31.8
+    },
+    {
+     "label": null,
+     "uu": [
+      2710,
+      -5350,
+      400
+     ],
+     "zone": "mid-cubby",
+     "zoneDistM": 7.1,
+     "bearingDeg": -90.7,
+     "rangeM": 31.6
+    },
+    {
+     "label": null,
+     "uu": [
+      3380,
+      -5440,
+      400
+     ],
+     "zone": "mid-cubby",
+     "zoneDistM": 3.1,
+     "bearingDeg": -79.0,
+     "rangeM": 33.1
+    },
+    {
+     "label": null,
+     "uu": [
+      3750,
+      -4940,
+      400
+     ],
+     "zone": "mid-cubby",
+     "zoneDistM": 4.1,
+     "bearingDeg": -70.0,
+     "rangeM": 29.3
+    },
+    {
+     "label": null,
+     "uu": [
+      3750,
+      -4640,
+      600
+     ],
+     "zone": "mid-cubby",
+     "zoneDistM": 6.1,
+     "bearingDeg": -67.8,
+     "rangeM": 26.5
+    },
+    {
+     "label": null,
+     "uu": [
+      3050,
+      -4660,
+      400
+     ],
+     "zone": "mid-cubby",
+     "zoneDistM": 5.8,
+     "bearingDeg": -83.1,
+     "rangeM": 24.9
+    },
+    {
+     "label": null,
+     "uu": [
+      4460,
+      -6340,
+      400
+     ],
+     "zone": "a-tree",
+     "zoneDistM": 6.2,
+     "bearingDeg": -67.6,
+     "rangeM": 44.9
+    },
+    {
+     "label": null,
+     "uu": [
+      4500,
+      -6780,
+      551
+     ],
+     "zone": "a-tree",
+     "zoneDistM": 9.9,
+     "bearingDeg": -69.1,
+     "rangeM": 49.1
+    },
+    {
+     "label": null,
+     "uu": [
+      3410,
+      -6330,
+      400
+     ],
+     "zone": "a-tree",
+     "zoneDistM": 6.9,
+     "bearingDeg": -80.9,
+     "rangeM": 41.9
+    },
+    {
+     "label": null,
+     "uu": [
+      3160,
+      -5770,
+      400
+     ],
+     "zone": "mid-cubby",
+     "zoneDistM": 6.8,
+     "bearingDeg": -83.5,
+     "rangeM": 36.0
+    },
+    {
+     "label": null,
+     "uu": [
+      4720,
+      -6340,
+      400
+     ],
+     "zone": "a-tree",
+     "zoneDistM": 8.4,
+     "bearingDeg": -64.6,
+     "rangeM": 45.9
+    },
+    {
+     "label": null,
+     "uu": [
+      7030,
+      -6860,
+      500
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.1,
+     "bearingDeg": -47.5,
+     "rangeM": 63.3
+    },
+    {
+     "label": null,
+     "uu": [
+      4720,
+      -5660,
+      400
+     ],
+     "zone": "a-tree",
+     "zoneDistM": 7.9,
+     "bearingDeg": -60.4,
+     "rangeM": 39.9
+    },
+    {
+     "label": null,
+     "uu": [
+      7010,
+      -5930,
+      400
+     ],
+     "zone": "a-site",
+     "zoneDistM": 11.0,
+     "bearingDeg": -41.3,
+     "rangeM": 56.7
+    }
+   ]
+  },
+  {
+   "shareCode": "24b56fc3bc3b6f89",
+   "name": "Hard-Ascent \u2014 Mid to A Short, pre-aim",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 1946435,
+   "difficulties": [
+    "easy",
+    "hard"
+   ],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     2750,
+     -2190,
+     400
+    ],
+    "zone": "mid-top",
+    "yawRad": 1.5707963267948966
+   },
+   "enemyCount": 15,
+   "enemies": [
+    {
+     "label": null,
+     "uu": [
+      1230,
+      -5560,
+      200
+     ],
+     "zone": "mid-bottom",
+     "zoneDistM": 4.1,
+     "bearingDeg": -114.3,
+     "rangeM": 37.0
+    },
+    {
+     "label": null,
+     "uu": [
+      2410,
+      -5350,
+      400
+     ],
+     "zone": "mid-cubby",
+     "zoneDistM": 10.0,
+     "bearingDeg": -96.1,
+     "rangeM": 31.8
+    },
+    {
+     "label": null,
+     "uu": [
+      2710,
+      -5350,
+      400
+     ],
+     "zone": "mid-cubby",
+     "zoneDistM": 7.1,
+     "bearingDeg": -90.7,
+     "rangeM": 31.6
+    },
+    {
+     "label": null,
+     "uu": [
+      3380,
+      -5440,
+      400
+     ],
+     "zone": "mid-cubby",
+     "zoneDistM": 3.1,
+     "bearingDeg": -79.0,
+     "rangeM": 33.1
+    },
+    {
+     "label": null,
+     "uu": [
+      3750,
+      -4940,
+      400
+     ],
+     "zone": "mid-cubby",
+     "zoneDistM": 4.1,
+     "bearingDeg": -70.0,
+     "rangeM": 29.3
+    },
+    {
+     "label": null,
+     "uu": [
+      3750,
+      -4640,
+      600
+     ],
+     "zone": "mid-cubby",
+     "zoneDistM": 6.1,
+     "bearingDeg": -67.8,
+     "rangeM": 26.5
+    },
+    {
+     "label": null,
+     "uu": [
+      3050,
+      -4660,
+      400
+     ],
+     "zone": "mid-cubby",
+     "zoneDistM": 5.8,
+     "bearingDeg": -83.1,
+     "rangeM": 24.9
+    },
+    {
+     "label": null,
+     "uu": [
+      4460,
+      -6340,
+      400
+     ],
+     "zone": "a-tree",
+     "zoneDistM": 6.2,
+     "bearingDeg": -67.6,
+     "rangeM": 44.9
+    },
+    {
+     "label": null,
+     "uu": [
+      4500,
+      -6780,
+      551
+     ],
+     "zone": "a-tree",
+     "zoneDistM": 9.9,
+     "bearingDeg": -69.1,
+     "rangeM": 49.1
+    },
+    {
+     "label": null,
+     "uu": [
+      3410,
+      -6330,
+      400
+     ],
+     "zone": "a-tree",
+     "zoneDistM": 6.9,
+     "bearingDeg": -80.9,
+     "rangeM": 41.9
+    },
+    {
+     "label": null,
+     "uu": [
+      3160,
+      -5770,
+      400
+     ],
+     "zone": "mid-cubby",
+     "zoneDistM": 6.8,
+     "bearingDeg": -83.5,
+     "rangeM": 36.0
+    },
+    {
+     "label": null,
+     "uu": [
+      4720,
+      -6340,
+      400
+     ],
+     "zone": "a-tree",
+     "zoneDistM": 8.4,
+     "bearingDeg": -64.6,
+     "rangeM": 45.9
+    },
+    {
+     "label": null,
+     "uu": [
+      7030,
+      -6860,
+      500
+     ],
+     "zone": "a-site",
+     "zoneDistM": 9.1,
+     "bearingDeg": -47.5,
+     "rangeM": 63.3
+    },
+    {
+     "label": null,
+     "uu": [
+      4720,
+      -5660,
+      400
+     ],
+     "zone": "a-tree",
+     "zoneDistM": 7.9,
+     "bearingDeg": -60.4,
+     "rangeM": 39.9
+    },
+    {
+     "label": null,
+     "uu": [
+      7010,
+      -5930,
+      400
+     ],
+     "zone": "a-site",
+     "zoneDistM": 11.0,
+     "bearingDeg": -41.3,
+     "rangeM": 56.7
+    }
+   ]
+  },
+  {
+   "shareCode": "a3739c3c564e4f59",
+   "name": "Ascent drill miss and its gone",
+   "openAimType": "aim",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     1170,
+     -7890,
+     300
+    ],
+    "zone": "mid-market",
+    "yawRad": 4.695
+   },
+   "enemyCount": 0,
+   "enemies": []
+  },
+  {
+   "shareCode": "d91e59534def4218",
+   "name": "Ascent drill",
+   "openAimType": "moment",
+   "playerRole": "attacker",
+   "enemyMeaning": "defender-holds",
+   "playCount": 0,
+   "difficulties": [],
+   "endsOnDeath": true,
+   "player": {
+    "uu": [
+     6230,
+     -8060,
+     800
+    ],
+    "zone": "a-rafters",
+    "yawRad": 4.677
+   },
+   "enemyCount": 2,
+   "enemies": [
+    {
+     "label": "Rusher 1",
+     "uu": [
+      5940,
+      -5420,
+      430
+     ],
+     "zone": "a-main",
+     "zoneDistM": 9.4,
+     "bearingDeg": 96.3,
+     "rangeM": 26.6
+    },
+    {
+     "label": "Peeker 3",
+     "uu": [
+      6020,
+      -5480,
+      430
+     ],
+     "zone": "a-main",
+     "zoneDistM": 10.4,
+     "bearingDeg": 94.7,
+     "rangeM": 25.9
+    }
+   ]
+  },
+  {
+   "shareCode": "9cf512171468e50f",
+   "name": "Ascent MID HOLD SNIPERS",
+   "openAimType": "hold",
+   "playerRole": "defender-hold",
+   "enemyMeaning": "attacker-peekers",
+   "playCount": 0,
+   "difficulties": [
+    "easy",
+    "hard"
+   ],
+   "endsOnDeath": false,
+   "player": {
+    "uu": [
+     820,
+     -5810,
+     200
+    ],
+    "zone": "mid-bottom",
+    "yawRad": 4.957
+   },
+   "enemyCount": 2,
+   "enemies": [
+    {
+     "label": "Copycat 1",
+     "uu": [
+      2660,
+      -2170,
+      430
+     ],
+     "zone": "mid-top",
+     "zoneDistM": 1.0,
+     "bearingDeg": 63.2,
+     "rangeM": 40.8
+    },
+    {
+     "label": "Copycat 2",
+     "uu": [
+      110,
+      -4170,
+      230
+     ],
+     "zone": "mid-link",
+     "zoneDistM": 7.5,
+     "bearingDeg": 113.4,
+     "rangeM": 17.9
+    }
+   ]
+  }
+ ]
+}

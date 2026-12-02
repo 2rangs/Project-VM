@@ -63,7 +63,7 @@ export function outcomeFromSeries(c: CareerState, f: Fixture, view: SeriesView):
     winner: view.winner === 'A' ? c.userTeamId : opp,
     mapsWon: orient(view.score.A, view.score.B),
     // Per-player kills/deaths from the engine (series-session) → form and the season line.
-    maps: view.games.map((g) => ({ map: g.map, score: orient(g.score.A, g.score.B), ...(g.overtime ? { overtime: true } : {}), ...(g.players ? { players: g.players } : {}) })),
+    maps: view.games.map((g) => ({ map: g.map, score: orient(g.score.A, g.score.B), ...(g.overtime ? { overtime: true } : {}), ...(g.players ? { players: g.players } : {}), ...(g.box ? { box: g.box } : {}) })),
     source: 'user',
     lineups: userHome ? { home: lineups.user, away: lineups.opp } : { home: lineups.opp, away: lineups.user },
   };

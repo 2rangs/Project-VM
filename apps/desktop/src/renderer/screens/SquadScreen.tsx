@@ -10,8 +10,41 @@ import { updateWorld } from '../career/store.ts';
 import { useCareer } from '../career/session.ts';
 import { assign, fogged, knowledgePct, playerView, range20, range200, scoutRows } from '../career/scouting.ts';
 import { DevChart, KnowledgeBadge, OwnPlayerPanel, RangeBar, ReportBox } from './scouting/parts.tsx';
+import { deriveRates } from '../../../../../packages/match-runner/src/box-score.ts';
 
 const DATASET = new Map(players().map((p) => [p.playerId, p]));
+
+const sPct = (x: number | null): string => (x === null ? '—' : `${Math.round(x * 100)}%`);
+const sNum = (x: number | null): string => (x === null ? '—' : String(Math.round(x)));
+
+/** A player's cumulative season box-score line (KAST / ADR / HS% / FK-FD / clutch), when played. */
+function SeasonBox({ playerId }: { playerId: string }) {
+  const t = useT();
+  const c = useCareer().career;
+  const line = c?.stats[playerId];
+  if (!line || line.maps === 0) return null;
+  const box = line.box;
+  const r = box ? deriveRates(box) : null;
+  const cell = (label: string, value: string) => (
+    <div className="season-stat"><span className="muted">{label}</span><b>{value}</b></div>
+  );
+  return (
+    <div className="pdetail-season" data-testid="player-season-box">
+      <div className="attr-grouplabel">{t('box.season')} <span className="muted small">{c!.season.season}</span></div>
+      <div className="season-grid">
+        {cell(t('col.maps'), String(line.maps))}
+        {cell('K/D', `${line.kills}/${line.deaths}`)}
+        {cell(t('box.kast'), r ? sPct(r.kast) : '—')}
+        {cell(t('box.adr'), r ? sNum(r.adr) : '—')}
+        {cell(t('box.hs'), r ? sPct(r.hsPct) : '—')}
+        {cell(t('box.fkfd'), box ? `${box.firstKills}/${box.firstDeaths}` : '—')}
+        {cell(t('box.clutch'), box && box.clutch.attempts > 0 ? `${box.clutch.wins}/${box.clutch.attempts}` : '—')}
+        {cell(t('box.trade'), box ? String(box.tradeKills) : '—')}
+      </div>
+      {box && <p className="muted small">{t('box.kastNote')}</p>}
+    </div>
+  );
+}
 
 /** A player row: the dataset's view of a real player, or a generated one, as the career world has them now. */
 export interface SquadRow extends JoinedPlayer {
@@ -94,6 +127,7 @@ export function PlayerDetail({ p, w }: { p: SquadRow; w: World }) {
         </div>
       </div>
       <ContractPanel playerId={p.playerId} />
+      <SeasonBox playerId={p.playerId} />
       <div className="agentpool">
         <div className="muted small">{t('squad.agentPool', { n: p.agentPool.length })}</div>
         <div className="chips">{p.agentPool.slice(0, 14).map((a) => <span key={a} className="chip">{a}</span>)}{p.agentPool.length > 14 && <span className="chip muted">+{p.agentPool.length - 14}</span>}</div>
@@ -139,6 +173,7 @@ function FoggedDetail({ p, w }: { p: SquadRow; w: World }) {
         </div>
       </div>
       <ContractPanel playerId={p.playerId} />
+      <SeasonBox playerId={p.playerId} />
       {!own && <ReportBox w={w} playerId={p.playerId} />}
       {!own && <ScoutThisPlayer w={w} playerId={p.playerId} />}
       <OwnPlayerPanel p={p.world} />

@@ -31,6 +31,8 @@
 //   --gaze             gaze model on (SimConfig.gaze: turn-rate gaze, peek points, Fitts aim time)
 //   --no-buy-phase     players start where the match sets them (no buy-phase movement)
 //   --plant-tactics    plant spots, post-plant and retake plans (MatchConfig.plantTactics, off by default)
+//   --map-aware-retake post-plant guard pre-aim scales with the site's retake geometry
+//                      (MatchConfig.mapAwareRetake, off by default; needs --gaze --plant-tactics)
 //   --style            per-player movement style on, every part (now the default; flag is a no-op)
 //   --no-style         every player moves the executor's one way (no per-player movement style)
 //   --style-off LIST   switch parts of the movement style off: lanes,spacing,routes,checks,lurk
@@ -39,8 +41,18 @@
 //   --abilities        agent abilities on (default off — as the desktop game plays today)
 //   --information      information layer on (MatchConfig.informationLayer; default off)
 //   --eco-stack        eco-defence pre-contact stack on (MatchConfig.ecoDefenseStack; default off)
-//   --saver-hunt       attack post-plant saver hunt on (MatchConfig.saverHunt; default off): 1-2 guns
-//                      leave the spike to dig out a hidden saver when a retake is read as abandoned
+//   --no-wall-sight    wall-aware LoS OFF (MatchConfig.wallSight=false): the pre-fix node-snap path
+//   --wall-sight       wall-aware LoS ON (now the default; flag is explicit)
+//   --utility-intel    IGL utility-intel hypothesis on (MatchConfig.utilityIntel; default off):
+//                      reads skill sounds/footsteps/sight into an explicit per-site headcount
+//                      hypothesis and steers the pre-plant attack call toward the thin site
+//   --saver-hunt       force attack post-plant saver hunt ON (MatchConfig.saverHunt): 1-2 guns
+//                      leave the spike to dig out a hidden saver when a retake is read as abandoned.
+//                      Unset, the engine defaults it ON for own geometry and OFF on Ascent.
+//   --no-saver-hunt    force saver hunt OFF (the pre-gate behaviour on every map)
+//   --forward-holds    forward defensive holds on (MatchConfig.forwardHolds; default off): a subset
+//                      of defenders start on a forward off-site angle (open-aim) instead of stacking
+//                      on the site, chosen per round by role / economy / count / opponent
 //   --comp-tactics     comp-/map-aware tactics on (MatchConfig.compTactics; default off): the attack's
 //                      full-buy site choice is tilted by the map's cited plant-site prior, and each
 //                      team's comp utility budget tilts its mid/split + fake weights (comp-tactics.ts)
@@ -236,9 +248,10 @@ async function main(): Promise<void> {
   const t0 = Date.now();
   for (let i = 0; i < matches; i++) {
     const [teamA, teamB] = pairFor(i);
-    const config: MatchConfig = { teamA, teamB, map, seed: seedStart + i, collectStats: true, ...(args["gaze"] === true ? { gaze: true } : {}), ...(args["mid-control"] === true ? { midControl: true } : {}), ...(args["plant-tactics"] === true ? { plantTactics: true } : {}), ...(args["sound"] === true ? { soundDetail: true } : {}), ...(args["no-buy-phase"] === true ? { buyPhase: false } : {}), ...(args["style"] === true ? { movementStyle: true } : args["no-style"] === true ? { movementStyle: false } : args["style-off"] ? { movementStyle: Object.fromEntries(String(args["style-off"]).split(",").map((k) => [k.trim(), false])) } : {}), ...(tuning ? { tuning } : {}), ...(maxRounds ? { maxRounds } : {}), ...(enableAbilities ? { enableAbilities: true } : {}), ...(args["ult-orbs"] === true ? { ultOrbs: true } : {}), ...(ownGeometry ? { geometry: "own" as const } : {}), ...(economy ? { economy } : {}), ...(args["no-weapon-modes"] === true ? { weaponModes: false } : args["weapon-modes"] === true ? { weaponModes: true } : {}), ...(args["information"] === true ? { informationLayer: true } : {}), ...(args["eco-stack"] === true ? { ecoDefenseStack: true } : {}), ...(args["saver-hunt"] === true ? { saverHunt: true } : {}), ...(args["comp-tactics"] === true ? { compTactics: true } : {}), ...(comps ? { comps } : {}) };
+    const config: MatchConfig = { teamA, teamB, map, seed: seedStart + i, collectStats: true, boxScore: true, ...(args["gaze"] === true ? { gaze: true } : {}), ...(args["mid-control"] === true ? { midControl: true } : {}), ...(args["plant-tactics"] === true ? { plantTactics: true } : {}), ...(args["map-aware-retake"] === true ? { mapAwareRetake: true } : {}), ...(args["sound"] === true ? { soundDetail: true } : {}), ...(args["no-buy-phase"] === true ? { buyPhase: false } : {}), ...(args["style"] === true ? { movementStyle: true } : args["no-style"] === true ? { movementStyle: false } : args["style-off"] ? { movementStyle: Object.fromEntries(String(args["style-off"]).split(",").map((k) => [k.trim(), false])) } : {}), ...(tuning ? { tuning } : {}), ...(maxRounds ? { maxRounds } : {}), ...(enableAbilities ? { enableAbilities: true } : {}), ...(args["ult-orbs"] === true ? { ultOrbs: true } : {}), ...(ownGeometry ? { geometry: "own" as const } : {}), ...(economy ? { economy } : {}), ...(args["no-weapon-modes"] === true ? { weaponModes: false } : args["weapon-modes"] === true ? { weaponModes: true } : {}), ...(args["information"] === true ? { informationLayer: true } : {}), ...(args["eco-stack"] === true ? { ecoDefenseStack: true } : {}), ...(args["no-wall-sight"] === true ? { wallSight: false } : args["wall-sight"] === true ? { wallSight: true } : {}), ...(args["saver-hunt"] === true ? { saverHunt: true } : args["no-saver-hunt"] === true ? { saverHunt: false } : {}), ...(args["forward-holds"] === true ? { forwardHolds: true } : {}), ...(args["utility-intel"] === true ? { utilityIntel: true } : {}), ...(args["comp-tactics"] === true ? { compTactics: true } : {}), ...(comps ? { comps } : {}) };
     const m = runMatch(config);
     if (m.wentToOvertime) otMatches++;
+    metrics.addMatch(m.boxScore); // report-only per-player box-score distributions
     const strength = { A: strengthOf(teamA), B: strengthOf(teamB) };
     for (const r of m.rounds) {
       const atk: TeamSlot = r.attacker;

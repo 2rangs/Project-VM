@@ -107,6 +107,9 @@ export interface MatchOptions {
   moodEffects?: boolean;
   aiManager?: boolean;
   timeoutsPerHalf?: number;
+  /** Simulate agent abilities (engine flag, default off; off = byte-identical default match). When on,
+   *  the round replay carries abilityUse events so the match screen can draw per-agent utility. */
+  enableAbilities?: boolean;
 }
 
 // ── Round decisions: WHY a round went the way it did. Mirrors match-runner
@@ -183,10 +186,23 @@ export interface LocalBannerPack {
   sounds?: Record<number, string>;
 }
 
-/** A map's committed geometry, as the 2D/3D view consumes it: zone graph + navigation roadmap.
- * Both are the raw parsed JSON of datasets/spatial/<id>/<id>.{navgraph,nav}.json; the renderer
- * casts them to its NavData / RoadmapData shapes. */
-export interface MapGeometryData { navgraph: unknown; roadmap: unknown }
+/** One traversal link the 2D tactical map draws (teleporter / zipline / rope / jump): endpoints in
+ * the roadmap's world units (game uu), as parsed from datasets/spatial/<id>/<id>.objects.json. */
+export interface MapTraversal {
+  id: string;
+  name: string;
+  kind: 'teleporter' | 'zipline' | 'rope' | 'jump' | string;
+  bidirectional: boolean;
+  from: { x: number; y: number; z?: number };
+  to: { x: number; y: number; z?: number };
+}
+
+/** A map's committed geometry, as the 2D/3D view consumes it: zone graph + navigation roadmap,
+ * plus the gameplay traversal links shown on the 2D map.
+ * navgraph/roadmap are the raw parsed JSON of datasets/spatial/<id>/<id>.{navgraph,nav}.json; the
+ * renderer casts them to its NavData / RoadmapData shapes. `traversals` is the subset of
+ * <id>.objects.json the map view draws (absent on maps with none, e.g. Ascent). */
+export interface MapGeometryData { navgraph: unknown; roadmap: unknown; traversals?: MapTraversal[] }
 
 export interface SimRunRequest {
   mapId: string;

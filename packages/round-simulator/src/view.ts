@@ -3,7 +3,7 @@ import type { AbilityState, MapObservation, ObservationState, ObservedEnemy, Sou
 import { DEFAULT_PARAMS, type PerceptionEngine, type PerceptionParams } from "@pv/perception-engine";
 import { spikeBlastRadiusUnits } from "@pv/game-rules";
 import { revealedEnemies, activeAreaDenials, deployedEffects, type AbilityCatalog, type AbilityEngine } from "@pv/ability-engine";
-import { buildBelief } from "@pv/decision-engine";
+import { buildBelief, buildUtilityIntelHypothesis } from "@pv/decision-engine";
 import { asAbilityId } from "@pv/shared-types";
 import type {
   AbilityInventory,
@@ -29,7 +29,8 @@ import type {
   ZonePath,
   ZoneType,
 } from "./policy-contract.js";
-import type { AbilityCue, PerceptionSnapshot, ShotCue, SimPlayer, SimState, Side } from "./types.js";
+import type { AbilityCue, PerceptionSnapshot, ShotCue, SimPlayer, SimState, Side, TeamHypothesis } from "./types.js";
+import { abilityIdentityTier } from "./situational.js";
 
 /**
  * Adapter exposing PV-4's SpatialEngine as PV-3's SpatialQuery (the dependency-inversion
@@ -177,6 +178,12 @@ export interface BuildViewOptions {
   readonly extraSounds?: NonNullable<PWorldExtras["extraSounds"]>;
   /** Loud sounds in the masking window (gunfire), for sound masking (sound detail). */
   readonly maskers?: NonNullable<PWorldExtras["maskers"]>;
+  /**
+   * Agent-slug → tactical role (controller / initiator / duelist / sentinel), for the identity a
+   * heard cast carries (utility-intel). Supplied by the match runner from game-data; absent in the
+   * bare simulator, where a heard cast's `role` stays null and the agent/kind tiers still apply.
+   */
+  readonly roleOf?: (agentId: string) => string | null | undefined;
 }
 type PWorldExtras = { extraSounds?: ReadonlyArray<{ kind: "landing" | "traversal"; position: { x: number; y: number; z: number }; teamId?: string; radiusUnits: number; levelDb: number }>; maskers?: ReadonlyArray<{ position: { x: number; y: number; z: number }; levelDb: number }> };
 
@@ -185,8 +192,12 @@ type PWorldExtras = { extraSounds?: ReadonlyArray<{ kind: "landing" | "traversal
  * game rule it is defined by — a running player is heard within the spike's blast radius
  * (@pv/game-rules SPIKE_RULES.blastRadiusM). One number, one place.
  */
-export function roundPerceptionParams(): PerceptionParams {
-  return { ...DEFAULT_PARAMS, hearing: { ...DEFAULT_PARAMS.hearing, footstepRadiusUnits: spikeBlastRadiusUnits() } };
+export function roundPerceptionParams(wallSight = false): PerceptionParams {
+  return {
+    ...DEFAULT_PARAMS,
+    vision: { ...DEFAULT_PARAMS.vision, wallSight },
+    hearing: { ...DEFAULT_PARAMS.hearing, footstepRadiusUnits: spikeBlastRadiusUnits() },
+  };
 }
 
 /**
@@ -256,18 +267,45 @@ function shotCueObservations(side: Side, state: SimState, opts: BuildViewOptions
  */
 function abilityCueObservations(side: Side, state: SimState, opts: BuildViewOptions): SoundObservation[] {
   if (!opts.abilityCues || opts.abilityCues.length === 0 || opts.elapsedMs === undefined) return [];
-  const best = new Map<string, SoundObservation>();
+  const roleOf = (agentId: string | null | undefined): string | null =>
+    agentId ? (opts.roleOf?.(agentId) ?? null) : null;
+  const best = new Map<string, { obs: SoundObservation; cue: AbilityCue }>();
   for (const c of opts.abilityCues) {
     const age = opts.elapsedMs - c.elapsedMs;
     if (c.observerSide !== side || age < 0 || age > CUE_OBSERVATION_WINDOW_MS) continue;
     const key = `${c.zoneId}:${c.channel}`;
     const prev = best.get(key);
     const heardAtMs = state.timeRemainingMs - age;
-    if (!prev || heardAtMs > prev.heardAtMs || (heardAtMs === prev.heardAtMs && c.confidence > prev.confidence)) {
-      best.set(key, { kind: "abilityCast", approxPosition: { ...c.zonePosition }, heardAtMs, confidence: c.confidence });
+    if (!prev || heardAtMs > prev.obs.heardAtMs || (heardAtMs === prev.obs.heardAtMs && c.confidence > prev.obs.confidence)) {
+      best.set(key, { obs: { kind: "abilityCast", approxPosition: { ...c.zonePosition }, heardAtMs, confidence: c.confidence }, cue: c });
     }
   }
-  return [...best.values()];
+  return [...best.values()].map(({ obs, cue }) => ({ ...obs, identity: abilityCueIdentity(cue, roleOf(cue.agentId)) }));
+}
+
+/**
+ * What a heard / seen ability cue reveals about its caster (utility-intel). A SEEN deployed effect
+ * (`sight`) is identifiable utility — the effect family and the agent that owns it register in full.
+ * A HEARD cast (`sound`) degrades by how clear it was (situational.abilityIdentityTier): close → the
+ * exact agent and ability; nearby → the effect family and the agent's role; faint → only that
+ * someone cast something in that zone. Localisation stays zone-level either way (DECISION-004: this
+ * is only what the cue carries, never ground truth).
+ */
+function abilityCueIdentity(cue: AbilityCue, role: string | null): SoundObservation["identity"] {
+  const kind = cue.effectType || null;
+  const agentId = cue.agentId ?? null;
+  const abilityId = cue.abilityId || null;
+  if (cue.channel === "sight") {
+    return { abilityKind: kind, role, agentId, abilityId };
+  }
+  switch (abilityIdentityTier(cue.confidence)) {
+    case "agent":
+      return { abilityKind: kind, role, agentId, abilityId };
+    case "role":
+      return { abilityKind: kind, role, agentId: null, abilityId: null };
+    default: // "cast" / "none": a faint cast says only that something was used here
+      return { abilityKind: null, role: null, agentId: null, abilityId: null };
+  }
 }
 
 /**
@@ -430,7 +468,7 @@ function economyStub(teamId: string, side: Side): TeamEconomyState {
  * Observation/belief only — never ground truth (DECISION-004). `tMs` is round-relative; the
  * match merger offsets it onto the match timeline (as it does for event timeMs).
  */
-export function toPerceptionSnapshot(view: PolicyView, spatial: SpatialQuery, tMs: number): PerceptionSnapshot {
+export function toPerceptionSnapshot(view: PolicyView, spatial: SpatialQuery, tMs: number, opts: { utilityIntel?: boolean } = {}): PerceptionSnapshot {
   const obs = view.observation;
   const observedEnemies = obs.visibleEnemies.map((e) => ({
     enemyId: e.playerId ?? null,
@@ -452,8 +490,42 @@ export function toPerceptionSnapshot(view: PolicyView, spatial: SpatialQuery, tM
     zone: spatial.nearestZone(a.approxPosition),
     kind: a.kind,
     tMsAgo: Math.max(0, obs.timestampMs - a.heardAtMs),
+    ...(a.identity ? { agentId: a.identity.agentId, abilityKind: a.identity.abilityKind, confidence: a.confidence } : {}),
   }));
-  return { tMs, roundNum: view.roundNumber ?? null, observedEnemies, beliefZones, sounds };
+  const hypothesis = opts.utilityIntel ? snapshotHypothesis(view, spatial) : undefined;
+  return { tMs, roundNum: view.roundNumber ?? null, observedEnemies, beliefZones, sounds, ...(hypothesis ? { hypothesis } : {}) };
+}
+
+/**
+ * Build the serialisable {@link TeamHypothesis} for a perception snapshot from the side's live
+ * observation + belief (decision-engine buildUtilityIntelHypothesis). Rebuilt here from the view
+ * (not read out of the policy) so the snapshot has no dependency on policy internals; priors
+ * (opponent read) are not available at this seam, so the read is from live cues only.
+ */
+function snapshotHypothesis(view: PolicyView, spatial: SpatialQuery): TeamHypothesis | undefined {
+  const h = buildUtilityIntelHypothesis(
+    {
+      observation: view.observation as unknown as SharedObservationState,
+      belief: view.belief as unknown as SharedBeliefState,
+      side: view.side,
+      spikePlanted: view.spike.phase === "planted",
+      knownEnemyAlive: view.knownEnemyAliveCount,
+      roundNumber: view.roundNumber ?? 1,
+    },
+    spatial as unknown as SharedSpatialQuery,
+  );
+  if (h.evidence.length === 0 && h.headcounts.length === 0) return undefined;
+  const evidenceZones = [...new Set(h.evidence.map((e) => e.zone).filter((z) => z.length > 0))].slice(0, 8);
+  // Structured, ASCII-only: the Korean sentence is rebuilt in the renderer (never serialized here).
+  return {
+    planHint: h.planHint,
+    targetRegion: h.targetRegion,
+    stackedRegion: h.stackedRegion,
+    confidence: h.confidence,
+    headcounts: h.headcounts.map((c) => ({ region: c.region, low: c.low, high: c.high, estimate: c.estimate })),
+    located: h.locatedAgents.map((l) => ({ agentId: l.agentId, abilityKind: l.abilityKind, region: l.region, zone: l.zone })),
+    evidenceZones,
+  };
 }
 
 // Local perception-world builder (mirror of simulator's; kept here so view is self-contained).

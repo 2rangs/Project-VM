@@ -15,7 +15,7 @@ import { mapDisplayName, mapTransform } from '../shared/maps.ts';
 import { mergeMatch, type RawMatch } from '../shared/match-merge.ts';
 import {
   IPC, type SessionCommand, type SessionReply, type SessionStartRequest, type SessionState,
-  type SimProgress, type SimRunRequest, type SimResult, type MapGeometryData,
+  type SimProgress, type SimRunRequest, type SimResult, type MapGeometryData, type MapTraversal,
 } from '../shared/ipc.ts';
 // [series]
 import { SeriesHost } from './series-host.ts';
@@ -242,9 +242,35 @@ ipcMain.handle(IPC.mapData, async (_e, mapId: string): Promise<MapGeometryData |
       readFile(path.join(dir, `${safe}.navgraph.json`), 'utf8').then(JSON.parse),
       readFile(path.join(dir, `${safe}.nav.json`), 'utf8').then(JSON.parse),
     ]);
-    return { navgraph, roadmap };
+    // Gameplay traversal links for the 2D map (teleporter / zipline / rope / jump). Optional: a map
+    // with no objects file, or none, just yields none — the geometry still loads.
+    const traversals = await readTraversals(path.join(dir, `${safe}.objects.json`));
+    return { navgraph, roadmap, traversals };
   } catch { return null; }
 });
+
+/** Parse the traversal subset of a map's objects.json; [] on any problem (optional data). */
+async function readTraversals(file: string): Promise<MapTraversal[]> {
+  try {
+    const raw = JSON.parse(await readFile(file, 'utf8')) as { traversals?: unknown };
+    const list = Array.isArray(raw.traversals) ? raw.traversals : [];
+    const out: MapTraversal[] = [];
+    for (const t of list as Array<Record<string, unknown>>) {
+      const from = t.from as { x?: unknown; y?: unknown; z?: unknown } | undefined;
+      const to = t.to as { x?: unknown; y?: unknown; z?: unknown } | undefined;
+      if (!from || !to || typeof from.x !== 'number' || typeof from.y !== 'number' || typeof to.x !== 'number' || typeof to.y !== 'number') continue;
+      out.push({
+        id: String(t.id ?? ''),
+        name: String(t.name ?? ''),
+        kind: String(t.kind ?? 'link'),
+        bidirectional: t.bidirectional === true,
+        from: { x: from.x, y: from.y, z: typeof from.z === 'number' ? from.z : undefined },
+        to: { x: to.x, y: to.y, z: typeof to.z === 'number' ? to.z : undefined },
+      });
+    }
+    return out;
+  } catch { return []; }
+}
 
 // User-supplied loading banners: apps/desktop/assets/banners/<pack>/<stage>.<ext> (gitignored). The app
 // never downloads or ships banner media; it only plays what the user has put there themselves.
@@ -315,7 +341,7 @@ ipcMain.handle(IPC.mediaFile, async (_e, kind: string, file: string): Promise<Ui
 // User model packs (local-only, FM face-pack style): pack.json + glTF files the user drops into
 // assets/user-models/ (dev) or the installed app's userData/mods/models/. The app NEVER downloads,
 // ships or commits these — it only loads what the user put there. Read-only; paths are sanitised.
-const PACK_FILE = /^(?:[\w-]{1,40}\/){0,2}[\w.-]{1,60}\.(glb|gltf|bin|png|jpg|jpeg|webp|ktx2)$/i;
+const PACK_FILE = /^(?:[\w-]{1,60}\/){0,3}[\w.-]{1,64}\.(glb|gltf|bin|png|jpg|jpeg|webp|ktx2|tga)$/i;
 function packDirs(): string[] {
   if (process.env.PV_USER_MODELS_DIR) return [process.env.PV_USER_MODELS_DIR];
   const dirs = [path.join(app.getAppPath(), 'assets', 'user-models'), path.join(dirname, '..', '..', 'assets', 'user-models')];

@@ -299,6 +299,14 @@ const hasOwn = (ctx: Ctx, zone: ZoneId, family: UtilityFamily): boolean =>
  * abilities chain into a longer delay instead of being stacked on one moment.
  */
 export function stallWants(ctx: Ctx): UtilityWant[] {
+  // The attack AFTER the plant does not stall the defenders' retake. Walling off the approach
+  // zones (fire / smoke on the lanes the retake comes through) is self-defeating: it keeps the
+  // defense out of the site it is about to lose, so the round that should have been a contested
+  // retake ends as a quiet save + detonation instead. Real post-plant attack utility denies the
+  // DEFUSE itself (defuseDenyWants, spike-targeted and contact-gated), not the walkways. Letting
+  // the retake arrive is what produces the defuses and trims the save-detonations.
+  const v = ctx.view;
+  if (v.side === "attack" && (v.spike.phase === "planted" || v.spike.phase === "defusing")) return [];
   const wants: UtilityWant[] = [];
   for (const [zone, ev] of [...ctx.evidence.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
     if (ev < STALL_EVIDENCE_MIN) continue;

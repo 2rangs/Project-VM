@@ -1,0 +1,1230 @@
+{
+ "source": "open-aim attacker drills (defender-holds); derived by tools/open-aim-import/forward_holds.py",
+ "note": "Zone-level forward (off-site) defensive hold candidates per map/site, drill-weighted. Engine aim for a forward zone is derived (the zone it is reached through), not taken from these bearings.",
+ "maps": {
+  "abyss": {
+   "drills": 6,
+   "offSiteShare": 0.6,
+   "sites": {
+    "A": [
+     {
+      "zone": "a-main",
+      "site": "A",
+      "forward": true,
+      "points": 12,
+      "drills": 2,
+      "bearingMeanDeg": -43.2,
+      "bearingSpreadDeg": 43.1,
+      "rangeMedianM": 26.7
+     },
+     {
+      "zone": "a-site",
+      "site": "A",
+      "forward": false,
+      "points": 12,
+      "drills": 2,
+      "bearingMeanDeg": -59.9,
+      "bearingSpreadDeg": 23.7,
+      "rangeMedianM": 48.2
+     },
+     {
+      "zone": "a-tower",
+      "site": "A",
+      "forward": true,
+      "points": 8,
+      "drills": 2,
+      "bearingMeanDeg": -74.0,
+      "bearingSpreadDeg": 16.0,
+      "rangeMedianM": 37.0
+     },
+     {
+      "zone": "a-bridge",
+      "site": "A",
+      "forward": true,
+      "points": 6,
+      "drills": 2,
+      "bearingMeanDeg": -47.4,
+      "bearingSpreadDeg": 17.1,
+      "rangeMedianM": 47.0
+     },
+     {
+      "zone": "a-lobby",
+      "site": "A",
+      "forward": true,
+      "points": 2,
+      "drills": 2,
+      "bearingMeanDeg": -78.5,
+      "bearingSpreadDeg": 0.0,
+      "rangeMedianM": 10.0
+     },
+     {
+      "zone": "a-security",
+      "site": "A",
+      "forward": true,
+      "points": 2,
+      "drills": 2,
+      "bearingMeanDeg": -64.9,
+      "bearingSpreadDeg": 0.0,
+      "rangeMedianM": 69.6
+     }
+    ],
+    "B": [
+     {
+      "zone": "b-link",
+      "site": "B",
+      "forward": true,
+      "points": 16,
+      "drills": 4,
+      "bearingMeanDeg": -117.3,
+      "bearingSpreadDeg": 52.7,
+      "rangeMedianM": 60.2
+     },
+     {
+      "zone": "b-site",
+      "site": "B",
+      "forward": false,
+      "points": 14,
+      "drills": 2,
+      "bearingMeanDeg": -111.4,
+      "bearingSpreadDeg": 26.3,
+      "rangeMedianM": 40.6
+     },
+     {
+      "zone": "b-danger",
+      "site": "B",
+      "forward": true,
+      "points": 6,
+      "drills": 2,
+      "bearingMeanDeg": -134.9,
+      "bearingSpreadDeg": 24.0,
+      "rangeMedianM": 35.3
+     },
+     {
+      "zone": "b-tower",
+      "site": "B",
+      "forward": true,
+      "points": 6,
+      "drills": 2,
+      "bearingMeanDeg": -98.9,
+      "bearingSpreadDeg": 14.2,
+      "rangeMedianM": 52.9
+     },
+     {
+      "zone": "b-main",
+      "site": "B",
+      "forward": true,
+      "points": 4,
+      "drills": 2,
+      "bearingMeanDeg": -128.5,
+      "bearingSpreadDeg": 8.2,
+      "rangeMedianM": 16.8
+     },
+     {
+      "zone": "b-nest",
+      "site": "B",
+      "forward": true,
+      "points": 4,
+      "drills": 2,
+      "bearingMeanDeg": -156.6,
+      "bearingSpreadDeg": 6.7,
+      "rangeMedianM": 25.4
+     }
+    ]
+   }
+  },
+  "ascent": {
+   "drills": 9,
+   "offSiteShare": 0.455,
+   "sites": {
+    "A": [
+     {
+      "zone": "a-site",
+      "site": "A",
+      "forward": false,
+      "points": 14,
+      "drills": 4,
+      "bearingMeanDeg": -59.4,
+      "bearingSpreadDeg": 37.6,
+      "rangeMedianM": 47.2
+     },
+     {
+      "zone": "a-tree",
+      "site": "A",
+      "forward": true,
+      "points": 12,
+      "drills": 4,
+      "bearingMeanDeg": -70.6,
+      "bearingSpreadDeg": 20.7,
+      "rangeMedianM": 43.4
+     },
+     {
+      "zone": "a-main",
+      "site": "A",
+      "forward": true,
+      "points": 8,
+      "drills": 3,
+      "bearingMeanDeg": -48.2,
+      "bearingSpreadDeg": 176.6,
+      "rangeMedianM": 27.1
+     },
+     {
+      "zone": "a-rafters",
+      "site": "A",
+      "forward": true,
+      "points": 6,
+      "drills": 2,
+      "bearingMeanDeg": -74.2,
+      "bearingSpreadDeg": 3.4,
+      "rangeMedianM": 51.2
+     },
+     {
+      "zone": "a-wine",
+      "site": "A",
+      "forward": true,
+      "points": 4,
+      "drills": 2,
+      "bearingMeanDeg": -30.9,
+      "bearingSpreadDeg": 4.7,
+      "rangeMedianM": 26.5
+     }
+    ],
+    "B": [
+     {
+      "zone": "b-site",
+      "site": "B",
+      "forward": false,
+      "points": 25,
+      "drills": 3,
+      "bearingMeanDeg": -81.7,
+      "bearingSpreadDeg": 53.0,
+      "rangeMedianM": 37.8
+     },
+     {
+      "zone": "b-main",
+      "site": "B",
+      "forward": true,
+      "points": 17,
+      "drills": 3,
+      "bearingMeanDeg": -54.5,
+      "bearingSpreadDeg": 48.0,
+      "rangeMedianM": 17.5
+     },
+     {
+      "zone": "b-boathouse",
+      "site": "B",
+      "forward": true,
+      "points": 4,
+      "drills": 1,
+      "bearingMeanDeg": -129.8,
+      "bearingSpreadDeg": 9.9,
+      "rangeMedianM": 36.5
+     }
+    ]
+   }
+  },
+  "bind": {
+   "drills": 6,
+   "offSiteShare": 0.618,
+   "sites": {
+    "A": [
+     {
+      "zone": "a-site",
+      "site": "A",
+      "forward": false,
+      "points": 24,
+      "drills": 4,
+      "bearingMeanDeg": -1.2,
+      "bearingSpreadDeg": 43.7,
+      "rangeMedianM": 42.9
+     },
+     {
+      "zone": "a-bath",
+      "site": "A",
+      "forward": true,
+      "points": 22,
+      "drills": 4,
+      "bearingMeanDeg": 12.7,
+      "bearingSpreadDeg": 54.6,
+      "rangeMedianM": 29.5
+     },
+     {
+      "zone": "a-lamps",
+      "site": "A",
+      "forward": true,
+      "points": 8,
+      "drills": 4,
+      "bearingMeanDeg": -27.2,
+      "bearingSpreadDeg": 38.0,
+      "rangeMedianM": 42.7
+     },
+     {
+      "zone": "a-teleporter",
+      "site": "A",
+      "forward": true,
+      "points": 8,
+      "drills": 4,
+      "bearingMeanDeg": -21.7,
+      "bearingSpreadDeg": 28.4,
+      "rangeMedianM": 38.5
+     },
+     {
+      "zone": "a-tower",
+      "site": "A",
+      "forward": true,
+      "points": 6,
+      "drills": 4,
+      "bearingMeanDeg": -5.5,
+      "bearingSpreadDeg": 37.1,
+      "rangeMedianM": 58.1
+     },
+     {
+      "zone": "a-cubby",
+      "site": "A",
+      "forward": true,
+      "points": 4,
+      "drills": 2,
+      "bearingMeanDeg": -37.5,
+      "bearingSpreadDeg": 7.2,
+      "rangeMedianM": 24.3
+     }
+    ],
+    "B": [
+     {
+      "zone": "b-site",
+      "site": "B",
+      "forward": false,
+      "points": 23,
+      "drills": 2,
+      "bearingMeanDeg": -6.4,
+      "bearingSpreadDeg": 57.9,
+      "rangeMedianM": 51.7
+     },
+     {
+      "zone": "b-garden",
+      "site": "B",
+      "forward": true,
+      "points": 8,
+      "drills": 2,
+      "bearingMeanDeg": -17.5,
+      "bearingSpreadDeg": 55.9,
+      "rangeMedianM": 33.1
+     },
+     {
+      "zone": "b-elbow",
+      "site": "B",
+      "forward": true,
+      "points": 5,
+      "drills": 2,
+      "bearingMeanDeg": -18.4,
+      "bearingSpreadDeg": 35.6,
+      "rangeMedianM": 44.2
+     },
+     {
+      "zone": "b-window",
+      "site": "B",
+      "forward": true,
+      "points": 6,
+      "drills": 1,
+      "bearingMeanDeg": -34.9,
+      "bearingSpreadDeg": 31.5,
+      "rangeMedianM": 33.2
+     },
+     {
+      "zone": "b-exit",
+      "site": "B",
+      "forward": true,
+      "points": 3,
+      "drills": 1,
+      "bearingMeanDeg": -5.8,
+      "bearingSpreadDeg": 4.9,
+      "rangeMedianM": 21.5
+     },
+     {
+      "zone": "b-hall",
+      "site": "B",
+      "forward": true,
+      "points": 2,
+      "drills": 1,
+      "bearingMeanDeg": -14.3,
+      "bearingSpreadDeg": 3.5,
+      "rangeMedianM": 64.7
+     },
+     {
+      "zone": "b-teleporter",
+      "site": "B",
+      "forward": true,
+      "points": 2,
+      "drills": 1,
+      "bearingMeanDeg": -32.2,
+      "bearingSpreadDeg": 8.8,
+      "rangeMedianM": 25.5
+     },
+     {
+      "zone": "b-fountain",
+      "site": "B",
+      "forward": true,
+      "points": 1,
+      "drills": 1,
+      "bearingMeanDeg": -79.8,
+      "bearingSpreadDeg": null,
+      "rangeMedianM": 24.8
+     },
+     {
+      "zone": "b-short",
+      "site": "B",
+      "forward": true,
+      "points": 1,
+      "drills": 1,
+      "bearingMeanDeg": -50.5,
+      "bearingSpreadDeg": null,
+      "rangeMedianM": 19.8
+     }
+    ]
+   }
+  },
+  "haven": {
+   "drills": 10,
+   "offSiteShare": 0.597,
+   "sites": {
+    "A": [
+     {
+      "zone": "a-lobby",
+      "site": "A",
+      "forward": true,
+      "points": 18,
+      "drills": 7,
+      "bearingMeanDeg": -56.3,
+      "bearingSpreadDeg": 60.2,
+      "rangeMedianM": 23.8
+     },
+     {
+      "zone": "a-site",
+      "site": "A",
+      "forward": false,
+      "points": 35,
+      "drills": 5,
+      "bearingMeanDeg": -54.6,
+      "bearingSpreadDeg": 23.4,
+      "rangeMedianM": 58.0
+     },
+     {
+      "zone": "a-long",
+      "site": "A",
+      "forward": true,
+      "points": 24,
+      "drills": 5,
+      "bearingMeanDeg": -40.6,
+      "bearingSpreadDeg": 26.2,
+      "rangeMedianM": 44.9
+     },
+     {
+      "zone": "a-tower",
+      "site": "A",
+      "forward": true,
+      "points": 14,
+      "drills": 5,
+      "bearingMeanDeg": -61.1,
+      "bearingSpreadDeg": 9.7,
+      "rangeMedianM": 69.3
+     },
+     {
+      "zone": "a-link",
+      "site": "A",
+      "forward": true,
+      "points": 7,
+      "drills": 5,
+      "bearingMeanDeg": -69.9,
+      "bearingSpreadDeg": 2.6,
+      "rangeMedianM": 64.4
+     },
+     {
+      "zone": "a-sewer",
+      "site": "A",
+      "forward": true,
+      "points": 11,
+      "drills": 3,
+      "bearingMeanDeg": -79.9,
+      "bearingSpreadDeg": 19.2,
+      "rangeMedianM": 40.6
+     }
+    ],
+    "C": [
+     {
+      "zone": "c-site",
+      "site": "C",
+      "forward": false,
+      "points": 30,
+      "drills": 4,
+      "bearingMeanDeg": -113.9,
+      "bearingSpreadDeg": 38.9,
+      "rangeMedianM": 45.2
+     },
+     {
+      "zone": "c-window",
+      "site": "C",
+      "forward": true,
+      "points": 14,
+      "drills": 4,
+      "bearingMeanDeg": -91.3,
+      "bearingSpreadDeg": 20.9,
+      "rangeMedianM": 43.5
+     },
+     {
+      "zone": "c-garage",
+      "site": "C",
+      "forward": true,
+      "points": 10,
+      "drills": 4,
+      "bearingMeanDeg": -84.4,
+      "bearingSpreadDeg": 37.8,
+      "rangeMedianM": 35.7
+     },
+     {
+      "zone": "c-cubby",
+      "site": "C",
+      "forward": true,
+      "points": 8,
+      "drills": 4,
+      "bearingMeanDeg": -120.8,
+      "bearingSpreadDeg": 24.8,
+      "rangeMedianM": 18.1
+     },
+     {
+      "zone": "c-link",
+      "site": "C",
+      "forward": true,
+      "points": 8,
+      "drills": 4,
+      "bearingMeanDeg": -92.2,
+      "bearingSpreadDeg": 24.4,
+      "rangeMedianM": 61.2
+     }
+    ],
+    "B": [
+     {
+      "zone": "b-site",
+      "site": "B",
+      "forward": false,
+      "points": 2,
+      "drills": 2,
+      "bearingMeanDeg": -63.6,
+      "bearingSpreadDeg": 0.0,
+      "rangeMedianM": 42.3
+     }
+    ]
+   }
+  },
+  "icebox": {
+   "drills": 5,
+   "offSiteShare": 0.658,
+   "sites": {
+    "A": [
+     {
+      "zone": "a-site",
+      "site": "A",
+      "forward": false,
+      "points": 17,
+      "drills": 2,
+      "bearingMeanDeg": 117.9,
+      "bearingSpreadDeg": 32.8,
+      "rangeMedianM": 45.1
+     },
+     {
+      "zone": "a-rafters",
+      "site": "A",
+      "forward": true,
+      "points": 9,
+      "drills": 2,
+      "bearingMeanDeg": 114.3,
+      "bearingSpreadDeg": 25.8,
+      "rangeMedianM": 55.3
+     },
+     {
+      "zone": "a-screen",
+      "site": "A",
+      "forward": true,
+      "points": 9,
+      "drills": 2,
+      "bearingMeanDeg": 100.0,
+      "bearingSpreadDeg": 22.5,
+      "rangeMedianM": 51.0
+     },
+     {
+      "zone": "a-nest",
+      "site": "A",
+      "forward": true,
+      "points": 7,
+      "drills": 1,
+      "bearingMeanDeg": 129.5,
+      "bearingSpreadDeg": 41.4,
+      "rangeMedianM": 29.7
+     },
+     {
+      "zone": "a-pipes",
+      "site": "A",
+      "forward": true,
+      "points": 2,
+      "drills": 1,
+      "bearingMeanDeg": 116.5,
+      "bearingSpreadDeg": 15.9,
+      "rangeMedianM": 20.9
+     }
+    ],
+    "B": [
+     {
+      "zone": "b-yellow",
+      "site": "B",
+      "forward": true,
+      "points": 16,
+      "drills": 3,
+      "bearingMeanDeg": 19.1,
+      "bearingSpreadDeg": 27.1,
+      "rangeMedianM": 43.3
+     },
+     {
+      "zone": "b-site",
+      "site": "B",
+      "forward": false,
+      "points": 13,
+      "drills": 3,
+      "bearingMeanDeg": 47.4,
+      "bearingSpreadDeg": 16.7,
+      "rangeMedianM": 43.4
+     },
+     {
+      "zone": "b-hall",
+      "site": "B",
+      "forward": true,
+      "points": 7,
+      "drills": 3,
+      "bearingMeanDeg": 61.8,
+      "bearingSpreadDeg": 32.1,
+      "rangeMedianM": 45.8
+     },
+     {
+      "zone": "b-orange",
+      "site": "B",
+      "forward": true,
+      "points": 7,
+      "drills": 3,
+      "bearingMeanDeg": 67.5,
+      "bearingSpreadDeg": 19.0,
+      "rangeMedianM": 31.2
+     },
+     {
+      "zone": "b-snowman",
+      "site": "B",
+      "forward": true,
+      "points": 3,
+      "drills": 3,
+      "bearingMeanDeg": 59.9,
+      "bearingSpreadDeg": 6.1,
+      "rangeMedianM": 59.0
+     },
+     {
+      "zone": "b-cubby",
+      "site": "B",
+      "forward": true,
+      "points": 9,
+      "drills": 2,
+      "bearingMeanDeg": 17.9,
+      "bearingSpreadDeg": 24.7,
+      "rangeMedianM": 26.6
+     },
+     {
+      "zone": "b-green",
+      "site": "B",
+      "forward": true,
+      "points": 6,
+      "drills": 2,
+      "bearingMeanDeg": 40.4,
+      "bearingSpreadDeg": 58.3,
+      "rangeMedianM": 19.6
+     },
+     {
+      "zone": "b-tube",
+      "site": "B",
+      "forward": true,
+      "points": 3,
+      "drills": 1,
+      "bearingMeanDeg": 63.9,
+      "bearingSpreadDeg": 11.1,
+      "rangeMedianM": 35.2
+     },
+     {
+      "zone": "b-back",
+      "site": "B",
+      "forward": true,
+      "points": 1,
+      "drills": 1,
+      "bearingMeanDeg": 74.2,
+      "bearingSpreadDeg": null,
+      "rangeMedianM": 50.8
+     }
+    ]
+   }
+  },
+  "lotus": {
+   "drills": 6,
+   "offSiteShare": 0.808,
+   "sites": {
+    "A": [
+     {
+      "zone": "a-link",
+      "site": "A",
+      "forward": true,
+      "points": 8,
+      "drills": 4,
+      "bearingMeanDeg": 25.3,
+      "bearingSpreadDeg": 18.3,
+      "rangeMedianM": 34.3
+     },
+     {
+      "zone": "a-stairs",
+      "site": "A",
+      "forward": true,
+      "points": 12,
+      "drills": 2,
+      "bearingMeanDeg": 22.3,
+      "bearingSpreadDeg": 11.4,
+      "rangeMedianM": 58.7
+     },
+     {
+      "zone": "a-root",
+      "site": "A",
+      "forward": true,
+      "points": 6,
+      "drills": 2,
+      "bearingMeanDeg": 37.3,
+      "bearingSpreadDeg": 7.9,
+      "rangeMedianM": 26.5
+     },
+     {
+      "zone": "a-rubble",
+      "site": "A",
+      "forward": true,
+      "points": 6,
+      "drills": 2,
+      "bearingMeanDeg": 61.5,
+      "bearingSpreadDeg": 15.0,
+      "rangeMedianM": 40.2
+     },
+     {
+      "zone": "a-site",
+      "site": "A",
+      "forward": false,
+      "points": 6,
+      "drills": 2,
+      "bearingMeanDeg": 40.4,
+      "bearingSpreadDeg": 9.9,
+      "rangeMedianM": 67.8
+     },
+     {
+      "zone": "a-door",
+      "site": "A",
+      "forward": true,
+      "points": 4,
+      "drills": 2,
+      "bearingMeanDeg": 44.0,
+      "bearingSpreadDeg": 12.2,
+      "rangeMedianM": 48.5
+     },
+     {
+      "zone": "a-hut",
+      "site": "A",
+      "forward": true,
+      "points": 2,
+      "drills": 2,
+      "bearingMeanDeg": 30.7,
+      "bearingSpreadDeg": 0.0,
+      "rangeMedianM": 67.0
+     }
+    ],
+    "B": [
+     {
+      "zone": "b-main",
+      "site": "B",
+      "forward": true,
+      "points": 12,
+      "drills": 2,
+      "bearingMeanDeg": -26.2,
+      "bearingSpreadDeg": 30.8,
+      "rangeMedianM": 22.6
+     },
+     {
+      "zone": "b-site",
+      "site": "B",
+      "forward": false,
+      "points": 6,
+      "drills": 2,
+      "bearingMeanDeg": 4.3,
+      "bearingSpreadDeg": 11.9,
+      "rangeMedianM": 35.6
+     },
+     {
+      "zone": "b-upper",
+      "site": "B",
+      "forward": true,
+      "points": 6,
+      "drills": 2,
+      "bearingMeanDeg": 4.0,
+      "bearingSpreadDeg": 12.3,
+      "rangeMedianM": 43.4
+     }
+    ],
+    "C": [
+     {
+      "zone": "c-main",
+      "site": "C",
+      "forward": true,
+      "points": 8,
+      "drills": 2,
+      "bearingMeanDeg": -39.0,
+      "bearingSpreadDeg": 13.3,
+      "rangeMedianM": 32.4
+     },
+     {
+      "zone": "c-site",
+      "site": "C",
+      "forward": false,
+      "points": 8,
+      "drills": 2,
+      "bearingMeanDeg": -32.8,
+      "bearingSpreadDeg": 11.7,
+      "rangeMedianM": 49.2
+     },
+     {
+      "zone": "c-bend",
+      "site": "C",
+      "forward": true,
+      "points": 6,
+      "drills": 2,
+      "bearingMeanDeg": -49.2,
+      "bearingSpreadDeg": 5.3,
+      "rangeMedianM": 46.4
+     },
+     {
+      "zone": "c-door",
+      "site": "C",
+      "forward": true,
+      "points": 4,
+      "drills": 2,
+      "bearingMeanDeg": -19.5,
+      "bearingSpreadDeg": 12.9,
+      "rangeMedianM": 26.1
+     },
+     {
+      "zone": "c-hall",
+      "site": "C",
+      "forward": true,
+      "points": 4,
+      "drills": 2,
+      "bearingMeanDeg": -24.3,
+      "bearingSpreadDeg": 5.9,
+      "rangeMedianM": 60.5
+     },
+     {
+      "zone": "c-link",
+      "site": "C",
+      "forward": true,
+      "points": 4,
+      "drills": 2,
+      "bearingMeanDeg": -15.5,
+      "bearingSpreadDeg": 10.6,
+      "rangeMedianM": 43.1
+     },
+     {
+      "zone": "c-mound",
+      "site": "C",
+      "forward": true,
+      "points": 2,
+      "drills": 2,
+      "bearingMeanDeg": -32.9,
+      "bearingSpreadDeg": 0.0,
+      "rangeMedianM": 7.7
+     }
+    ]
+   }
+  },
+  "pearl": {
+   "drills": 4,
+   "offSiteShare": 0.67,
+   "sites": {
+    "A": [
+     {
+      "zone": "a-dugout",
+      "site": "A",
+      "forward": true,
+      "points": 13,
+      "drills": 2,
+      "bearingMeanDeg": 7.5,
+      "bearingSpreadDeg": 41.2,
+      "rangeMedianM": 42.2
+     },
+     {
+      "zone": "a-main",
+      "site": "A",
+      "forward": true,
+      "points": 11,
+      "drills": 2,
+      "bearingMeanDeg": -1.7,
+      "bearingSpreadDeg": 60.5,
+      "rangeMedianM": 53.0
+     },
+     {
+      "zone": "a-restaurant",
+      "site": "A",
+      "forward": true,
+      "points": 7,
+      "drills": 2,
+      "bearingMeanDeg": -5.3,
+      "bearingSpreadDeg": 23.9,
+      "rangeMedianM": 28.5
+     },
+     {
+      "zone": "a-flowers",
+      "site": "A",
+      "forward": true,
+      "points": 6,
+      "drills": 2,
+      "bearingMeanDeg": -1.0,
+      "bearingSpreadDeg": 37.0,
+      "rangeMedianM": 70.2
+     },
+     {
+      "zone": "a-site",
+      "site": "A",
+      "forward": false,
+      "points": 4,
+      "drills": 2,
+      "bearingMeanDeg": 21.2,
+      "bearingSpreadDeg": 57.7,
+      "rangeMedianM": 18.3
+     },
+     {
+      "zone": "a-link",
+      "site": "A",
+      "forward": true,
+      "points": 3,
+      "drills": 2,
+      "bearingMeanDeg": 10.5,
+      "bearingSpreadDeg": 50.9,
+      "rangeMedianM": 45.5
+     },
+     {
+      "zone": "a-secret",
+      "site": "A",
+      "forward": true,
+      "points": 2,
+      "drills": 1,
+      "bearingMeanDeg": -13.7,
+      "bearingSpreadDeg": 1.4,
+      "rangeMedianM": 54.8
+     },
+     {
+      "zone": "a-art",
+      "site": "A",
+      "forward": true,
+      "points": 1,
+      "drills": 1,
+      "bearingMeanDeg": 9.4,
+      "bearingSpreadDeg": null,
+      "rangeMedianM": 39.4
+     }
+    ],
+    "B": [
+     {
+      "zone": "b-site",
+      "site": "B",
+      "forward": false,
+      "points": 13,
+      "drills": 2,
+      "bearingMeanDeg": -21.7,
+      "bearingSpreadDeg": 80.9,
+      "rangeMedianM": 65.7
+     },
+     {
+      "zone": "b-hall",
+      "site": "B",
+      "forward": true,
+      "points": 10,
+      "drills": 2,
+      "bearingMeanDeg": -30.9,
+      "bearingSpreadDeg": 54.7,
+      "rangeMedianM": 86.6
+     },
+     {
+      "zone": "b-link",
+      "site": "B",
+      "forward": true,
+      "points": 7,
+      "drills": 2,
+      "bearingMeanDeg": -43.5,
+      "bearingSpreadDeg": 21.4,
+      "rangeMedianM": 48.9
+     },
+     {
+      "zone": "b-tower",
+      "site": "B",
+      "forward": true,
+      "points": 4,
+      "drills": 2,
+      "bearingMeanDeg": -10.7,
+      "bearingSpreadDeg": 64.0,
+      "rangeMedianM": 64.9
+     },
+     {
+      "zone": "b-screen",
+      "site": "B",
+      "forward": true,
+      "points": 6,
+      "drills": 1,
+      "bearingMeanDeg": -9.5,
+      "bearingSpreadDeg": 21.0,
+      "rangeMedianM": 37.5
+     },
+     {
+      "zone": "b-main",
+      "site": "B",
+      "forward": true,
+      "points": 3,
+      "drills": 1,
+      "bearingMeanDeg": -35.3,
+      "bearingSpreadDeg": 25.9,
+      "rangeMedianM": 23.9
+     }
+    ]
+   }
+  },
+  "split": {
+   "drills": 6,
+   "offSiteShare": 0.68,
+   "sites": {
+    "A": [
+     {
+      "zone": "a-ramps",
+      "site": "A",
+      "forward": true,
+      "points": 12,
+      "drills": 2,
+      "bearingMeanDeg": -150.4,
+      "bearingSpreadDeg": 19.2,
+      "rangeMedianM": 33.2
+     },
+     {
+      "zone": "a-rafters",
+      "site": "A",
+      "forward": true,
+      "points": 6,
+      "drills": 2,
+      "bearingMeanDeg": -110.5,
+      "bearingSpreadDeg": 3.3,
+      "rangeMedianM": 37.7
+     },
+     {
+      "zone": "a-main",
+      "site": "A",
+      "forward": true,
+      "points": 4,
+      "drills": 2,
+      "bearingMeanDeg": -146.8,
+      "bearingSpreadDeg": 12.3,
+      "rangeMedianM": 12.9
+     },
+     {
+      "zone": "a-screens",
+      "site": "A",
+      "forward": true,
+      "points": 4,
+      "drills": 2,
+      "bearingMeanDeg": -98.2,
+      "bearingSpreadDeg": 2.7,
+      "rangeMedianM": 58.0
+     },
+     {
+      "zone": "a-back",
+      "site": "A",
+      "forward": true,
+      "points": 2,
+      "drills": 2,
+      "bearingMeanDeg": -96.6,
+      "bearingSpreadDeg": 0.1,
+      "rangeMedianM": 50.8
+     }
+    ],
+    "B": [
+     {
+      "zone": "b-rafters",
+      "site": "B",
+      "forward": true,
+      "points": 8,
+      "drills": 4,
+      "bearingMeanDeg": -107.8,
+      "bearingSpreadDeg": 66.6,
+      "rangeMedianM": 38.4
+     },
+     {
+      "zone": "b-tower",
+      "site": "B",
+      "forward": true,
+      "points": 12,
+      "drills": 2,
+      "bearingMeanDeg": -148.9,
+      "bearingSpreadDeg": 29.2,
+      "rangeMedianM": 29.6
+     },
+     {
+      "zone": "b-back",
+      "site": "B",
+      "forward": true,
+      "points": 8,
+      "drills": 2,
+      "bearingMeanDeg": -110.4,
+      "bearingSpreadDeg": 15.3,
+      "rangeMedianM": 49.1
+     },
+     {
+      "zone": "b-garage",
+      "site": "B",
+      "forward": true,
+      "points": 8,
+      "drills": 2,
+      "bearingMeanDeg": -149.0,
+      "bearingSpreadDeg": 31.3,
+      "rangeMedianM": 19.8
+     },
+     {
+      "zone": "b-site",
+      "site": "B",
+      "forward": false,
+      "points": 8,
+      "drills": 2,
+      "bearingMeanDeg": -121.0,
+      "bearingSpreadDeg": 31.7,
+      "rangeMedianM": 33.9
+     },
+     {
+      "zone": "b-stairs",
+      "site": "B",
+      "forward": true,
+      "points": 4,
+      "drills": 2,
+      "bearingMeanDeg": -121.7,
+      "bearingSpreadDeg": 3.6,
+      "rangeMedianM": 40.5
+     }
+    ]
+   }
+  },
+  "sunset": {
+   "drills": 7,
+   "offSiteShare": 0.65,
+   "sites": {
+    "A": [
+     {
+      "zone": "a-main",
+      "site": "A",
+      "forward": true,
+      "points": 7,
+      "drills": 4,
+      "bearingMeanDeg": -37.4,
+      "bearingSpreadDeg": 35.1,
+      "rangeMedianM": 14.6
+     },
+     {
+      "zone": "a-site",
+      "site": "A",
+      "forward": false,
+      "points": 16,
+      "drills": 3,
+      "bearingMeanDeg": 7.2,
+      "bearingSpreadDeg": 41.0,
+      "rangeMedianM": 23.2
+     },
+     {
+      "zone": "a-elbow",
+      "site": "A",
+      "forward": true,
+      "points": 14,
+      "drills": 3,
+      "bearingMeanDeg": 39.7,
+      "bearingSpreadDeg": 42.9,
+      "rangeMedianM": 31.7
+     },
+     {
+      "zone": "a-link",
+      "site": "A",
+      "forward": true,
+      "points": 13,
+      "drills": 3,
+      "bearingMeanDeg": -2.3,
+      "bearingSpreadDeg": 20.7,
+      "rangeMedianM": 38.8
+     },
+     {
+      "zone": "a-alley",
+      "site": "A",
+      "forward": true,
+      "points": 12,
+      "drills": 3,
+      "bearingMeanDeg": 16.4,
+      "bearingSpreadDeg": 24.8,
+      "rangeMedianM": 51.3
+     },
+     {
+      "zone": "a-lobby",
+      "site": "A",
+      "forward": true,
+      "points": 1,
+      "drills": 1,
+      "bearingMeanDeg": -90.7,
+      "bearingSpreadDeg": null,
+      "rangeMedianM": 8.2
+     }
+    ],
+    "B": [
+     {
+      "zone": "b-market",
+      "site": "B",
+      "forward": true,
+      "points": 20,
+      "drills": 4,
+      "bearingMeanDeg": -31.4,
+      "bearingSpreadDeg": 105.3,
+      "rangeMedianM": 24.1
+     },
+     {
+      "zone": "b-boba",
+      "site": "B",
+      "forward": true,
+      "points": 19,
+      "drills": 3,
+      "bearingMeanDeg": -25.3,
+      "bearingSpreadDeg": 46.6,
+      "rangeMedianM": 42.0
+     },
+     {
+      "zone": "b-site",
+      "site": "B",
+      "forward": false,
+      "points": 8,
+      "drills": 3,
+      "bearingMeanDeg": -60.4,
+      "bearingSpreadDeg": 34.7,
+      "rangeMedianM": 30.1
+     },
+     {
+      "zone": "b-main",
+      "site": "B",
+      "forward": true,
+      "points": 5,
+      "drills": 2,
+      "bearingMeanDeg": -76.7,
+      "bearingSpreadDeg": 25.7,
+      "rangeMedianM": 20.7
+     }
+    ]
+   }
+  }
+ }
+}
