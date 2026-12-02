@@ -157,6 +157,55 @@ const PREAIM_PEEK_FLOOR = 0.8;
 // crosshair is on the angle more tightly than a pre-plant holder reacting to an unknown execute — so
 // it negates MORE of the peeker's advantage (a lower floor) than the pre-plant holder.
 const PREAIM_PEEK_FLOOR_POST = 0.55;
+// Map-aware retake (SimConfig.mapAwareRetake, docs/handoff/map-aware-retake.md). With it the
+// post-plant floor is no longer the single Ascent-calibrated PREAIM_PEEK_FLOOR_POST; it scales with
+// how OPEN the site's retake entries are onto the planted spike — `retakeOpenness`, the share of the
+// retake-entry mouths with a direct line onto the spike, measured once per plant zone from the sight
+// table (retakeOpennessFor). A tight mouth (low openness) shows the retaker on the one corner the
+// guard pre-aims → the guard negates MORE of the peek (a higher floor → the naked retake is weaker,
+// which is how it behaves on Ascent's short, covered sites, where the global constant over-rewards
+// it). A wide mouth (high openness) spreads the retaker's possible show across a front no single
+// crosshair covers → the guard negates LESS (a lower floor → the retake digs the spike out more, as
+// real open-map retakes do with the utility this abilities-off model cannot throw). The floor is
+// linear in openness about a neutral mouth-openness and clamped to a physical band. REF / GAIN / the
+// band are model parameters (like PREAIM_PEEK_FLOOR itself), one global function of a measured
+// geometric quantity — not a per-map table and not fitted to a per-map result.
+// REF: a quarter of the entry mouth looking onto the spike ≈ a single crosshair-cone swing (neutral).
+const RETAKE_OPENNESS_REF = numEnv("PV_RETAKE_REF", 0.25);
+const RETAKE_OPENNESS_GAIN = numEnv("PV_RETAKE_GAIN", 1.0);
+// A guard on a wide-open mouth still sees the shoulder clear first (can't negate less than this);
+// a guard pre-aimed on one tight corner approaches the pre-plant holder's floor (0.8), not beyond.
+const RETAKE_FLOOR_MIN = numEnv("PV_RETAKE_FLOORMIN", 0.4);
+const RETAKE_FLOOR_MAX = numEnv("PV_RETAKE_FLOORMAX", 0.82);
+
+/**
+ * The map-aware post-plant pre-aim floor as a function of the site's measured retake openness
+ * (retakeOpennessFor, 0 = a tight single-corner mouth, 1 = a wide-open front). Linear about the
+ * neutral mouth-openness RETAKE_OPENNESS_REF, where the floor equals the global PREAIM_PEEK_FLOOR_POST,
+ * then clamped to the physical band [RETAKE_FLOOR_MIN, RETAKE_FLOOR_MAX]. A tighter mouth than the
+ * reference raises the floor (the guard pre-aims the one corner → it negates more of the peek → a
+ * weaker naked retake); an opener mouth lowers it (the swing spreads past one crosshair → a stronger
+ * retake). Monotonically decreasing in openness. Exported for the unit tests and the handoff model.
+ */
+export function mapAwareRetakeFloor(openness: number): number {
+  const raw = PREAIM_PEEK_FLOOR_POST + RETAKE_OPENNESS_GAIN * (RETAKE_OPENNESS_REF - openness);
+  return Math.max(RETAKE_FLOOR_MIN, Math.min(RETAKE_FLOOR_MAX, raw));
+}
+function numEnv(name: string, dflt: number): number {
+  const v = typeof process !== "undefined" ? process.env?.[name] : undefined;
+  const n = v === undefined ? NaN : Number(v);
+  return Number.isFinite(n) ? n : dflt;
+}
+// Tuning-only instrumentation (PV_RETAKE_DEBUG=1): accumulate per plant-zone openness/floor and dump
+// at process exit. Has no effect on the simulation; removed-in-spirit for production (off by default).
+const RETAKE_DEBUG = numEnv("PV_RETAKE_DEBUG", 0) > 0;
+const retakeDebugAcc = new Map<string, { open: number; floor: number; n: number }>();
+if (RETAKE_DEBUG && typeof process !== "undefined") {
+  process.on("exit", () => {
+    const rows = [...retakeDebugAcc.entries()].sort();
+    for (const [z, a] of rows) process.stderr.write(`[retake-openness] ${z.padEnd(14)} open=${(a.open / a.n).toFixed(3)} floor=${(a.floor / a.n).toFixed(3)} n=${a.n}\n`);
+  });
+}
 // Passable hazard (molly / area-denial): a fire patch is a disc on the route (situational.ts
 // patchExposureMs). It is priced in TIME only — what it costs is the wait for it to burn out — so
 // no HP↔time exchange rate is needed: a mover waits it out, or goes round when the detour is
@@ -360,6 +409,7 @@ export class RoundSimulator {
     this.guardPosts.clear();
     this.guardPostZone.clear();
     this.crossfireArc.clear();
+    this.retakeOpenness.clear();
     this.plantRecord = null;
     this.publishZones(state);
     const navEvents: NavTraceEvent[] = [];
@@ -1608,6 +1658,49 @@ export class RoundSimulator {
   private readonly guardPostZone = new Map<string, string | null>();
   /** The crossfire arc per spike zone (and named hold zone), built once per round. */
   private readonly crossfireArc = new Map<string, GuardLane[]>();
+  /** Map-aware retake openness per plant zone (retakeOpennessFor), measured once per plant and cached. */
+  private readonly retakeOpenness = new Map<string, number>();
+
+  /**
+   * How OPEN a planted site's retake is onto the spike, in [0,1] (map-aware retake). It is the mean,
+   * over the site's retake entries, of the share of each entry's standing points that have a direct
+   * line onto the planted spike — how wide the mouth the retaker shows itself across is. A tight
+   * doorway (one corner sees the spike) scores low; a wide, open way in scores high. Measured once
+   * per plant zone from the roadmap + sight table and cached for the round (no per-tick cost); it is
+   * a geometric property of the map, not a map-name constant. Returns the neutral reference when the
+   * map has no sight data, so the floor is unchanged there.
+   */
+  private retakeOpennessFor(zone: string, spike: { x: number; y: number; z: number }): number {
+    const hit = this.retakeOpenness.get(zone);
+    if (hit !== undefined) return hit;
+    const nav = this.spatial.nav;
+    const spikeNode = nav && nav.hasVisibility ? nav.locate(spike) : null;
+    let open = RETAKE_OPENNESS_REF;
+    if (nav && spikeNode !== null) {
+      const site = plantSpotsOf(this.spatial).get(zone);
+      const entries = (site && site.retakeEntries.length > 0 ? site.retakeEntries
+        : this.spatial.zones.map((z) => z.id).filter((z) => z !== zone && z !== "attacker-spawn" && this.adjacent(z, zone)))
+        .filter((r) => r !== zone && r !== "attacker-spawn");
+      let sum = 0, n = 0;
+      for (const r of entries) {
+        const rNodes = nav.zoneNodes(r);
+        if (rNodes.length === 0) continue;
+        const seeing = rNodes.filter((m) => nav.nodesVisible(m, spikeNode)).length;
+        sum += seeing / rNodes.length;
+        n++;
+      }
+      if (n > 0) open = sum / n;
+    }
+    this.retakeOpenness.set(zone, open);
+    return open;
+  }
+
+  /** Tuning-only: accumulate the per-zone openness/floor the map-aware retake chose (PV_RETAKE_DEBUG). */
+  private noteRetakeDebug(zone: string, open: number, floor: number): void {
+    const a = retakeDebugAcc.get(zone) ?? { open: 0, floor: 0, n: 0 };
+    a.open += open; a.floor += floor; a.n++;
+    retakeDebugAcc.set(zone, a);
+  }
 
   /** Plant decision per site zone this round (null: no candidates there). */
   private readonly plantPlans = new Map<string, PlantDecision | null>();
@@ -2209,7 +2302,15 @@ export class RoundSimulator {
       const fovDeg = (HALF_FOV_RAD * 180) / Math.PI;
       const t = Math.max(0, Math.min(1, off / fovDeg));
       const spikeDown = state.spike.phase === "planted" || state.spike.phase === "defusing";
-      const floor = spikeDown ? PREAIM_PEEK_FLOOR_POST : PREAIM_PEEK_FLOOR;
+      let floor = spikeDown ? PREAIM_PEEK_FLOOR_POST : PREAIM_PEEK_FLOOR;
+      // Map-aware retake: post-plant, scale the guard's pre-aim floor by how open the site's retake
+      // is onto the spike (tight mouth → higher floor → weaker retake; open mouth → lower floor →
+      // stronger retake). One global function of a measured geometric quantity; see the constants.
+      if (spikeDown && this.cfg.mapAwareRetake && state.spike.position && state.spike.zoneId) {
+        const open = this.retakeOpennessFor(state.spike.zoneId, state.spike.position);
+        floor = mapAwareRetakeFloor(open);
+        if (RETAKE_DEBUG) this.noteRetakeDebug(state.spike.zoneId, open, floor);
+      }
       return this.cfg.peekerAdvantageMs * (floor + (1 - floor) * t);
     };
     const base = blindMs > 0 ? 0 : !seesEnemy ? SURPRISE_DELAY_MS * (1 - infoWeight) : stationary && opponentMoving ? peekPenaltyMs() : 0;
