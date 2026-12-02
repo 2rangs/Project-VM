@@ -576,7 +576,7 @@ export class MatchEngine {
     // geometry map gets it. An explicit config.saverHunt (sim-batch --saver-hunt / --no-saver-hunt)
     // overrides either way. See docs/handoff/maps-own-geometry.md §saver-hunt.
     const saverHunt = config.saverHunt ?? (geometryOf(config) !== "ascent");
-    this.policies = makeSimPolicies(this.sq, abilityEffect, this.spatial, this.tactics, config.plantTactics === true, config.midControl === true, config.informationLayer === true, config.ecoDefenseStack === true, saverHunt, config.utilityIntel === true);
+    this.policies = makeSimPolicies(this.sq, abilityEffect, this.spatial, this.tactics, config.plantTactics === true, config.midControl === true, config.informationLayer === true, config.ecoDefenseStack === true, saverHunt, config.utilityIntel === true, config.mapAwareRetake === true);
     this.playerIdsBySlot = { A: rosterPlayerIds(config.teamA.id, 5, ro.A), B: rosterPlayerIds(config.teamB.id, 5, ro.B) };
     this.matchId = `${config.teamA.id}-vs-${config.teamB.id}`;
     const { crossfireMsPerBit, infoHalfLifeMs, formSigmaMax, damageCarryover, movingStopScale, peekerAdvantageMs, defuseHalfwayMs, ...policyTuning } = config.tuning ?? {};
