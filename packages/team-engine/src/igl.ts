@@ -149,6 +149,14 @@ export function selectStrategy(
    * sample and the in-round enemy read and opponent tendency still dominate.
    */
   siteWeight?: Readonly<Partial<Record<SiteLetter, number>>>,
+  /**
+   * ATTACK comp utility budget → plan weights (compTactics): multiplicative factors for the
+   * `midControl` and `fake` options, ≈1 for a league-average utility budget (match-runner
+   * comp-tactics.ts attackPlanWeights). A smoke/info-rich comp mids and splits more; a flash/info-rich
+   * comp fakes more; a utility-poor comp does neither and so executes directly more often. Undefined →
+   * both 1 (the default, byte-identical path). It never silences an option, so the call stays a sample.
+   */
+  utilityWeight?: { readonly mid: number; readonly fake: number },
 ): TeamStrategy {
   const planted = view.spike.phase === "planted";
   const bias = enemySiteBias(view, spatial);
@@ -156,6 +164,8 @@ export function selectStrategy(
   const hasC = sites.includes("C");
   const of = (k: SiteLetter): number => bias[k] ?? 0;
   const sw = (k: SiteLetter): number => siteWeight?.[k] ?? 1;
+  const uMid = utilityWeight?.mid ?? 1;
+  const uFake = utilityWeight?.fake ?? 1;
   const letters: readonly SiteLetter[] = ["A", "B", "C"];
 
   if (view.side === "defense") {
@@ -195,19 +205,19 @@ export function selectStrategy(
     return weightedPick(rng, [
       ["aExecute", thin("A") * (1 + TENDENCY_WEIGHT * Math.max(0, -defA)) * sw("A")],
       ["bExecute", thin("B") * (1 + TENDENCY_WEIGHT * Math.max(0, defA)) * sw("B")],
-      ["midControl", midWeight],
-      ["fakeAtoB", (bias.A > bias.B ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, defA)) * sw("B")],
-      ["fakeBtoA", (bias.B > bias.A ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, -defA)) * sw("A")],
+      ["midControl", midWeight * uMid],
+      ["fakeAtoB", (bias.A > bias.B ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, defA)) * sw("B") * uFake],
+      ["fakeBtoA", (bias.B > bias.A ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, -defA)) * sw("A") * uFake],
       ["cExecute", thin("C") * sw("C")],
     ] as const);
   }
   return weightedPick(rng, [
     ["aExecute", aWeight * sw("A")],
     ["bExecute", bWeight * sw("B")],
-    ["midControl", 0.8],
+    ["midControl", 0.8 * uMid],
     // A fake that shows A and hits B plants on B, so it carries B's site preference, and vice-versa.
-    ["fakeAtoB", (bias.A > bias.B ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, defA)) * sw("B")],
-    ["fakeBtoA", (bias.B > bias.A ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, -defA)) * sw("A")],
+    ["fakeAtoB", (bias.A > bias.B ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, defA)) * sw("B") * uFake],
+    ["fakeBtoA", (bias.B > bias.A ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, -defA)) * sw("A") * uFake],
   ] as const);
 }
 

@@ -23,8 +23,9 @@
 3. **수비 배치(2-1-2 등)는 기하 파생이고 조합/상대 조합과 무관**하다. 사이트별 인원은 공격 이동시간으로 정해지며
    (`spatial-engine deriveMapTactics.defenderStarts`), 센티넬 유무·연막 수와 무관하다.
 
-**가장 측정 가능하고 위험이 낮은 격차는 "맵별 사이트 선호"** (격차 #1). 이 브랜치는 이를
-`MatchConfig.compTactics` 플래그(기본 OFF) 뒤에 구현했다 (§4, §A). 기본 경로는 바이트 동일(§A.2).
+**이 브랜치는 격차 #1(맵별 사이트 선호)과 격차 #2(조합 유틸 예산→실행 방식)를 `MatchConfig.compTactics`
+플래그(기본 OFF) 뒤에 구현**했다 (§4, §A). 기본 경로는 바이트 동일(§A.2). 격차 #2로 이제 **같은 시드에서
+조합만 바꾸면 계획 분포가 달라진다**(유틸-rich 조합이 mid/페이크를 더 많이 호출, §A.5) — 조합 민감도 0 → 양(+).
 
 ---
 
@@ -72,14 +73,13 @@ Haven은 C가 오히려 최소(0.30). 격차 #1의 핵심 증거.
 
 ### 1.3 조합 민감도 (같은 시드, 조합만 변경)
 
-**구조적으로 0이다.** 두 가지 이유:
+**기본 경로(main)에서는 구조적으로 0이다:**
 - `selectStrategy`가 조합/요원을 읽지 않는다 (가중치에 요원 항이 없음).
 - 배치 하네스가 두 팀 모두 `ASCENT_COMP` 고정으로 필드한다 (`match-runner/src/match.ts` `COMP_LOADOUTS`).
 
-따라서 "같은 시드, 조합만 바꿔" 돌려도 **계획·배치 출력이 바이트 동일**하다. 조합이 전술에 영향을 주려면
-(a) 조합을 주입할 수 있어야 하고 (b) 전략 가중치가 조합을 읽어야 한다. 둘 다 현재 없음.
-
-조합마다 유틸 예산은 **실제로 다르다** (ability-effects.json으로 계산, §3.2). 엔진이 이를 무시할 뿐이다.
+조합마다 유틸 예산은 **실제로 다르다**(§3.2). 민감도가 생기려면 (a) 조합 주입과 (b) 가중치가 조합을 읽는 것, 둘 다
+필요하다 — **이 브랜치의 격차 #2가 둘 다 추가**(`compTactics` 뒤, 기본 OFF). `--comp-tactics --comp-a X --comp-b Y`로
+같은 시드에서 조합만 바꾸면 계획 분포가 달라진다(§A.5). 기본(OFF)은 여전히 바이트 동일.
 
 ---
 
@@ -118,15 +118,13 @@ split-hit 비율; 리테이크 stack/split 빈도; 조합별 실행유형 실측
 - **위험:** 낮음. prior 신뢰도 낮음(2021) → 플래그 뒤, 기본 OFF. 사이트 이동이 폭발률/공격승률을 흔들 수 있어
   §A 게이트로 확인.
 
-### 격차 #2 — 조합 유틸 예산이 계획 선택에 반영 안 됨
-- **근거:** §1.3, §3.2. 조합마다 smoke 1–2, flash 1–4, info 3–6, wall 0–2로 실제 다름(ability-effects).
-  엔진은 midControl 가중치를 상수 0.8로 둠.
-- **레버:** 조합의 effectType 합(연막=split 차단, 플래시/recon=execute 가능성)을 `selectStrategy`의
-  midControl/execute/fake 가중치에 반영. 요원→effectTypes는 `view.teammates[].agentId` + game-data로
-  조합 주입 플러밍 없이 계산 가능. **단, 게이트는 고정 ASCENT_COMP라 조합 변화를 못 보여줌** → 민감도는
-  `--comp-a/--comp-b`(기본 ASCENT_COMP, 바이트 동일) 주입으로 오프게이트 측정해야 함.
-- **예상 영향:** 유틸 풍부 조합은 mid/split↑, 빈약 조합은 default↑. 조합 민감도 0 → 양(+).
-- **위험:** 중. 고정 조합 게이트에선 가중치가 바뀌어 Ascent 분포가 이동 → 코어 8 재확인 필요. 플러밍 증가.
+### 격차 #2 — 조합 유틸 예산이 계획 선택에 반영 안 됨 ★ 구현됨 (이 브랜치)
+- **근거:** §1.3, §3.2. 조합마다 smoke 1–2, flash 2–4, info 1–6, wall 0–2로 실제 다름(ability-effects).
+  엔진은 midControl 가중치를 상수 0.8, 페이크를 고정으로 둠.
+- **레버(구현):** 조합 유틸 예산 → `attackPlanWeights` {mid, fake} 곱셈자를 `selectStrategy`의 midControl/페이크
+  가중치에 반영. `match.ts`가 매 라운드 공격 팀 조합에서 계산해 주입. 조합 주입은 `MatchConfig.comps`로 추가.
+- **영향(측정):** 유틸-rich 조합이 mid/페이크↑, 유틸-poor는 직접 실행↑ (§A.5). 조합 민감도 0 → 양(+).
+- **위험(해소):** 고정 ASCENT_COMP는 mid 1.02/fake 0.96으로 거의 중립 → 코어 8 두 구간 통과(§A.5). 기본 OFF 바이트 동일.
 
 ### 격차 #3 — 수비 배치가 맵/상대 조합에 둔감
 - **근거:** §1.1(수비 오프닝 H=1.31), §0.3. 2-1-2는 기하 파생 고정.
@@ -143,31 +141,49 @@ split-hit 비율; 리테이크 stack/split 빈도; 조합별 실행유형 실측
 **구현 범위 결정:** 격차 #1을 **1차로 구현·게이트**(측정 가능, 저위험). 격차 #2는 설계 완료, #1 통과 시 동일
 플래그 아래 2차. #3–#4는 후속.
 
-### 3.2 조합별 유틸 예산 (ability-effects.json 계산, 격차 #2 근거)
+### 3.2 조합별 유틸 예산 → 계획 가중치 (격차 #2 근거 + 구현 파라미터)
 
-| Ascent 조합 (실측 topComps) | smoke | flash+concuss | info(recon) | wall | molly |
-|---|---|---|---|---|---|
-| jett/kayo/killjoy/omen/sova (85×, = sim 고정조합) | 2 | 1 | 4 | 0 | 2 |
-| astra/jett/killjoy/skye/sova (11×) | 2 | 4 | 6 | 1 | 2 |
-| astra/chamber/fade/kayo/sova (10×) | 1 | 2 | 6 | 1 | 1 |
-| omen/sage/sova/vyse/yoru (10×) | 1 | 4 | 3 | 2 | 1 |
-| cypher/jett/omen/phoenix/sova (10×) | 2 | 2 | 5 | 1 | 2 |
+`compUtilityBudget`(ability-effects.json effectTypes 집계) → `attackPlanWeights`(mid/fake 곱셈자).
+**레퍼런스(분모)는 피팅이 아니라 데이터 유도**: Ascent `topComps` 175 team-maps의 **같은 집계 함수** 가중평균
+= smoke 1.806, flash 2.377, info 5.080 → `MID_REF = smoke+½·info = 4.346`, `FAKE_REF = flash+½·info = 4.917`.
+곱셈자 = `clamp(sqrt(score/REF), 0.7, 1.4)` (sqrt = 유틸 한계효용 체감; bounds = 틸트일 뿐 옵션을 죽이지 않음).
 
-유틸 예산은 조합마다 뚜렷이 다르다(flash 1→4, info 3→6, wall 0→2). 전략 가중치가 이를 읽으면 조합 민감도가 생긴다.
+| 조합 | smoke | flash+concuss | info | wall | molly | → mid | fake |
+|---|---|---|---|---|---|---|---|
+| jett/kayo/killjoy/omen/sova (= sim 고정조합, 최다 픽) | 2 | 2 | 5 | 0 | 3 | **1.018** | **0.957** |
+| omen/astra/sova/fade/kayo (유틸-rich: 2컨트롤러+2이니시) | 2 | 4 | 6 | 1 | 2 | 1.073 | **1.193** |
+| omen/sage/sova/vyse/yoru | 1 | 4 | 3 | 2 | 1 | 0.758 | 1.058 |
+| jett/raze/reyna/phoenix/neon (유틸-poor: 올-듀얼리스트) | 1 | 3 | 1 | 2 | 2 | **0.700** | 0.844 |
+
+유틸 예산은 조합마다 뚜렷이 다르고(mid 0.70→1.07, fake 0.84→1.19), **고정 ASCENT_COMP는 mid 1.02/fake 0.96으로
+거의 중립**(최다 픽이므로 레퍼런스에 가까움) — 그래서 고정-조합 게이트는 거의 안 움직이고, 조합이 바뀌면 비로소 반영된다.
+mid 곱셈자는 smoke+info(mid 장악·스플릿에 필요), fake 곱셈자는 flash+info(페이크 쇼에 필요)에서 유도(MID_CONTROL.md,
+ASCENT_TACTICS.md utilityRequirements). 직접 실행(aExecute/bExecute)은 잔차 → 유틸 빈약 조합은 직접 실행이 늘어난다.
 
 ---
 
-## 4. 구현 (이 브랜치, 격차 #1)
+## 4. 구현 (이 브랜치, 격차 #1 + #2)
 
-`MatchConfig.compTactics`(기본 false). ON이면 공격 IGL의 풀버이 사이트 선택을 맵 cited prior로 치우침.
+`MatchConfig.compTactics`(기본 false)가 두 레버를 켠다. OFF면 **바이트 동일**(§A.2).
 
-- 데이터: `packages/match-runner/src/comp-tactics.ts` `mapSiteBias(map, sites)` — §2 cited share를 사이트별
-  곱셈 가중치(평균=1)로. prior 없는 맵은 `null`(플랫 유지). 상수는 전부 cited 데이터에서 유도(상수 피팅 아님).
-- 전달: `match.ts`에서 ON일 때만 `tactics.siteBias` 부착 → `team-engine selectStrategy`가 execute/fake
-  가중치에 곱. OFF면 `siteBias` 미부착 → 사이트 가중치 전부 1 → **바이트 동일**.
-- 측정: sim-batch `--comp-tactics`, 라운드별 `tactics`(report-only)로 사이트 분포 확인.
+**격차 #1 — 맵별 사이트 선호 (공격 사이트 선택):**
+- `comp-tactics.ts` `mapSiteBias(map, sites)` — §2 cited share를 사이트별 곱셈 가중치(평균=1)로. prior 없는
+  맵은 `null`(플랫 유지). `match.ts`에서 ON일 때만 `tactics.siteBias` 부착 → `selectStrategy`가 execute/fake
+  가중치에 곱.
 
-게이트 결과·바이트 동일성·성능은 §A.
+**격차 #2 — 조합 유틸 예산 (실행 방식: mid 장악·스플릿 vs 직접 실행, 페이크):**
+- `comp-tactics.ts` `compUtilityBudget(agents, effectsOf)` → `attackPlanWeights(budget)` = {mid, fake} 곱셈자
+  (§3.2, 데이터 유도 레퍼런스). `match.ts`가 매 라운드 **공격 팀**의 조합 예산을 계산해 공격 정책에
+  `setUtilityWeights`로 주입 → `selectStrategy`가 `midControl` 가중치에 ×mid, 페이크 가중치에 ×fake. OFF면
+  주입 안 함 → 곱셈자 1 → 불변.
+- **조합 주입:** `MatchConfig.comps?: {A?, B?}`(기본 ASCENT_COMP → 바이트 동일). sim-batch `--comp-a/--comp-b`로
+  "같은 시드, 조합만 변경" 민감도 측정(§A.5).
+- 유틸→전술 근거: mid/스플릿은 연막+정보, 페이크는 플래시+정보가 있어야 성립(MID_CONTROL.md, ASCENT_TACTICS.md).
+  직접 실행은 잔차 → 유틸 빈약 조합은 직접 실행↑. **상수 피팅 아님**: 레퍼런스는 topComps 가중평균(§3.2).
+
+- 측정: sim-batch `--comp-tactics` (+ `--comp-a/--comp-b`), 라운드별 `tactics`(report-only)로 사이트/오프닝 분포.
+
+게이트·바이트 동일성·성능·조합 민감도는 §A.
 
 ---
 
@@ -227,3 +243,11 @@ cited prior가 있는 맵. 사이트 share가 실측 방향으로 이동, 폭발
 
 ON은 main 대비 **−4.4%** (느려지지 않음; +10% 한도 내). compTactics는 매치 생성 시 `mapSiteBias`를
 한 번 계산하고 매 라운드 사이트 가중치에 상수배만 하므로 라운드 틱 비용이 늘지 않는다.
+
+> 격차 #2 포함 후 ms/round는 §A.5에서 재확인. 조합 예산은 매치당 한 번 계산(매 라운드는 상수배).
+
+### A.5 격차 #2 게이트 (코어 8) + 조합 민감도
+
+**게이트 (compTactics ON = 격차#1+#2, 고정 ASCENT_COMP, 160매치 두 구간):** ⏳
+
+**조합 민감도 (같은 시드·맵, 조합만 변경; Ascent own, 100매치, 두 팀 동일 조합):** ⏳

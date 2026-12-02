@@ -42,7 +42,10 @@
 //   --saver-hunt       attack post-plant saver hunt on (MatchConfig.saverHunt; default off): 1-2 guns
 //                      leave the spike to dig out a hidden saver when a retake is read as abandoned
 //   --comp-tactics     comp-/map-aware tactics on (MatchConfig.compTactics; default off): the attack's
-//                      full-buy site choice is tilted by the map's cited plant-site prior (comp-tactics.ts)
+//                      full-buy site choice is tilted by the map's cited plant-site prior, and each
+//                      team's comp utility budget tilts its mid/split + fake weights (comp-tactics.ts)
+//   --comp-a LIST      field this comp (agent slugs, comma-separated) for team A instead of ASCENT_COMP
+//   --comp-b LIST      field this comp for team B (use with --comp-tactics to see comp sensitivity)
 //   --teams-only       print the paired teams' first-five combat skills as JSON and exit (the
 //                      roster check in tests/test_sim_batch_runner.py uses it)
 //   --mirror           both teams league-average players (every attribute and trait at the
@@ -221,11 +224,19 @@ async function main(): Promise<void> {
   let attackRoundWins = 0, totalRounds = 0, pistolRounds = 0, pistolAttackWins = 0, otMatches = 0;
   const metrics = new EngineMetrics();
 
+  // --comp-a / --comp-b: field a non-default comp (agent slugs, comma-separated) for A / B. Lets a
+  // batch measure comp sensitivity (same seeds, different comp). Omitted → the fixed ASCENT_COMP.
+  const parseComp = (k: string): readonly string[] | undefined =>
+    typeof args[k] === "string" ? String(args[k]).split(",").map((s) => s.trim()).filter(Boolean) : undefined;
+  const compA = parseComp("comp-a");
+  const compB = parseComp("comp-b");
+  const comps = compA || compB ? { ...(compA ? { A: compA } : {}), ...(compB ? { B: compB } : {}) } : undefined;
+
   console.error(`sim:batch: simulating ${matches} match(es) on ${map}${ownGeometry ? " (its own geometry)" : map.toLowerCase() === "ascent" ? "" : " (on Ascent's geometry)"}, seeds ${seedStart}..${seedStart + matches - 1}, ${rosters}${enableAbilities ? ", abilities on" : ""}`);
   const t0 = Date.now();
   for (let i = 0; i < matches; i++) {
     const [teamA, teamB] = pairFor(i);
-    const config: MatchConfig = { teamA, teamB, map, seed: seedStart + i, collectStats: true, ...(args["gaze"] === true ? { gaze: true } : {}), ...(args["mid-control"] === true ? { midControl: true } : {}), ...(args["plant-tactics"] === true ? { plantTactics: true } : {}), ...(args["sound"] === true ? { soundDetail: true } : {}), ...(args["no-buy-phase"] === true ? { buyPhase: false } : {}), ...(args["style"] === true ? { movementStyle: true } : args["no-style"] === true ? { movementStyle: false } : args["style-off"] ? { movementStyle: Object.fromEntries(String(args["style-off"]).split(",").map((k) => [k.trim(), false])) } : {}), ...(tuning ? { tuning } : {}), ...(maxRounds ? { maxRounds } : {}), ...(enableAbilities ? { enableAbilities: true } : {}), ...(args["ult-orbs"] === true ? { ultOrbs: true } : {}), ...(ownGeometry ? { geometry: "own" as const } : {}), ...(economy ? { economy } : {}), ...(args["no-weapon-modes"] === true ? { weaponModes: false } : args["weapon-modes"] === true ? { weaponModes: true } : {}), ...(args["information"] === true ? { informationLayer: true } : {}), ...(args["eco-stack"] === true ? { ecoDefenseStack: true } : {}), ...(args["saver-hunt"] === true ? { saverHunt: true } : {}), ...(args["comp-tactics"] === true ? { compTactics: true } : {}) };
+    const config: MatchConfig = { teamA, teamB, map, seed: seedStart + i, collectStats: true, ...(args["gaze"] === true ? { gaze: true } : {}), ...(args["mid-control"] === true ? { midControl: true } : {}), ...(args["plant-tactics"] === true ? { plantTactics: true } : {}), ...(args["sound"] === true ? { soundDetail: true } : {}), ...(args["no-buy-phase"] === true ? { buyPhase: false } : {}), ...(args["style"] === true ? { movementStyle: true } : args["no-style"] === true ? { movementStyle: false } : args["style-off"] ? { movementStyle: Object.fromEntries(String(args["style-off"]).split(",").map((k) => [k.trim(), false])) } : {}), ...(tuning ? { tuning } : {}), ...(maxRounds ? { maxRounds } : {}), ...(enableAbilities ? { enableAbilities: true } : {}), ...(args["ult-orbs"] === true ? { ultOrbs: true } : {}), ...(ownGeometry ? { geometry: "own" as const } : {}), ...(economy ? { economy } : {}), ...(args["no-weapon-modes"] === true ? { weaponModes: false } : args["weapon-modes"] === true ? { weaponModes: true } : {}), ...(args["information"] === true ? { informationLayer: true } : {}), ...(args["eco-stack"] === true ? { ecoDefenseStack: true } : {}), ...(args["saver-hunt"] === true ? { saverHunt: true } : {}), ...(args["comp-tactics"] === true ? { compTactics: true } : {}), ...(comps ? { comps } : {}) };
     const m = runMatch(config);
     if (m.wentToOvertime) otMatches++;
     const strength = { A: strengthOf(teamA), B: strengthOf(teamB) };

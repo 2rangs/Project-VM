@@ -38,8 +38,8 @@ import {
   NO_ABILITIES,
   loadUltOrbs,
 } from "./setup.js";
-import { loadAbilityCatalog, agentAbilityLoadout, ASCENT_COMP } from "./abilities.js";
-import { mapSiteBias } from "./comp-tactics.js";
+import { loadAbilityCatalog, agentAbilityLoadout, effectFamiliesOf, ASCENT_COMP } from "./abilities.js";
+import { mapSiteBias, compUtilityBudget, attackPlanWeights } from "./comp-tactics.js";
 import {
   newTeamEconomy,
   decideTeamBuy,
@@ -81,8 +81,12 @@ export function geometryOf(config: Pick<MatchConfig, "map" | "geometry">): strin
 const DEFENDER_SPAWNS = ["a-site", "a-site", "b-site", "b-site", "mid-courtyard"] as const;
 /** Points cost a held ultimate is shown to the simulator with, so it is not cast this round. */
 const HELD_ULT_COST = 99;
-/** Precomputed per-slot agent + ability loadout for the fixed comp (both teams use it). */
-const COMP_LOADOUTS = ASCENT_COMP.map((agent) => ({ agent, abilities: agentAbilityLoadout(agent) }));
+/** Per-slot agent + ability loadout for one comp (agent slugs → the five roster slots). */
+function loadoutsForComp(agents: readonly string[]): Array<{ agent: string; abilities: ReturnType<typeof agentAbilityLoadout> }> {
+  return agents.map((agent) => ({ agent, abilities: agentAbilityLoadout(agent) }));
+}
+/** Precomputed per-slot loadout for the fixed comp (the default both teams use). */
+const COMP_LOADOUTS = loadoutsForComp(ASCENT_COMP);
 
 export type TeamSlot = "A" | "B";
 export type Side = "attack" | "defense";
@@ -257,8 +261,19 @@ export interface MatchConfig {
    * so the simulated plant-site distribution matches real pro play per map instead of the flat
    * ~50/50 the default path gives. Only maps with a cited prior are affected; the rest are
    * unchanged. Off → byte-identical to before (no siteBias is attached to the tactics).
+   *
+   * compTactics also turns on the comp utility budget → attack plan weights: the attacking team's
+   * `comps` utility inventory tilts its midControl / split and fake weights (comp-tactics.ts
+   * attackPlanWeights). With the default ASCENT_COMP on both teams this is ≈ a no-op (that comp
+   * scores ≈ league average); it bites once the comps differ.
    */
   readonly compTactics?: boolean;
+  /**
+   * The five agents each team fields (agent slugs), per team slot. Omitted / per-slot omitted → the
+   * fixed ASCENT_COMP, exactly as before (byte-identical). Lets a batch vary the comp to measure comp
+   * sensitivity; with compTactics on, the comp's utility budget shapes the attack plan.
+   */
+  readonly comps?: Readonly<Partial<Record<TeamSlot, readonly string[]>>>;
   /**
    * Minimum throw rates (throws per second of holding a post-plant posture). A player's floor is
    * the larger of their team's and their own entry; nobody throws less often than their floor,
@@ -405,10 +420,10 @@ function toEconomyState(eco: TeamEconomy, side: Side, buy: BuyDecision): TeamEco
  * Defenders spawn on their anchors (a/b/mid); attackers use the default attacker spawn. Per-player
  * skills come from the team's real ratings. Abilities/ults are the next layer (Stage 2).
  */
-function makeRoster(side: Side, buy: BuyDecision, eco: TeamEconomy, skills: readonly ReturnType<typeof rosterSkills>[number][], withAbilities: boolean, defenderSpawns: readonly string[] = DEFENDER_SPAWNS, traits: readonly TacticalTraits[] = []): MatchRoundPlayer[] {
+function makeRoster(side: Side, buy: BuyDecision, eco: TeamEconomy, skills: readonly ReturnType<typeof rosterSkills>[number][], withAbilities: boolean, defenderSpawns: readonly string[] = DEFENDER_SPAWNS, traits: readonly TacticalTraits[] = [], compLoadouts: ReturnType<typeof loadoutsForComp> = COMP_LOADOUTS): MatchRoundPlayer[] {
   const prefix = side === "attack" ? "atk" : "def";
   return Array.from({ length: 5 }, (_, i): MatchRoundPlayer => {
-    const comp = COMP_LOADOUTS[i]!;
+    const comp = compLoadouts[i]!;
     const pb = buy.players[i]!;
     return {
       id: `${prefix}${i + 1}`,
@@ -507,6 +522,10 @@ export class MatchEngine {
   private readonly abilities: ReturnType<typeof loadAbilityCatalog>;
   private readonly policies: ReturnType<typeof makeSimPolicies>;
   private readonly matchId: string;
+  /** Per-slot comp loadout (agents + abilities): the team's `comps` entry, else the fixed comp. */
+  private readonly compLoadoutsBySlot: Record<TeamSlot, ReturnType<typeof loadoutsForComp>>;
+  /** Per-slot attack comp utility → plan weights (compTactics only; null = off, no tilt). */
+  private readonly utilityWeightsBySlot: Record<TeamSlot, { readonly mid: number; readonly fake: number }> | null;
 
   private readonly economy: Record<TeamSlot, TeamEconomy> = { A: newTeamEconomy(), B: newTeamEconomy() };
   private readonly score: Record<TeamSlot, number> = { A: 0, B: 0 };
@@ -531,6 +550,16 @@ export class MatchEngine {
       const siteBias = mapSiteBias(config.map, this.tactics.sites.map((s) => s.site));
       if (siteBias) this.tactics = { ...this.tactics, siteBias };
     }
+    // Per-team comp (default ASCENT_COMP → byte-identical). compTactics also derives each team's
+    // attack plan weights from its comp utility budget (ability-effects); off → no weights, no tilt.
+    this.compLoadoutsBySlot = {
+      A: config.comps?.A ? loadoutsForComp(config.comps.A) : COMP_LOADOUTS,
+      B: config.comps?.B ? loadoutsForComp(config.comps.B) : COMP_LOADOUTS,
+    };
+    this.utilityWeightsBySlot = config.compTactics === true
+      ? { A: attackPlanWeights(compUtilityBudget(this.compLoadoutsBySlot.A.map((c) => c.agent), effectFamiliesOf)),
+          B: attackPlanWeights(compUtilityBudget(this.compLoadoutsBySlot.B.map((c) => c.agent), effectFamiliesOf)) }
+      : null;
     this.orbs = loadUltOrbs(geometryOf(config));
     this.maxRounds = config.maxRounds ?? 60;
     const ro = config.rosters ?? {};
@@ -564,7 +593,7 @@ export class MatchEngine {
     this.opponentModels = { A: new OpponentModel(recognition("A")), B: new OpponentModel(recognition("B")) };
     this.throwFloorsBySlot = { A: this.throwFloors(config.teamA.id, ro.A), B: this.throwFloors(config.teamB.id, ro.B) };
     const econPlayers = (slot: TeamSlot): PlayerContext[] => this.skillsBySlot[slot].map((sk, i) => ({
-      agent: COMP_LOADOUTS[i]!.agent,
+      agent: this.compLoadoutsBySlot[slot][i]!.agent,
       priority: (sk.aim + sk.reaction + sk.firstBulletAccuracy + sk.crosshairPlacement) / 4,
     }));
     const econTraits = (slot: TeamSlot): TeamDecisionTraits => {
@@ -842,7 +871,7 @@ export class MatchEngine {
       teamId: this.teamRef(attacker).id,
       // Pre-buy bank (what the team could field this round), not the leftover after buying.
       economy: toEconomyState(preBuy[attacker], "attack", buys[attacker]),
-      players: makeRoster("attack", buys[attacker], preBuy[attacker], this.formSkills(attacker, seed, pressure), this.abilitiesOn, undefined, this.traitsFor(attacker)), // [manager] round traits
+      players: makeRoster("attack", buys[attacker], preBuy[attacker], this.formSkills(attacker, seed, pressure), this.abilitiesOn, undefined, this.traitsFor(attacker), this.compLoadoutsBySlot[attacker]), // [manager] round traits
     };
     // Where the five defenders start: the map's derived starts (on Ascent: its two sites twice and
     // mid courtyard), with abilities on or off — abilities change what players can do, not where the
@@ -851,12 +880,15 @@ export class MatchEngine {
     const midPlans = { attack: this.midPlanFor(attacker, "attack"), defense: this.midPlanFor(defender, "defense") };
     this.policies.attack.setMidPlan(midPlans.attack);
     this.policies.defense.setMidPlan(midPlans.defense);
+    // compTactics: the attacking team's comp utility budget tilts its mid/split and fake weights.
+    // Off → utilityWeightsBySlot is null and the attack policy is never given weights (no tilt).
+    if (this.utilityWeightsBySlot) this.policies.attack.setUtilityWeights(this.utilityWeightsBySlot[attacker]);
     const defenseEco = !pistol && buys[defender].tier === "eco";
     const defSpawns = this.defenderStarts(defender, midPlans.defense, defenseEco);
     const defenders: MatchRoundTeam = {
       teamId: this.teamRef(defender).id,
       economy: toEconomyState(preBuy[defender], "defense", buys[defender]),
-      players: makeRoster("defense", buys[defender], preBuy[defender], this.formSkills(defender, seed, pressure), this.abilitiesOn, defSpawns, this.traitsFor(defender)), // [manager] round traits
+      players: makeRoster("defense", buys[defender], preBuy[defender], this.formSkills(defender, seed, pressure), this.abilitiesOn, defSpawns, this.traitsFor(defender), this.compLoadoutsBySlot[defender]), // [manager] round traits
     };
     const out = runMatchRound({
       spatial: this.spatial,
@@ -918,7 +950,7 @@ export class MatchEngine {
         won: winner === slot,
         planted,
         attacking: slot === attacker,
-        ultCosts: COMP_LOADOUTS.map((c) => ultCost(c.agent)),
+        ultCosts: this.compLoadoutsBySlot[slot].map((c) => ultCost(c.agent)),
         players: buys[slot].players.map((_, i) => {
           const id = simId(slot, i);
           const o = outcomeById.get(id);

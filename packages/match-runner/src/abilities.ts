@@ -33,6 +33,11 @@ function defaultCharges(slot: LoadoutAbilitySlot): number {
   return slot === "ultimate" ? 0 : 1;
 }
 
+/** An agent's ability effect families (effectType list across all its abilities), for the comp budget. */
+export function effectFamiliesOf(agent: string): readonly string[] {
+  return getAbilityEffects(agent).flatMap((e) => (e as unknown as { effectTypes?: readonly string[] }).effectTypes ?? []);
+}
+
 /** Build one AbilityCatalog spanning every agent in the comp (keyed by abilityId). */
 export function loadAbilityCatalog(comp: readonly string[] = ASCENT_COMP): AbilityCatalog {
   const specs = comp.flatMap((agent) =>

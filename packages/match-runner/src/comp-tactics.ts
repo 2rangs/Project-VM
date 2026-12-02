@@ -51,3 +51,75 @@ export function mapSiteBias(mapName: string, siteLetters: readonly string[]): Re
   for (const s of siteLetters) weight[s] = share[s]! / mean;
   return weight;
 }
+
+// =================================================================================================
+// Gap #2 — comp utility budget → attack plan weights (compTactics only)
+// =================================================================================================
+//
+// The IGL's full-buy site plan (selectStrategy) weights mid-control / splits and fakes by fixed
+// constants, so a smoke- and flash-rich comp plans the same as a utility-poor one. Real teams split
+// mid and fake only when they carry the utility to do it: mid control / a split needs SMOKES (to
+// cut the many angles mid opens) and INFO (to know when mid is clear); a fake needs FLASHES / recon
+// to show convincing presence on the off-site (MID_CONTROL.md, ASCENT_TACTICS.md utilityRequirements).
+//
+// So the comp's utility budget scales two attack-plan weights: `mid` (midControl option) and `fake`
+// (fakeAtoB/fakeBtoA). Direct execute is the residual — a utility-poor comp therefore hits straight
+// more often, a utility-rich comp splits/fakes more. The budget is counted from the comp's agents'
+// `ability-effects.json` effect families (the join already used by loadAbilityCatalog).
+
+/** Per-comp utility inventory: how many of the five agents' abilities fall in each effect family. */
+export interface CompUtilityBudget {
+  readonly smoke: number;
+  /** Blind/disorient: flash + concuss. */
+  readonly flash: number;
+  /** Recon / reveal. */
+  readonly info: number;
+  readonly wall: number;
+  readonly molly: number;
+}
+
+/**
+ * League reference budget scores, the DENOMINATOR the comp's scores are measured against. Derived
+ * (not fitted): the count-weighted mean utility budget over the real Ascent top comps
+ * (`ascent-comps.json` topComps, 175 team-maps), counted with the SAME `compUtilityBudget` /
+ * `effectFamiliesOf` join used below — smoke 1.806, flash 2.377, info 5.080. A typical pro comp
+ * therefore scores ≈1 on both and the multiplier is ≈1 (the fixed ASCENT_COMP lands at mid 1.02,
+ * fake 0.96 — a near no-op). Computation is reproduced in COMP_TACTICS_DIVERSITY.md §3.2.
+ */
+const MID_REF = 1.806 + 0.5 * 5.08; // ≈ 4.346  (smoke + ½·info)
+const FAKE_REF = 2.377 + 0.5 * 5.08; // ≈ 4.917  (flash + ½·info)
+/** Multiplier bounds: utility tilts the plan but never silences an option (§ design: stays a sample). */
+const PLAN_MULT_MIN = 0.7;
+const PLAN_MULT_MAX = 1.4;
+
+const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
+
+/** Count a comp's abilities by effect family. `effectsOf` returns each agent's effectType list. */
+export function compUtilityBudget(agents: readonly string[], effectsOf: (agent: string) => readonly string[]): CompUtilityBudget {
+  const b = { smoke: 0, flash: 0, info: 0, wall: 0, molly: 0 };
+  for (const agent of agents) {
+    for (const fx of effectsOf(agent)) {
+      if (fx === "smoke") b.smoke++;
+      else if (fx === "flash" || fx === "concuss") b.flash++;
+      else if (fx === "recon") b.info++;
+      else if (fx === "wall") b.wall++;
+      else if (fx === "molly") b.molly++;
+    }
+  }
+  return b;
+}
+
+/**
+ * The comp's multiplicative weights for the attack IGL's `midControl` and `fake` options. A comp
+ * carrying the league-average utility scores ≈1 on both (no change); a smoke/info-rich comp mids and
+ * splits more, a flash/info-rich comp fakes more, a utility-poor comp does neither (and so executes
+ * directly more). `sqrt` gives diminishing returns on extra utility; bounds keep it a tilt, not a veto.
+ */
+export function attackPlanWeights(b: CompUtilityBudget): { readonly mid: number; readonly fake: number } {
+  const midScore = b.smoke + 0.5 * b.info;
+  const fakeScore = b.flash + 0.5 * b.info;
+  return {
+    mid: clamp(Math.sqrt(midScore / MID_REF), PLAN_MULT_MIN, PLAN_MULT_MAX),
+    fake: clamp(Math.sqrt(fakeScore / FAKE_REF), PLAN_MULT_MIN, PLAN_MULT_MAX),
+  };
+}

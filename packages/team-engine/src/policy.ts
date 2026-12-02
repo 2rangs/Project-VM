@@ -470,6 +470,8 @@ export class TeamDecisionPolicy implements DecisionPolicy {
   private tuning: PolicyTuning = DEFAULT_POLICY_TUNING;
   /** What this team has learned about the opponent in earlier rounds (null = no memory). */
   private opponentRead: OpponentRead | undefined;
+  /** ATTACK comp utility → plan weights (compTactics; see setUtilityWeights). undefined = no tilt. */
+  private utilityWeights: { readonly mid: number; readonly fake: number } | undefined;
   /** The standing plan for the round in progress. */
   private plan: StandingPlan | null = null;
   /** The team's pre-match mid plan for this side (see setMidPlan). */
@@ -562,6 +564,14 @@ export class TeamDecisionPolicy implements DecisionPolicy {
    * The team's cross-round read of the opponent (opponent-model.ts), used as the prior behind the
    * round's opening call. null/omitted → the team plays every round as if it were the first.
    */
+  /**
+   * The attacking team's comp utility → plan weights for the coming round (match-runner
+   * comp-tactics.ts attackPlanWeights). Set per round on the attack policy when compTactics is on;
+   * null clears it (the default, no tilt). Only the attack full-buy plan reads it.
+   */
+  setUtilityWeights(weights: { readonly mid: number; readonly fake: number } | null): void {
+    this.utilityWeights = weights ?? undefined;
+  }
   setOpponentRead(read: OpponentRead | null): void {
     this.opponentRead = read ?? undefined;
   }
@@ -640,7 +650,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     // before, the order only relabelled a plan bound to the IGL's own call. No order → unchanged.
     // Only for orders that ask for it (asOpening) — other orders keep the old relabel-only behaviour.
     const forced = this.order?.asOpening ? this.order.strategy : undefined;
-    const opening = forced && strategySide(forced) === view.side ? forced : selectStrategy(view, this.spatial, rng, this.opponentRead, this.siteLetters(), this.midEnabled() ? midCallWeight(this.options.tactics?.midArea) : undefined, this.options.tactics?.siteBias);
+    const opening = forced && strategySide(forced) === view.side ? forced : selectStrategy(view, this.spatial, rng, this.opponentRead, this.siteLetters(), this.midEnabled() ? midCallWeight(this.options.tactics?.midArea) : undefined, this.options.tactics?.siteBias, view.side === "attack" ? this.utilityWeights : undefined);
     this.plan = {
       contextId: view.contextId, side: view.side, opening, strategy: opening,
       objective: null, feint: null, executeGo: false, uncommitted: false, slowSide: null, savedFrom: null, chasers: new Set<string>(),

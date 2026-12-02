@@ -1,10 +1,14 @@
-// comp-tactics (MatchConfig.compTactics, default OFF): the attack IGL's full-buy site choice is
-// tilted by the map's cited plant-site prior (comp-tactics.ts mapSiteBias → MapTactics.siteBias →
-// team-engine selectStrategy). The default path (flag off) is byte-identical to before, and a map
-// with no cited prior is unaffected even with the flag on.
+// comp-tactics (MatchConfig.compTactics, default OFF):
+//   gap #1 — the attack IGL's full-buy SITE choice is tilted by the map's cited plant-site prior
+//            (mapSiteBias → MapTactics.siteBias → selectStrategy siteWeight).
+//   gap #2 — each team's comp UTILITY budget tilts its midControl/split + fake weights
+//            (compUtilityBudget → attackPlanWeights → selectStrategy utilityWeight).
+// The default path (flag off) is byte-identical to before; the comp is the fixed ASCENT_COMP unless
+// MatchConfig.comps overrides it.
 import { describe, it, expect } from "vitest";
 import { runMatch, simulatableTeamRefs, type MatchConfig } from "../src/index.js";
-import { mapSiteBias } from "../src/comp-tactics.js";
+import { mapSiteBias, compUtilityBudget, attackPlanWeights } from "../src/comp-tactics.js";
+import { effectFamiliesOf, ASCENT_COMP } from "../src/abilities.js";
 
 const teams = simulatableTeamRefs();
 const base: MatchConfig = { teamA: teams[0]!, teamB: teams[1]!, map: "Ascent", seed: 11, maxRounds: 24 };
@@ -48,11 +52,11 @@ describe("mapSiteBias (cited prior → normalised per-site weight)", () => {
 });
 
 describe("compTactics flag plumbing", () => {
-  it("off path is byte-identical to a map with no prior (flag makes no difference)", () => {
-    const off = runMatch({ ...base, map: "Fracture", geometry: "own" });
-    const on = runMatch({ ...base, map: "Fracture", geometry: "own", compTactics: true });
-    // Fracture has no cited prior, so compTactics attaches no siteBias: identical rounds.
-    expect(JSON.stringify(on.rounds)).toEqual(JSON.stringify(off.rounds));
+  it("default path (flag off) is byte-identical whether comps are given explicitly or omitted", () => {
+    const implicit = runMatch({ ...base });
+    const explicitDefault = runMatch({ ...base, comps: { A: ASCENT_COMP, B: ASCENT_COMP } });
+    // Fielding the fixed comp explicitly must equal omitting comps, and neither tilts anything.
+    expect(JSON.stringify(explicitDefault.rounds)).toEqual(JSON.stringify(implicit.rounds));
   });
 
   it("shifts the Ascent attack-site distribution toward the cited site (A) when on", () => {
@@ -68,5 +72,53 @@ describe("compTactics flag plumbing", () => {
     const onA = share(onSites, "A");
     // The prior is A-favoured (0.57); turning it on must raise A's share, not lower it.
     expect(onA).toBeGreaterThan(offA);
+  }, 60000);
+});
+
+/** Share of the attack's full-ish-buy openings that are mid-control or a fake (the comp-utility knobs). */
+function midFakeShare(m: ReturnType<typeof runMatch>): number {
+  let mf = 0, n = 0;
+  for (const r of m.rounds) {
+    const op = r.decisions.plans[r.attacker]?.opening;
+    const buy = r.buys[r.attacker]?.tier;
+    if (!op || buy === "eco" || buy === "pistol") continue; // eco/pistol don't sample mid/fake
+    n++;
+    if (op === "midControl" || op === "fakeAtoB" || op === "fakeBtoA") mf++;
+  }
+  return n ? mf / n : 0;
+}
+
+describe("gap #2 — comp utility budget → plan weights", () => {
+  it("counts the comp's effect families (smoke/flash+concuss/info/wall/molly)", () => {
+    const b = compUtilityBudget(ASCENT_COMP, effectFamiliesOf);
+    expect(b.smoke).toBeGreaterThan(0); // omen carries smokes
+    expect(b.info).toBeGreaterThan(0); // sova/kayo recon
+    for (const v of Object.values(b)) expect(v).toBeGreaterThanOrEqual(0);
+  });
+
+  it("attackPlanWeights: league-average comp ≈1; utility-rich raises, utility-poor lowers; bounded", () => {
+    const ascent = attackPlanWeights(compUtilityBudget(ASCENT_COMP, effectFamiliesOf));
+    expect(ascent.mid).toBeGreaterThan(0.9);
+    expect(ascent.mid).toBeLessThan(1.15);
+    const rich = attackPlanWeights(compUtilityBudget(["omen", "astra", "sova", "fade", "kayo"], effectFamiliesOf));
+    const poor = attackPlanWeights(compUtilityBudget(["jett", "raze", "reyna", "phoenix", "neon"], effectFamiliesOf));
+    expect(rich.mid).toBeGreaterThan(poor.mid);
+    // Bounds [0.7, 1.4] are never crossed.
+    for (const w of [ascent, rich, poor]) for (const v of [w.mid, w.fake]) {
+      expect(v).toBeGreaterThanOrEqual(0.7);
+      expect(v).toBeLessThanOrEqual(1.4);
+    }
+  });
+
+  it("a utility-rich comp mids/fakes more than a utility-poor one at the same seeds (compTactics on)", () => {
+    const rich = { A: ["omen", "astra", "sova", "fade", "kayo"], B: ["omen", "astra", "sova", "fade", "kayo"] };
+    const poor = { A: ["jett", "raze", "reyna", "phoenix", "neon"], B: ["jett", "raze", "reyna", "phoenix", "neon"] };
+    let richMF = 0, poorMF = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      richMF += midFakeShare(runMatch({ ...base, seed, compTactics: true, comps: rich }));
+      poorMF += midFakeShare(runMatch({ ...base, seed, compTactics: true, comps: poor }));
+    }
+    // Same seeds, only the comp differs: the utility-rich comp calls mid/fake more often.
+    expect(richMF).toBeGreaterThan(poorMF);
   }, 60000);
 });
