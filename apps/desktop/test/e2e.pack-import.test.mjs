@@ -99,6 +99,17 @@ async function main() {
   assert.match(note ?? '', /텍스처 1개 복사 · 재질 1\/1개 연결/, `sidecar texture bound (note: ${note})`);
   assert.ok(fs.existsSync(path.join(userModels, 'imported', 'sidecar_cs', 'textures', 'T_Skin_D.png')), 'texture copied next to the model');
 
+  // ── folder picker (webkitdirectory): agents/<agent>/<file> → that agent, relative paths kept ──
+  const pick = fs.mkdtempSync(path.join(os.tmpdir(), 'pv-pick-'));
+  const root = path.join(pick, 'my_models');
+  fs.mkdirSync(path.join(root, 'agents', 'jett'), { recursive: true });
+  fs.copyFileSync(SRC_GLTF, path.join(root, 'agents', 'jett', 'cs.gltf'));
+  await page.setInputFiles('[data-testid="import-dir-input"]', root);
+  const dirItem = page.locator('[data-testid^="import-item-"]').nth(2);
+  await dirItem.waitFor({ timeout: 15000 });
+  assert.equal(await dirItem.locator('[data-testid^="import-key-"]').inputValue(), 'jett', 'folder name gave the agent');
+  assert.equal(await dirItem.locator('[data-testid^="import-kind-"]').inputValue(), 'character', 'cs mark gave full body');
+
   // Save → applied
   await page.getByTestId('import-save').click();
   await page.waitForSelector('[data-testid="import-saved"]', { timeout: 15000 });

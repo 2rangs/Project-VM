@@ -141,6 +141,9 @@ export function ModelImportWizard({ onApplied }: { onApplied?: () => void }) {
   const [saved, setSaved] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dirRef = useRef<HTMLInputElement>(null);
+  // folder picker: the OS file dialog only selects folders with webkitdirectory (not a typed React prop)
+  useEffect(() => { const el = dirRef.current; if (el) { el.setAttribute('webkitdirectory', ''); el.setAttribute('directory', ''); } }, []);
 
   const update = (id: number, patch: Partial<WizardItem>) => setItems((xs) => xs.map((x) => (x.id === id ? { ...x, ...patch } : x)));
   const remove = (id: number) => setItems((xs) => xs.filter((x) => x.id !== id));
@@ -257,6 +260,13 @@ export function ModelImportWizard({ onApplied }: { onApplied?: () => void }) {
         <input ref={inputRef} type="file" accept=".glb,.gltf,.json,.png,.jpg,.jpeg,.webp,.tga,model/gltf-binary,model/gltf+json" multiple hidden
           data-testid="import-file-input"
           onChange={(e) => { if (e.target.files?.length) void addFiles(e.target.files); e.target.value = ''; }} />
+        <input ref={dirRef} type="file" multiple hidden data-testid="import-dir-input"
+          onChange={(e) => { if (e.target.files?.length) void addFiles(e.target.files); e.target.value = ''; }} />
+      </div>
+      <div className="row small" style={{ gap: 8, marginTop: 6 }}>
+        <button className="fog-demo" data-testid="import-pick-folder" disabled={busy} onClick={() => dirRef.current?.click()}>폴더 선택…</button>
+        <button className="fog-demo" disabled={busy} onClick={() => inputRef.current?.click()}>파일 선택…</button>
+        <span className="muted">폴더를 고르면 하위 폴더(agents/요원, weapons/총)까지 전부 가져옵니다</span>
       </div>
 
       <div className="row small" style={{ gap: 10, alignItems: 'center', margin: '8px 0' }}>
