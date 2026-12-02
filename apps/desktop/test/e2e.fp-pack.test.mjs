@@ -31,6 +31,13 @@ const PACK = {
   weapons: { rifle: { file: 'synthetic-weapon.glb', muzzle: { pos: [0.3, 0.9, 0] }, clips: { fire: 'Fire', reload: 'Reload' } } },
   // a spike prop so the planted + carried spike swap to the pack model (synthetic stand-in mesh)
   props: { spike: { file: 'synthetic-weapon.glb', scale: 0.5 } },
+  // animation library: clip-only files layered onto the team-cam FP arms / pack weapon when a rifle is
+  // equipped (binds by bone name). Here they reuse the arms/weapon fixtures' own clips — the point is the
+  // team cam resolves + loads + binds them without page errors.
+  animations: {
+    fp: { rifle: 'synthetic-fp.glb' },
+    weapon: { rifle: 'synthetic-weapon.glb' },
+  },
 };
 
 async function main() {

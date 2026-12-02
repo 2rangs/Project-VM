@@ -15,7 +15,8 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import type { AnimState, Locomotion } from './models.ts';
 import { clipForState } from './models-external.ts';
 import { HumanoidRetarget } from './pack-retarget.ts';
-import { humanoidIsDrivable, type CharacterSlot, type WeaponSlot, type FirstPersonSlot, type PropSlot, type CharClip, type WeaponClip, type Axis, type Vec3Offset } from './model-packs.ts';
+import { autoFpClips, autoWeaponClips } from './pack-import.ts';
+import { humanoidIsDrivable, type CharacterSlot, type WeaponSlot, type FirstPersonSlot, type PropSlot, type CharClip, type FpClip, type WeaponClip, type Axis, type Vec3Offset } from './model-packs.ts';
 
 import { TGALoader } from 'three/examples/jsm/loaders/TGALoader.js';
 import { matchName, type MaterialTable, type MaterialTextures } from './pack-materials.ts';
@@ -101,6 +102,30 @@ export async function parsePackGltf(data: ArrayBuffer, table: MaterialTable | un
   return g;
 }
 export function parseGltf(data: ArrayBuffer, loader: GLTFLoader = sharedLoader): Promise<GLTF> { return loader.parseAsync(data, ''); }
+
+// ── animation-only library files (FP_<Gun>.glb / GN_<Gun>.glb) ─────────────────────────────────────
+// A dumped motion file carries just clips (no mesh), authored on the same skeleton a rig uses. We parse
+// it ONCE, map its clip names to our fire/reload/equip/inspect/idle slots (the import synonym matcher,
+// so "FP_Core_AK_S0_Fire" → fire, "…IdleAdd" → idle, "Fire" beats "FireAdd"), and hand the matched
+// THREE.AnimationClips to a loaded rig, which binds them by bone name. Never shown on its own.
+
+/** One matched library clip: our slot name + the actual THREE.AnimationClip to bind by bone name. */
+export interface MappedAnimClip<T extends string> { readonly slot: T; readonly clip: THREE.AnimationClip }
+
+/** Parse an animation-only glTF to its clips (no materials/mesh needed). Empty on any failure. */
+export async function loadAnimationClips(data: ArrayBuffer, loader?: GLTFLoader): Promise<THREE.AnimationClip[]> {
+  try { const g = await parseGltf(data, loader); return g.animations ?? []; } catch { return []; }
+}
+
+/** Map parsed clips to a target rig's slots by name (fp: equip/idle/fire/reload/inspect/ability; weapon:
+ *  fire/reload/equip/inspect), reusing the import clip-synonym matcher. Pure given the clip list. */
+export function mapAnimClips<T extends 'fp' | 'weapon'>(clips: readonly THREE.AnimationClip[], target: T): Array<MappedAnimClip<T extends 'fp' ? FpClip : WeaponClip>> {
+  const byName = new Map(clips.map((c) => [c.name, c] as const));
+  const mapped = (target === 'fp' ? autoFpClips : autoWeaponClips)(clips.map((c) => c.name)).clips as Record<string, string>;
+  const out: Array<MappedAnimClip<FpClip | WeaponClip>> = [];
+  for (const [slot, glbName] of Object.entries(mapped)) { const clip = byName.get(glbName); if (clip) out.push({ slot: slot as FpClip | WeaponClip, clip }); }
+  return out as Array<MappedAnimClip<T extends 'fp' ? FpClip : WeaponClip>>;
+}
 
 /** Build a PackCharacter from a SHARED, already-parsed source glTF by deep-cloning its scene (skeleton
  *  and all) with SkeletonUtils, so N figures from one file parse once and clone cheaply, each with an
@@ -277,7 +302,7 @@ export class PackWeapon {
   readonly tris: number;
   private readonly model: THREE.Object3D;
   private readonly flashMesh: THREE.Mesh;
-  private readonly mixer: THREE.AnimationMixer | null;
+  private mixer: THREE.AnimationMixer | null;
   private readonly actions = new Map<WeaponClip, THREE.AnimationAction>();
   readonly missingClips: WeaponClip[] = [];
   private lastMs = 0;
@@ -303,6 +328,20 @@ export class PackWeapon {
         if (clip) this.actions.set(ourClip, this.mixer.clipAction(clip)); else this.missingClips.push(ourClip);
       }
     } else { this.mixer = null; this.missingClips.push(...(Object.keys(slot.clips) as WeaponClip[])); }
+  }
+
+  /** Layer a weapon animation library (GN_<Gun>.glb) onto this model: map its clip names to our
+   *  fire/reload/equip/inspect slots and bind each by bone name, creating the mixer if the model shipped
+   *  no clips of its own. Replaces matched slots so the right gun's motion plays. Returns added slots. */
+  useAnimationClips(clips: readonly THREE.AnimationClip[]): WeaponClip[] {
+    const mapped = mapAnimClips(clips, 'weapon');
+    if (!mapped.length) return [];
+    if (!this.mixer) this.mixer = new THREE.AnimationMixer(this.model);
+    for (const { slot, clip } of mapped) {
+      const prev = this.actions.get(slot); if (prev) prev.stop();
+      this.actions.set(slot, this.mixer.clipAction(clip));
+    }
+    return mapped.map((m) => m.slot);
   }
 
   /** Drive from AnimState: muzzle flash on a shot, a one-shot reload clip when reloading. */
@@ -340,6 +379,23 @@ export class PackFirstPerson {
     const byName = new Map(gltf.animations.map((c) => [c.name, c] as const));
     for (const [ourClip, glbName] of Object.entries(slot.clips)) { const clip = byName.get(glbName as string); if (clip) this.actions.set(ourClip, this.mixer.clipAction(clip)); }
   }
+  /** Slots currently driven by a weapon's FP animation library (vs the arms glTF's own clips). */
+  private libClips = new Set<string>();
+
+  /** Layer a carried weapon's first-person animation clips (FP_<Gun>.glb) onto the arms: map their names
+   *  to our equip/idle/fire/reload/inspect/ability slots and bind each by bone name. Replaces any clips a
+   *  previous weapon contributed, so a gun swap swaps the motion. The arms glTF's own clips (rare) stay
+   *  for slots the library does not provide. Returns the slot names that got library clips. */
+  useAnimationClips(clips: readonly THREE.AnimationClip[]): FpClip[] {
+    const mapped = mapAnimClips(clips, 'fp');
+    // drop the previous weapon's library actions so stale motion never lingers
+    for (const slot of this.libClips) { const a = this.actions.get(slot); if (a) { a.stop(); this.actions.delete(slot); } }
+    this.libClips.clear();
+    for (const { slot, clip } of mapped) { this.actions.set(slot, this.mixer.clipAction(clip)); this.libClips.add(slot); }
+    if (mapped.length) { this.current = null; this.currentName = ''; this.transientUntil = 0; }
+    return mapped.map((m) => m.slot);
+  }
+
   get hasClips(): boolean { return this.actions.size > 0; }
   hasClip(clip: string): boolean { return this.actions.has(clip); }
   /** The FP clip currently crossfaded in (for tests / diagnostics). */

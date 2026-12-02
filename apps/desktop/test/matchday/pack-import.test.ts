@@ -253,3 +253,95 @@ test('proposeImport gives a character a drivable humanoid map + the auto-motion 
   assert.equal(issues.filter((i) => i.fatal).length, 0, JSON.stringify(issues));
   assert.ok(pack.characters.jett!.humanoid?.calfR, 'humanoid map survives validation');
 });
+
+// ── animation-library files (FP_<Gun> / GN_<Gun>) ────────────────────────────────────────────────
+import {
+  animTargetFor, isSubjectResolved, weaponIdFromTokens, WEAPON_IDS, hintFromFileName,
+} from '../../src/renderer/screens/matchday/pack-import.ts';
+
+// A dumped motion file: a skeleton with clips but no mesh (meshes:[] → ~0 tris). FP arms rig = many
+// bones; a gun rig = few. These must classify as 'animation', not fp-arms/weapon models.
+function animGltf(opts: { bones: string[]; clips: string[] }) {
+  const nodes: Array<Record<string, unknown>> = [];
+  const jointIdx: number[] = [];
+  for (const b of opts.bones) { jointIdx.push(nodes.length); nodes.push({ name: b }); }
+  return {
+    asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: nodes.map((_, i) => i) }],
+    nodes, meshes: [], skins: [{ joints: jointIdx }],
+    animations: opts.clips.map((name) => ({ name, samplers: [], channels: [] })), accessors: [],
+  };
+}
+const FP_ARM_BONES = Array.from({ length: 48 }, (_, i) => `arm_bone_${i}`);
+const GUN_BONES = ['Root', 'Magazine', 'Slide', 'Trigger'];
+
+test('guessKind: a clip-only mesh-less file is an animation (fp vs weapon by bone count)', () => {
+  const fpAnim = summarizeGltf(animGltf({ bones: FP_ARM_BONES, clips: ['FP_Core_AK_S0_Fire', 'FP_Core_AK_S0_Reload', 'FP_Core_AK_S0_Equip', 'FP_Core_AK_S0_IdleAdd'] }));
+  assert.equal(guessKind(fpAnim).kind, 'animation');
+  assert.equal(animTargetFor(fpAnim), 'fp'); // many bones → arms
+  const gnAnim = summarizeGltf(animGltf({ bones: GUN_BONES, clips: ['GN_Core_AK_S0_Fire', 'GN_Core_AK_S0_Reload'] }));
+  assert.equal(guessKind(gnAnim).kind, 'animation');
+  assert.equal(animTargetFor(gnAnim), 'weapon'); // few bones → gun
+});
+
+test('hint: FP_/GN_ prefixes and animations/ paths route to the animation library with the right gun', () => {
+  const fp = hintFromFileName('FP_Vandal.glb', []);
+  assert.deepEqual([fp.kind, fp.animTarget, fp.key], ['animation', 'fp', 'vandal']);
+  const ak = hintFromFileName('agents_fp/animations/weapons/vandal/FP_Core_AK_S0.glb', []);
+  assert.deepEqual([ak.kind, ak.animTarget, ak.key], ['animation', 'fp', 'vandal']); // AK codename → vandal; gun also in folder
+  const gn = hintFromFileName('GN_Phantom.glb', []);
+  assert.deepEqual([gn.kind, gn.animTarget, gn.key], ['animation', 'weapon', 'phantom']);
+  // a lone "fp.glb" is generic arms, NOT an animation file
+  assert.equal(hintFromFileName('fp.glb', []).kind, 'firstPerson');
+  // an animations/ path with no gun in the file name still pulls the gun from the folder
+  const folder = hintFromFileName('animations/weapons/operator/anim_00.glb', []);
+  assert.deepEqual([folder.kind, folder.key], ['animation', 'operator']);
+});
+
+test('weaponIdFromTokens: WEAPON_IDS keys + ak→vandal codename, token-exact only', () => {
+  assert.equal(weaponIdFromTokens(['fp', 'core', 'ak', 's0', 'fire']), 'vandal');
+  assert.equal(weaponIdFromTokens(['reaver', 'vandal']), 'vandal');
+  assert.equal(weaponIdFromTokens(['break', 'dance']), undefined); // "ak" is not a substring match
+  assert.equal(weaponIdFromTokens(['nothing', 'here']), undefined);
+});
+
+test('bandit/warden are weapon ids (internal codenames): spectre-class / guardian-class', () => {
+  assert.equal(WEAPON_IDS.bandit, 'smg');      // Bandit = Spectre
+  assert.equal(WEAPON_IDS.warden, 'marksman'); // Warden = Guardian
+  assert.deepEqual([hintFromFileName('GN_Bandit.glb', []).key, hintFromFileName('GN_Bandit.glb', []).animTarget], ['bandit', 'weapon']);
+  assert.equal(hintFromFileName('weapons/warden/warden.glb', []).key, 'warden');
+});
+
+test('abilities/ path is always a prop, keyed <agent>:<kind> via the resolver; unmatched → 미지정', () => {
+  const resolve = (name: string) => (name.toLowerCase().includes('owl') ? { agentSlug: 'sova', kind: 'orb' } : null);
+  const owl = hintFromFileName('valorant_models/abilities/owl-drone/owl-drone.glb', [], resolve);
+  assert.deepEqual([owl.kind, owl.key, owl.resolved], ['prop', 'sova:orb', true]);
+  const plush = hintFromFileName('valorant_models/abilities/mystery-thing/mystery-thing.glb', [], resolve);
+  assert.deepEqual([plush.kind, plush.key, plush.resolved], ['prop', undefined, false]); // unknown → 미지정
+});
+
+test('isSubjectResolved: concrete subjects resolve, generic defaults stay 미지정', () => {
+  assert.equal(isSubjectResolved('character', 'jett'), true);
+  assert.equal(isSubjectResolved('character', 'duelist'), false);
+  assert.equal(isSubjectResolved('firstPerson', 'omen'), true);
+  assert.equal(isSubjectResolved('firstPerson', 'default'), false);
+  assert.equal(isSubjectResolved('weapon', 'vandal'), true);
+  assert.equal(isSubjectResolved('weapon', 'rifle'), false); // bare class fallback
+  assert.equal(isSubjectResolved('prop', 'omen:smoke'), true);
+  assert.equal(isSubjectResolved('prop', 'smoke'), false);
+  assert.equal(isSubjectResolved('animation', 'vandal'), true);
+  assert.equal(isSubjectResolved('animation', ''), false);
+});
+
+test('buildPackJson: animation entries go to the animations library; empty-key (미지정) entries are skipped', () => {
+  const entries: ImportEntry[] = [
+    { kind: 'animation', key: 'vandal', animTarget: 'fp', file: 'imported/FP_Vandal.glb', scale: 1, forwardAxis: '+z', originY: 0, bones: {}, clips: {} },
+    { kind: 'animation', key: 'vandal', animTarget: 'weapon', file: 'imported/GN_Vandal.glb', scale: 1, forwardAxis: '+z', originY: 0, bones: {}, clips: {} },
+    { kind: 'character', key: '', file: 'imported/mystery.glb', scale: 1, forwardAxis: '+z', originY: 0, bones: {}, clips: {} }, // 미지정 → not saved
+  ];
+  const json = buildPackJson({}, entries) as { animations: { fp: Record<string, string>; weapon: Record<string, string> }; characters: Record<string, unknown> };
+  assert.equal(json.animations.fp.vandal, 'imported/FP_Vandal.glb');
+  assert.equal(json.animations.weapon.vandal, 'imported/GN_Vandal.glb');
+  assert.equal(Object.keys(json.characters).length, 0, 'the unassigned character was skipped');
+  const { issues } = validatePack(json);
+  assert.equal(issues.filter((i) => i.fatal).length, 0, JSON.stringify(issues));
+});

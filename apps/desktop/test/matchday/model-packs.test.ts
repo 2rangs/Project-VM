@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  validatePack, packHasContent, characterFor, weaponFor, propFor, firstPersonFor, parsePropKey, PACK_VERSION, PROP_SLOT_KEYS,
+  validatePack, packHasContent, characterFor, weaponFor, propFor, firstPersonFor, fpAnimFor, weaponAnimFor, parsePropKey, PACK_VERSION, PROP_SLOT_KEYS,
 } from '../../src/renderer/screens/matchday/model-packs.ts';
 
 test('an empty / absent pack is valid and has no content (→ fully procedural)', () => {
@@ -105,4 +105,30 @@ test('a future pack version warns but still loads supported fields', () => {
   const { pack, issues } = validatePack({ version: 99, characters: { r: { file: 'c/r.glb' } } });
   assert.ok(pack.characters.r);
   assert.ok(issues.some((i) => i.where === 'version' && !i.fatal && /[가-힣]/.test(i.message)));
+});
+
+test('animation library: validates fp/weapon weapon-keyed file maps; resolves id → class → sibling id', () => {
+  const { pack, issues } = validatePack({
+    version: 1,
+    animations: {
+      fp: { vandal: 'imp/FP_Vandal.glb', smg: 'imp/FP_Smg.glb', bad: 5, '한글': 'x.glb' },
+      weapon: { vandal: 'imp/GN_Vandal.glb', bandit: 'imp/GN_Bandit.glb' },
+    },
+  });
+  assert.equal(pack.animations.fp.vandal, 'imp/FP_Vandal.glb');
+  assert.equal(pack.animations.weapon.vandal, 'imp/GN_Vandal.glb');
+  assert.equal(pack.animations.fp.bad, undefined, 'non-string dropped');
+  assert.ok(issues.some((i) => i.where === 'animations.fp.bad'), 'non-string flagged');
+  assert.ok(issues.some((i) => i.where.startsWith('animations.fp.') && /무기 키/.test(i.message)), 'bad key flagged');
+  // resolution mirrors weaponFor: exact id, then class, then any sibling id of that class
+  assert.equal(fpAnimFor(pack, 'vandal', 'rifle'), 'imp/FP_Vandal.glb');     // exact id
+  assert.equal(fpAnimFor(pack, 'spectre', 'smg'), 'imp/FP_Smg.glb');         // class key
+  assert.equal(weaponAnimFor(pack, 'spectre', 'smg'), 'imp/GN_Bandit.glb');  // bandit is an smg → stands in
+  assert.equal(fpAnimFor(pack, 'operator', 'sniper'), null);                 // nothing for sniper
+});
+
+test('animation library is absent-safe (no animations → empty maps, no issues)', () => {
+  const { pack } = validatePack({ version: 1, characters: { jett: { file: 'c.glb' } } });
+  assert.deepEqual(pack.animations, { fp: {}, weapon: {} });
+  assert.equal(fpAnimFor(pack, 'vandal', 'rifle'), null);
 });

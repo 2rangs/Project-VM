@@ -4,11 +4,18 @@
 import abilityEffects from '../../../../../../packages/game-data/data/ability-effects.json';
 import { ABILITY_LIFE_MS, type AbilityKind } from './models.ts';
 import {
-  buildAbilityIndex, lookupAbility, styleFor,
-  type AbilityEffectRow, type AbilityIndex, type AbilityInfo, type AbilityStyle,
+  buildAbilityIndex, lookupAbility, styleFor, buildAbilityNameIndex, lookupAbilityByName,
+  type AbilityEffectRow, type AbilityIndex, type AbilityInfo, type AbilityStyle, type AbilityNameIndex, type AbilitySubject,
 } from './ability-data.ts';
 
 const INDEX: AbilityIndex = buildAbilityIndex(abilityEffects as AbilityEffectRow[]);
+const NAME_INDEX: AbilityNameIndex = buildAbilityNameIndex(abilityEffects as AbilityEffectRow[]);
+
+/** Resolve a dumped skill-model folder/file name ("owl-drone") to its casting agent + placeholder kind,
+ *  for the model-import wizard. Null when the name matches no known ability. */
+export function abilitySubjectForName(rawName: string | null | undefined): AbilitySubject | null {
+  return lookupAbilityByName(NAME_INDEX, rawName);
+}
 
 /** Resolve an engine ability id ("<slug>:<slot>") to its game-data info, or null when unknown. */
 export function abilityInfoFor(abilityId: string | null | undefined): AbilityInfo | null {
