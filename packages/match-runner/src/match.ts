@@ -199,6 +199,12 @@ export interface MatchConfig {
    * Default OFF; only meaningful with wallSight. docs/handoff/pv7-wall-sight.md §6.
    */
   readonly attackPreaim?: boolean;
+  /**
+   * Entry trade (round-simulator SimConfig.entryTrade): a wallSight-ON compensator — a teammate's death
+   * seeds a high-confidence trade call on the killer so the next teammate swings pre-aimed. Default OFF.
+   * docs/handoff/pv7-wall-sight.md §9.
+   */
+  readonly entryTrade?: boolean;
   /** Sound detail: landings off drops, gunfire masking (SimConfig.soundDetail; ENGINE_TRUTH §9). Default off. */
   readonly soundDetail?: boolean;
   /**
@@ -931,7 +937,7 @@ export class MatchEngine {
       mapId: config.map,
       matchId: this.matchId,
       roundId: `r${roundNumber}`,
-      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.utilityIntel ? { utilityIntel: true } : {}), ...(config.collectStats ? { collectStats: true } : {}), ...(config.boxScore ? { collectBoxScore: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.wallSight ? { wallSight: true } : {}), ...(config.attackPreaim ? { attackPreaim: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), ...(config.mapAwareRetake ? { mapAwareRetake: true } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...this.simTuning },
+      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.utilityIntel ? { utilityIntel: true } : {}), ...(config.collectStats ? { collectStats: true } : {}), ...(config.boxScore ? { collectBoxScore: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.wallSight ? { wallSight: true } : {}), ...(config.attackPreaim ? { attackPreaim: true } : {}), ...(config.entryTrade ? { entryTrade: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), ...(config.mapAwareRetake ? { mapAwareRetake: true } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...this.simTuning },
     });
     // Clear orders so they do not leak into the next round (the session re-sets them each round).
     this.policies.attack.setOrder(null);

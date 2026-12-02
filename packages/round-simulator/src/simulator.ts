@@ -2134,6 +2134,21 @@ export class RoundSimulator {
             state.spike.position = { ...loser.position };
           }
           events.push({ kind: "kill", tick: state.tick, elapsedMs: state.elapsedMs, actor: r.winner, target: r.loser, zoneId: loser.zoneId });
+          // Entry trade (cfg.entryTrade, a wallSight-ON compensator): a teammate going down is a hard
+          // call on the killer's spot — the team knows where its man just died and trades it. We write
+          // a high-confidence call on the killer into the loser's team intel, so a teammate's next duel
+          // with that killer is a pre-aimed trade swing (infoWeight) rather than a second blind entry.
+          // Grounded in open-aim's trade model (ally death -> 0.3-1.0 s swing, once per kill); the swing
+          // window is the info half-life (infoWindowMs). Shot cues already seed this weakly; the kill
+          // makes it a certain call while it is fresh.
+          if (this.cfg.entryTrade) {
+            const killer = state.players.find((p) => p.id === r.winner);
+            if (killer) {
+              let m = intel.get(loser.side);
+              if (!m) intel.set(loser.side, (m = new Map()));
+              m.set(killer.id, { atMs: state.elapsedMs, zoneId: killer.zoneId, confidence: 1 });
+            }
+          }
         }
         if (engTrace) {
           const atkP = a.side === "attack" ? a : b;

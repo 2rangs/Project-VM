@@ -26,11 +26,11 @@ interface Agg {
 }
 function mkAgg(): Agg { return { rounds:0, attackWins:0, duels:0, first:{attacker:0,defender:0,mutual:0}, firstWin:{attacker:0,defender:0,mutual:0}, atkPreAim:0, defPreAim:0, atkMoving:0, defMoving:0, atkInfo:0, atkCross:0, defCross:0, distSum:0, distN:0, distBucket:{}, phase:{}, phaseAtkWin:{}, openingAtkWin:0, openingN:0 }; }
 
-function run(wallSight: boolean, attackPreaim = false): Agg {
+function run(wallSight: boolean, attackPreaim = false, entryTrade = false): Agg {
   const g = mkAgg();
   for (let i = 0; i < matches; i++) {
     const [teamA, teamB] = pairFor(i);
-    const cfg: MatchConfig = { teamA, teamB, map: mapArg, seed: seedStart + i, traceEngagements: true, ...(own ? { geometry: "own" as const } : {}), ...(wallSight ? { wallSight: true } : {}), ...(attackPreaim ? { attackPreaim: true } : {}) };
+    const cfg: MatchConfig = { teamA, teamB, map: mapArg, seed: seedStart + i, traceEngagements: true, ...(own ? { geometry: "own" as const } : {}), ...(wallSight ? { wallSight: true } : {}), ...(attackPreaim ? { attackPreaim: true } : {}), ...(entryTrade ? { entryTrade: true } : {}) };
     const m = runMatch(cfg);
     for (const r of m.rounds) {
       g.rounds++;
@@ -77,10 +77,18 @@ function report(label: string, g: Agg) {
 console.log(`=== ${mapArg}${own?" own":""}  ${matches} matches, seeds ${seedStart}.. ===`);
 const off = run(false); report("wallSight OFF", off);
 const on = run(true); report("wallSight ON", on);
+const lv = process.argv.includes("--levers");
 const onPre = process.argv.includes("--preaim") ? run(true, true) : null;
-if (onPre) report("wallSight ON + attackPreaim (map-sense lever)", onPre);
+if (onPre) report("wallSight ON + attackPreaim", onPre);
+const onTrade = lv ? run(true, false, true) : null;
+if (onTrade) report("wallSight ON + entryTrade", onTrade);
+const onBoth = lv ? run(true, true, true) : null;
+if (onBoth) report("wallSight ON + attackPreaim + entryTrade", onBoth);
 const aw = (g: Agg) => g.attackWins/g.rounds, ow = (g: Agg) => g.openingAtkWin/g.openingN;
-console.log(`\n### summary — attack round win / opening-duel win`);
-console.log(`OFF      ${(aw(off)*100).toFixed(1)}% / ${(ow(off)*100).toFixed(1)}%`);
-console.log(`ON       ${(aw(on)*100).toFixed(1)}% / ${(ow(on)*100).toFixed(1)}%   (Δ ${((aw(on)-aw(off))*100).toFixed(1)}pp / ${((ow(on)-ow(off))*100).toFixed(1)}pp)`);
-if (onPre) console.log(`ON+lever ${(aw(onPre)*100).toFixed(1)}% / ${(ow(onPre)*100).toFixed(1)}%   (recovers ${((aw(onPre)-aw(on))/(aw(off)-aw(on))*100).toFixed(0)}% of attack gap, ${((ow(onPre)-ow(on))/(ow(off)-ow(on))*100).toFixed(0)}% of opening gap)`);
+const rec = (g: Agg|null, metric: (x:Agg)=>number) => g ? `${(metric(g)-metric(on))/(metric(off)-metric(on))*100>=0?"recovers ":""}${((metric(g)-metric(on))/(metric(off)-metric(on))*100).toFixed(0)}%` : "";
+console.log(`\n### summary — attack round win / opening-duel win  (gap recovery vs OFF baseline)`);
+console.log(`OFF                        ${(aw(off)*100).toFixed(1)}% / ${(ow(off)*100).toFixed(1)}%`);
+console.log(`ON (wallSight)             ${(aw(on)*100).toFixed(1)}% / ${(ow(on)*100).toFixed(1)}%   (Δ ${((aw(on)-aw(off))*100).toFixed(1)}pp / ${((ow(on)-ow(off))*100).toFixed(1)}pp)`);
+if (onPre) console.log(`ON + attackPreaim          ${(aw(onPre)*100).toFixed(1)}% / ${(ow(onPre)*100).toFixed(1)}%   (attack ${rec(onPre,aw)}, opening ${rec(onPre,ow)})`);
+if (onTrade) console.log(`ON + entryTrade            ${(aw(onTrade)*100).toFixed(1)}% / ${(ow(onTrade)*100).toFixed(1)}%   (attack ${rec(onTrade,aw)}, opening ${rec(onTrade,ow)})`);
+if (onBoth) console.log(`ON + attackPreaim+trade    ${(aw(onBoth)*100).toFixed(1)}% / ${(ow(onBoth)*100).toFixed(1)}%   (attack ${rec(onBoth,aw)}, opening ${rec(onBoth,ow)})`);
