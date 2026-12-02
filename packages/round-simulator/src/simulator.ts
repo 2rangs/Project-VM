@@ -162,57 +162,38 @@ const PREAIM_PEEK_FLOOR_POST = 0.55;
 // how OPEN the site's retake entries are onto the planted spike — `retakeOpenness`, the share of the
 // retake-entry mouths with a direct line onto the spike, measured once per plant zone from the sight
 // table (retakeOpennessFor). The floor is the share of the peeker's advantage the guard still pays, so
-// a LOWER floor is a STRONGER guard and a weaker retake. A tight mouth (low openness) shows the
-// retaker on the one corner the guard holds dead-on → the guard pays almost nothing (a lower floor →
-// the naked retake is weaker, as on Ascent's short, covered sites that the global constant over-
-// rewards). A wide mouth (high openness) spreads the retaker's show across a front no single crosshair
-// covers → the guard pays the advantage (a higher floor → the retake digs the spike out more, as real
-// open-map retakes do with the utility this abilities-off model cannot throw). The floor is linear in
-// openness about a neutral mouth-openness and clamped to a physical band. REF / GAIN / the band are
-// model parameters (like PREAIM_PEEK_FLOOR itself), one global function of a measured geometric
-// quantity — not a per-map table and not fitted to a per-map result.
-// REF: the neutral mouth-openness at which the floor is the unchanged global PREAIM_PEEK_FLOOR_POST.
-const RETAKE_OPENNESS_REF = numEnv("PV_RETAKE_REF", 0.33);
-const RETAKE_OPENNESS_GAIN = numEnv("PV_RETAKE_GAIN", 1.0);
-// A guard pre-aimed on one tight corner (a covered plant the retake cannot see) negates most of the
-// peek — a low floor — but never the whole of it (the shoulder clears first): RETAKE_FLOOR_MIN. A
-// guard on a wide-open front pays the advantage like a pre-plant holder (~0.8) but no more:
-// RETAKE_FLOOR_MAX.
-const RETAKE_FLOOR_MIN = numEnv("PV_RETAKE_FLOORMIN", 0.3);
-const RETAKE_FLOOR_MAX = numEnv("PV_RETAKE_FLOORMAX", 0.82);
+// a LOWER floor is a STRONGER guard and a weaker retake; a HIGHER floor is a weaker guard and a
+// stronger retake. STRENGTHEN-OPEN-ONLY form (the measured ship form — see the handoff §3): the floor
+// only RISES above the global PREAIM_PEEK_FLOOR_POST, and only on sites OPENER than the neutral
+// reference, where a wide mouth spreads the retaker's show across a front no single crosshair covers →
+// the guard pays the advantage → the retake digs the spike out more (as real open-map retakes do with
+// the utility this abilities-off model cannot throw). On covered sites (openness ≤ REF, e.g. every
+// Ascent plant) the floor clamps to PREAIM_PEEK_FLOOR_POST, so those plants are byte-identical — the
+// two-sided form that also weakened covered retakes raised the big maps' detonation for no Ascent gain
+// and was dropped. REF / GAIN / the band are model parameters (like PREAIM_PEEK_FLOOR itself), one
+// global function of a measured geometric quantity — not a per-map table, not fitted to a per-map
+// result. REF: the neutral mouth-openness at/below which the floor is the unchanged global floor.
+const RETAKE_OPENNESS_REF = 0.33;
+const RETAKE_OPENNESS_GAIN = 1.0;
+// FLOOR_MIN = the global post-plant floor: a covered retake is never made weaker than it already is.
+// FLOOR_MAX: a guard on a wide-open front pays the advantage like a pre-plant holder (~0.8) but no more.
+const RETAKE_FLOOR_MIN = PREAIM_PEEK_FLOOR_POST;
+const RETAKE_FLOOR_MAX = 0.82;
 
 /**
  * The map-aware post-plant pre-aim FLOOR — the share of the peeker's advantage a pre-aimed guard
  * still pays (combat model: a LOWER floor is a STRONGER guard, a weaker retake) — as a function of
  * the site's measured retake openness (retakeOpennessFor, 0 = a tight single-corner mouth, 1 = a
- * wide-open front). Linear about the neutral mouth-openness RETAKE_OPENNESS_REF, where the floor
- * equals the global PREAIM_PEEK_FLOOR_POST, then clamped to the physical band
- * [RETAKE_FLOOR_MIN, RETAKE_FLOOR_MAX]. A tighter mouth than the reference LOWERS the floor (the guard
- * holds the one corner the retaker must clear dead-on, clicks as the shoulder shows, negates almost
- * all of the peek → the naked retake is weaker, which is how it behaves on Ascent's short covered
- * sites that the single global constant over-rewards); an opener mouth RAISES it (the retaker swings
- * from a front no single crosshair covers → the guard pays the advantage → a stronger retake, as real
+ * wide-open front). Linear about the neutral mouth-openness RETAKE_OPENNESS_REF, clamped to the band
+ * [RETAKE_FLOOR_MIN = PREAIM_PEEK_FLOOR_POST, RETAKE_FLOOR_MAX]. Because FLOOR_MIN is the global floor,
+ * a site at or below the reference keeps the global floor (byte-identical — covered plants are never
+ * weakened); an opener site RAISES the floor (the guard pays the advantage → a stronger retake, as real
  * open-map retakes are with the utility this abilities-off model cannot throw). Monotonically
- * increasing in openness. Exported for the unit tests and the handoff model.
+ * non-decreasing in openness. Exported for the unit tests and the handoff model.
  */
 export function mapAwareRetakeFloor(openness: number): number {
   const raw = PREAIM_PEEK_FLOOR_POST + RETAKE_OPENNESS_GAIN * (openness - RETAKE_OPENNESS_REF);
   return Math.max(RETAKE_FLOOR_MIN, Math.min(RETAKE_FLOOR_MAX, raw));
-}
-function numEnv(name: string, dflt: number): number {
-  const v = typeof process !== "undefined" ? process.env?.[name] : undefined;
-  const n = v === undefined ? NaN : Number(v);
-  return Number.isFinite(n) ? n : dflt;
-}
-// Tuning-only instrumentation (PV_RETAKE_DEBUG=1): accumulate per plant-zone openness/floor and dump
-// at process exit. Has no effect on the simulation; removed-in-spirit for production (off by default).
-const RETAKE_DEBUG = numEnv("PV_RETAKE_DEBUG", 0) > 0;
-const retakeDebugAcc = new Map<string, { open: number; floor: number; n: number }>();
-if (RETAKE_DEBUG && typeof process !== "undefined") {
-  process.on("exit", () => {
-    const rows = [...retakeDebugAcc.entries()].sort();
-    for (const [z, a] of rows) process.stderr.write(`[retake-openness] ${z.padEnd(14)} open=${(a.open / a.n).toFixed(3)} floor=${(a.floor / a.n).toFixed(3)} n=${a.n}\n`);
-  });
 }
 // Passable hazard (molly / area-denial): a fire patch is a disc on the route (situational.ts
 // patchExposureMs). It is priced in TIME only — what it costs is the wait for it to burn out — so
@@ -1703,12 +1684,6 @@ export class RoundSimulator {
     return open;
   }
 
-  /** Tuning-only: accumulate the per-zone openness/floor the map-aware retake chose (PV_RETAKE_DEBUG). */
-  private noteRetakeDebug(zone: string, open: number, floor: number): void {
-    const a = retakeDebugAcc.get(zone) ?? { open: 0, floor: 0, n: 0 };
-    a.open += open; a.floor += floor; a.n++;
-    retakeDebugAcc.set(zone, a);
-  }
 
   /** Plant decision per site zone this round (null: no candidates there). */
   private readonly plantPlans = new Map<string, PlantDecision | null>();
@@ -2311,13 +2286,11 @@ export class RoundSimulator {
       const t = Math.max(0, Math.min(1, off / fovDeg));
       const spikeDown = state.spike.phase === "planted" || state.spike.phase === "defusing";
       let floor = spikeDown ? PREAIM_PEEK_FLOOR_POST : PREAIM_PEEK_FLOOR;
-      // Map-aware retake: post-plant, scale the guard's pre-aim floor by how open the site's retake
-      // is onto the spike (tight mouth → lower floor → stronger guard → weaker retake; open mouth →
-      // higher floor → stronger retake). One global function of a measured geometric quantity.
+      // Map-aware retake (strengthen-open-only): post-plant, an OPEN site's retake entries onto the
+      // spike raise the guard's floor → the guard pays the peeker's advantage → a stronger retake; a
+      // covered site keeps the global floor (byte-identical). One global function of measured geometry.
       if (spikeDown && this.cfg.mapAwareRetake && state.spike.position && state.spike.zoneId) {
-        const open = this.retakeOpennessFor(state.spike.zoneId, state.spike.position);
-        floor = mapAwareRetakeFloor(open);
-        if (RETAKE_DEBUG) this.noteRetakeDebug(state.spike.zoneId, open, floor);
+        floor = mapAwareRetakeFloor(this.retakeOpennessFor(state.spike.zoneId, state.spike.position));
       }
       return this.cfg.peekerAdvantageMs * (floor + (1 - floor) * t);
     };

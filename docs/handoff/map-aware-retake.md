@@ -83,11 +83,11 @@ point 2). Monotonically increasing in openness; same function on every map. `REF
 model parameters (like `PREAIM_PEEK_FLOOR` itself), **not** a per-map table and **not** fitted to a
 per-map result:
 
-- `REF = <TBD>` — the neutral mouth-openness at which the floor is the unchanged global 0.55.
-- `GAIN = <TBD>`, band `[FLOOR_MIN, FLOOR_MAX] = [<TBD>, <TBD>]` — a guard on a covered plant the
-  retake cannot see negates most of the peek (a low floor) but never all of it (the shoulder clears
-  first → FLOOR_MIN); a guard on a wide-open front pays the advantage like a pre-plant holder (~0.8)
-  but no more (FLOOR_MAX).
+- `REF = 0.33` — the neutral mouth-openness. `GAIN = 1.0`.
+- Band `[FLOOR_MIN, FLOOR_MAX] = [0.55, 0.82]`. **`FLOOR_MIN = PREAIM_PEEK_FLOOR_POST`** — the *ship*
+  form is **strengthen-open-only** (§3): the floor only rises above the global 0.55, and only on sites
+  opener than REF, so covered plants (openness ≤ REF, i.e. every Ascent plant) are byte-identical. A
+  guard on a wide-open front pays the advantage like a pre-plant holder (~0.8) but no more (FLOOR_MAX).
 
 Gaze-gated (it scales a gaze-only floor), so the default game is byte-identical; requires
 `plantTactics` for the plant-spot-aware duel.
@@ -98,10 +98,10 @@ The guard-duel floor (§1.2) turned out to be **too weak on its own** (see §3),
 is also read by the defence's **save↔retake decision** in `team-engine/policy.ts` — the more direct
 "retake execution" knob. `retakeViable` plays the retake only when its Lanchester win chance
 `D²/(D²+κ·A²) ≥ retakeMinWinChance`; the holder edge κ (`postPlantHolderEdge`, 1 globally) now scales
-with the same `retakeOpenness`: `κ_eff = κ·(1 + GAIN_κ·(REF − open))`, clamped. A covered plant (low
-openness) raises κ → a marginal naked retake is given up (the defence saves rather than feed a blind
-entry); an open site lowers κ → more retakes. Cached per plant zone, gated behind the flag and
-`pointSight` (plantTactics); the default decision is unchanged.
+with the same `retakeOpenness`: `κ_eff = κ·(1 + GAIN_κ·(REF − open))`, clamped (`REF = 0.33`,
+`GAIN_κ = 1.4`, clamp `[0.7, 1.0]`). **Strengthen-open-only (ship form, §3): the clamp max is 1, so a
+covered plant keeps the base edge (byte-identical) and only an open site lowers κ → more of those
+retakes are played.** Cached per plant zone, gated behind the flag and `pointSight` (plantTactics).
 
 ## 2. Gate (real rosters; Ascent 160 matches/range `--gaze --plant-tactics`, big maps own geometry 100/map)
 
@@ -120,13 +120,20 @@ in its full (two-sided) form. Ascent bands: elim ≥~0.674, det ≤~0.13, **defu
 |---|---|---|---|---|---|---|
 | Split | baseline | **0.186** | 0.296 | 0.503 | 0.496 | 0.605 |
 | Split | flag (two-sided) | **0.225** ✗ worse | 0.281 | 0.479 | 0.500 | 0.618 |
-| Split | flag (open-only) | <TBD> | — | — | — | — |
-| Lotus | baseline | <TBD ~0.217> | <TBD> | — | — | — |
-| Lotus | flag (two-sided) | **0.216** (≈flat) | 0.317 | 0.453 | 0.540 | 0.610 |
+| **Split** | **flag (open-only, shipped)** | **0.174** ✅ better | 0.299 | 0.510 | 0.489 | 0.598 |
+| Lotus | baseline | **0.217** | 0.324 | 0.445 | 0.533 | 0.600 |
+| Lotus | flag (two-sided) | 0.216 (≈flat) | 0.317 | 0.453 | 0.540 | 0.610 |
+| Lotus | flag (open-only, shipped) | 0.217 (no-op — all tight sites) | — | — | — | — |
 
-Performance: `round-simulator/test/perf.test.ts` <TBD ms/round> (default path; the perf test drives
-`ScriptedPolicy`, which the flag does not touch, so it is unchanged vs main). The flag's own cost is one
-O(retake-entries) openness precompute per plant zone, cached for the round — no per-tick cost.
+The **shipped (open-only)** form strengthens only the open-site retakes: **Split detonation 0.186 → 0.174**
+(toward the ≤0.15 target), Ascent byte-identical (its sites are all covered, openness < REF — verified by
+the match-runner test), Lotus a no-op (all three sites are tight, openness < REF, so they clamp to base).
+It never worsens a map; it does not reach the big-map ≤0.15 target or the Ascent gate (§3).
+
+Performance: `round-simulator/test/perf.test.ts` **28.8 ms/round** (default path; the perf test drives
+`ScriptedPolicy`, which the flag does not touch, so it is unchanged vs main's ~25–28, container variance).
+The flag's own cost is one O(retake-entries) openness precompute per plant zone, cached for the round — no
+per-tick cost.
 
 ## 3. What it does and does not fix (the honest result — 8/8 NOT reached)
 
@@ -174,10 +181,14 @@ in this lever but the structure plant-gaze.md §V-c and maps-own-geometry.md §8
 
 ### What is kept, and in which form
 The flag ships **default OFF** in its **strengthen-open-only** form (covered plants left byte-identical —
-`κ_eff ≤ 1`, floor `≥ PREAIM_PEEK_FLOOR_POST` — so only genuinely open sites get a stronger retake): in
-that form it never worsens a map (Split big-map numbers <TBD>), it is a small, principled realism gain on
-open-site retakes, and it leaves the headline misses (Ascent defuse/opening, big-map detonation) to the
-levers that actually own them. The two-sided form is documented here as the measured dead end for §8.5(A).
+`κ_eff ≤ 1`, floor `≥ PREAIM_PEEK_FLOOR_POST` — so only genuinely open sites get a stronger retake). In
+that form it **never worsens a map and improves the open-site case**: Split detonation **0.186 → 0.174**
+(its open A main; its covered B site, and all of Ascent and Lotus, are byte-identical). It is a small,
+principled realism gain on open-site retakes, and it leaves the headline misses — Ascent defuse (even-man
+Lanchester wins) and opening (pre-plant), and the big-map detonation (pre-plant / plant-rate) — to the
+levers that actually own them (the retake duel/Lanchester model; `plant-gaze.md` §V PREAIM floor;
+`maps-own-geometry.md` §6 `saverHunt` and per-map `defenderStarts`). The two-sided form that also weakened
+covered retakes is documented above as the measured dead end for `maps-own-geometry.md` §8.5 option (A).
 
 ## 4. Files
 - `round-simulator/src/simulator.ts`: `retakeOpennessFor` (+ cache), `mapAwareRetakeFloor` (exported),

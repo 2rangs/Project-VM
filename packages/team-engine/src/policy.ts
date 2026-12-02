@@ -150,12 +150,11 @@ export interface TeamPolicyOptions {
    * Map-aware retake execution (docs/handoff/map-aware-retake.md). With it, the defence's save↔retake
    * decision (retakeViable) no longer uses a single global holder edge κ: κ scales with the planted
    * site's measured retake openness (retakeOpenness — the mean share of the retake entries' standing
-   * points with a line onto the spike, from pointSight). On a covered site the retake cannot see
-   * (low openness) the holder edge is higher → the defence saves a marginal retake it would lose
-   * (weaker effective retake, as Ascent's over-tight retake needs); on an open site the retaker can
-   * fight onto the spike (high openness) the edge is lower → it plays more retakes. One global
-   * function of a measured geometric quantity; cached per plant zone. Requires pointSight
-   * (plantTactics). OFF by default — byte-identical without it.
+   * points with a line onto the spike, from pointSight). Strengthen-open-only: on an OPEN site the
+   * retaker can fight onto the spike (high openness) the edge is lower → the defence plays more of
+   * those retakes; a covered site keeps the base edge (byte-identical). One global function of a
+   * measured geometric quantity; cached per plant zone. Requires pointSight (plantTactics). OFF by
+   * default — byte-identical without it.
    */
   readonly mapAwareRetake?: boolean;
 }
@@ -264,16 +263,19 @@ const RETAKE_TIME_MARGIN_MS = 3000;
  * Map-aware retake (DecisionPolicyOptions.mapAwareRetake): the defence's holder edge κ in the
  * save↔retake decision scales with the planted site's retake openness o (0 = a covered plant the
  * retake cannot see, 1 = a wide-open front): κ_eff = κ · (1 + MAP_AWARE_RETAKE_KAPPA_GAIN · (o_ref −
- * o)), clamped. Below the neutral openness o_ref the edge rises (a covered naked retake is harder →
- * the defence gives up more marginal retakes), above it the edge falls (an open site is retaken on
- * more even terms). One global function of a measured geometric quantity; o_ref is where κ is
- * unchanged. Not fitted to a per-map result; not keyed to a map name.
+ * o)), clamped. STRENGTHEN-OPEN-ONLY form (the measured ship form — docs/handoff/map-aware-retake.md
+ * §3): the clamp max is 1, so a covered plant (o ≤ o_ref) keeps the base edge and the decision is
+ * byte-identical; only an OPEN site (o > o_ref) lowers the edge → the defence plays more of those
+ * retakes on more even terms. (Raising the edge on covered plants — making the defence give up more
+ * marginal retakes — was measured to worsen the big maps' detonation for no Ascent gain and was
+ * dropped.) One global function of a measured geometric quantity; o_ref is where κ is unchanged. Not
+ * fitted to a per-map result; not keyed to a map name.
  */
 const MAP_AWARE_RETAKE_OPENNESS_REF = 0.33;
 const MAP_AWARE_RETAKE_KAPPA_GAIN = 1.4;
-/** κ_eff is clamped here: a covered plant at most this many times the base edge, an open one at least. */
-const MAP_AWARE_RETAKE_KAPPA_MIN = Number(process.env?.PV_RETAKE_KMIN ?? 0.7);
-const MAP_AWARE_RETAKE_KAPPA_MAX = Number(process.env?.PV_RETAKE_KMAX ?? 1.6);
+/** κ_eff clamp: an open plant down to this fraction of the base edge; covered plants stay at 1 (no-op). */
+const MAP_AWARE_RETAKE_KAPPA_MIN = 0.7;
+const MAP_AWARE_RETAKE_KAPPA_MAX = 1.0;
 /** Plant duration (game-rules SPIKE_RULES.plantDurationMs; round-simulator default). */
 const PLANT_DURATION_MS = 4000;
 /** Spare clock kept on top of travel + plant before the execute is forced. */
@@ -2704,8 +2706,9 @@ export class TeamDecisionPolicy implements DecisionPolicy {
   /**
    * Map-aware retake (options.mapAwareRetake): the holder-edge multiplier for the save↔retake
    * decision, from the planted site's retake openness. 1 without the flag or without pointSight, so
-   * the default decision is unchanged. A covered plant (openness below the neutral reference) raises
-   * the edge (κ > base → a marginal naked retake is given up), an open one lowers it.
+   * the default decision is unchanged. Strengthen-open-only: an OPEN plant (openness above the neutral
+   * reference) lowers the edge (κ < base → more of those retakes are played); a covered plant clamps
+   * to 1 (unchanged).
    */
   private retakeHolderEdgeScale(view: PolicyView): number {
     if (!this.options.mapAwareRetake || !view.spike.position) return 1;
