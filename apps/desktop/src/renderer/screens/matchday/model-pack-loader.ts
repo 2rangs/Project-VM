@@ -396,6 +396,9 @@ export class PackFirstPerson {
     return mapped.map((m) => m.slot);
   }
 
+  /** Slot names currently supplied by a weapon's FP animation library (for diagnostics / e2e). */
+  get fpAnimSlots(): FpClip[] { return [...this.libClips] as FpClip[]; }
+
   get hasClips(): boolean { return this.actions.size > 0; }
   hasClip(clip: string): boolean { return this.actions.has(clip); }
   /** The FP clip currently crossfaded in (for tests / diagnostics). */

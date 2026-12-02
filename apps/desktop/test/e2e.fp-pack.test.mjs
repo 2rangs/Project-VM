@@ -34,9 +34,10 @@ const PACK = {
   // animation library: clip-only files layered onto the team-cam FP arms / pack weapon when a rifle is
   // equipped (binds by bone name). Here they reuse the arms/weapon fixtures' own clips — the point is the
   // team cam resolves + loads + binds them without page errors.
+  // keyed by both pistol and rifle so the layering is exercised whatever the sampled round's buy is
   animations: {
-    fp: { rifle: 'synthetic-fp.glb' },
-    weapon: { rifle: 'synthetic-weapon.glb' },
+    fp: { pistol: 'synthetic-fp.glb', rifle: 'synthetic-fp.glb' },
+    weapon: { pistol: 'synthetic-weapon.glb', rifle: 'synthetic-weapon.glb' },
   },
 };
 
@@ -104,6 +105,14 @@ async function main() {
   // The slot playing Omen must have resolved the per-agent slot, proving per-agent arms (not a single
   // shared rig): at least one followed slot is Omen in the fixed demo comp.
   assert.ok(arms.some((a) => a.agent === 'omen'), `a monitor follows Omen → its per-agent FP arms (agents: ${arms.map((a) => a.agent).join(',')})`);
+
+  // Animation library: the pack declares animations.fp.rifle, so once a followed slot carries a rifle the
+  // team cam must have layered that gun's FP motion onto the arms (fire/idle/... bound by bone name).
+  const anim = await page.evaluate(() => (typeof window.__mdxAnim === 'function' ? window.__mdxAnim() : null));
+  console.log('[anim]', JSON.stringify(anim));
+  assert.ok(anim && anim.hasFpLib, `the pack's FP animation library is present (${JSON.stringify(anim)})`);
+  assert.ok(anim.slots.some((s) => s.fpAnimSlots.includes('fire') || s.fpAnimSlots.includes('idle')),
+    `at least one followed slot bound the gun's FP motion onto the arms (${JSON.stringify(anim.slots)})`);
 
   // Spike model swap: the pack has a 'spike' prop, so the planted and carried spike use it.
   const spike = await page.evaluate(() => (typeof window.__mdxSpike === 'function' ? window.__mdxSpike() : null));

@@ -392,6 +392,17 @@ export class CamStage3D {
     };
   }
 
+  /** Diagnostics for the animation library: per followed slot, which weapon class the arms carry and the
+   *  FP motion slots (fire/reload/equip/inspect/idle) currently bound from the gun's FP_<Gun> file. A
+   *  non-empty `fpAnimSlots` means the team cam has actually layered the dumped motion onto the arms. */
+  animLibDebug(): { hasFpLib: boolean; hasWeaponLib: boolean; slots: Array<{ slot: number; agent: string; wcls: string | null; fpAnimSlots: string[] }> } {
+    return {
+      hasFpLib: !!this.pack && Object.keys(this.pack.animations.fp).length > 0,
+      hasWeaponLib: !!this.pack && Object.keys(this.pack.animations.weapon).length > 0,
+      slots: [...this.fpBySlot.entries()].map(([slot, st]) => ({ slot, agent: st.agent, wcls: st.wcls, fpAnimSlots: st.rig ? st.rig.fpAnimSlots : [] })).sort((a, b) => a.slot - b.slot),
+    };
+  }
+
   /** Swap the icon source for the figure overlays (e.g. a valorant-api-backed provider). Rebuilds the
    *  overlays, keeping each figure's role/weapon state. Pass null to drop overlays. */
   setIconProvider(provider: IconProvider | null): void {
