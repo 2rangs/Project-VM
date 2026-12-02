@@ -432,3 +432,72 @@ describe("roadmap summary", () => {
   });
 });
 
+// The wall-aware segment check (perception-engine wallSight): a positive sight is verified along the
+// real eye-line instead of trusting the single node each body snaps to. These guard that it stays
+// faithful to the committed node-to-node matrix — it must never report a measured-blocked pair as
+// clear (the "sees through a wall" failure), and must keep the measured-clear pairs clear.
+describe("Navigator.segmentClear — real-segment wall check vs the measured matrix", () => {
+  function mulberry32(seed: number) {
+    let a = seed >>> 0;
+    return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  for (const mapId of ["ascent", "bind", "haven"] as const) {
+    it(`${mapId}: never calls a measured-blocked node pair clear; keeps measured-clear pairs clear`, () => {
+      const nv = loadMap(mapId).nav!;
+      expect(nv.hasVisibility).toBe(true);
+      const n = nv.nodeCount;
+      const rng = mulberry32(99);
+      let clearAgree = 0, clearTotal = 0, blockedSeenThrough = 0, blockedTotal = 0;
+      for (let s = 0; s < 12000; s++) {
+        const i = Math.floor(rng() * n), j = Math.floor(rng() * n);
+        if (i === j) continue;
+        const pi = nv.nodePosition(i), pj = nv.nodePosition(j);
+        const d = Math.hypot(pi.x - pj.x, pi.y - pj.y, pi.z - pj.z);
+        if (d > 4000) continue; // comfortably within the measured range (4600) so the bit is meaningful
+        const truth = nv.nodesVisible(i, j);
+        const pred = nv.segmentClear(i, j, pi, pj);
+        if (truth) { clearTotal++; if (pred) clearAgree++; }
+        else { blockedTotal++; if (pred) blockedSeenThrough++; }
+      }
+      // Hard guarantee: a measured-blocked pair is NEVER seen through.
+      expect(blockedSeenThrough).toBe(0);
+      // Soft: it does not over-block the measured-clear sightlines (a little conservatism is allowed).
+      expect(clearAgree / Math.max(1, clearTotal)).toBeGreaterThan(0.9);
+      expect(blockedTotal).toBeGreaterThan(50);
+    });
+  }
+
+  it("ascent: a wall thinner than the node grid is caught between two offset samples", () => {
+    const nv = loadMap("ascent").nav!;
+    const n = nv.nodeCount;
+    // Find a real node-snap false positive: two nodes the matrix sees, but moving one body ~150uu to
+    // a neighbouring node the far one does NOT see (a body stepped behind the cover beside the node).
+    let found = 0;
+    for (let i = 0; i < n && found < 3; i++) {
+      for (let j = i + 1; j < n; j++) {
+        if (!nv.nodesVisible(i, j)) continue;
+        const pi = nv.nodePosition(i), pj = nv.nodePosition(j);
+        if (Math.hypot(pi.x - pj.x, pi.y - pj.y, pi.z - pj.z) > 3000) continue;
+        // a neighbour of i that j cannot see
+        let k = -1;
+        for (let c = 0; c < n; c++) {
+          if (c === i || c === j) continue;
+          const pc = nv.nodePosition(c);
+          if (Math.hypot(pc.x - pi.x, pc.y - pi.y) < 260 && Math.abs(pc.z - pi.z) < 120 && !nv.nodesVisible(c, j)) { k = c; break; }
+        }
+        if (k < 0) continue;
+        const pk = nv.nodePosition(k);
+        // A body standing near k (behind the cover) but whose nearest node is still i's area:
+        const body = { x: (pi.x + pk.x) / 2, y: (pi.y + pk.y) / 2, z: pi.z };
+        const nb = nv.locate(body);
+        // node-snap (seesNodes) trusts whichever single node `body` snaps to; the segment check walks
+        // the real line. Where they disagree, the segment check must side with "blocked".
+        const snap = nv.seesNodes(nb, j, body, pj);
+        const seg = nv.segmentClear(nb, j, body, pj);
+        if (snap === true && seg === false) found++;
+      }
+    }
+    expect(found).toBeGreaterThan(0);
+  });
+});
+

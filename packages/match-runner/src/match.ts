@@ -184,6 +184,15 @@ export interface MatchConfig {
   readonly mapAwareRetake?: boolean;
   /** Gaze model (round-simulator SimConfig.gaze; docs/ENGINE_TRUTH.md §8). Default off. */
   readonly gaze?: boolean;
+  /**
+   * Wall-aware line of sight (round-simulator SimConfig.wallSight): verify a positive sight against the
+   * map geometry along the real eye-line, not just between the two snapped roadmap nodes, so a body
+   * cannot see through a wall by snapping to the open node beside its cover. Committed data only
+   * (nav + vis). Default OFF: the check is correct (wall shots 11.8%→0 on Ascent) but on the current
+   * pre-fix-calibrated constants it shifts the engagement mix defense-ward past the Ascent gate, so it
+   * ships behind this flag pending a recalibration pass. docs/handoff/pv7-wall-sight.md.
+   */
+  readonly wallSight?: boolean;
   /** Sound detail: landings off drops, gunfire masking (SimConfig.soundDetail; ENGINE_TRUTH §9). Default off. */
   readonly soundDetail?: boolean;
   /**
@@ -916,7 +925,7 @@ export class MatchEngine {
       mapId: config.map,
       matchId: this.matchId,
       roundId: `r${roundNumber}`,
-      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.utilityIntel ? { utilityIntel: true } : {}), ...(config.collectStats ? { collectStats: true } : {}), ...(config.boxScore ? { collectBoxScore: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), ...(config.mapAwareRetake ? { mapAwareRetake: true } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...this.simTuning },
+      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.utilityIntel ? { utilityIntel: true } : {}), ...(config.collectStats ? { collectStats: true } : {}), ...(config.boxScore ? { collectBoxScore: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.wallSight ? { wallSight: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), ...(config.mapAwareRetake ? { mapAwareRetake: true } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...this.simTuning },
     });
     // Clear orders so they do not leak into the next round (the session re-sets them each round).
     this.policies.attack.setOrder(null);

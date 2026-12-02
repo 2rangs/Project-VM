@@ -123,6 +123,13 @@ const NO_TRANSIT_MS = 120_000;
 const LOCATE_RADIUS = 450;
 /** Height band within which a node counts as "this floor" for a 3D lookup (uu). */
 const FLOOR_BAND = 160;
+/**
+ * Step (uu) between samples along a real sightline in `segmentClear`. ~half the ~3–4.5 m node
+ * spacing, so a wall thinner than the node grid still falls between two differently-snapped samples.
+ */
+const SEGMENT_SAMPLE_UU = 180;
+/** Cap on samples per sightline so a cross-map line (46 m) stays ~O(25) bit lookups, not unbounded. */
+const SEGMENT_MAX_SAMPLES = 28;
 
 /** Movement blockers: sets of roadmap nodes / edges a body cannot pass. Vision is NOT their business. */
 export class NavBlockers {
@@ -340,6 +347,56 @@ export class Navigator {
     if (na === nb) return true;
     if (Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) > this.visRange) return false;
     return this.nodesVisible(na, nb);
+  }
+
+  /**
+   * Line of sight between two REAL positions — not just between the two roadmap nodes they snap to.
+   *
+   * `seesNodes` (and `sees`) answer with one bit of the measured node-to-node matrix after snapping
+   * each body to its single nearest node. At ~3–4.5 m node spacing that snap can hop a thin wall or
+   * a box: a body a metre behind cover snaps to the open node beside it, and the open node sees the
+   * target, so the bit says "visible" though the real eye-line crosses the wall. That is the engine's
+   * only mechanism by which a defender "shoots through a wall" (there is no wallbang model).
+   *
+   * This walks the real segment a→b in short steps, snaps each step to its nearest roadmap node, and
+   * requires the measured line of sight to hold between consecutive snapped nodes — a corridor of
+   * mutually-visible standing points hugging the real line. Where the line crosses solid geometry the
+   * near-side and far-side nodes were measured as not seeing each other (the same raycast that built
+   * the matrix), so the corridor breaks and the answer is "blocked". Uses only committed data
+   * (<map>.nav.json + <map>.vis.json); no mesh, no per-tick raycast.
+   *
+   * A lone broken hop at a doorway, where the nearest node flips to the far side of a jamb while the
+   * real line stays in the opening, is tolerated: a break blocks only when the far node also fails to
+   * see the segment's own endpoints (a genuinely shadowed region, not a lateral snap flip).
+   *
+   * Returns the same null as `seesNodes` when there is no data or an endpoint is off the roadmap, so
+   * the caller keeps its existing fallback. `na`/`nb` must be `locateInZone(a)/(b)`.
+   */
+  segmentClear(na: number | null, nb: number | null, a: Vec3, b: Vec3): boolean | null {
+    if (!this.visBits) return null;
+    if (na === null || nb === null) return null;
+    if (na === nb) return true;
+    const dist = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+    if (dist > this.visRange) return false;
+    // Endpoints must see each other at node level first (cheap reject); the walk refines a "visible".
+    if (!this.nodesVisible(na, nb)) return false;
+    const steps = Math.min(SEGMENT_MAX_SAMPLES, Math.max(1, Math.ceil(dist / SEGMENT_SAMPLE_UU)));
+    if (steps < 2) return true; // too short to hide a wall between the two nodes
+    let prev = na;
+    for (let k = 1; k < steps; k++) {
+      const t = k / steps;
+      const s = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t };
+      const m = this.locate(s, LOCATE_RADIUS);
+      if (m === null || m === prev) continue;
+      if (!this.nodesVisible(prev, m)) {
+        // Confirm it is a wall, not a doorway snap flip: a shadowed node sees neither end of the
+        // line it is meant to be on; a jamb node to the side still sees ahead to the target node.
+        if (!this.nodesVisible(m, na) && !this.nodesVisible(m, nb)) return false;
+      } else {
+        prev = m;
+      }
+    }
+    return this.nodesVisible(prev, nb);
   }
 
   private key(x: number, y: number): number {

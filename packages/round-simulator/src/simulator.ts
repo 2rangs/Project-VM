@@ -312,6 +312,7 @@ export class RoundSimulator {
     return lineOfSight(this.spatial, a, b, {
       positionalSight: PERCEPTION_PARAMS.vision.positionalSight !== false,
       sameZoneAlwaysVisible: PERCEPTION_PARAMS.vision.sameZoneAlwaysVisible,
+      ...(this.cfg.wallSight ? { wallSight: true } : {}),
       ...(throughSmoke ? {} : { occluders: this.sightBlockers }),
     });
   }
@@ -329,7 +330,7 @@ export class RoundSimulator {
     const state = initial;
     // perception is smoke/wall aware so deployed abilities actually block line of sight
     // Smokes block sight as volumes at their landing points (vision.ts SightOccluder), inside a zone too.
-    const perception = new PerceptionEngine(this.spatial, { isSmoke: visionBlockerIsSmoke, params: roundPerceptionParams(), smokeVolumes: true });
+    const perception = new PerceptionEngine(this.spatial, { isSmoke: visionBlockerIsSmoke, params: roundPerceptionParams(this.cfg.wallSight === true), smokeVolumes: true });
     const abilityEngine = new AbilityEngine(this.spatial);
     const spatialQuery = new SpatialQueryAdapter(this.spatial);
     // Each side's starting zone (mode of its players' tick-0 zones), used as the structural

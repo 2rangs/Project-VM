@@ -22,6 +22,12 @@ export interface PerceptionParams {
      */
     readonly positionalSight?: boolean;
     /**
+     * Verify the real eye-line against the map geometry (Navigator.segmentClear), not just the two
+     * roadmap nodes the bodies snap to — so a defender cannot "see through a wall" by snapping to the
+     * open node beside their cover. Committed data only (nav + vis), no per-tick mesh raycast.
+     */
+    readonly wallSight?: boolean;
+    /**
      * Probability (0..1) of FAILING to detect a geometrically-visible enemy that is
      * farther than `uncertainBeyondFraction` of max view distance. Default 0 →
      * perception is fully deterministic. When > 0, a seeded Rng must be injected.

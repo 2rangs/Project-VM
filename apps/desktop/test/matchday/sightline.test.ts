@@ -1,7 +1,7 @@
 // Sight fan runs along the walkable floor and stops at its edge (a wall), on the same level only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildWalkIndex, onFloor, sightFan } from '../../src/renderer/matchday/sightline.ts';
+import { buildWalkIndex, onFloor, sightClip, sightFan } from '../../src/renderer/matchday/sightline.ts';
 import type { Roadmap } from '../../src/renderer/matchday/navdebug.ts';
 
 const seg = (ax: number, ay: number, bx: number, by: number, hw: number, z = 0) =>
@@ -19,6 +19,18 @@ test('onFloor respects width and level', () => {
   assert.ok(!onFloor(idx, 1500, 400, 0));
   assert.ok(!onFloor(idx, 4500, 0, 0), 'the catwalk above is another level');
   assert.ok(onFloor(idx, 4500, 0, 600));
+});
+
+test('sightClip: a contact line down the open corridor reaches the target; one across the wall is clipped', () => {
+  const idx = buildWalkIndex(road);
+  // along the open corridor: both bodies on the floor, clear line
+  const clear = sightClip(idx, { x: 200, y: 0, z: 0 }, { x: 2800, y: 0, z: 0 });
+  assert.ok(clear.clear, 'open corridor line reaches the target');
+  assert.equal(clear.x, 2800);
+  // across the wall (y jumps off the corridor into the void): clipped before the target
+  const blocked = sightClip(idx, { x: 1500, y: 0, z: 0 }, { x: 1500, y: 1500, z: 0 });
+  assert.ok(!blocked.clear, 'a line leaving the floor is clipped');
+  assert.ok(blocked.y < 500, `stops near the corridor edge, got ${blocked.y}`);
 });
 
 test('a ray down the corridor reaches the far wall, far past the old fixed radius', () => {
