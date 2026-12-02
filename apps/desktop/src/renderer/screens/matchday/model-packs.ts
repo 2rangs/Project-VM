@@ -85,6 +85,15 @@ export interface WeaponSlot {
 }
 export interface PropSlot { readonly file: string; readonly scale: number; readonly originY: number; readonly materials?: MaterialTable }
 
+/** Animation-only library: glTFs that carry just clips (no renderable mesh), keyed by weapon id or
+ *  class, to be layered onto a loaded first-person-arms rig (`fp`: FP_<Gun>.glb) or a loaded weapon
+ *  model (`weapon`: GN_<Gun>.glb). The clips bind by bone name, so a dumped fire/reload/equip/inspect
+ *  animation drives whatever rig uses the same skeleton. Resolution falls back id → class, like weapons. */
+export interface AnimationLibrary {
+  readonly fp: Readonly<Record<string, string>>;      // weapon id/class → first-person arms animation file
+  readonly weapon: Readonly<Record<string, string>>;  // weapon id/class → weapon animation file
+}
+
 export interface ModelPack {
   readonly name: string;
   readonly author?: string;
@@ -95,15 +104,20 @@ export interface ModelPack {
   readonly firstPerson: Readonly<Record<string, FirstPersonSlot>>; // key: agent id or 'default'
   readonly weapons: Readonly<Record<string, WeaponSlot>>;          // key: weapon id or class
   readonly props: Readonly<Record<string, PropSlot>>;              // key: 'spike' or ability kind
+  /** Clip-only animation files layered onto loaded fp arms / weapons at runtime (never shown alone). */
+  readonly animations: AnimationLibrary;
 }
 
 export const PACK_VERSION = 1;
 
-/** Engine weapon id → model class (weapon slots may be keyed by either). */
+/** Engine weapon id → model class (weapon slots may be keyed by either). `bandit`/`warden` are the
+ *  game's internal dev codenames (not in the economy catalogue): bandit = Spectre (smg), warden =
+ *  Guardian (marksman). They appear on dumped first-person/weapon animation files (FP_/GN_ prefix) and
+ *  skin folders, so we map them onto the same model class their retail weapon uses. */
 const WEAPON_ID_CLASS: Readonly<Record<string, WeaponClass>> = {
   classic: 'pistol', ghost: 'pistol', shorty: 'sawnoff', frenzy: 'autopistol', sheriff: 'handcannon',
-  stinger: 'smg', spectre: 'smg', bucky: 'pump', judge: 'shotgun', bulldog: 'rifle', vandal: 'rifle',
-  phantom: 'carbine', guardian: 'marksman', marshal: 'marksman', outlaw: 'marksman', operator: 'sniper',
+  stinger: 'smg', spectre: 'smg', bandit: 'smg', bucky: 'pump', judge: 'shotgun', bulldog: 'rifle', vandal: 'rifle',
+  phantom: 'carbine', guardian: 'marksman', warden: 'marksman', marshal: 'marksman', outlaw: 'marksman', operator: 'sniper',
   ares: 'lmg', odin: 'lmg',
 };
 
@@ -198,6 +212,30 @@ function prop(v: unknown, key: string, issues: PackIssue[]): PropSlot | null {
   return { file: o.file, ...mats(o.materials), scale: isNum(o.scale) ? o.scale : 1, originY: isNum(o.originY) ? o.originY : 0 };
 }
 
+/** The weapon-slot key rule, shared by `weapons` and the animation library (weapon id or class). */
+const weaponKeyErr = (k: string): string | null =>
+  (WEAPON_CLASSES as readonly string[]).includes(k) || /^[a-z0-9_-]+$/i.test(k) ? null : `무기 키는 무기 id 또는 클래스(${WEAPON_CLASSES.join(', ')})여야 합니다`;
+
+/** Validate the optional top-level `animations` library ({ fp, weapon }: weapon-key → file path). */
+function animationLibrary(v: unknown, issues: PackIssue[]): AnimationLibrary {
+  const empty: AnimationLibrary = { fp: {}, weapon: {} };
+  if (v == null) return empty;
+  if (typeof v !== 'object' || Array.isArray(v)) { issues.push({ where: 'animations', message: 'animations: { fp, weapon } 객체여야 합니다', fatal: false }); return empty; }
+  const o = v as Record<string, unknown>;
+  const sub = (sv: unknown, name: 'fp' | 'weapon'): Record<string, string> => {
+    const out: Record<string, string> = {};
+    if (sv == null) return out;
+    if (typeof sv !== 'object' || Array.isArray(sv)) { issues.push({ where: `animations.${name}`, message: `animations.${name}: 객체여야 합니다`, fatal: false }); return out; }
+    for (const [k, val] of Object.entries(sv as Record<string, unknown>)) {
+      const keyErr = weaponKeyErr(k);
+      if (keyErr) { issues.push({ where: `animations.${name}.${k}`, message: `animations.${name}.${k}: ${keyErr}`, fatal: false }); continue; }
+      if (isStr(val)) out[k] = val; else issues.push({ where: `animations.${name}.${k}`, message: `animations.${name}.${k}: 애니메이션 파일 경로(문자열)여야 합니다`, fatal: false });
+    }
+    return out;
+  };
+  return { fp: sub(o.fp, 'fp'), weapon: sub(o.weapon, 'weapon') };
+}
+
 function section<T>(v: unknown, name: string, keyOk: (k: string) => string | null, make: (val: unknown, key: string, issues: PackIssue[]) => T | null, issues: PackIssue[]): Record<string, T> {
   const out: Record<string, T> = {};
   if (v == null) return out;
@@ -227,8 +265,9 @@ export function validatePack(v: unknown): PackResult {
     local: true,
     characters: section(o.characters, 'characters', anyKey, character, issues),
     firstPerson: section(o.firstPerson, 'firstPerson', anyKey, firstPerson, issues),
-    weapons: section(o.weapons, 'weapons', (k) => (WEAPON_CLASSES as readonly string[]).includes(k) || /^[a-z0-9_-]+$/i.test(k) ? null : `weapons.${k}: 무기 키는 무기 id 또는 클래스(${WEAPON_CLASSES.join(', ')})여야 합니다`, weapon, issues),
+    weapons: section(o.weapons, 'weapons', (k) => (weaponKeyErr(k) ? `weapons.${k}: ${weaponKeyErr(k)}` : null), weapon, issues),
     props: section(o.props, 'props', propKey, prop, issues),
+    animations: animationLibrary(o.animations, issues),
   };
   if (isNum(o.version) && o.version !== PACK_VERSION) issues.push({ where: 'version', message: `version: 이 앱은 pack 버전 ${PACK_VERSION}을 지원합니다(파일은 ${o.version}). 호환되지 않는 필드는 무시됩니다`, fatal: false });
   return { pack, issues };
@@ -273,4 +312,21 @@ export function propFor(p: ModelPack, kind: PropKind, agentId?: string): PropSlo
 export function firstPersonFor(p: ModelPack, agentId?: string): FirstPersonSlot | null {
   if (agentId && p.firstPerson[agentId]) return p.firstPerson[agentId]!;
   return p.firstPerson['default'] ?? Object.values(p.firstPerson)[0] ?? null;
+}
+
+/** Resolve an animation file in `map` for a weapon id then its class, then any id of that class
+ *  (shared by fp-arms and weapon animation libraries). Returns the file path, or null. */
+function animFileFor(map: Readonly<Record<string, string>>, weaponId: string | undefined, cls: WeaponClass): string | null {
+  if (weaponId && map[weaponId]) return map[weaponId]!;
+  if (map[cls]) return map[cls]!;
+  for (const k of Object.keys(map).sort()) if (WEAPON_ID_CLASS[k] === cls) return map[k]!;
+  return null;
+}
+/** First-person-arms animation file (FP_<Gun>.glb) for a carried weapon id/class, or null. */
+export function fpAnimFor(p: ModelPack, weaponId: string | undefined, cls: WeaponClass): string | null {
+  return animFileFor(p.animations.fp, weaponId, cls);
+}
+/** Weapon animation file (GN_<Gun>.glb) for a weapon id/class, or null. */
+export function weaponAnimFor(p: ModelPack, weaponId: string | undefined, cls: WeaponClass): string | null {
+  return animFileFor(p.animations.weapon, weaponId, cls);
 }

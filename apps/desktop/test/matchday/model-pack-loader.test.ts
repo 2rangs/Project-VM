@@ -173,3 +173,60 @@ test('loaders return null on bad data (→ procedural fallback), never throw', a
   assert.equal(await loadCharacter(new ArrayBuffer(4), pack.characters.r!), null);
   assert.equal(await loadWeapon(new Uint8Array([1, 2, 3]).buffer, pack.weapons.rifle!), null);
 });
+
+// ── animation-library layering (FP_<Gun> / GN_<Gun> clip-only files) ──────────────────────────────
+import { mapAnimClips, loadAnimationClips } from '../../src/renderer/screens/matchday/model-pack-loader.ts';
+
+/** Clip-only library: AnimationClips targeting a node name (binds by name onto a loaded rig). */
+function libClips(names: string[], boneName: string): THREE.AnimationClip[] {
+  return names.map((n) => new THREE.AnimationClip(n, 1, [new THREE.VectorKeyframeTrack(`${boneName}.position`, [0, 1], [0, 0, 0, 0, 0.05, 0])]));
+}
+
+test('mapAnimClips: VALORANT-style clip names map to our slots (Fire beats FireAdd, IdleAdd → idle)', () => {
+  const clips = libClips(['FP_Core_AK_S0_Fire', 'FP_Core_AK_S0_FireAdd', 'FP_Core_AK_S0_Reload', 'FP_Core_AK_S0_Equip', 'FP_Core_AK_S0_Inspect', 'FP_Core_AK_S0_IdleAdd'], 'Body');
+  const m = new Map(mapAnimClips(clips, 'fp').map((x) => [x.slot, x.clip.name] as const));
+  assert.equal(m.get('fire'), 'FP_Core_AK_S0_Fire', 'exact Fire preferred over FireAdd');
+  assert.equal(m.get('reload'), 'FP_Core_AK_S0_Reload');
+  assert.equal(m.get('equip'), 'FP_Core_AK_S0_Equip');
+  assert.equal(m.get('inspect'), 'FP_Core_AK_S0_Inspect');
+  assert.equal(m.get('idle'), 'FP_Core_AK_S0_IdleAdd', 'IdleAdd → idle');
+  // weapon target maps fire/reload/equip
+  const w = new Map(mapAnimClips(libClips(['GN_Core_AK_S0_Fire', 'GN_Core_AK_S0_Reload'], 'Body'), 'weapon').map((x) => [x.slot, x.clip.name] as const));
+  assert.equal(w.get('fire'), 'GN_Core_AK_S0_Fire'); assert.equal(w.get('reload'), 'GN_Core_AK_S0_Reload');
+});
+
+test('PackFirstPerson.useAnimationClips: a clipless arms rig gets a gun’s FP motion, driven by events', () => {
+  const g = charGltf({ clips: [], bones: ['Hand_R'] }); // arms with NO clips of their own
+  const { pack } = validatePack({ firstPerson: { default: { file: 'fp.glb', weaponBone: 'Hand_R', clips: {} } } });
+  const fp = new PackFirstPerson(g, pack.firstPerson.default!);
+  assert.equal(fp.hasClips, false, 'no clips before a weapon is equipped');
+  const added = fp.useAnimationClips(libClips(['FP_Core_AK_S0_Fire', 'FP_Core_AK_S0_Reload', 'FP_Core_AK_S0_Equip', 'FP_Core_AK_S0_IdleAdd', 'FP_Core_AK_S0_Inspect'], 'Body'));
+  assert.ok(added.includes('fire') && added.includes('idle') && added.includes('equip'), `added ${added.join(',')}`);
+  assert.equal(fp.hasClips, true);
+  fp.driveState(st({ tMs: 10_000 }), 10_000); assert.equal(fp.activeClip, 'idle');
+  fp.driveState(st({ tMs: 10_050, shotsMs: [10_050] }), 10_050); assert.equal(fp.activeClip, 'fire', 'a shot → the gun’s FP fire clip');
+  fp.driveState(st({ tMs: 11_300, shotsMs: [10_050] }), 11_300); assert.equal(fp.activeClip, 'reload');
+  // swapping to a different gun replaces the library clips (no stale fire action lingering)
+  const added2 = fp.useAnimationClips(libClips(['FP_Core_Sheriff_S0_Fire', 'FP_Core_Sheriff_S0_IdleAdd'], 'Body'));
+  assert.ok(added2.includes('fire') && added2.includes('idle'));
+  fp.driveState(st({ tMs: 12_000, shotsMs: [12_000] }), 12_000); assert.equal(fp.activeClip, 'fire');
+  assert.ok(finite(fp.root));
+  fp.dispose();
+});
+
+test('PackWeapon.useAnimationClips: a clipless weapon gains fire/reload motion (mixer created on demand)', () => {
+  const scene = new THREE.Group(); const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.6), new THREE.MeshStandardMaterial()); m.name = 'WeaponMesh'; scene.add(m);
+  const g = { scene, animations: [] } as unknown as import('three/examples/jsm/loaders/GLTFLoader.js').GLTF;
+  const { pack } = validatePack({ weapons: { rifle: { file: 'w.glb', muzzle: { pos: [0.7, 0, 0] }, clips: {} } } });
+  const w = new PackWeapon(g, pack.weapons.rifle!);
+  const added = w.useAnimationClips(libClips(['GN_Core_AK_S0_Fire', 'GN_Core_AK_S0_Reload'], 'WeaponMesh'));
+  assert.ok(added.includes('fire') && added.includes('reload'), `added ${added.join(',')}`);
+  w.update(st({ shotsMs: [10_000] }), 10_000);           // fire
+  w.update(st({ tMs: 11_300, shotsMs: [10_000] }), 11_300); // reload window
+  assert.ok(finite(w.tpMount) && finite(w.fpMount), 'drives without NaN');
+  w.dispose();
+});
+
+test('loadAnimationClips returns [] on junk (never throws → procedural fallback)', async () => {
+  assert.deepEqual(await loadAnimationClips(new Uint8Array([1, 2, 3]).buffer), []);
+});

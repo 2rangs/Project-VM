@@ -24,8 +24,8 @@ import { ModelRegistry, proceduralDetailFor, type GraphicsQuality } from './mode
 import { resolveAbility } from './ability-data-bundle.ts';
 import { styleFor } from './ability-data.ts';
 import { IconAtlas, FigureOverlay, type IconProvider } from './overlays.ts';
-import { characterFor, weaponFor, propFor, firstPersonFor, PROP_SLOT_KEYS, type ModelPack, type PropKind } from './model-packs.ts';
-import { instanceCharacter, loadWeapon, loadFirstPerson, loadProp, parsePackGltf, setPackTextureFetcher, type PackCharacter, type PackWeapon, type PackFirstPerson, type PackProp } from './model-pack-loader.ts';
+import { characterFor, weaponFor, propFor, firstPersonFor, fpAnimFor, weaponAnimFor, PROP_SLOT_KEYS, type ModelPack, type PropKind } from './model-packs.ts';
+import { instanceCharacter, loadWeapon, loadFirstPerson, loadProp, parsePackGltf, loadAnimationClips, setPackTextureFetcher, type PackCharacter, type PackWeapon, type PackFirstPerson, type PackProp } from './model-pack-loader.ts';
 import { loadUserPack, fetchPackFile } from './model-pack-source.ts';
 import type { MaterialTable } from './pack-materials.ts';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -298,6 +298,9 @@ export class CamStage3D {
   private readonly packBytes = new Map<string, Promise<ArrayBuffer | null>>();
   /** Parsed source glTFs per file: a character file is parsed once, then SkeletonUtils-cloned per figure. */
   private readonly packGltf = new Map<string, Promise<GLTF | null>>();
+  /** Parsed animation-library clips per file (FP_<Gun>/GN_<Gun>): each motion file is parsed once and the
+   *  THREE.AnimationClips are reused across figures/rigs (clips bind by bone name, so they are shareable). */
+  private readonly packAnim = new Map<string, Promise<THREE.AnimationClip[]>>();
   /** First-person pack arms, one rig per followed slot so each monitor shows ITS player's agent's
    *  arms (null rig → procedural FirstPersonRig for that slot). All rigs share one small scene; the
    *  render loop shows only the slot being drawn. */
@@ -389,6 +392,17 @@ export class CamStage3D {
     };
   }
 
+  /** Diagnostics for the animation library: per followed slot, which weapon class the arms carry and the
+   *  FP motion slots (fire/reload/equip/inspect/idle) currently bound from the gun's FP_<Gun> file. A
+   *  non-empty `fpAnimSlots` means the team cam has actually layered the dumped motion onto the arms. */
+  animLibDebug(): { hasFpLib: boolean; hasWeaponLib: boolean; slots: Array<{ slot: number; agent: string; wcls: string | null; fpAnimSlots: string[] }> } {
+    return {
+      hasFpLib: !!this.pack && Object.keys(this.pack.animations.fp).length > 0,
+      hasWeaponLib: !!this.pack && Object.keys(this.pack.animations.weapon).length > 0,
+      slots: [...this.fpBySlot.entries()].map(([slot, st]) => ({ slot, agent: st.agent, wcls: st.wcls, fpAnimSlots: st.rig ? st.rig.fpAnimSlots : [] })).sort((a, b) => a.slot - b.slot),
+    };
+  }
+
   /** Swap the icon source for the figure overlays (e.g. a valorant-api-backed provider). Rebuilds the
    *  overlays, keeping each figure's role/weapon state. Pass null to drop overlays. */
   setIconProvider(provider: IconProvider | null): void {
@@ -422,6 +436,14 @@ export class CamStage3D {
     return p;
   }
 
+  /** Parse an animation-library file (FP_<Gun>/GN_<Gun>) once (cached) into its clips, reused across
+   *  rigs/weapons — they bind by bone name, so one parse serves every figure carrying that gun. */
+  private packAnimClips(file: string): Promise<THREE.AnimationClip[]> {
+    let p = this.packAnim.get(file);
+    if (!p) { p = this.packFileBytes(file).then((buf) => (buf ? loadAnimationClips(buf).catch(() => []) : [])); this.packAnim.set(file, p); }
+    return p;
+  }
+
   /** Load the user's local pack (if any) and swap matching players to its models. Call on match start.
    *  Does nothing at "low" quality (3D is off). Safe to call repeatedly. */
   async loadUserModelPack(): Promise<void> {
@@ -437,7 +459,7 @@ export class CamStage3D {
     this.packToken += 1;
     const token = this.packToken;
     this.pack = this.quality === 'low' ? null : pack;
-    this.packBytes.clear(); this.packGltf.clear(); this.figWeaponLoaded.clear();
+    this.packBytes.clear(); this.packGltf.clear(); this.packAnim.clear(); this.figWeaponLoaded.clear();
     const figs: Array<{ fig: Figure; slot: number }> = [];
     this.allies.forEach((fig, i) => figs.push({ fig, slot: i + 1 }));
     this.enemies.forEach((fig, i) => figs.push({ fig, slot: i + 1 }));
@@ -565,13 +587,40 @@ export class CamStage3D {
     st.wcls = cls;
     const rig = st.rig;
     rig.triggerEquip(tMs); // weapon swap → equip transition (no-op if the arms have no equip clip)
+    // layer the gun's first-person motion (FP_<Gun>.glb) onto the arms so fire/reload/equip/inspect/idle
+    // play even when the arms glTF itself shipped no clips (binds by bone name)
+    this.applyFpArmsAnim(st, cls, tMs);
     const slotDef = weaponFor(this.pack, undefined, cls);
     if (!slotDef) { rig.attachWeapon(buildWeapon(cls, C.ally)); return; } // no pack weapon → procedural arms gun
     const token = this.packToken;
     this.packFileBytes(slotDef.file).then((buf) => {
       if (token !== this.packToken || !buf || st.rig !== rig || st.wcls !== cls) return;
-      return loadWeapon(buf, slotDef).then((w) => { if (token === this.packToken && st.rig === rig && st.wcls === cls && w) rig.attachWeapon(w.fpMount); else w?.dispose(); });
+      return loadWeapon(buf, slotDef).then((w) => {
+        if (token === this.packToken && st.rig === rig && st.wcls === cls && w) { rig.attachWeapon(w.fpMount); this.applyWeaponAnim(w, cls, () => st.rig === rig && st.wcls === cls); }
+        else w?.dispose();
+      });
     }).catch(() => { if (st.rig === rig && st.wcls === cls) rig.attachWeapon(buildWeapon(cls, C.ally)); });
+  }
+
+  /** Layer a gun's first-person animation library (FP_<Gun>.glb) onto a slot's arms rig: parse once
+   *  (cached), then bind the clips by bone name and replay the equip transition so the now-present clip
+   *  shows. No-op when the pack has no fp animation for this weapon. */
+  private applyFpArmsAnim(st: FpSlotArms, cls: WeaponClass, tMs: number): void {
+    const file = this.pack ? fpAnimFor(this.pack, undefined, cls) : null;
+    if (!file || !st.rig) return;
+    const rig = st.rig, token = this.packToken;
+    this.packAnimClips(file).then((clips) => {
+      if (token === this.packToken && st.rig === rig && st.wcls === cls && clips.length) { rig.useAnimationClips(clips); rig.triggerEquip(tMs); }
+    }).catch(() => { /* arms keep their own clips / static pose */ });
+  }
+
+  /** Layer a weapon's animation library (GN_<Gun>.glb) onto a loaded pack weapon so its fire/reload/
+   *  equip clips sync to engine events. `alive` guards the still-current class/rig. No-op when none. */
+  private applyWeaponAnim(w: PackWeapon, cls: WeaponClass, alive: () => boolean): void {
+    const file = this.pack ? weaponAnimFor(this.pack, undefined, cls) : null;
+    if (!file) return;
+    const token = this.packToken;
+    this.packAnimClips(file).then((clips) => { if (token === this.packToken && alive() && clips.length) w.useAnimationClips(clips); }).catch(() => { /* weapon keeps its own clips */ });
   }
 
   /** Attach the pack's weapon for a figure's current class (once per class change); procedural otherwise. */
@@ -584,7 +633,10 @@ export class CamStage3D {
     const token = this.packToken;
     this.packFileBytes(slotDef.file).then((buf) => {
       if (token !== this.packToken || !buf || !fig.hasPackChar || fig.currentWeapon !== cls) return;
-      return loadWeapon(buf, slotDef).then((w) => { if (token === this.packToken && fig.hasPackChar && fig.currentWeapon === cls) fig.setPackWeapon(w); else w?.dispose(); });
+      return loadWeapon(buf, slotDef).then((w) => {
+        if (token === this.packToken && fig.hasPackChar && fig.currentWeapon === cls && w) { fig.setPackWeapon(w); this.applyWeaponAnim(w, cls, () => fig.hasPackChar && fig.currentWeapon === cls); }
+        else w?.dispose();
+      });
     }).catch(() => { /* keep the procedural socket weapon */ });
   }
 

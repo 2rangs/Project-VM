@@ -7,14 +7,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { bridge } from '../platform.ts';
 import {
-  gltfJsonFromBuffer, summarizeGltf, proposeImport, hintFromFileName, materialNamesOf, buildPackJson, buildSlot,
-  type ImportKind, type ImportProposal, type ImportEntry,
+  gltfJsonFromBuffer, summarizeGltf, proposeImport, hintFromFileName, materialNamesOf, buildPackJson, buildSlot, isSubjectResolved,
+  type ImportKind, type ImportProposal, type ImportEntry, type AbilityResolve,
 } from './matchday/pack-import.ts';
 import {
   validatePack, CHAR_BONES, CHAR_CLIPS, FP_CLIPS, WEAPON_CLIPS, HUMANOID_BONES, humanoidIsDrivable,
   type Axis, type CharBone, type HumanoidBone, type CharacterSlot,
 } from './matchday/model-packs.ts';
-import { agentTargets, weaponTargets, propTargets, AGENTS } from './matchday/pack-targets.ts';
+import { agentTargets, weaponTargets, propTargets, AGENTS, LIVE_COMP_SLUGS } from './matchday/pack-targets.ts';
+import { abilitySubjectForName } from './matchday/ability-data-bundle.ts';
 import { loadCharacter, loadWeapon, loadFirstPerson, loadProp, parsePackGltf, orientCharacter, setPackTextureFetcher } from './matchday/model-pack-loader.ts';
 import { buildMaterialTable, IMAGE_EXT, type MaterialTable } from './matchday/pack-materials.ts';
 import { fetchPackFile } from './matchday/model-pack-source.ts';
@@ -23,8 +24,11 @@ import { HumanoidRetarget, bakeClips } from './matchday/pack-retarget.ts';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { selectAnimState } from './matchday/models.ts';
 
-const KIND_LABEL: Record<ImportKind, string> = { character: '전신 3인칭 캐릭터 (cs)', firstPerson: '1인칭 팔 (fp)', weapon: '무기', prop: '스킬/프롭' };
-const KIND_ORDER: ImportKind[] = ['character', 'firstPerson', 'weapon', 'prop'];
+const KIND_LABEL: Record<ImportKind, string> = { character: '전신 3인칭 캐릭터 (cs)', firstPerson: '1인칭 팔 (fp)', weapon: '무기', prop: '스킬/프롭', animation: '애니메이션(동작 전용)' };
+const KIND_ORDER: ImportKind[] = ['character', 'firstPerson', 'weapon', 'prop', 'animation'];
+const KIND_SHORT: Record<ImportKind, string> = { character: '전신', firstPerson: '1인칭', weapon: '무기', prop: '스킬', animation: '애니메이션' };
+/** The ability resolver the hint uses to map a skill-model folder ("owl-drone") to "<agent>:<kind>". */
+const ABILITY_RESOLVE: AbilityResolve = (name) => abilitySubjectForName(name);
 const AXES: Axis[] = ['+x', '-x', '+y', '-y', '+z', '-z'];
 const BONE_LABEL: Record<CharBone, string> = { hips: '엉덩이(hips)', spine: '척추(spine)', head: '머리(head)', handR: '오른손(handR)', handL: '왼손(handL)', weaponSocket: '무기 소켓(weaponSocket)' };
 const HUMANOID_LABEL: Record<HumanoidBone, string> = {
@@ -54,6 +58,8 @@ interface WizardItem {
   weaponBone: string;
   clips: Record<string, string>;
   muzzle: [number, number, number];
+  /** animation items only: which rig the clips drive ('fp' arms or 'weapon' gun). */
+  animTarget: 'fp' | 'weapon';
   /** sidecar textures (<name>.materials.json + textures/) bound to this model's materials */
   materials?: MaterialTable;
   texNote?: string;
@@ -76,11 +82,13 @@ function safeImportPath(name: string, taken: Set<string>): string {
 function itemFromProposal(name: string, file: string, buf: ArrayBuffer, proposal: ImportProposal, kind: ImportKind): WizardItem {
   return {
     id: ++uid, name, file, buf, proposal, kind,
-    key: proposal.suggestedKey,
+    // unresolved subject (no agent/gun/ability found) → leave the key empty ("미지정 · 저장 안 함") so a
+    // stray model never lands in a generic default slot; the user picks a target from the dropdown.
+    key: proposal.resolved ? proposal.suggestedKey : '',
     scale: proposal.scale, forwardAxis: proposal.forwardAxis, originY: proposal.originY,
     fov: 70, camOffset: [0, -0.1, -0.3],
     bones: { ...proposal.bones }, humanoid: { ...proposal.humanoid }, weaponBone: proposal.weaponBone ?? '',
-    clips: { ...proposal.clips }, muzzle: proposal.muzzle,
+    clips: { ...proposal.clips }, muzzle: proposal.muzzle, animTarget: proposal.animTarget,
   };
 }
 
@@ -90,9 +98,12 @@ function entryOf(it: WizardItem): ImportEntry {
     scale: it.scale, forwardAxis: it.forwardAxis, originY: it.originY,
     bones: it.bones, humanoid: it.kind === 'character' ? it.humanoid : undefined, weaponBone: it.weaponBone || undefined,
     camOffset: it.camOffset, fov: it.fov, clips: it.clips, muzzle: it.muzzle,
-    materials: it.materials,
+    materials: it.materials, animTarget: it.kind === 'animation' ? it.animTarget : undefined,
   };
 }
+
+/** Whether an item is "미지정": no key chosen, so it will not be saved. */
+const isUnassigned = (it: WizardItem): boolean => !it.key;
 
 /** A dropped file with its path relative to what was dropped ("yoru/textures/T_Body_D.png"). */
 interface Dropped { readonly file: File; readonly rel: string }
@@ -167,7 +178,7 @@ export function ModelImportWizard({ onApplied }: { onApplied?: () => void }) {
         const json = gltfJsonFromBuffer(buf);
         if (!json) { setStatus(`${f.name}: glTF로 읽을 수 없습니다(손상/비표준).`); continue; }
         const summary = summarizeGltf(json);
-        const proposal = proposeImport(summary, undefined, hintFromFileName(d.rel, AGENTS));
+        const proposal = proposeImport(summary, undefined, hintFromFileName(d.rel, AGENTS, ABILITY_RESOLVE));
         const side = sidecarsOf(d, all);
         let file: string;
         let materials: MaterialTable | undefined, texNote: string | undefined;
@@ -279,8 +290,100 @@ export function ModelImportWizard({ onApplied }: { onApplied?: () => void }) {
       </div>
 
       {items.length === 0 && <div className="muted small">아직 추가된 모델이 없습니다. 위에 파일을 넣어 시작하세요.</div>}
+      {items.length > 0 && <ImportSummary items={items} />}
+      {items.length > 0 && <AgentTable items={items} onChange={update} />}
       {items.map((it) => <ItemEditor key={it.id} item={it} onChange={(p) => update(it.id, p)} onRemove={() => remove(it.id)} onOptimize={() => void optimize(it)} onBake={() => void bake(it)} />)}
     </section>
+  );
+}
+
+/** Stable slot identity for an item that WILL be saved (empty key = 미지정, excluded). */
+function slotIdOf(it: WizardItem): string | null {
+  if (!it.key) return null;
+  if (it.kind === 'animation') return `animations.${it.animTarget}:${it.key}`;
+  const section = it.kind === 'character' ? 'characters' : it.kind === 'firstPerson' ? 'firstPerson' : it.kind === 'weapon' ? 'weapons' : 'props';
+  return `${section}:${it.key}`;
+}
+
+/** Top-of-list summary: how many of each kind, how many 미지정(저장 안 됨), and a warning when two or more
+ *  items would write to the SAME slot (the last one wins, so the user likely wants to fix it). */
+function ImportSummary({ items }: { items: WizardItem[] }) {
+  const counts = { character: 0, firstPerson: 0, weapon: 0, animation: 0, prop: 0, unassigned: 0 } as Record<string, number>;
+  const bySlot = new Map<string, WizardItem[]>();
+  for (const it of items) {
+    if (isUnassigned(it)) { counts.unassigned++; continue; }
+    counts[it.kind]++;
+    const id = slotIdOf(it);
+    if (id) { const a = bySlot.get(id) ?? []; a.push(it); bySlot.set(id, a); }
+  }
+  const dups = [...bySlot.entries()].filter(([, a]) => a.length > 1);
+  return (
+    <div className="import-summary" data-testid="import-summary" style={{ margin: '6px 0', padding: '6px 10px', background: '#141a22', borderRadius: 6 }}>
+      <div className="small">
+        <b>요약</b> · 전신 {counts.character} · 1인칭 {counts.firstPerson} · 무기 {counts.weapon} · 애니메이션 {counts.animation} · 스킬 {counts.prop}
+        {counts.unassigned > 0 && <span style={{ color: '#e3b23c' }}> · 미지정 {counts.unassigned}(저장 안 됨)</span>}
+      </div>
+      {dups.length > 0 && (
+        <ul className="small" data-testid="import-dup-warn" style={{ color: '#e3b23c', margin: '4px 0 0' }}>
+          {dups.map(([id, a]) => <li key={id}>⚠ 같은 슬롯에 {a.length}개가 겹칩니다({id.replace(/^.*?:/, '')}) — {a.map((x) => KIND_SHORT[x.kind]).join(', ')}. 마지막 항목만 반영됩니다</li>)}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+const LIVE_SET = new Set(LIVE_COMP_SLUGS);
+
+/** Agent × [전신(cs) | 1인칭(fp)] assignment grid: pick which imported model fills each agent's slot
+ *  without hunting through the per-item editors. Each cell lists the character / fp items by file name;
+ *  choosing one sets that item's key to the agent (and clears whatever item held the agent before), so
+ *  the grid and the item editors stay in sync. Live-comp agents (★, in the demo match) show first. */
+function AgentTable({ items, onChange }: { items: WizardItem[]; onChange: (id: number, patch: Partial<WizardItem>) => void }) {
+  const [showAll, setShowAll] = useState(false);
+  const chars = items.filter((i) => i.kind === 'character');
+  const fps = items.filter((i) => i.kind === 'firstPerson');
+  if (!chars.length && !fps.length) return null;
+
+  const held = (list: WizardItem[], slug: string) => list.find((i) => i.key === slug);
+  const assign = (list: WizardItem[], slug: string, id: number) => {
+    for (const it of list) if (it.key === slug && it.id !== id) onChange(it.id, { key: '' }); // one model per agent slot
+    if (id >= 0) onChange(id, { key: slug });
+  };
+  const assignedSlugs = new Set<string>([...chars, ...fps].filter((i) => i.key && !i.key.includes(':')).map((i) => i.key));
+  const rows = AGENTS
+    .filter((a) => showAll || LIVE_SET.has(a.slug) || assignedSlugs.has(a.slug))
+    .sort((a, b) => Number(LIVE_SET.has(b.slug)) - Number(LIVE_SET.has(a.slug)) || a.name.localeCompare(b.name));
+
+  const cell = (list: WizardItem[], slug: string) => {
+    if (!list.length) return <span className="muted small">—</span>;
+    const cur = held(list, slug);
+    return (
+      <select value={cur ? String(cur.id) : ''} onChange={(e) => assign(list, slug, e.target.value ? Number(e.target.value) : -1)}>
+        <option value="">(없음)</option>
+        {list.map((it) => <option key={it.id} value={it.id}>{stemOf(it.name)}</option>)}
+      </select>
+    );
+  };
+
+  return (
+    <div className="import-agenttable" data-testid="import-agent-table" style={{ margin: '6px 0', padding: '6px 10px', background: '#141a22', borderRadius: 6 }}>
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="small"><b>요원별 배정</b> <span className="muted">요원마다 전신(cs)·1인칭(fp) 모델을 한눈에 지정 · ★=데모 경기 요원</span></div>
+        <button className="fog-demo small" data-testid="import-agent-table-all" onClick={() => setShowAll((v) => !v)}>{showAll ? '데모 요원만' : '모든 요원'}</button>
+      </div>
+      <table className="small" style={{ width: '100%', borderCollapse: 'collapse', marginTop: 4 }}>
+        <thead><tr style={{ textAlign: 'left', color: '#8aa' }}><th>요원</th><th>전신 (cs)</th><th>1인칭 (fp)</th></tr></thead>
+        <tbody>
+          {rows.map((a) => (
+            <tr key={a.slug} data-testid={`import-agent-row-${a.slug}`} style={{ borderTop: '1px solid #222a33' }}>
+              <td style={{ padding: '2px 6px 2px 0' }}>{a.name}{LIVE_SET.has(a.slug) ? ' ★' : ''} <span className="muted">({a.slug})</span></td>
+              <td style={{ padding: '2px 6px' }}>{cell(chars, a.slug)}</td>
+              <td style={{ padding: '2px 6px' }}>{cell(fps, a.slug)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -296,8 +399,10 @@ function ItemEditor({ item, onChange, onRemove, onOptimize, onBake }: { item: Wi
   const boneNames = s.boneNames.length ? s.boneNames : s.nodeNames;
   const drivable = humanoidIsDrivable(item.humanoid);
   const clipNames = s.clipNames;
-  const targets = item.kind === 'character' || item.kind === 'firstPerson' ? agentTargets() : item.kind === 'weapon' ? weaponTargets() : propTargets();
+  // animation items target a weapon id/class (fp arms OR gun motion), same key set as weapons
+  const targets = item.kind === 'character' || item.kind === 'firstPerson' ? agentTargets() : item.kind === 'weapon' || item.kind === 'animation' ? weaponTargets() : propTargets();
   const kg = item.proposal.kindGuess;
+  const unassigned = isUnassigned(item);
 
   const setClip = (our: string, v: string) => onChange({ clips: { ...item.clips, [our]: v } });
   const setBone = (b: CharBone, v: string) => onChange({ bones: { ...item.bones, [b]: v || undefined } });
@@ -305,17 +410,25 @@ function ItemEditor({ item, onChange, onRemove, onOptimize, onBake }: { item: Wi
 
   const changeKind = (kind: ImportKind) => {
     // re-propose from the same summary for the new kind, keep the saved file
-    const p = proposeImport(s, kind, hintFromFileName(item.name, AGENTS));
-    onChange({ kind, key: p.suggestedKey, scale: p.scale, forwardAxis: p.forwardAxis, originY: p.originY, bones: { ...p.bones }, humanoid: { ...p.humanoid }, weaponBone: p.weaponBone ?? '', clips: { ...p.clips }, muzzle: p.muzzle, proposal: { ...item.proposal } });
+    const p = proposeImport(s, kind, hintFromFileName(item.name, AGENTS, ABILITY_RESOLVE));
+    onChange({ kind, key: p.resolved ? p.suggestedKey : '', scale: p.scale, forwardAxis: p.forwardAxis, originY: p.originY, bones: { ...p.bones }, humanoid: { ...p.humanoid }, weaponBone: p.weaponBone ?? '', clips: { ...p.clips }, muzzle: p.muzzle, animTarget: p.animTarget, proposal: { ...item.proposal } });
   };
+
+  const copyBones = () => { void navigator.clipboard?.writeText(boneNames.join('\n')).catch(() => {}); };
 
   const clipSet = item.kind === 'character' ? CHAR_CLIPS : item.kind === 'firstPerson' ? FP_CLIPS : item.kind === 'weapon' ? WEAPON_CLIPS : [];
 
   return (
     <div className="import-item" data-testid={`import-item-${item.id}`}>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <div><b>{item.name}</b> <span className="muted small">→ {item.file}</span></div>
-        <button className="detail-close" onClick={onRemove} title="제거">✕</button>
+        <div>
+          <b>{item.name}</b> <span className="muted small">→ {item.file}</span>
+          {unassigned && <span className="small" data-testid={`import-unassigned-${item.id}`} style={{ marginLeft: 8, color: '#e3b23c' }}>⚠ 미지정 · 저장 안 됨 — 대상을 고르세요</span>}
+        </div>
+        <div className="row small" style={{ gap: 6 }}>
+          <button className="fog-demo" data-testid={`import-copybones-${item.id}`} onClick={copyBones} title="이 모델의 본 이름 목록을 클립보드로 복사(자동 모션 본 규칙 보완용)" disabled={!boneNames.length}>본 이름 복사({boneNames.length})</button>
+          <button className="detail-close" onClick={onRemove} title="제거">✕</button>
+        </div>
       </div>
 
       <div className="row small" style={{ gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
@@ -328,13 +441,24 @@ function ItemEditor({ item, onChange, onRemove, onOptimize, onBake }: { item: Wi
             <span className="muted small">자동추정: {KIND_LABEL[kg.kind]} <Conf v={kg.confidence} /> · {kg.reasons.join(', ')}</span>
           </div>
 
+          {item.kind === 'animation' && (
+            <div className="import-row">
+              <label>동작 대상</label>
+              <select data-testid={`import-animtarget-${item.id}`} value={item.animTarget} onChange={(e) => onChange({ animTarget: e.target.value as 'fp' | 'weapon' })}>
+                <option value="fp">1인칭 팔 동작 (FP_)</option>
+                <option value="weapon">총기 동작 (GN_)</option>
+              </select>
+              <span className="muted small">들고 있는 무기의 {item.animTarget === 'fp' ? '팔' : '총'}에 본 이름으로 입혀집니다</span>
+            </div>
+          )}
           <div className="import-row">
-            <label>{item.kind === 'character' ? '요원/역할 (cs)' : item.kind === 'firstPerson' ? '요원/기본 (fp)' : item.kind === 'weapon' ? '무기 클래스' : '스킬 슬롯'}</label>
+            <label>{item.kind === 'character' ? '요원/역할 (cs)' : item.kind === 'firstPerson' ? '요원/기본 (fp)' : item.kind === 'weapon' ? '무기 클래스' : item.kind === 'animation' ? '무기(동작)' : '스킬 슬롯'}</label>
             <select data-testid={`import-key-${item.id}`} value={item.key} onChange={(e) => onChange({ key: e.target.value })}>
+              <option value="">미지정 · 저장 안 함</option>
               {item.kind === 'firstPerson' && <option value="default">기본(default) · 모든 요원</option>}
               {targets.map((t) => <option key={t.value} value={t.value}>{t.label}{t.live ? ' ★' : ''}</option>)}
             </select>
-            <span className="muted small">★ = 현재 데모 경기에 나오는 요원(바로 보임)</span>
+            <span className="muted small">{item.kind === 'animation' ? '이 동작을 어떤 무기에 쓸지' : '★ = 현재 데모 경기에 나오는 요원(바로 보임)'}</span>
           </div>
 
           {(item.kind === 'character') && (
@@ -426,11 +550,24 @@ function ItemEditor({ item, onChange, onRemove, onOptimize, onBake }: { item: Wi
             </div>
           )}
 
+          {item.kind === 'animation' && (
+            <div className="import-maptable" data-testid={`import-animclips-${item.id}`}>
+              <div className="import-maptable-head">동작 매핑 <span className="muted small">(클립 이름 → 동작, 런타임에서 본 이름으로 바인딩)</span></div>
+              {Object.keys(item.clips).length === 0
+                ? <div className="import-row"><span className="muted small">매핑된 동작이 없습니다(클립 이름이 fire/reload/equip/inspect/idle과 안 맞음)</span></div>
+                : Object.entries(item.clips).map(([our, glb]) => (
+                  <div className="import-row" key={our}><label>{our}</label><span className="small">{glb}</span></div>
+                ))}
+            </div>
+          )}
+
+          {item.kind !== 'animation' && (
           <div className="row small" style={{ gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
             <button className="fog-demo" onClick={onOptimize} title="텍스처를 중 예산(1024px)으로 줄인 최적화 사본을 만듭니다(선택 의존성 필요)">중 최적화 사본</button>
             {item.optNote && <span className="muted">{item.optNote}</span>}
             {item.texNote && <span className="muted" data-testid={`import-texnote-${item.id}`}>{item.texNote}</span>}
           </div>
+          )}
           {item.kind === 'character' && (
             <div className="row small" style={{ gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
               <button className="fog-demo" data-testid={`import-bake-${item.id}`} disabled={!drivable} onClick={onBake}
@@ -443,7 +580,9 @@ function ItemEditor({ item, onChange, onRemove, onOptimize, onBake }: { item: Wi
           )}
         </div>
 
-        <ItemPreview item={item} />
+        {item.kind !== 'animation'
+          ? <ItemPreview item={item} />
+          : <div className="small muted" data-testid={`import-preview-${item.id}`} style={{ width: 360 }}>애니메이션 전용 파일(메시 없음) — 경기에서 선택한 무기의 {item.animTarget === 'fp' ? '1인칭 팔' : '총기'}에 입혀집니다. 클립 {s.clipNames.length}개.</div>}
       </div>
     </div>
   );

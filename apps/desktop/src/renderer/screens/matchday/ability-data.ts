@@ -116,6 +116,47 @@ export function buildAbilityIndex(effects: readonly AbilityEffectRow[]): Ability
   return m;
 }
 
+// ── ability-name → (agent, kind) index (for the model-import wizard's ability folders) ───────────
+// A dumped skill model lives in a folder named after the ability ("owl-drone", "toxic-screen"), not an
+// engine id. The wizard resolves that name to the casting agent's slug + our placeholder kind so the
+// model fills "<agent>:<kind>" instead of clobbering a generic prop slot. Pure; the bundle builds it.
+
+/** One resolved ability subject for a folder/file name: the casting agent and the placeholder kind. */
+export interface AbilitySubject { readonly agentSlug: string; readonly kind: AbilityKind; readonly name: string }
+export type AbilityNameIndex = ReadonlyMap<string, AbilitySubject>;
+
+/** Collapse an ability name to a comparison key: lower-case alphanumerics only ("Owl Drone"→"owldrone",
+ *  "Toxic Screen"→"toxicscreen", "owl-drone"→"owldrone"). */
+export function normAbilityName(name: string): string {
+  return (name ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+/** Build a name → {agentSlug, kind} index from the effect rows, for resolving ability model folders. */
+export function buildAbilityNameIndex(effects: readonly AbilityEffectRow[]): AbilityNameIndex {
+  const m = new Map<string, AbilitySubject>();
+  for (const e of effects) {
+    if (!e?.name) continue;
+    const info = toInfo(e);
+    const key = normAbilityName(info.name);
+    if (key && !m.has(key)) m.set(key, { agentSlug: info.agentSlug, kind: info.kind, name: info.name });
+  }
+  return m;
+}
+
+/** Resolve a folder/file name (e.g. "owl-drone", "owl_drone_v2") against the ability-name index: exact
+ *  normalised match first, then the longest indexed name the token blob contains. Null when unknown. */
+export function lookupAbilityByName(index: AbilityNameIndex, rawName: string | null | undefined): AbilitySubject | null {
+  const key = normAbilityName(rawName ?? '');
+  if (!key) return null;
+  const exact = index.get(key);
+  if (exact) return exact;
+  let best: AbilitySubject | null = null, bestLen = 0;
+  for (const [name, subj] of index) {
+    if (name.length >= 4 && name.length > bestLen && key.includes(name)) { best = subj; bestLen = name.length; }
+  }
+  return best;
+}
+
 /** Resolve an engine ability id against the index, or null when it is unknown. */
 export function lookupAbility(index: AbilityIndex, abilityId: string | null | undefined): AbilityInfo | null {
   if (!abilityId) return null;
