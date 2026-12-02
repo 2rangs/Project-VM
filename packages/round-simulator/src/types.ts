@@ -609,6 +609,13 @@ export interface SimConfig {
    */
   readonly wallSight?: boolean;
   /**
+   * Map-sense pre-aim (docs/handoff/pv7-wall-sight.md §6): a wallSight-ON compensator. An attacker
+   * entering blind onto a stationary holder pre-places its crosshair on the commonly-held angle from
+   * map knowledge, discounting its surprise delay — the role the removed false through-wall sight used
+   * to play, earned from map sense instead. Default OFF; only meaningful with wallSight ON.
+   */
+  readonly attackPreaim?: boolean;
+  /**
    * Sound detail (docs/ENGINE_TRUTH.md §9): a landing off a drop is a sound whose reach grows with
    * the fall (perception-engine landingSound), and gunfire masks quieter cues (footsteps, landings)
    * for listeners it is much louder for (isMasked). OFF by default until measured into calibration.
@@ -712,6 +719,7 @@ export const DEFAULT_CONFIG: SimConfig = {
   recordTracks: false,
   recordPerception: false,
   traceCommands: false,
+  attackPreaim: false, // map-sense pre-aim (wallSight-ON compensator); default OFF
   wallSight: false, // wall-aware LoS behind a flag (default OFF): ON passes the wall check but shifts
   //                   the engagement mix defense-ward on the current (pre-fix-calibrated) constants,
   //                   so it does not meet the Ascent gate. docs/handoff/pv7-wall-sight.md.

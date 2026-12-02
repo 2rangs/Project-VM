@@ -98,9 +98,11 @@ own 지형에선 효과가 작고(공격 +1.5%p, 폭발 +0.4%p) 오히려 공격
 | `SightOptions.wallSight` | off | `lineOfSight`가 `segmentClear` 사용 |
 | `SimConfig.wallSight` | **false** | `simulator.lineOf` + 라운드 perception |
 | `MatchConfig.wallSight` | **off** | `--wall-sight`(sim-batch), 앱 설정 |
+| `SimConfig.attackPreaim` / `MatchConfig.attackPreaim` | **off** | `--attack-preaim`(sim-batch): 맵센스 프리에임 보정(§9) |
 
-측정 재현: `npx tsx tools/map-mesh/los/measure-wall-sight.mts <Map> <matches> [own] [seedStart]`.
-A/B 게이트: `sim-batch --wall-sight` / (기본 off).
+측정 재현: `npx tsx tools/map-mesh/los/measure-wall-sight.mts <Map> <matches> [own] [seedStart]`(벽관통 비율).
+메커니즘 분해: `npx tsx tools/map-mesh/los/decompose-wall-sight.mts <Map> <matches> [own] [seedStart] [--preaim]`.
+A/B 게이트: `sim-batch --wall-sight` / `--wall-sight --attack-preaim` / (기본 off).
 
 ## 8. 테스트
 
@@ -108,6 +110,36 @@ A/B 게이트: `sim-batch --wall-sight` / (기본 off).
 - `spatial-engine` 457 통과. 데스크톱 unit 80 / matchday 176 / engine 10 통과. e2e: _실행 결과 기록_.
 - 단위 테스트: 벽 뒤 좌표쌍=안 보임(segmentClear false·wallSight로 뚫림 차단), 트인 쌍=보임; 디스플레이 사격선 클립.
 
-## 9. 병렬 세션 주의
+## 9. wallSight ON 공격 붕괴 메커니즘 분해 (오케스트레이터 후속)
+
+`traceEngagements`로 OFF/ON 교전을 분해(Ascent 실로스터, 24~30매치, 시드 1·161 재현). 도구: `tools/map-mesh/los/decompose-wall-sight.mts`.
+
+| 지표 | OFF | ON | Δ |
+|---|---|---|---|
+| 공격 라운드 승 | 48~51 % | 32~36 % | **−16 pp** |
+| 오프닝 듀얼 공격 승 | 43~47 % | 23~25 % | **−21 pp** |
+| 첫발견: mutual | **67 %** | 43 % | −24 pp |
+| 첫발견: **수비 선발견** | 29 % | **55 %** | **+26 pp** |
+| 첫발견: 공격 선발견 | 3.6 % | 1.8 % | −2 pp |
+| **수비 preAim(각 잡은 홀드)** | 0.6 % | **28 %** | **+27 pp** |
+| 수비선발견 조건부 공격승 | 53 % | 37 % | −16 pp |
+| 첫발견 거리(평균) | 19.0 m | 18.8 m | ~0 |
+| duels/round | 7.1 | 7.0 | ~0 |
+| 프리플랜트(carried) 공격승 | 44 % | 35 % | −9 pp |
+
+**메커니즘(결론):** 거짓 벽 너머 시야가 사라지자, **움직이는 공격수가 각 잡은 수비를 "동시에" 보던 mutual 교전이 "수비 선발견 + 수비 preAim"으로 전환**된다(수비 선발견 +26pp, 수비 preAim +27pp). 그러면 엔진의 홀드/피커 우위 모델이 수비에게 오프닝을 넘긴다. 거리·교전수·공격 선발견은 불변 → "누가 먼저 보느냐"만 바뀐 것. 손실은 **프리플랜트 블라인드 진입**에 집중. 즉 **공격 정책이 벽 너머 정보로 홀드 각을 "미리 클리어"해 동등 교전으로 만들던 것을, 대체 수단(맵 지식 프리에임·유틸·트레이드) 없이 잃은 것**이 붕괴의 원인이다(실제 게임에선 공격이 유틸·크로스헤어 선배치·트레이드로 푼다 — 여기선 스킬 기본 OFF).
+
+**레버 L1 — 맵센스 프리에임 `attackPreaim`(기본 OFF, wallSight-ON 보정용):** 각 잡은 수비에 블라인드 진입하는 공격수에게 맵 지식 기반 크로스헤어 선배치로 surprise 지연을 할인(teammate call의 infoWeight처럼, 하한 `ATTACK_MAPSENSE_PREAIM`). `toCombatant`의 surprise `base`항에 1줄, 공격측·이동 중·정지 홀더 상대에만 적용.
+- 측정(ON 기준 회복): 할인 0.35 → 공격 32.9→**36.1%**(갭의 ~18%), 0.6 → 34.9%(~12%, 비단조). **surprise 지연 할인은 ~15%에서 포화.**
+- **해석:** 병목은 공격의 "반응 지연"이 아니라 **홀더의 preAim 자세 이점(크로스헤어 준비 → 명중 타이밍 우위)과 엔트리 트레이드 부재**다. 지연만 깎아선 못 메운다.
+
+**다음 레버(권장, 미구현 — PV7-F 피크·트레이드·프리에임 경로와 함께):**
+1. **엔트리 트레이드/리프래그:** 첫 진입자가 오프닝에서 죽으면 트레이드 거리 내 두 번째 공격수가 홀더를 처치할 확률↑(crossfire/trade 모델). 수비 선발견이 "깨끗한 홀드"로 전환되는 걸 막는다.
+2. **자세 수준 맵센스 프리에임:** surprise 지연이 아니라 **공격 posture의 preAim/aimOffset**에 작용해 홀더의 크로스헤어 선배치 우위 자체를 줄임(gaze/combat 모델, PV7-F 좌표).
+3. **유틸(스킬):** 플래시·연막·리콜로 각을 선클리어 — 스킬 ON 묶음에서.
+
+레버 L1은 플래그 OFF라 기본 경로 byte-identical(round-simulator 172 테스트 통과, perf 32.24 ms/round 불변). ON 기본화는 이 세 레버를 함께 넣어 **공격/오프닝/해체 밴드를 재적합**해야 하며, 상수 억지 조정이 아니라 행동 모델 추가로 접근한다.
+
+## 10. 병렬 세션 주의
 
 PV7-C(조합 전술)·PV7-D(선수 성향)·PV7-F(open-aim 깊이)가 엔진을 만진다. 머지 전 최신 main merge. wallSight 재보정(§3 ON 상수 재적합)은 그 세션들과 충돌 가능하니 **별도 후속**으로, 본 머지는 플래그 OFF(동작 불변)만 넣는다.
