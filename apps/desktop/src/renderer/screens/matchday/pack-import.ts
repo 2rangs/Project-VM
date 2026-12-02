@@ -283,8 +283,22 @@ export function autoHumanoid(names: readonly string[], joints: readonly JointInf
   // otherwise fails on these rigs, so the procedural auto-motion can drive the arms.
   for (const side of ['L', 'R'] as const) {
     const sided = names.filter((n) => sideOf(n) === side);
-    const clav = sided.find((n) => /clavicle|collar/.test(normalizeBoneName(n)));
-    const shoulder = sided.find((n) => { const z = normalizeBoneName(n); return z.includes('shoulder') && !z.includes('pad'); });
+    // Exact joint names win: these rigs also carry garment bones ("L_Collar_A_01", "L_CollarFront",
+    // "L_ShoulderPad") and prop bones ("L_GlassLeg") that a contains-match would pick over the real
+    // "L_Clavicle" / "L_Knee" — a clothing "collar" is only a fallback when no Clavicle bone exists.
+    const core = (n: string) => n.toLowerCase().replace(/^[lr][\s\-_.:]|[\s\-_.:][lr]$/, '');
+    const exact = (k: string) => sided.find((n) => core(n) === k);
+    const clav = exact('clavicle') ?? sided.find((n) => normalizeBoneName(n).includes('clavicle'))
+      ?? sided.find((n) => normalizeBoneName(n).includes('collar'));
+    const shoulder = exact('shoulder') ?? sided.find((n) => { const z = normalizeBoneName(n); return z.includes('shoulder') && !z.includes('pad'); });
+    // legs, same joint-named convention: Hip → Knee → Foot (Hip = thigh, Knee = calf)
+    const hip = exact('hip'), knee = exact('knee');
+    if (hip && knee) {
+      const th: HumanoidBone = side === 'L' ? 'thighL' : 'thighR';
+      const ca: HumanoidBone = side === 'L' ? 'calfL' : 'calfR';
+      bones[th] = hip; conf[th] = Math.max(conf[th] ?? 0, 0.9);
+      bones[ca] = knee; conf[ca] = Math.max(conf[ca] ?? 0, 0.9);
+    }
     if (clav && shoulder && clav !== shoulder) {
       const shk: HumanoidBone = side === 'L' ? 'shoulderL' : 'shoulderR';
       const up: HumanoidBone = side === 'L' ? 'upperArmL' : 'upperArmR';

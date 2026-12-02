@@ -392,3 +392,55 @@ test('autoHumanoid maps VALORANT-style legs by joint name (Hip→thigh, Knee→c
     assert.equal(b.hips, 'Pelvis');
   }
 });
+
+test('autoHumanoid on real dumped VALORANT rig names: full-body and first-person, garment/prop bones do not steal roles', () => {
+  // Bone names as extracted from real dumped skins (names only). Order matters: the garment "Collar"
+  // bones precede the Clavicle chain in the skin, which used to hand them the clavicle slot.
+  const FULL_BODY = [
+    'Skeleton', 'Root', 'Splitter', 'Spine1', 'Spine2', 'Spine3', 'Spine4', 'Neck', 'Head', 'Jaw',
+    'L_Cheek_In', 'R_Cheek_In', 'L_CS_Hair_A_01', 'R_CS_Hair_A_01', 'Collar',
+    'R_Collar_A_01', 'L_Collar_A_01', 'L_Collar_B_01', 'R_Collar_B_01', 'Neck_MasterWeaponAim_Offset_FK',
+    'L_Clavicle', 'L_Shoulder', 'L_Elbow', 'L_Hand', 'L_Thumb1', 'L_WeaponPoint', 'L_Index0', 'L_Elbow_Ndl',
+    'L_Elbow_Twst1', 'L_Arm_Tassel_01', 'L_Shoulder_Twst1', 'L_Shoulder_Helper',
+    'R_Clavicle', 'R_Shoulder', 'R_Elbow', 'R_Hand', 'R_Thumb1', 'R_WeaponPoint', 'R_Hand_L_Hand_IK', 'R_Elbow_Ndl',
+    'R_Elbow_Twst1', 'R_Shoulder_Twst1', 'R_Shoulder_Helper',
+    'Spine4_Offset', 'Spine4_MasterWeaponAim_Offset_FK', 'Spine1_Offset', 'Pelvis',
+    'L_Hip', 'L_Knee', 'L_Knee_Ndl', 'L_Foot', 'L_Toe', 'L_Knee_Twist1', 'L_Hip_Twst1',
+    'R_Hip', 'R_Knee', 'R_Knee_Ndl', 'R_Foot', 'R_Toe', 'R_Knee_Twist1', 'R_Hip_Twst1',
+    'Belt', 'Belt_01', 'MasterWeaponAim', 'MasterWeapon', 'L_WeaponMaster', 'R_WeaponMaster',
+    'L_Weapon_HandTarget', 'L_Weapon_HandOffset', 'R_Weapon_HandTarget',
+  ];
+  const { bones } = autoHumanoid(FULL_BODY);
+  assert.deepEqual(bones, {
+    hips: 'Pelvis', spine: 'Spine1', chest: 'Spine2', neck: 'Neck', head: 'Head',
+    shoulderL: 'L_Clavicle', upperArmL: 'L_Shoulder', foreArmL: 'L_Elbow', handL: 'L_Hand',
+    shoulderR: 'R_Clavicle', upperArmR: 'R_Shoulder', foreArmR: 'R_Elbow', handR: 'R_Hand',
+    thighL: 'L_Hip', calfL: 'L_Knee', footL: 'L_Foot',
+    thighR: 'R_Hip', calfR: 'R_Knee', footR: 'R_Foot',
+  });
+
+  // other garment/prop variants seen across the dump
+  for (const extra of [['L_Collar', 'R_Collar'], ['L_Collar', 'R_CollarFront'], ['L_Collar_Flap_01', 'R_Collar_Flap_01'], ['L_Collar_02', 'R_Collar_02']]) {
+    const b = autoHumanoid([...extra, ...FULL_BODY.filter((n) => !/Collar/.test(n))]).bones;
+    assert.equal(b.shoulderL, 'L_Clavicle', `${extra[0]} must not take the clavicle slot`);
+    assert.equal(b.shoulderR, 'R_Clavicle', `${extra[1]} must not take the clavicle slot`);
+  }
+  const prop = autoHumanoid(['L_GlassLeg', 'R_GlassLeg', ...FULL_BODY]).bones;
+  assert.equal(prop.calfL, 'L_Knee', 'a "...Leg" prop bone must not take the calf');
+  assert.equal(prop.calfR, 'R_Knee');
+
+  // first-person arms rig: no pelvis/spine/legs at all → only the arm chain maps
+  const FIRST_PERSON = [
+    'Skeleton', 'Root', 'L_Clavicle', 'L_Shoulder', 'L_ShoulderPad', 'L_Elbow', 'L_Hand', 'L_Thenar', 'L_Thumb_Pad',
+    'L_Thumb1', 'L_WeaponPoint', 'L_Palm_Fold', 'L_Index0', 'L_Elbow_Ndl', 'L_HandTwist', 'L_Wrist_Upper',
+    'L_Wrist_Inner', 'L_Twist1', 'L_Arm_Tassel', 'L_Wrist_Lower', 'Camera', 'VFX_Camera',
+    'R_Clavicle', 'R_Shoulder', 'R_Elbow', 'R_Hand', 'R_Thenar', 'R_Thumb1', 'R_Palm_Fold', 'R_WeaponPoint',
+    'R_Twist1', 'R_Wrist_Lower', 'R_Elbow_Ndl', 'R_HandTwist', 'R_Wrist_Upper', 'R_Wrist_Inner', 'R_ShoulderPad',
+    'MasterWeapon', 'WeaponGameOverride', 'R_Weapon_HandTarget', 'L_Weapon_HandTarget', 'L_Weapon_HandOffset',
+    'L_WeaponMaster', 'R_WeaponMaster', 'WeaponADS',
+  ];
+  assert.deepEqual(autoHumanoid(FIRST_PERSON).bones, {
+    shoulderL: 'L_Clavicle', upperArmL: 'L_Shoulder', foreArmL: 'L_Elbow', handL: 'L_Hand',
+    shoulderR: 'R_Clavicle', upperArmR: 'R_Shoulder', foreArmR: 'R_Elbow', handR: 'R_Hand',
+  });
+});
