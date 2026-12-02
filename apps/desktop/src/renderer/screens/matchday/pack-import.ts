@@ -8,7 +8,7 @@
 //
 // Kept free of three.js so it is unit-testable against synthetic glTF JSON with Mixamo/UE/Rigify names.
 
-import type { MaterialTable } from './pack-materials.ts';
+import type { MaterialTable, SlotFixups, HeldTable, WeaponTiming } from './pack-materials.ts';
 import {
   CHAR_BONES, CHAR_CLIPS, FP_CLIPS, WEAPON_CLIPS, PROP_SLOT_KEYS, HUMANOID_BONES,
   type Axis, type CharBone, type CharClip, type FpClip, type WeaponClip, type PropKind, type HumanoidBone,
@@ -233,14 +233,20 @@ const HUMANOID_KEYS: Record<HumanoidBone, BoneSpec> = {
   shoulderR: { keys: ['shoulder', 'clavicle', 'collar'], side: 'R', avoid: ['arm', 'pad'] },
   upperArmL: { keys: ['upperarm', 'uparm', 'arm'], side: 'L', avoid: ['fore', 'lower', 'hand', 'finger', 'clavicle', 'shoulder', 'forearm'] },
   upperArmR: { keys: ['upperarm', 'uparm', 'arm'], side: 'R', avoid: ['fore', 'lower', 'hand', 'finger', 'clavicle', 'shoulder', 'forearm'] },
-  foreArmL: { keys: ['forearm', 'lowerarm', 'loarm'], side: 'L', avoid: ['hand', 'finger', 'upper', 'wrist'] },
-  foreArmR: { keys: ['forearm', 'lowerarm', 'loarm'], side: 'R', avoid: ['hand', 'finger', 'upper', 'wrist'] },
+  // 'elbow' is the Riot/VALORANT rig's name for the forearm bone (Clavicle→Shoulder→Elbow→Hand); the
+  // "_Ndl" helper and twist bones are excluded. No standard rig names a non-forearm bone "elbow".
+  foreArmL: { keys: ['forearm', 'lowerarm', 'loarm', 'elbow'], side: 'L', avoid: ['hand', 'finger', 'upper', 'wrist', 'ndl', 'twist'] },
+  foreArmR: { keys: ['forearm', 'lowerarm', 'loarm', 'elbow'], side: 'R', avoid: ['hand', 'finger', 'upper', 'wrist', 'ndl', 'twist'] },
   handL: { keys: ['hand', 'wrist'], side: 'L', avoid: ['thumb', 'index', 'middle', 'ring', 'pinky', 'finger', 'fore', 'lower', 'upper', 'shoulder', 'clavicle', 'palm'] },
   handR: { keys: ['hand', 'wrist'], side: 'R', avoid: ['thumb', 'index', 'middle', 'ring', 'pinky', 'finger', 'fore', 'lower', 'upper', 'shoulder', 'clavicle', 'palm'] },
-  thighL: { keys: ['thigh', 'upleg', 'upperleg'], side: 'L', avoid: ['lower', 'calf', 'shin', 'foot', 'toe', 'knee', 'ball'] },
-  thighR: { keys: ['thigh', 'upleg', 'upperleg'], side: 'R', avoid: ['lower', 'calf', 'shin', 'foot', 'toe', 'knee', 'ball'] },
-  calfL: { keys: ['calf', 'shin', 'lowerleg', 'loleg', 'leg'], side: 'L', avoid: ['up', 'upper', 'thigh', 'foot', 'toe', 'ball'] },
-  calfR: { keys: ['calf', 'shin', 'lowerleg', 'loleg', 'leg'], side: 'R', avoid: ['up', 'upper', 'thigh', 'foot', 'toe', 'ball'] },
+  // 'hip' (sided) is the Riot/VALORANT rig's name for the thigh — the same joint-named convention as the
+  // arm's Shoulder/Elbow. The central hips root is "Pelvis" (an exact 1.0 match), so a per-side "L_Hip"
+  // never outscores it for the root; here it is sided, so it only claims the thigh.
+  thighL: { keys: ['thigh', 'upleg', 'upperleg', 'hip'], side: 'L', avoid: ['lower', 'calf', 'shin', 'foot', 'toe', 'knee', 'ball', 'twist', 'pelvis'] },
+  thighR: { keys: ['thigh', 'upleg', 'upperleg', 'hip'], side: 'R', avoid: ['lower', 'calf', 'shin', 'foot', 'toe', 'knee', 'ball', 'twist', 'pelvis'] },
+  // 'knee' is the VALORANT name for the calf (the lower-leg bone pivoting at the knee).
+  calfL: { keys: ['calf', 'shin', 'lowerleg', 'loleg', 'knee', 'leg'], side: 'L', avoid: ['up', 'upper', 'thigh', 'foot', 'toe', 'ball', 'twist'] },
+  calfR: { keys: ['calf', 'shin', 'lowerleg', 'loleg', 'knee', 'leg'], side: 'R', avoid: ['up', 'upper', 'thigh', 'foot', 'toe', 'ball', 'twist'] },
   footL: { keys: ['foot', 'ankle'], side: 'L', avoid: ['toe', 'ball', 'leg'] },
   footR: { keys: ['foot', 'ankle'], side: 'R', avoid: ['toe', 'ball', 'leg'] },
 };
@@ -267,9 +273,60 @@ export function autoHumanoid(names: readonly string[], joints: readonly JointInf
     const g = scoreBoneSpec(HUMANOID_KEYS[role], names);
     if (g.name) { bones[role] = g.name; conf[role] = g.confidence; }
   }
+
+  // VALORANT / Riot rig convention (verified from real dumps): the arm chain is
+  //   Clavicle → Shoulder → Elbow → Hand
+  // so "Shoulder" is the UPPER ARM, not the clavicle (that is "Clavicle") — the opposite of Mixamo,
+  // where "Shoulder" IS the clavicle. We only remap when BOTH a clavicle-named AND a shoulder-named bone
+  // exist on a side; a Mixamo/UE/Rigify rig (a Shoulder with no separate Clavicle, or no Shoulder at all)
+  // is left exactly as the keyword pass mapped it. This fixes the upper-arm (and clavicle) mapping that
+  // otherwise fails on these rigs, so the procedural auto-motion can drive the arms.
+  for (const side of ['L', 'R'] as const) {
+    const sided = names.filter((n) => sideOf(n) === side);
+    // Exact joint names win: these rigs also carry garment bones ("L_Collar_A_01", "L_CollarFront",
+    // "L_ShoulderPad") and prop bones ("L_GlassLeg") that a contains-match would pick over the real
+    // "L_Clavicle" / "L_Knee" — a clothing "collar" is only a fallback when no Clavicle bone exists.
+    const core = (n: string) => n.toLowerCase().replace(/^[lr][\s\-_.:]|[\s\-_.:][lr]$/, '');
+    const exact = (k: string) => sided.find((n) => core(n) === k);
+    const clav = exact('clavicle') ?? sided.find((n) => normalizeBoneName(n).includes('clavicle'))
+      ?? sided.find((n) => normalizeBoneName(n).includes('collar'));
+    const shoulder = exact('shoulder') ?? sided.find((n) => { const z = normalizeBoneName(n); return z.includes('shoulder') && !z.includes('pad'); });
+    // legs, same joint-named convention: Hip → Knee → Foot (Hip = thigh, Knee = calf)
+    const hip = exact('hip'), knee = exact('knee');
+    if (hip && knee) {
+      const th: HumanoidBone = side === 'L' ? 'thighL' : 'thighR';
+      const ca: HumanoidBone = side === 'L' ? 'calfL' : 'calfR';
+      bones[th] = hip; conf[th] = Math.max(conf[th] ?? 0, 0.9);
+      bones[ca] = knee; conf[ca] = Math.max(conf[ca] ?? 0, 0.9);
+    }
+    if (clav && shoulder && clav !== shoulder) {
+      const shk: HumanoidBone = side === 'L' ? 'shoulderL' : 'shoulderR';
+      const up: HumanoidBone = side === 'L' ? 'upperArmL' : 'upperArmR';
+      bones[shk] = clav; conf[shk] = Math.max(conf[shk] ?? 0, 0.9);
+      bones[up] = shoulder; conf[up] = Math.max(conf[up] ?? 0, 0.9);
+    }
+  }
+
   const byName = new Map(joints.map((j) => [j.name, j] as const));
   const nameEq = (a: string | undefined, b: string | undefined) => !!a && !!b && a === b;
   const stripSide = (s: string) => s.toLowerCase().replace(/right|left|[_.\- :]/g, '').replace(/(^|[^a-z])[rl]($|[^a-z])/g, '$1$2');
+
+  // Chest anchor from structure: the clavicles hang off the UPPER spine, so the chest is the spine
+  // segment they attach to. For a multi-segment spine (e.g. VALORANT's Spine1..Spine4) this places the
+  // chest higher — more natural for upper-body aim/twist — than a contains-match that grabs the first
+  // "spine2". Applied only with joint structure, walking up from a clavicle to the first spine-ish bone,
+  // and only when that bone differs from the lower 'spine' joint and the neck/head.
+  if (joints.length) {
+    const clavBone = bones.shoulderL ?? bones.shoulderR;
+    let cur = clavBone ? byName.get(clavBone)?.parent ?? null : null, guard = 0, chestBone: string | null = null;
+    while (cur && guard++ < 32) {
+      if (/spine|chest|ribcage|torso/.test(normalizeBoneName(cur))) { chestBone = cur; break; }
+      cur = byName.get(cur)?.parent ?? null;
+    }
+    if (chestBone && chestBone !== bones.spine && chestBone !== bones.neck && chestBone !== bones.head) {
+      bones.chest = chestBone; conf.chest = Math.max(conf.chest ?? 0, 0.85);
+    }
+  }
 
   // symmetry: both sides present → boost; and a boost if they are true mirror names
   for (const role of HUMANOID_BONES) {
@@ -318,6 +375,10 @@ function isAncestor(byName: Map<string, JointInfo>, child: string, ancestor: str
 
 /** Find a single weapon-mount bone for first-person arms (right hand or an explicit weapon bone). */
 export function autoWeaponBone(names: readonly string[]): BoneGuess {
+  // a rig with a dedicated right "weapon master" bone carries the gun there (it is what the gun's
+  // first-person motion animates) — not on a prop socket or the bare hand
+  const master = names.find((n) => normalizeBoneName(n) === 'rweaponmaster');
+  if (master) return { name: master, confidence: 0.95 };
   const sock = matchBone('weaponSocket', names);
   if (sock.name && sock.confidence >= 0.5) return sock;
   const hand = matchBone('handR', names);
@@ -368,29 +429,43 @@ export interface ClipGuess { readonly name: string | null; readonly confidence: 
 export function matchClipFrom(syns: readonly string[], names: readonly string[]): ClipGuess {
   let best = 0, bestName: string | null = null;
   for (const raw of names) {
-    const n = normClip(raw);
-    let score = 0;
-    for (const syn of syns) {
-      if (n === syn) score = Math.max(score, 1);
-      else if (n.startsWith(syn) || n.endsWith(syn)) score = Math.max(score, 0.8);
-      else if (n.includes(syn)) score = Math.max(score, 0.6);
-    }
+    const score = clipScore(syns, raw);
     if (score > best) { best = score; bestName = raw; }
   }
   return { name: best > 0 ? bestName : null, confidence: best };
+}
+function clipScore(syns: readonly string[], raw: string): number {
+  const n = normClip(raw);
+  let score = 0;
+  for (const syn of syns) {
+    if (n === syn) score = Math.max(score, 1);
+    else if (n.startsWith(syn) || n.endsWith(syn)) score = Math.max(score, 0.8);
+    else if (n.includes(syn)) score = Math.max(score, 0.6);
+  }
+  return score;
 }
 
 function autoClips<T extends string>(syns: Record<T, readonly string[]>, names: readonly string[]): { clips: Partial<Record<T, string>>; conf: Partial<Record<T, number>> } {
   const clips: Partial<Record<T, string>> = {};
   const conf: Partial<Record<T, number>> = {};
-  const used = new Set<string>();
-  // map most-specific first so e.g. "reload" isn't eaten by a loose "fire" rule (independent here, but
-  // we still avoid giving the same clip to two targets)
-  for (const target of Object.keys(syns) as T[]) {
-    const g = matchClipFrom(syns[target], names.filter((n) => !used.has(n)));
-    if (g.name) { clips[target] = g.name; conf[target] = g.confidence; used.add(g.name); }
+  // Strongest (target, clip) pairs claim first, one clip per target and one target per clip — so a loose
+  // contains-match never eats another target's clear clip. Real case: "…BasePistol_S0_Fire" contains the
+  // idle synonym "base"; in target order idle took it and the gun had no fire motion. Ties keep the
+  // declared target order, then clip order.
+  const targets = Object.keys(syns) as T[];
+  const pairs: Array<{ ti: number; ni: number; score: number }> = [];
+  targets.forEach((t, ti) => names.forEach((n, ni) => { const score = clipScore(syns[t], n); if (score > 0) pairs.push({ ti, ni, score }); }));
+  pairs.sort((a, b) => b.score - a.score || a.ti - b.ti || a.ni - b.ni);
+  const used = new Set<number>();
+  for (const { ti, ni, score } of pairs) {
+    const t = targets[ti]!;
+    if (clips[t] !== undefined || used.has(ni)) continue;
+    clips[t] = names[ni]!; conf[t] = score; used.add(ni);
   }
-  return { clips, conf };
+  // keep the declared target order in the result (callers/tests iterate it)
+  const ordered: Partial<Record<T, string>> = {}; const orderedConf: Partial<Record<T, number>> = {};
+  for (const t of targets) if (clips[t] !== undefined) { ordered[t] = clips[t]; orderedConf[t] = conf[t]; }
+  return { clips: ordered, conf: orderedConf };
 }
 export const autoCharClips = (names: readonly string[]) => autoClips(CHAR_CLIP_SYNS, names);
 export const autoFpClips = (names: readonly string[]) => autoClips(FP_CLIP_SYNS, names);
@@ -398,7 +473,7 @@ export const autoWeaponClips = (names: readonly string[]) => autoClips(WEAPON_CL
 
 // ── kind detection ───────────────────────────────────────────────────────────────────────────
 
-export type ImportKind = 'character' | 'firstPerson' | 'weapon' | 'prop';
+export type ImportKind = 'character' | 'firstPerson' | 'weapon' | 'prop' | 'animation';
 export interface KindGuess { readonly kind: ImportKind; readonly confidence: number; readonly reasons: string[] }
 
 const LEG_WORDS = ['leg', 'thigh', 'calf', 'shin', 'foot', 'feet', 'toe', 'knee', 'upleg', 'lowerleg', 'ankle'];
@@ -425,6 +500,15 @@ export function guessKind(s: GltfSummary): KindGuess {
   const weaponName = WEAPON_WORDS.some((w) => text.includes(w));
   const propName = PROP_WORDS.some((w) => text.includes(w));
 
+  // animation-only library file: clips but essentially no mesh (a dumped FP_/GN_ motion file is a
+  // skeleton with ~8 placeholder triangles and no mesh names). These carry fire/reload/equip/inspect/
+  // idle motion we layer onto a loaded rig, so they are not a model to show on their own.
+  if (s.clipNames.length > 0 && boneCount > 0 && (s.meshNames.length === 0 || s.tris <= 8)) {
+    reasons.push(`클립 ${s.clipNames.length}개 · 본 ${boneCount}개 · 메시 없음(≈삼각형 ${s.tris}) — 애니메이션 전용`);
+    // many bones (full arm/finger rig) → first-person arms motion; few → weapon motion
+    reasons.push(boneCount >= 40 ? '본이 많아 1인칭 팔 모션으로 추정' : '본이 적어 총기 모션으로 추정');
+    return { kind: 'animation', confidence: 0.8, reasons };
+  }
   // weapon: no/low skeleton, elongated or explicitly named, not leggy
   if (!hasLegs && (weaponName || (boneCount <= 3 && elongated && !hasArms))) {
     reasons.push(boneCount <= 3 ? `본이 거의 없음(${boneCount})` : `본 ${boneCount}개`);
@@ -506,13 +590,17 @@ export interface ImportProposal {
   readonly clips: Record<string, string>;
   readonly clipConf: Record<string, number>;
   readonly muzzle: [number, number, number];
+  /** animation files only: which rig the clips drive. */
+  readonly animTarget: 'fp' | 'weapon';
+  /** false when no concrete subject (agent/gun/ability) was found — the wizard leaves it 미지정. */
+  readonly resolved: boolean;
   readonly warnings: string[];
 }
 
 /** Produce the auto-proposal for one file at a chosen (or guessed) kind. The wizard overrides freely. */
 export function proposeImport(summary: GltfSummary, forcedKind?: ImportKind, hint?: FileNameHint): ImportProposal {
   const kindGuess = guessKind(summary);
-  // the file name's explicit fp/cs/weapon/prop mark beats the shape guess; a forced kind beats both
+  // the file name's explicit fp/cs/weapon/prop/animation mark beats the shape guess; a forced kind beats both
   const kind = forcedKind ?? hint?.kind ?? kindGuess.kind;
   const warnings: string[] = [];
   const scale = kind === 'character' ? estimateScale(summary.box) : 1;
@@ -543,24 +631,65 @@ export function proposeImport(summary: GltfSummary, forcedKind?: ImportKind, hin
     if (!clips.fire && !clips.idle) warnings.push('fire/idle 클립이 없어 애니메이션 없이 정적으로 보입니다');
   } else if (kind === 'weapon') {
     const c = autoWeaponClips(summary.clipNames); clips = c.clips as Record<string, string>; clipConf = c.conf as Record<string, number>;
+  } else if (kind === 'animation') {
+    const animTarget = animTargetFor(summary, hint);
+    const c = animTarget === 'fp' ? autoFpClips(summary.clipNames) : autoWeaponClips(summary.clipNames);
+    clips = c.clips as Record<string, string>; clipConf = c.conf as Record<string, number>;
+    const mapped = Object.keys(clips).length;
+    if (!summary.clipNames.length) warnings.push('클립이 없어 애니메이션 전용 파일로 쓸 수 없습니다');
+    else warnings.push(`애니메이션 ${summary.clipNames.length}개 중 ${mapped}개를 ${animTarget === 'fp' ? '1인칭' : '총기'} 동작(사격·재장전·꺼내기·점검·대기)에 매핑 — 들고 있는 무기의 팔/총에 본 이름으로 입혀집니다`);
+    if (!(hint?.key)) warnings.push('무기 이름을 못 찾았습니다 — 어떤 무기의 애니메이션인지 드롭다운에서 지정하세요(미지정 시 저장 안 됨)');
   }
   const muzzle = kind === 'weapon' ? estimateMuzzle(summary.box) : [0, 0, 0] as [number, number, number];
 
   if (summary.boneNames.length === 0 && kind === 'character') warnings.push('스킨(아마튜어)이 없어 보입니다 — 전신 캐릭터는 리그가 필요합니다');
 
+  // resolved = the suggested key names a concrete subject (agent/gun/ability) and not a generic default.
+  // Derived from the final key so switching an item's kind recomputes its 미지정 status consistently.
+  const suggestedKey = keyForKind(kind, hint);
+  const resolved = isSubjectResolved(kind, suggestedKey);
+
   return {
     kind, kindGuess, summary,
-    suggestedKey: keyForKind(kind, hint),
+    suggestedKey,
     scale, forwardAxis, originY: estimateOriginY(),
-    bones, boneConf, humanoid, humanoidConf, weaponBone, clips, clipConf, muzzle, warnings,
+    bones, boneConf, humanoid, humanoidConf, weaponBone, clips, clipConf, muzzle,
+    animTarget: kind === 'animation' ? animTargetFor(summary, hint) : 'fp',
+    resolved,
+    warnings,
   };
+}
+
+/** Whether a slot key names a concrete subject for its kind (vs a generic default): an agent/gun/
+ *  ability slot the wizard can save, as opposed to a role/class/'default'/'smoke'/'' fallback that
+ *  should stay 미지정 until the user confirms it. */
+export function isSubjectResolved(kind: ImportKind, key: string): boolean {
+  if (!key) return false;
+  switch (kind) {
+    case 'character': return key !== 'duelist' && key !== 'initiator' && key !== 'controller' && key !== 'sentinel';
+    case 'firstPerson': return key !== 'default';
+    case 'weapon': return key in WEAPON_IDS; // a specific gun id, not a bare class fallback
+    case 'prop': return key === 'spike' || key.includes(':');
+    case 'animation': return key in WEAPON_IDS || WEAPON_CLASS_KEYS.has(key);
+  }
 }
 
 // ── file-name hint: "cypher_fp.glb" → first-person arms for Cypher ───────────────────────────────
 
 /** Agent list entry the hint matches against: the runtime slug and the display name ("KAY/O"). */
 export interface HintAgent { readonly slug: string; readonly name: string }
-export interface FileNameHint { readonly kind?: ImportKind; readonly key?: string; /** weapon skin name from the file name */ readonly skin?: string; readonly reasons: string[] }
+export interface FileNameHint {
+  readonly kind?: ImportKind;
+  readonly key?: string;
+  /** weapon skin name from the file name */
+  readonly skin?: string;
+  /** animation files only: which rig the clips drive ('fp' = FP_<Gun>, 'weapon' = GN_<Gun>). */
+  readonly animTarget?: 'fp' | 'weapon';
+  /** true when a concrete subject was identified (agent / gun / ability) — else the wizard leaves the
+   *  item "미지정(저장 안 함)" rather than dropping it in a generic default slot. */
+  readonly resolved?: boolean;
+  readonly reasons: string[];
+}
 
 const FP_TOKENS = new Set(['fp', '1p', '1st', 'firstperson', 'arms', 'arm', 'viewmodel', 'vm', 'hands']);
 const CS_TOKENS = new Set(['cs', '3p', 'tp', 'thirdperson', 'body', 'char', 'character', 'fullbody', 'full', 'tpose']);
@@ -568,27 +697,78 @@ const CS_TOKENS = new Set(['cs', '3p', 'tp', 'thirdperson', 'body', 'char', 'cha
  *  after the gun plus the skin ("Reaver_Vandal", "prime-phantom-fp"), so the gun name is what we key on. */
 export const WEAPON_IDS: Readonly<Record<string, string>> = {
   classic: 'pistol', ghost: 'pistol', shorty: 'sawnoff', frenzy: 'autopistol', sheriff: 'handcannon',
-  stinger: 'smg', spectre: 'smg', bucky: 'pump', judge: 'shotgun', bulldog: 'rifle', vandal: 'rifle',
-  phantom: 'carbine', guardian: 'marksman', marshal: 'marksman', outlaw: 'marksman', operator: 'sniper',
+  stinger: 'smg', spectre: 'smg', bandit: 'smg', bucky: 'pump', judge: 'shotgun', bulldog: 'rifle', vandal: 'rifle',
+  phantom: 'carbine', guardian: 'marksman', warden: 'marksman', marshal: 'marksman', outlaw: 'marksman', operator: 'sniper',
   ares: 'lmg', odin: 'lmg',
+  // the knife: carried while sprinting between fights (its own model + first-person motion)
+  melee: 'melee',
 };
-const WEAPON_CLASS_KEYS = new Set(Object.values(WEAPON_IDS));
+/** Internal dev codenames seen on dumped animation/weapon files → our weapon id. `bandit`/`warden` are
+ *  retail-equivalent ids (added to WEAPON_IDS above); `ak` is the Vandal's rig/animation codename
+ *  (clips are "FP_Core_AK_S0_Fire"). Matched only as a whole token, never as a substring. */
+const WEAPON_CODENAME_ALIASES: Readonly<Record<string, string>> = { ak: 'vandal', knife: 'melee' };
+
+/** Find a weapon id in a file/folder's tokens: a WEAPON_IDS key or a known codename (ak→vandal),
+ *  matched token-exact (so "ak" never fires inside "break"). Returns the weapon id, or undefined. */
+export function weaponIdFromTokens(tokens: readonly string[]): string | undefined {
+  for (const t of tokens) {
+    if (t in WEAPON_IDS) return t;
+    if (t in WEAPON_CODENAME_ALIASES) return WEAPON_CODENAME_ALIASES[t];
+  }
+  return undefined;
+}
+const WEAPON_CLASS_KEYS = new Set(Object.values(WEAPON_IDS).filter((c) => c !== 'melee'));
 const PROP_RES: ReadonlyArray<readonly [RegExp, string]> = [
   [/spike|bomb/, 'spike'], [/smoke/, 'smoke'], [/wall/, 'wall'], [/molly|molotov|area|fire/, 'area'], [/flash/, 'flash'], [/orb/, 'orb'],
 ];
 const flat = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
+/** Resolve a dumped skill-model folder/file name ("owl-drone") to its casting agent + placeholder kind.
+ *  Supplied by the wizard (from @pv/game-data); omitted in pure tests that pass their own. */
+export type AbilityResolve = (name: string) => { agentSlug: string; kind: string } | null;
+
 /**
  * Read what the user already said in the file name: which agent (slug or display name, as a token or
  * inside a joined name — "cypher_cs", "KAYO-fp", "Sova FirstPerson"), first-person vs full body, a weapon
- * name, or an ability-prop word. Pure; nothing is fitted, and an empty hint leaves the glTF-based guess.
+ * name, an ability-prop word, or a dumped animation/skill file by path. Pure; nothing is fitted, and an
+ * empty hint leaves the glTF-based guess.
  */
-export function hintFromFileName(fileName: string, agents: readonly HintAgent[]): FileNameHint {
+export function hintFromFileName(fileName: string, agents: readonly HintAgent[], abilityResolve?: AbilityResolve): FileNameHint {
   // a relative path ("agents/yoru/fp.glb", "weapons/vandal/reaver.glb"): the file name decides first;
   // folders fill in only what the name does not say (agent / gun), nearest folder first
   const parts = fileName.split(/[\\/]/).filter(Boolean);
+  const lower = parts.map((p) => p.toLowerCase());
+  const fileBase = parts[parts.length - 1]!;
+
+  // abilities/<ability>/<file> → ALWAYS a prop (a skill model), keyed "<agent>:<kind>" via the real
+  // ability data; an unmatched name stays unresolved (미지정) rather than clobbering a generic slot.
+  const abIdx = lower.findIndex((p) => /^abilit(y|ies)$/.test(p));
+  if (abIdx >= 0) {
+    const abFolder = parts[abIdx + 1] && abIdx + 1 < parts.length - 1 ? parts[abIdx + 1]! : stemOf(fileBase);
+    const subj = abilityResolve?.(abFolder) ?? abilityResolve?.(stemOf(fileBase)) ?? null;
+    if (subj) return { kind: 'prop', key: `${subj.agentSlug}:${subj.kind}`, resolved: true, reasons: [`abilities/ 경로 "${abFolder}" → ${subj.agentSlug}:${subj.kind}`] };
+    return { kind: 'prop', key: undefined, resolved: false, reasons: [`abilities/ 경로 "${abFolder}" — 스킬 데이터와 매칭 안 됨(미지정)`] };
+  }
+
+  const own = hintFromName(fileBase, agents);
+
+  // animations/ path (or an FP_/GN_ file name) → an animation-library file. Fill the gun / target from
+  // the folder tree when the file name itself did not carry them.
+  const animIdx = lower.findIndex((p) => /^anim(ation)?s$/.test(p) || p === 'anims');
+  if (own.kind === 'animation' || animIdx >= 0) {
+    let target = own.kind === 'animation' ? own.animTarget : undefined;
+    let key = own.kind === 'animation' ? own.key : undefined;
+    const reasons = own.kind === 'animation' ? [...own.reasons] : ['animations/ 경로 — 애니메이션 전용 파일'];
+    for (let i = parts.length - 2; i >= 0 && (!key || !target); i--) {
+      const dirTokens = parts[i]!.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+      if (!key) { const g = weaponIdFromTokens(dirTokens); if (g) { key = g; reasons.push(`폴더 "${parts[i]}"에서 무기 "${g}"`); } }
+      if (!target && dirTokens.some((t) => t === 'fp' || /firstperson|viewmodel|arms/.test(t))) target = 'fp';
+      if (!target && dirTokens.some((t) => t === 'gn' || /weapon|gun/.test(t))) target = 'weapon';
+    }
+    return { kind: 'animation', animTarget: target ?? 'fp', key, resolved: !!key, reasons };
+  }
+
   if (parts.length > 1) {
-    const own = hintFromName(parts[parts.length - 1]!, agents);
     // the name already says who/what: a gun, an agent, or an agent-scoped prop (a bare "smoke" does not)
     const ownHasSubject = own.kind === 'weapon' || (own.kind === 'prop' ? !!own.key?.includes(':') : own.key !== undefined && own.key !== 'default');
     if (ownHasSubject) return own;
@@ -596,28 +776,42 @@ export function hintFromFileName(fileName: string, agents: readonly HintAgent[])
       const dirHint = hintFromName(parts[i]!, agents);
       if (dirHint.kind === 'weapon') {
         const skin = own.reasons.length || stemTokens(parts[parts.length - 1]!).length ? stemTokens(parts[parts.length - 1]!).filter((t) => !FP_TOKENS.has(t) && !CS_TOKENS.has(t) && !/^(v\d+|lod\d*|\d+|skin|weapon|wpn|gun|model)$/.test(t)).join(' ') || undefined : undefined;
-        return { kind: 'weapon', key: dirHint.key, skin, reasons: [`폴더 "${parts[i]}"에서 무기 "${dirHint.key}"`, ...(skin ? [`스킨 "${skin}"`] : [])] };
+        return { kind: 'weapon', key: dirHint.key, skin, resolved: true, reasons: [`폴더 "${parts[i]}"에서 무기 "${dirHint.key}"`, ...(skin ? [`스킨 "${skin}"`] : [])] };
       }
       if (dirHint.key && dirHint.key !== 'default' && !dirHint.key.includes(':')) {
         const agent = dirHint.key;
         const reasons = [`폴더 "${parts[i]}"에서 요원 "${agent}"`, ...own.reasons];
-        if (own.kind === 'firstPerson') return { kind: 'firstPerson', key: agent, reasons };
-        if (own.kind === 'prop' && own.key && own.key !== 'spike') return { kind: 'prop', key: `${agent}:${own.key}`, reasons };
-        return { kind: own.kind, key: agent, reasons };
+        if (own.kind === 'firstPerson') return { kind: 'firstPerson', key: agent, resolved: true, reasons };
+        if (own.kind === 'prop' && own.key && own.key !== 'spike') return { kind: 'prop', key: `${agent}:${own.key}`, resolved: true, reasons };
+        return { kind: own.kind, key: agent, resolved: true, reasons };
       }
     }
     return own;
   }
-  return hintFromName(fileName, agents);
+  return own;
 }
 
 const stemTokens = (name: string): string[] => name.replace(/\.[^.]+$/, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+/** The file name without its directory or extension ("a/b/owl-drone.glb" → "owl-drone"). */
+const stemOf = (name: string): string => name.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '');
 
 function hintFromName(fileName: string, agents: readonly HintAgent[]): FileNameHint {
   const base = fileName.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '').toLowerCase();
   const tokens = base.split(/[^a-z0-9]+/).filter(Boolean);
   const joined = tokens.join('');
   const reasons: string[] = [];
+  // Animation-only file: a dumped "FP_<Gun>…" (first-person arms motion) or "GN_<Gun>…" (weapon motion)
+  // clip library. A lone "fp.glb" is generic arms (not animation), so an FP_ prefix only counts as an
+  // animation when it also carries a gun name; a GN_ prefix is always a weapon-motion file.
+  const gunInName = weaponIdFromTokens(tokens);
+  if (tokens[0] === 'gn') {
+    reasons.push(`파일명 "GN_" 접두사 — 총기 애니메이션${gunInName ? ` · 무기 "${gunInName}"` : ' · 무기 미상(미지정)'}`);
+    return { kind: 'animation', animTarget: 'weapon', key: gunInName, resolved: !!gunInName, reasons };
+  }
+  if (tokens[0] === 'fp' && gunInName) {
+    reasons.push(`파일명 "FP_" 접두사 — 1인칭 팔 애니메이션 · 무기 "${gunInName}"`);
+    return { kind: 'animation', animTarget: 'fp', key: gunInName, resolved: true, reasons };
+  }
   // A gun name wins over everything else: skin names are free text ("Sovereign", "Neo Frontier") and may
   // look like an agent, and a skin's "_fp" means the first-person weapon, not an agent's arms.
   const weaponId = Object.keys(WEAPON_IDS).find((w) => tokens.includes(w)) ?? Object.keys(WEAPON_IDS).find((w) => joined.includes(w));
@@ -625,7 +819,7 @@ function hintFromName(fileName: string, agents: readonly HintAgent[]): FileNameH
     const skinTokens = tokens.filter((t) => !t.includes(weaponId) && !FP_TOKENS.has(t) && !CS_TOKENS.has(t) && !/^(v\d+|lod\d*|\d+|skin|weapon|wpn|gun|model)$/.test(t));
     const skin = skinTokens.join(' ') || undefined;
     reasons.push(`파일명에서 무기 "${weaponId}"(${WEAPON_IDS[weaponId]})${skin ? ` · 스킨 "${skin}"` : ''}`);
-    return { kind: 'weapon', key: weaponId, skin, reasons };
+    return { kind: 'weapon', key: weaponId, skin, resolved: true, reasons };
   }
   let agent: string | undefined, best = 0;
   for (const a of agents) {
@@ -639,15 +833,16 @@ function hintFromName(fileName: string, agents: readonly HintAgent[]): FileNameH
   const cs = tokens.some((t) => CS_TOKENS.has(t)) || /thirdperson|fullbody/.test(joined);
   const prop = PROP_RES.find(([re]) => tokens.some((t) => re.test(t)))?.[1];
   if (agent) reasons.push(`파일명에서 요원 "${agent}"`);
-  if (fp && !cs) { reasons.push('파일명 표기: 1인칭(fp)'); return { kind: 'firstPerson', key: agent ?? 'default', reasons }; }
-  if (cs && !fp) { reasons.push('파일명 표기: 전신(cs)'); return { kind: 'character', key: agent, reasons }; }
-  if (prop && agent && prop !== 'spike') { reasons.push(`파일명에서 스킬 "${prop}"`); return { kind: 'prop', key: `${agent}:${prop}`, reasons }; }
-  if (prop && !agent) { reasons.push(`파일명에서 스킬 "${prop}"`); return { kind: 'prop', key: prop, reasons }; }
-  return { key: agent, reasons };
+  if (fp && !cs) { reasons.push('파일명 표기: 1인칭(fp)'); return { kind: 'firstPerson', key: agent ?? 'default', resolved: !!agent, reasons }; }
+  if (cs && !fp) { reasons.push('파일명 표기: 전신(cs)'); return { kind: 'character', key: agent, resolved: !!agent, reasons }; }
+  if (prop && agent && prop !== 'spike') { reasons.push(`파일명에서 스킬 "${prop}"`); return { kind: 'prop', key: `${agent}:${prop}`, resolved: true, reasons }; }
+  if (prop && !agent) { reasons.push(`파일명에서 스킬 "${prop}"`); return { kind: 'prop', key: prop, resolved: true, reasons }; }
+  return { key: agent, resolved: !!agent, reasons };
 }
 
 /** Slot key for `kind` from a file-name hint, when the hint fits that kind; else the kind default. */
 export function keyForKind(kind: ImportKind, hint: FileNameHint | undefined): string {
+  if (kind === 'animation') return hint?.kind === 'animation' ? (hint.key ?? '') : '';
   if (hint?.key) {
     const isAgentKey = !hint.key.includes(':') && !(hint.key in WEAPON_IDS) && !WEAPON_CLASS_KEYS.has(hint.key) && !PROP_RES.some(([, k]) => k === hint.key);
     if ((kind === 'character' || kind === 'firstPerson') && isAgentKey && hint.key !== 'default') return hint.key;
@@ -668,7 +863,15 @@ function defaultKeyFor(kind: ImportKind): string {
     case 'firstPerson': return 'default';
     case 'weapon': return 'rifle';
     case 'prop': return 'smoke';
+    case 'animation': return '';
   }
+}
+
+/** Which rig an animation file's clips drive, for a proposal: the hint's target, else from the bone
+ *  count (a full arm/finger rig → first-person arms; a short gun rig → weapon). */
+export function animTargetFor(summary: GltfSummary, hint?: FileNameHint): 'fp' | 'weapon' {
+  if (hint?.animTarget) return hint.animTarget;
+  return summary.boneNames.length >= 40 ? 'fp' : 'weapon';
 }
 
 // ── pack.json slot builders + merge ───────────────────────────────────────────────────────────
@@ -692,10 +895,19 @@ export interface ImportEntry {
   readonly fov?: number;
   readonly clips: Record<string, string>;
   readonly muzzle?: [number, number, number];
+  /** animation entries only: which rig library the file joins ('fp' = FP arms, 'weapon' = gun). */
+  readonly animTarget?: 'fp' | 'weapon';
+  /** sidecar fixups (attached parts, hidden helper materials) */
+  readonly fixups?: SlotFixups;
+  /** first-person entries: how each weapon is held (sidecar) */
+  readonly held?: HeldTable;
+  /** weapon entries: real action lengths (sidecar) */
+  readonly timing?: WeaponTiming;
 }
 
 type Section = 'characters' | 'firstPerson' | 'weapons' | 'props';
-const SECTION_OF: Record<ImportKind, Section> = { character: 'characters', firstPerson: 'firstPerson', weapon: 'weapons', prop: 'props' };
+/** Model kinds map to a pack section; 'animation' is routed into the top-level `animations` library. */
+const SECTION_OF: Partial<Record<ImportKind, Section>> = { character: 'characters', firstPerson: 'firstPerson', weapon: 'weapons', prop: 'props' };
 
 const pick = <T extends string>(obj: Record<string, string>, allowed: readonly T[]): Partial<Record<T, string>> => {
   const out: Partial<Record<T, string>> = {};
@@ -706,7 +918,8 @@ const pick = <T extends string>(obj: Record<string, string>, allowed: readonly T
 /** Build the single pack.json slot object for one entry (validatePack-compatible). */
 export function buildSlot(e: ImportEntry): Record<string, unknown> {
   const m = e.materials && Object.keys(e.materials).length ? { materials: e.materials } : {};
-  return { ...buildSlotCore(e), ...m };
+  const f = e.fixups && (e.fixups.attach?.length || e.fixups.hideMaterials?.length) ? { fixups: e.fixups } : {};
+  return { ...buildSlotCore(e), ...m, ...f };
 }
 
 function buildSlotCore(e: ImportEntry): Record<string, unknown> {
@@ -723,6 +936,7 @@ function buildSlotCore(e: ImportEntry): Record<string, unknown> {
     return {
       file: e.file, camOffset: e.camOffset ?? [0, -0.1, -0.3], fov: e.fov ?? 70,
       ...(e.weaponBone ? { weaponBone: e.weaponBone } : {}),
+      ...(e.held && Object.keys(e.held).length ? { held: e.held } : {}),
       clips: pick(e.clips, FP_CLIPS),
     };
   }
@@ -730,13 +944,17 @@ function buildSlotCore(e: ImportEntry): Record<string, unknown> {
     return {
       file: e.file,
       ...(e.muzzle ? { muzzle: { pos: e.muzzle } } : {}),
+      ...(e.timing ? { timing: e.timing } : {}),
       clips: pick(e.clips, WEAPON_CLIPS),
     };
   }
   return { file: e.file, scale: e.scale, originY: e.originY };
 }
 
-/** Merge entries into a base pack.json object (add or replace slots), ready for validatePack + write. */
+/** Merge entries into a base pack.json object (add or replace slots), ready for validatePack + write.
+ *  An entry with an empty key is "미지정" (the user has not confirmed its subject) and is skipped, so a
+ *  stray model never clobbers a generic default slot. Animation entries are written into the top-level
+ *  `animations` library ({ fp | weapon } → weapon key → file) rather than a model section. */
 export function buildPackJson(base: unknown, entries: readonly ImportEntry[], meta?: { name?: string; author?: string }): Record<string, unknown> {
   const out: Record<string, unknown> = base && typeof base === 'object' && !Array.isArray(base) ? JSON.parse(JSON.stringify(base)) : {};
   out.name = meta?.name ?? (typeof out.name === 'string' ? out.name : '내 모델 팩');
@@ -746,8 +964,16 @@ export function buildPackJson(base: unknown, entries: readonly ImportEntry[], me
     if (!out[section] || typeof out[section] !== 'object') out[section] = {};
   }
   for (const e of entries) {
+    if (!e.key) continue; // 미지정(저장 안 함)
+    if (e.kind === 'animation') {
+      const anims = (out.animations && typeof out.animations === 'object' && !Array.isArray(out.animations) ? out.animations : (out.animations = {})) as Record<string, unknown>;
+      const target = e.animTarget ?? 'fp';
+      const map = (anims[target] && typeof anims[target] === 'object' ? anims[target] : (anims[target] = {})) as Record<string, unknown>;
+      map[e.key] = e.file;
+      continue;
+    }
     const section = SECTION_OF[e.kind];
-    (out[section] as Record<string, unknown>)[e.key] = buildSlot(e);
+    if (section) (out[section] as Record<string, unknown>)[e.key] = buildSlot(e);
   }
   return out;
 }

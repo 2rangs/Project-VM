@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {
   buildAbilityIndex, classifyKind, lookupAbility, normAgentSlug, parseAbilityId, styleFor, themedAgents,
+  buildAbilityNameIndex, lookupAbilityByName, normAbilityName,
   type AbilityEffectRow,
 } from '../../src/renderer/screens/matchday/ability-data.ts';
 
@@ -103,4 +104,20 @@ test('every real agent id in the bundle classifies without throwing', () => {
     assert.ok(['smoke', 'wall', 'area', 'flash', 'orb'].includes(info!.kind));
   }
   assert.ok(themedAgents().includes('omen'));
+});
+
+test('ability-name index resolves a dumped skill-model folder → casting agent + kind', () => {
+  const nameIndex = buildAbilityNameIndex(effects);
+  assert.equal(normAbilityName('Owl Drone'), 'owldrone');
+  assert.equal(normAbilityName('owl-drone'), 'owldrone');
+  // Sova's Owl Drone is a recon device → 'orb'; the folder name (hyphenated/underscored) still resolves.
+  const owl = lookupAbilityByName(nameIndex, 'owl-drone');
+  assert.ok(owl, 'owl drone resolved');
+  assert.equal(owl!.agentSlug, 'sova');
+  // Viper's Toxic Screen is a wall; the lookup tolerates a version suffix via the "contains" pass.
+  const toxic = lookupAbilityByName(nameIndex, 'toxic_screen_v2');
+  assert.ok(toxic && toxic.agentSlug === 'viper' && toxic.kind === 'wall', `toxic screen → viper wall (${JSON.stringify(toxic)})`);
+  // an unknown decoration (plushie) resolves to nothing → the wizard leaves it 미지정.
+  assert.equal(lookupAbilityByName(nameIndex, 'teddy-bear-plushie'), null);
+  assert.equal(lookupAbilityByName(nameIndex, ''), null);
 });

@@ -292,7 +292,7 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
     stage.setAbilityIcons(abilityIcons);
     void abilityIcons.prime(COMP_SLUGS);
     void stage.init(host, { dprMax: gfx.dprMax, antialias: !gfx.minAnim }).then(async () => {
-      await preloadMatchAssets(mapId, 20000, gfx.cams3d); // normally already settled: the loading screen waited for it
+      await preloadMatchAssets(mapId, 20000, gfx.cams3d, gfx.quality); // normally already settled: the loading screen waited for it
       const ok = await stage.setMap(preparedMinimapUrl());
       if (alive) setMapOk(ok);
     });
@@ -330,9 +330,10 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
       (window as unknown as { __mdxPerf?: unknown }).__mdxPerf = stage.perf;
       (window as unknown as { __mdxFpArms?: () => unknown }).__mdxFpArms = () => stage.fpArmsDebug();
       (window as unknown as { __mdxSpike?: () => unknown }).__mdxSpike = () => stage.spikeModelDebug();
+      (window as unknown as { __mdxAnim?: () => unknown }).__mdxAnim = () => stage.animLibDebug();
       (window as unknown as { __mdxAbilities?: () => number }).__mdxAbilities = () => stage.abilityCount;
       (window as unknown as { __mdxPerfProbe?: (n: number) => unknown }).__mdxPerfProbe = (n: number) => stage.perfProbeUtility(n);
-      void preloadMatchAssets(mapId, 20000, true); // covers re-opening the view
+      void preloadMatchAssets(mapId, 20000, true, gfx.quality); // covers re-opening the view
       ro = new ResizeObserver(() => stage.resize(host.clientWidth, host.clientHeight));
       ro.observe(host);
       setCam3dReady(true);

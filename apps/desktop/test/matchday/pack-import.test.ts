@@ -253,3 +253,241 @@ test('proposeImport gives a character a drivable humanoid map + the auto-motion 
   assert.equal(issues.filter((i) => i.fatal).length, 0, JSON.stringify(issues));
   assert.ok(pack.characters.jett!.humanoid?.calfR, 'humanoid map survives validation');
 });
+
+// ── animation-library files (FP_<Gun> / GN_<Gun>) ────────────────────────────────────────────────
+import {
+  animTargetFor, isSubjectResolved, weaponIdFromTokens, WEAPON_IDS, hintFromFileName,
+} from '../../src/renderer/screens/matchday/pack-import.ts';
+
+// A dumped motion file: a skeleton with clips but no mesh (meshes:[] → ~0 tris). FP arms rig = many
+// bones; a gun rig = few. These must classify as 'animation', not fp-arms/weapon models.
+function animGltf(opts: { bones: string[]; clips: string[] }) {
+  const nodes: Array<Record<string, unknown>> = [];
+  const jointIdx: number[] = [];
+  for (const b of opts.bones) { jointIdx.push(nodes.length); nodes.push({ name: b }); }
+  return {
+    asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: nodes.map((_, i) => i) }],
+    nodes, meshes: [], skins: [{ joints: jointIdx }],
+    animations: opts.clips.map((name) => ({ name, samplers: [], channels: [] })), accessors: [],
+  };
+}
+const FP_ARM_BONES = Array.from({ length: 48 }, (_, i) => `arm_bone_${i}`);
+const GUN_BONES = ['Root', 'Magazine', 'Slide', 'Trigger'];
+
+test('guessKind: a clip-only mesh-less file is an animation (fp vs weapon by bone count)', () => {
+  const fpAnim = summarizeGltf(animGltf({ bones: FP_ARM_BONES, clips: ['FP_Core_AK_S0_Fire', 'FP_Core_AK_S0_Reload', 'FP_Core_AK_S0_Equip', 'FP_Core_AK_S0_IdleAdd'] }));
+  assert.equal(guessKind(fpAnim).kind, 'animation');
+  assert.equal(animTargetFor(fpAnim), 'fp'); // many bones → arms
+  const gnAnim = summarizeGltf(animGltf({ bones: GUN_BONES, clips: ['GN_Core_AK_S0_Fire', 'GN_Core_AK_S0_Reload'] }));
+  assert.equal(guessKind(gnAnim).kind, 'animation');
+  assert.equal(animTargetFor(gnAnim), 'weapon'); // few bones → gun
+});
+
+test('hint: FP_/GN_ prefixes and animations/ paths route to the animation library with the right gun', () => {
+  const fp = hintFromFileName('FP_Vandal.glb', []);
+  assert.deepEqual([fp.kind, fp.animTarget, fp.key], ['animation', 'fp', 'vandal']);
+  const ak = hintFromFileName('agents_fp/animations/weapons/vandal/FP_Core_AK_S0.glb', []);
+  assert.deepEqual([ak.kind, ak.animTarget, ak.key], ['animation', 'fp', 'vandal']); // AK codename → vandal; gun also in folder
+  const gn = hintFromFileName('GN_Phantom.glb', []);
+  assert.deepEqual([gn.kind, gn.animTarget, gn.key], ['animation', 'weapon', 'phantom']);
+  // a lone "fp.glb" is generic arms, NOT an animation file
+  assert.equal(hintFromFileName('fp.glb', []).kind, 'firstPerson');
+  // an animations/ path with no gun in the file name still pulls the gun from the folder
+  const folder = hintFromFileName('animations/weapons/operator/anim_00.glb', []);
+  assert.deepEqual([folder.kind, folder.key], ['animation', 'operator']);
+});
+
+test('weaponIdFromTokens: WEAPON_IDS keys + ak→vandal codename, token-exact only', () => {
+  assert.equal(weaponIdFromTokens(['fp', 'core', 'ak', 's0', 'fire']), 'vandal');
+  assert.equal(weaponIdFromTokens(['reaver', 'vandal']), 'vandal');
+  assert.equal(weaponIdFromTokens(['break', 'dance']), undefined); // "ak" is not a substring match
+  assert.equal(weaponIdFromTokens(['nothing', 'here']), undefined);
+});
+
+test('bandit/warden are weapon ids (internal codenames): spectre-class / guardian-class', () => {
+  assert.equal(WEAPON_IDS.bandit, 'smg');      // Bandit = Spectre
+  assert.equal(WEAPON_IDS.warden, 'marksman'); // Warden = Guardian
+  assert.deepEqual([hintFromFileName('GN_Bandit.glb', []).key, hintFromFileName('GN_Bandit.glb', []).animTarget], ['bandit', 'weapon']);
+  assert.equal(hintFromFileName('weapons/warden/warden.glb', []).key, 'warden');
+});
+
+test('abilities/ path is always a prop, keyed <agent>:<kind> via the resolver; unmatched → 미지정', () => {
+  const resolve = (name: string) => (name.toLowerCase().includes('owl') ? { agentSlug: 'sova', kind: 'orb' } : null);
+  const owl = hintFromFileName('valorant_models/abilities/owl-drone/owl-drone.glb', [], resolve);
+  assert.deepEqual([owl.kind, owl.key, owl.resolved], ['prop', 'sova:orb', true]);
+  const plush = hintFromFileName('valorant_models/abilities/mystery-thing/mystery-thing.glb', [], resolve);
+  assert.deepEqual([plush.kind, plush.key, plush.resolved], ['prop', undefined, false]); // unknown → 미지정
+});
+
+test('isSubjectResolved: concrete subjects resolve, generic defaults stay 미지정', () => {
+  assert.equal(isSubjectResolved('character', 'jett'), true);
+  assert.equal(isSubjectResolved('character', 'duelist'), false);
+  assert.equal(isSubjectResolved('firstPerson', 'omen'), true);
+  assert.equal(isSubjectResolved('firstPerson', 'default'), false);
+  assert.equal(isSubjectResolved('weapon', 'vandal'), true);
+  assert.equal(isSubjectResolved('weapon', 'rifle'), false); // bare class fallback
+  assert.equal(isSubjectResolved('prop', 'omen:smoke'), true);
+  assert.equal(isSubjectResolved('prop', 'smoke'), false);
+  assert.equal(isSubjectResolved('animation', 'vandal'), true);
+  assert.equal(isSubjectResolved('animation', ''), false);
+});
+
+test('buildPackJson: animation entries go to the animations library; empty-key (미지정) entries are skipped', () => {
+  const entries: ImportEntry[] = [
+    { kind: 'animation', key: 'vandal', animTarget: 'fp', file: 'imported/FP_Vandal.glb', scale: 1, forwardAxis: '+z', originY: 0, bones: {}, clips: {} },
+    { kind: 'animation', key: 'vandal', animTarget: 'weapon', file: 'imported/GN_Vandal.glb', scale: 1, forwardAxis: '+z', originY: 0, bones: {}, clips: {} },
+    { kind: 'character', key: '', file: 'imported/mystery.glb', scale: 1, forwardAxis: '+z', originY: 0, bones: {}, clips: {} }, // 미지정 → not saved
+  ];
+  const json = buildPackJson({}, entries) as { animations: { fp: Record<string, string>; weapon: Record<string, string> }; characters: Record<string, unknown> };
+  assert.equal(json.animations.fp.vandal, 'imported/FP_Vandal.glb');
+  assert.equal(json.animations.weapon.vandal, 'imported/GN_Vandal.glb');
+  assert.equal(Object.keys(json.characters).length, 0, 'the unassigned character was skipped');
+  const { issues } = validatePack(json);
+  assert.equal(issues.filter((i) => i.fatal).length, 0, JSON.stringify(issues));
+});
+
+test('autoHumanoid maps the VALORANT arm convention (Clavicle→Shoulder→Elbow→Hand), verified from real dumps', () => {
+  // Real VALORANT rig bone names (from a dumped first-person arm skeleton). "Shoulder" is the UPPER ARM
+  // and "Elbow" is the forearm here — the mapping that used to fail (task problem 5, the arm half).
+  const VAL_ARMS = [
+    'Pelvis', 'Spine1', 'Spine2', 'Neck', 'Head',
+    'L_Clavicle', 'L_Shoulder', 'L_Elbow', 'L_Hand', 'L_ShoulderPad', 'L_Elbow_Ndl', 'L_Twist1', 'L_HandTwist',
+    'R_Clavicle', 'R_Shoulder', 'R_Elbow', 'R_Hand', 'R_ShoulderPad', 'R_Elbow_Ndl', 'R_Twist1', 'R_HandTwist',
+  ];
+  const { bones } = autoHumanoid(VAL_ARMS);
+  assert.equal(bones.shoulderL, 'L_Clavicle', 'clavicle → shoulder slot');
+  assert.equal(bones.upperArmL, 'L_Shoulder', 'Shoulder bone → UPPER ARM (VALORANT convention)');
+  assert.equal(bones.foreArmL, 'L_Elbow', 'Elbow bone → forearm (not the _Ndl helper/twist)');
+  assert.equal(bones.handL, 'L_Hand');
+  assert.equal(bones.upperArmR, 'R_Shoulder');
+  assert.equal(bones.foreArmR, 'R_Elbow');
+});
+
+test('autoHumanoid still maps Mixamo arms (Shoulder = clavicle there, no separate Clavicle bone)', () => {
+  // Mixamo: RightShoulder is the CLAVICLE, RightArm the upper arm, RightForeArm the forearm. The VALORANT
+  // remap must NOT fire here (no "Clavicle"-named bone), so these keep the standard mapping.
+  const MIX = ['mixamorig:RightShoulder', 'mixamorig:RightArm', 'mixamorig:RightForeArm', 'mixamorig:RightHand',
+    'mixamorig:LeftShoulder', 'mixamorig:LeftArm', 'mixamorig:LeftForeArm', 'mixamorig:LeftHand'];
+  const { bones } = autoHumanoid(MIX);
+  assert.equal(bones.shoulderR, 'mixamorig:RightShoulder', 'Mixamo Shoulder stays the clavicle slot');
+  assert.equal(bones.upperArmR, 'mixamorig:RightArm', 'Mixamo Arm stays the upper arm');
+  assert.equal(bones.foreArmR, 'mixamorig:RightForeArm');
+});
+
+test('autoHumanoid maps VALORANT-style legs by joint name (Hip→thigh, Knee→calf) without stealing the hips root', () => {
+  // Parallel to the arm (Shoulder/Elbow): the thigh is "Hip" and the calf "Knee" (foot keeps its name).
+  // The central root must stay on Pelvis, not a per-side L_Hip.
+  const names = ['Pelvis', 'Spine1', 'Spine2', 'Neck', 'Head',
+    'L_Hip', 'L_Knee', 'L_Foot', 'R_Hip', 'R_Knee', 'R_Foot'];
+  const { bones } = autoHumanoid(names);
+  assert.equal(bones.hips, 'Pelvis', 'central root stays Pelvis, not L_Hip');
+  assert.equal(bones.thighL, 'L_Hip', 'Hip bone → thigh');
+  assert.equal(bones.calfL, 'L_Knee', 'Knee bone → calf');
+  assert.equal(bones.thighR, 'R_Hip');
+  assert.equal(bones.calfR, 'R_Knee');
+  // the common segment-named conventions still map (regression guard)
+  for (const [t, c] of [['L_Thigh', 'L_Calf'], ['L_UpLeg', 'L_LowLeg'], ['thigh_l', 'calf_l']]) {
+    const b = autoHumanoid(['Pelvis', t, c, 'L_Foot']).bones;
+    assert.equal(b.thighL, t, `${t} still maps`); assert.equal(b.calfL, c, `${c} still maps`);
+    assert.equal(b.hips, 'Pelvis');
+  }
+});
+
+test('autoHumanoid on real dumped VALORANT rig names: full-body and first-person, garment/prop bones do not steal roles', () => {
+  // Bone names as extracted from real dumped skins (names only). Order matters: the garment "Collar"
+  // bones precede the Clavicle chain in the skin, which used to hand them the clavicle slot.
+  const FULL_BODY = [
+    'Skeleton', 'Root', 'Splitter', 'Spine1', 'Spine2', 'Spine3', 'Spine4', 'Neck', 'Head', 'Jaw',
+    'L_Cheek_In', 'R_Cheek_In', 'L_CS_Hair_A_01', 'R_CS_Hair_A_01', 'Collar',
+    'R_Collar_A_01', 'L_Collar_A_01', 'L_Collar_B_01', 'R_Collar_B_01', 'Neck_MasterWeaponAim_Offset_FK',
+    'L_Clavicle', 'L_Shoulder', 'L_Elbow', 'L_Hand', 'L_Thumb1', 'L_WeaponPoint', 'L_Index0', 'L_Elbow_Ndl',
+    'L_Elbow_Twst1', 'L_Arm_Tassel_01', 'L_Shoulder_Twst1', 'L_Shoulder_Helper',
+    'R_Clavicle', 'R_Shoulder', 'R_Elbow', 'R_Hand', 'R_Thumb1', 'R_WeaponPoint', 'R_Hand_L_Hand_IK', 'R_Elbow_Ndl',
+    'R_Elbow_Twst1', 'R_Shoulder_Twst1', 'R_Shoulder_Helper',
+    'Spine4_Offset', 'Spine4_MasterWeaponAim_Offset_FK', 'Spine1_Offset', 'Pelvis',
+    'L_Hip', 'L_Knee', 'L_Knee_Ndl', 'L_Foot', 'L_Toe', 'L_Knee_Twist1', 'L_Hip_Twst1',
+    'R_Hip', 'R_Knee', 'R_Knee_Ndl', 'R_Foot', 'R_Toe', 'R_Knee_Twist1', 'R_Hip_Twst1',
+    'Belt', 'Belt_01', 'MasterWeaponAim', 'MasterWeapon', 'L_WeaponMaster', 'R_WeaponMaster',
+    'L_Weapon_HandTarget', 'L_Weapon_HandOffset', 'R_Weapon_HandTarget',
+  ];
+  const { bones } = autoHumanoid(FULL_BODY);
+  assert.deepEqual(bones, {
+    hips: 'Pelvis', spine: 'Spine1', chest: 'Spine2', neck: 'Neck', head: 'Head',
+    shoulderL: 'L_Clavicle', upperArmL: 'L_Shoulder', foreArmL: 'L_Elbow', handL: 'L_Hand',
+    shoulderR: 'R_Clavicle', upperArmR: 'R_Shoulder', foreArmR: 'R_Elbow', handR: 'R_Hand',
+    thighL: 'L_Hip', calfL: 'L_Knee', footL: 'L_Foot',
+    thighR: 'R_Hip', calfR: 'R_Knee', footR: 'R_Foot',
+  });
+
+  // other garment/prop variants seen across the dump
+  for (const extra of [['L_Collar', 'R_Collar'], ['L_Collar', 'R_CollarFront'], ['L_Collar_Flap_01', 'R_Collar_Flap_01'], ['L_Collar_02', 'R_Collar_02']]) {
+    const b = autoHumanoid([...extra, ...FULL_BODY.filter((n) => !/Collar/.test(n))]).bones;
+    assert.equal(b.shoulderL, 'L_Clavicle', `${extra[0]} must not take the clavicle slot`);
+    assert.equal(b.shoulderR, 'R_Clavicle', `${extra[1]} must not take the clavicle slot`);
+  }
+  const prop = autoHumanoid(['L_GlassLeg', 'R_GlassLeg', ...FULL_BODY]).bones;
+  assert.equal(prop.calfL, 'L_Knee', 'a "...Leg" prop bone must not take the calf');
+  assert.equal(prop.calfR, 'R_Knee');
+
+  // first-person arms rig: no pelvis/spine/legs at all → only the arm chain maps
+  const FIRST_PERSON = [
+    'Skeleton', 'Root', 'L_Clavicle', 'L_Shoulder', 'L_ShoulderPad', 'L_Elbow', 'L_Hand', 'L_Thenar', 'L_Thumb_Pad',
+    'L_Thumb1', 'L_WeaponPoint', 'L_Palm_Fold', 'L_Index0', 'L_Elbow_Ndl', 'L_HandTwist', 'L_Wrist_Upper',
+    'L_Wrist_Inner', 'L_Twist1', 'L_Arm_Tassel', 'L_Wrist_Lower', 'Camera', 'VFX_Camera',
+    'R_Clavicle', 'R_Shoulder', 'R_Elbow', 'R_Hand', 'R_Thenar', 'R_Thumb1', 'R_Palm_Fold', 'R_WeaponPoint',
+    'R_Twist1', 'R_Wrist_Lower', 'R_Elbow_Ndl', 'R_HandTwist', 'R_Wrist_Upper', 'R_Wrist_Inner', 'R_ShoulderPad',
+    'MasterWeapon', 'WeaponGameOverride', 'R_Weapon_HandTarget', 'L_Weapon_HandTarget', 'L_Weapon_HandOffset',
+    'L_WeaponMaster', 'R_WeaponMaster', 'WeaponADS',
+  ];
+  assert.deepEqual(autoHumanoid(FIRST_PERSON).bones, {
+    shoulderL: 'L_Clavicle', upperArmL: 'L_Shoulder', foreArmL: 'L_Elbow', handL: 'L_Hand',
+    shoulderR: 'R_Clavicle', upperArmR: 'R_Shoulder', foreArmR: 'R_Elbow', handR: 'R_Hand',
+  });
+});
+
+test('chest anchors to the spine segment the clavicles attach to (multi-segment VALORANT spine)', () => {
+  // A 4-segment spine (Spine1..Spine4) with clavicles hanging off Spine3. A plain contains-match would
+  // put the chest at Spine2 (first match); with joint structure the chest should follow the clavicle to
+  // Spine3 — the natural upper-torso anchor for aim/twist.
+  const g = gltf({
+    bones: ['Pelvis', 'Spine1', 'Spine2', 'Spine3', 'Spine4', 'Neck', 'Head',
+      'L_Clavicle', 'L_Shoulder', 'L_Elbow', 'L_Hand', 'R_Clavicle', 'R_Shoulder', 'R_Elbow', 'R_Hand'],
+    box: { min: [-0.3, 0, -0.2], max: [0.3, 1.8, 0.2] },
+  });
+  // wire a parent chain: Pelvis→Spine1→Spine2→Spine3→(Neck, L/R_Clavicle→Shoulder→Elbow→Hand), Spine3→Spine4
+  const nodes = g.nodes as Array<Record<string, unknown>>;
+  const idx = (nm: string) => nodes.findIndex((n) => n.name === nm);
+  const kids: Record<string, string[]> = {
+    Pelvis: ['Spine1'], Spine1: ['Spine2'], Spine2: ['Spine3'], Spine3: ['Spine4', 'Neck', 'L_Clavicle', 'R_Clavicle'],
+    Neck: ['Head'], L_Clavicle: ['L_Shoulder'], L_Shoulder: ['L_Elbow'], L_Elbow: ['L_Hand'],
+    R_Clavicle: ['R_Shoulder'], R_Shoulder: ['R_Elbow'], R_Elbow: ['R_Hand'],
+  };
+  for (const [p, cs] of Object.entries(kids)) nodes[idx(p)]!.children = cs.map(idx);
+  const s = summarizeGltf(g);
+  const { bones } = autoHumanoid(s.boneNames, s.joints);
+  assert.equal(bones.spine, 'Spine1');
+  assert.equal(bones.chest, 'Spine3', 'chest follows the clavicle parent, not the first spine2 match');
+  assert.equal(bones.shoulderL, 'L_Clavicle');
+  assert.equal(bones.upperArmL, 'L_Shoulder');
+});
+
+test('clip mapping: a loose contains-match never takes another slot\'s clear clip (real gun motion names)', () => {
+  // "BasePistol" contains the idle synonym "base": mapped in slot order, idle took the Fire clip and the
+  // gun had no fire motion at all. Strongest pairs must claim first.
+  const pistol = ['FP_Core_BasePistol_S0_Equip', 'FP_Core_BasePistol_S0_Fire', 'FP_Core_BasePistol_S0_IdleAdd', 'FP_Core_BasePistol_S0_Inspect', 'FP_Core_BasePistol_S0_Reload'];
+  assert.deepEqual(autoFpClips(pistol).clips, {
+    equip: 'FP_Core_BasePistol_S0_Equip', idle: 'FP_Core_BasePistol_S0_IdleAdd', fire: 'FP_Core_BasePistol_S0_Fire',
+    reload: 'FP_Core_BasePistol_S0_Reload', inspect: 'FP_Core_BasePistol_S0_Inspect',
+  });
+  // additive-suffixed fire, a pose-named idle, and an alternate fire next to the main one
+  const burst = autoFpClips(['FP_Core_Burst_S0_Equip', 'FP_Core_Burst_S0_FireAdd', 'FP_Core_Burst_S0_IdleAdd', 'FP_Core_Burst_S0_Inspect', 'FP_Core_Burst_S0_Reload']).clips;
+  assert.equal(burst.fire, 'FP_Core_Burst_S0_FireAdd'); assert.equal(burst.idle, 'FP_Core_Burst_S0_IdleAdd');
+  const pump = autoFpClips(['FP_Core_PumpShotgun_Fire_Alt', 'FP_Core_PumpShotgun_S0_Equip', 'FP_Core_PumpShotgun_S0_Fire', 'FP_Core_PumpShotgun_S0_IdleAdd', 'FP_Core_PumpShotgun_S0_Reload']).clips;
+  assert.equal(pump.fire, 'FP_Core_PumpShotgun_S0_Fire', 'the main fire clip beats the alternate');
+  assert.deepEqual(autoWeaponClips(['GN_Core_AK_S0_Equip', 'GN_Core_AK_S0_Fire', 'GN_Core_AK_S0_Reload']).clips, { fire: 'GN_Core_AK_S0_Fire', reload: 'GN_Core_AK_S0_Reload', equip: 'GN_Core_AK_S0_Equip' });
+});
+
+test('first-person weapon bone: a right weapon-master bone wins over prop sockets and the bare hand', () => {
+  const g = autoWeaponBone(['Root', 'R_Hand', 'Gauntlet_Socket', 'MasterWeapon', 'L_WeaponMaster', 'R_WeaponMaster', 'R_Weapon_HandTarget']);
+  assert.equal(g.name, 'R_WeaponMaster');
+});
