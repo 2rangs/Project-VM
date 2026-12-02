@@ -146,6 +146,17 @@ export interface TeamPolicyOptions {
    * Default OFF until it clears the real-roster Ascent gate.
    */
   readonly saverHunt?: boolean;
+  /**
+   * Map-aware retake execution (docs/handoff/map-aware-retake.md). With it, the defence's save↔retake
+   * decision (retakeViable) no longer uses a single global holder edge κ: κ scales with the planted
+   * site's measured retake openness (retakeOpenness — the mean share of the retake entries' standing
+   * points with a line onto the spike, from pointSight). Strengthen-open-only: on an OPEN site the
+   * retaker can fight onto the spike (high openness) the edge is lower → the defence plays more of
+   * those retakes; a covered site keeps the base edge (byte-identical). One global function of a
+   * measured geometric quantity; cached per plant zone. Requires pointSight (plantTactics). OFF by
+   * default — byte-identical without it.
+   */
+  readonly mapAwareRetake?: boolean;
 }
 
 /** Footstep audio range when none is injected (mirrors game-rules SPIKE_RULES.blastRadiusM = 50 m, a manual approximation). */
@@ -248,6 +259,23 @@ export const DEFAULT_POLICY_TUNING: PolicyTuning = {
 const HERO_AGGRESSION = 0.75;
 /** Slack kept on top of travel + defuse when the retake waits for the group to stage. */
 const RETAKE_TIME_MARGIN_MS = 3000;
+/**
+ * Map-aware retake (DecisionPolicyOptions.mapAwareRetake): the defence's holder edge κ in the
+ * save↔retake decision scales with the planted site's retake openness o (0 = a covered plant the
+ * retake cannot see, 1 = a wide-open front): κ_eff = κ · (1 + MAP_AWARE_RETAKE_KAPPA_GAIN · (o_ref −
+ * o)), clamped. STRENGTHEN-OPEN-ONLY form (the measured ship form — docs/handoff/map-aware-retake.md
+ * §3): the clamp max is 1, so a covered plant (o ≤ o_ref) keeps the base edge and the decision is
+ * byte-identical; only an OPEN site (o > o_ref) lowers the edge → the defence plays more of those
+ * retakes on more even terms. (Raising the edge on covered plants — making the defence give up more
+ * marginal retakes — was measured to worsen the big maps' detonation for no Ascent gain and was
+ * dropped.) One global function of a measured geometric quantity; o_ref is where κ is unchanged. Not
+ * fitted to a per-map result; not keyed to a map name.
+ */
+const MAP_AWARE_RETAKE_OPENNESS_REF = 0.33;
+const MAP_AWARE_RETAKE_KAPPA_GAIN = 1.4;
+/** κ_eff clamp: an open plant down to this fraction of the base edge; covered plants stay at 1 (no-op). */
+const MAP_AWARE_RETAKE_KAPPA_MIN = 0.7;
+const MAP_AWARE_RETAKE_KAPPA_MAX = 1.0;
 /** Plant duration (game-rules SPIKE_RULES.plantDurationMs; round-simulator default). */
 const PLANT_DURATION_MS = 4000;
 /** Spare clock kept on top of travel + plant before the execute is forced. */
@@ -2671,7 +2699,50 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     if (attackers == null || attackers <= 0) return true;
     const hero = defenders.length === 1 && profileFor(defenders[0]!.id, this.profiles).aggression >= HERO_AGGRESSION;
     const t = this.tuning;
-    return lanchesterWinChance(defenders.length, attackers, t.postPlantHolderEdge) >= (hero ? t.heroMinWinChance : t.retakeMinWinChance);
+    const kappa = t.postPlantHolderEdge * this.retakeHolderEdgeScale(view);
+    return lanchesterWinChance(defenders.length, attackers, kappa) >= (hero ? t.heroMinWinChance : t.retakeMinWinChance);
+  }
+
+  /**
+   * Map-aware retake (options.mapAwareRetake): the holder-edge multiplier for the save↔retake
+   * decision, from the planted site's retake openness. 1 without the flag or without pointSight, so
+   * the default decision is unchanged. Strengthen-open-only: an OPEN plant (openness above the neutral
+   * reference) lowers the edge (κ < base → more of those retakes are played); a covered plant clamps
+   * to 1 (unchanged).
+   */
+  private retakeHolderEdgeScale(view: PolicyView): number {
+    if (!this.options.mapAwareRetake || !view.spike.position) return 1;
+    const pz = this.spatial.nearestZone({ x: view.spike.position.x, y: view.spike.position.y });
+    const open = this.retakeOpenness(pz, view.spike.position);
+    const g = 1 + MAP_AWARE_RETAKE_KAPPA_GAIN * (MAP_AWARE_RETAKE_OPENNESS_REF - open);
+    return Math.max(MAP_AWARE_RETAKE_KAPPA_MIN, Math.min(MAP_AWARE_RETAKE_KAPPA_MAX, g));
+  }
+
+  private readonly retakeOpennessCache = new Map<string, number>();
+  /**
+   * How OPEN a planted site's retake is onto the spike, in [0,1]: the mean, over the site's
+   * defender-side retake entries, of the share of each entry's standing points with a line onto the
+   * planted spike (pointSight). A covered plant no retake entry sees scores ~0; a wide-open front ~1.
+   * A geometric property of the map, read from the sight table and cached per plant zone + spot (no
+   * per-tick recompute). Falls back to the neutral reference without pointSight.
+   */
+  private retakeOpenness(plantZone: ZoneId, spike: Vector3): number {
+    const key = `${plantZone}|${Math.round(spike.x)},${Math.round(spike.y)}`;
+    const hit = this.retakeOpennessCache.get(key);
+    if (hit !== undefined) return hit;
+    let open = MAP_AWARE_RETAKE_OPENNESS_REF;
+    const ps = this.options.pointSight;
+    if (ps) {
+      const onAttackGround = new Set((this.options.tactics?.attackerGround ?? []).map(String));
+      const entries = this.entriesOf(plantZone).filter(
+        (e) => e !== plantZone && String(e) !== ATTACK_FALLBACK_ZONE && !onAttackGround.has(String(e)),
+      );
+      let sum = 0, n = 0;
+      for (const e of entries) { sum += ps(String(e), spike); n++; }
+      if (n > 0) open = sum / n;
+    }
+    this.retakeOpennessCache.set(key, open);
+    return open;
   }
 
   /**
