@@ -147,6 +147,13 @@ const GUARD_POST_TOLERANCE_UNITS = 100;
 export const DEFUSE_REACH_UNITS = 150;
 
 const SURPRISE_DELAY_MS = 300; // reaction penalty for the side that did not see first
+// Map-sense pre-aim (cfg.attackPreaim, a wallSight-ON compensator): an attacker peeking a known hold
+// angle into a site pre-places its crosshair from map knowledge, so a blind entry into a stationary
+// holder is not a full surprise — the same role the (removed) false through-wall sight used to play,
+// but earned from map sense, not from seeing through a wall. Discounts the attacker's surprise delay
+// like a teammate call does (infoWeight), floored at this fraction. Only the attacker, only vs a
+// stationary holder it did not see first. A real entry is pre-aimed + traded, not a blind walk-in.
+const ATTACK_MAPSENSE_PREAIM = 0.35;
 // Crosshair placement (gaze model): a stationary holder already pre-aimed on the peeker's line sees
 // the shoulder clear onto its crosshair and clicks — real crosshair placement negates most of the
 // peeker's advantage, which a holder looking away pays in full. A dead-on holder still pays this
@@ -2127,6 +2134,21 @@ export class RoundSimulator {
             state.spike.position = { ...loser.position };
           }
           events.push({ kind: "kill", tick: state.tick, elapsedMs: state.elapsedMs, actor: r.winner, target: r.loser, zoneId: loser.zoneId });
+          // Entry trade (cfg.entryTrade, a wallSight-ON compensator): a teammate going down is a hard
+          // call on the killer's spot — the team knows where its man just died and trades it. We write
+          // a high-confidence call on the killer into the loser's team intel, so a teammate's next duel
+          // with that killer is a pre-aimed trade swing (infoWeight) rather than a second blind entry.
+          // Grounded in open-aim's trade model (ally death -> 0.3-1.0 s swing, once per kill); the swing
+          // window is the info half-life (infoWindowMs). Shot cues already seed this weakly; the kill
+          // makes it a certain call while it is fresh.
+          if (this.cfg.entryTrade) {
+            const killer = state.players.find((p) => p.id === r.winner);
+            if (killer) {
+              let m = intel.get(loser.side);
+              if (!m) intel.set(loser.side, (m = new Map()));
+              m.set(killer.id, { atMs: state.elapsedMs, zoneId: killer.zoneId, confidence: 1 });
+            }
+          }
         }
         if (engTrace) {
           const atkP = a.side === "attack" ? a : b;
@@ -2295,7 +2317,12 @@ export class RoundSimulator {
       }
       return this.cfg.peekerAdvantageMs * (floor + (1 - floor) * t);
     };
-    const base = blindMs > 0 ? 0 : !seesEnemy ? SURPRISE_DELAY_MS * (1 - infoWeight) : stationary && opponentMoving ? peekPenaltyMs() : 0;
+    // Map-sense pre-aim: an attacker entering (moving) blind onto a stationary holder pre-aims the
+    // common angle from map knowledge, so its surprise is discounted like a fresh call would (floored).
+    const surpriseInfo = this.cfg.attackPreaim && !seesEnemy && p.side === "attack" && this.isMoving(p) && !opponentMoving
+      ? Math.max(infoWeight, ATTACK_MAPSENSE_PREAIM)
+      : infoWeight;
+    const base = blindMs > 0 ? 0 : !seesEnemy ? SURPRISE_DELAY_MS * (1 - surpriseInfo) : stationary && opponentMoving ? peekPenaltyMs() : 0;
     const traits = p.traits ?? AVERAGE_TRAITS;
     // Crossfire — Hick–Hyman law: choice reaction time grows with the log of the alternatives,
     // RT = b · log2(n + 1), n = extra enemy guns on this player, b = crossfirePenaltyMs (ms per bit).

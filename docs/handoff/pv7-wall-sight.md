@@ -98,9 +98,11 @@ own 지형에선 효과가 작고(공격 +1.5%p, 폭발 +0.4%p) 오히려 공격
 | `SightOptions.wallSight` | off | `lineOfSight`가 `segmentClear` 사용 |
 | `SimConfig.wallSight` | **false** | `simulator.lineOf` + 라운드 perception |
 | `MatchConfig.wallSight` | **off** | `--wall-sight`(sim-batch), 앱 설정 |
+| `SimConfig.attackPreaim` / `MatchConfig.attackPreaim` | **off** | `--attack-preaim`(sim-batch): 맵센스 프리에임 보정(§9) |
 
-측정 재현: `npx tsx tools/map-mesh/los/measure-wall-sight.mts <Map> <matches> [own] [seedStart]`.
-A/B 게이트: `sim-batch --wall-sight` / (기본 off).
+측정 재현: `npx tsx tools/map-mesh/los/measure-wall-sight.mts <Map> <matches> [own] [seedStart]`(벽관통 비율).
+메커니즘 분해: `npx tsx tools/map-mesh/los/decompose-wall-sight.mts <Map> <matches> [own] [seedStart] [--preaim]`.
+A/B 게이트: `sim-batch --wall-sight` / `--wall-sight --attack-preaim` / (기본 off).
 
 ## 8. 테스트
 
@@ -108,6 +110,56 @@ A/B 게이트: `sim-batch --wall-sight` / (기본 off).
 - `spatial-engine` 457 통과. 데스크톱 unit 80 / matchday 176 / engine 10 통과. e2e: _실행 결과 기록_.
 - 단위 테스트: 벽 뒤 좌표쌍=안 보임(segmentClear false·wallSight로 뚫림 차단), 트인 쌍=보임; 디스플레이 사격선 클립.
 
-## 9. 병렬 세션 주의
+## 9. wallSight ON 공격 붕괴 메커니즘 분해 (오케스트레이터 후속)
+
+`traceEngagements`로 OFF/ON 교전을 분해(Ascent 실로스터, 24~30매치, 시드 1·161 재현). 도구: `tools/map-mesh/los/decompose-wall-sight.mts`.
+
+| 지표 | OFF | ON | Δ |
+|---|---|---|---|
+| 공격 라운드 승 | 48~51 % | 32~36 % | **−16 pp** |
+| 오프닝 듀얼 공격 승 | 43~47 % | 23~25 % | **−21 pp** |
+| 첫발견: mutual | **67 %** | 43 % | −24 pp |
+| 첫발견: **수비 선발견** | 29 % | **55 %** | **+26 pp** |
+| 첫발견: 공격 선발견 | 3.6 % | 1.8 % | −2 pp |
+| **수비 preAim(각 잡은 홀드)** | 0.6 % | **28 %** | **+27 pp** |
+| 수비선발견 조건부 공격승 | 53 % | 37 % | −16 pp |
+| 첫발견 거리(평균) | 19.0 m | 18.8 m | ~0 |
+| duels/round | 7.1 | 7.0 | ~0 |
+| 프리플랜트(carried) 공격승 | 44 % | 35 % | −9 pp |
+
+**메커니즘(결론):** 거짓 벽 너머 시야가 사라지자, **움직이는 공격수가 각 잡은 수비를 "동시에" 보던 mutual 교전이 "수비 선발견 + 수비 preAim"으로 전환**된다(수비 선발견 +26pp, 수비 preAim +27pp). 그러면 엔진의 홀드/피커 우위 모델이 수비에게 오프닝을 넘긴다. 거리·교전수·공격 선발견은 불변 → "누가 먼저 보느냐"만 바뀐 것. 손실은 **프리플랜트 블라인드 진입**에 집중. 즉 **공격 정책이 벽 너머 정보로 홀드 각을 "미리 클리어"해 동등 교전으로 만들던 것을, 대체 수단(맵 지식 프리에임·유틸·트레이드) 없이 잃은 것**이 붕괴의 원인이다(실제 게임에선 공격이 유틸·크로스헤어 선배치·트레이드로 푼다 — 여기선 스킬 기본 OFF).
+
+### 레버 (둘 다 기본 OFF, wallSight-ON 보정용, open-aim 근거, 상수 피팅 없음)
+
+**L1 `attackPreaim` (맵센스 프리에임):** 각 잡은 수비에 블라인드 진입하는 공격수에게 맵 지식 기반 크로스헤어 선배치로 surprise 지연을 할인(infoWeight처럼, 하한 `ATTACK_MAPSENSE_PREAIM=0.35`). `toCombatant` surprise `base` 1줄, 공격·이동·정지홀더 상대만. 근거: open-aim `peekFacing` 고정 pre-aim 각.
+
+**L2 `entryTrade` (엔트리 트레이드):** 듀얼 사망 시 킬러 위치를 패자 팀 intel에 높은 신뢰도로 주입 → 다음 아군이 그 킬러와의 듀얼을 프리에임 트레이드 스윙(infoWeight)으로. 킬 처리부 1블록. 근거: open-aim 트레이드(아군 사망 → ~1s 내 스윙, kill당 1회); 스윙 윈도우 = info 반감기(infoWindowMs).
+
+**측정 — ON 기준 회복(Ascent 24매치, 공격 라운드승 / 오프닝 듀얼승):**
+
+| 조건 | 공격승 | 오프닝승 | 공격갭 회복 | 오프닝갭 회복 |
+|---|---|---|---|---|
+| OFF | 50.5 % | 46.2 % | (기준) | (기준) |
+| ON (wallSight) | 32.9 % | 23.3 % | 0 % | 0 % |
+| ON + attackPreaim | 36.1 % | 25.6 % | 18 % | 10 % |
+| ON + entryTrade | 34.6 % | 25.4 % | 10 % | 9 % |
+| **ON + 둘 다** | **37.5 %** | **26.5 %** | **26 %** | **14 %** |
+
+**결론(정직):** 두 레버는 가산적·원리 기반이지만 **합쳐도 공격 갭의 ~26%, 오프닝의 ~14%만 회복**한다. 나머지 ~3/4는 reaction/info 레버로 못 메우는 **구조적 원인**:
+1. **홀더 preAim 자세 이점** — 크로스헤어가 준비돼 명중 타이밍/정확도에서 앞서는 것(combat posture)은 surprise 지연·트레이드 콜로 상쇄되지 않는다. 이를 줄이려면 gaze/combat의 posture(aimOffset) 수준 개입 필요(PV7-F 좌표).
+2. **유틸 부재** — 실제 VALORANT에서 공격이 각 잡은 홀드를 푸는 1차 수단은 플래시·연막·리콜이다. 스킬 기본 OFF에서는 그 수단이 없어, 벽 정확 시야 + 스킬 OFF 조합은 **구조적으로 수비 쪽**이다(실제로도 유틸 없는 피스톨·에코 진입은 수비 유리). 스킬 ON 묶음은 이번 범위 밖(사용자 보류).
+
+즉 **wallSight ON 기본화는 reaction 레버 추가만으로는 불가**하며, posture 수준 프리에임 + 유틸(스킬) + 재적합을 함께 가야 한다. 억지 상수 조정은 하지 않음.
+
+두 레버 모두 플래그 OFF라 기본 경로 byte-identical(round-simulator 172·루트 324 테스트 통과, perf 32.24 ms/round 불변).
+
+### vis 자체 오판 (PV7-F 측정) — 재생성 타당성
+
+PV7-F가 open-aim 실충돌 메시로 측정한 우리 커밋 `vis.json`의 false_sight: haven 2.6%·pearl 6.0%·sunset 7.6%·ascent 7.7%(양호) / split 15.6%·bind 20.1%(동일층 누락 벽) / icebox 37.0%·lotus 51.2%(층간 수직 관통). segmentClear는 vis에 의존하므로 노드 스냅은 고쳐도 **vis 자체 오류는 남는다**.
+- **근본 원인(파이프라인 코드 조사):** `vis_map.py`의 occluder는 `solid_k & ~see_k`이고 `measure_map.py`에서 바닥(`floor_ok`)·천장(수평 하향면)은 `solid`(비 foliage)라 occluder에 **포함된다**. 즉 파이프라인 로직은 바닥/천장을 막는다 → icebox/lotus 수직 관통과 bind/split 동일층 누수는 **그 맵들의 메시 자체가 층 슬래브·동일층 벽을 빠뜨린 것**(메시 불완전)이지 파이프라인 버그가 아니다.
+- **재생성 타당성:** vis 재생성은 그 맵들의 **메시 개선**이 전제이며, 메시(`datasets/spatial/<map>/mesh/{raw,derived}`)는 **이 컨테이너·레포에 없다**(사용자 assets, 커밋 금지). 따라서 여기서 재생성 불가. 커밋 데이터만으로의 층간 mitigation은 실제 수직 오버룩(사이트 위 조망)을 과차단할 위험이 커 보류.
+- **권장:** 메시 접근 가능한 세션/사용자가 (1) icebox/lotus 층 슬래브(바닥/천장) 삼각형이 메시에 있는지 확인·보강, (2) bind/split 동일층 벽 밀도 보강 후 `vis_map.py`로 재생성. 그 전/후 false_sight는 `tools/open-aim-import/collision_oracle.py`(open-aim 세션 로컬 클론, 커밋 금지)로 재측정. open-aim 2.5GB 클론은 디스크·중복 이유로 이 세션에선 생략, PV7-F 수치를 기준으로 사용.
+
+## 10. 병렬 세션 주의
 
 PV7-C(조합 전술)·PV7-D(선수 성향)·PV7-F(open-aim 깊이)가 엔진을 만진다. 머지 전 최신 main merge. wallSight 재보정(§3 ON 상수 재적합)은 그 세션들과 충돌 가능하니 **별도 후속**으로, 본 머지는 플래그 OFF(동작 불변)만 넣는다.
