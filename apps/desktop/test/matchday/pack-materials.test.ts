@@ -47,3 +47,18 @@ test('pack.json keeps a clean materials table; gun-keyed weapon slot serves its 
   assert.equal(weaponFor(r.pack, undefined, 'carbine'), null);
   assert.equal(cleanMaterialTable([1, 2]), undefined);
 });
+
+test('<part>_<role> layout: prefixed groups by part name, unprefixed set on the remaining materials', () => {
+  const T = ['df', 'nm', 'orm', 'em', 'hair_df', 'hair_nm', 'mask_df', 'outfit_mrae', 'eye_df'].map((n) => `imported/a/textures/${n}.png`);
+  const t = buildMaterialTable(null, T, ['MI_Agent_Body', 'MI_Agent_Hair', 'MI_Agent_Mask', 'MI_Agent_Eye']);
+  assert.equal(t.MI_Agent_Body?.map, T[0]);
+  assert.equal(t.MI_Agent_Body?.normalMap, T[1]);
+  assert.equal(t.MI_Agent_Body?.ormMap, T[2]);
+  assert.equal(t.MI_Agent_Body?.emissiveMap, T[3]);
+  assert.equal(t.MI_Agent_Hair?.map, T[4]);
+  assert.equal(t.MI_Agent_Hair?.normalMap, T[5]);
+  assert.equal(t.MI_Agent_Mask?.map, T[6]);
+  assert.equal(t.MI_Agent_Eye?.map, T[8]);          // shared eye texture by part name
+  assert.equal(t.MI_Agent_Eye?.normalMap, undefined); // eyes do not get the body set
+  assert.equal(roleOf('outfit_mrae'), 'roughnessMap');
+});

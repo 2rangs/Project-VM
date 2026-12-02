@@ -35,6 +35,8 @@ export function roleOf(text: string): TexRole | null {
   const last = tokens[tokens.length - 1] ?? '';
   const has = (re: RegExp) => re.test(t);
   if (tokens.some((x) => ['orm', 'mra', 'rma', 'mro', 'packed'].includes(x)) || has(/occlusionroughnessmetal/)) return 'ormMap';
+  // MRAE (metal, rough, AO, emissive packed): only the roughness sits where three.js reads it (G)
+  if (tokens.includes('mrae')) return 'roughnessMap';
   if (has(/normal|bump/) || ['n', 'nm', 'nrm', 'norm'].includes(last)) return 'normalMap';
   if (has(/rough|gloss/) || ['r', 'rgh'].includes(last)) return 'roughnessMap';
   if (has(/metal/) || ['m', 'mtl'].includes(last)) return 'metalnessMap';
@@ -100,19 +102,37 @@ export function buildMaterialTable(sidecar: unknown, texturePaths: readonly stri
   };
   visit(sidecar, { material: null, keyPath: [] }, 0);
 
-  // Fallback / complement: a texture never referenced in the JSON is matched to a glTF material by name
-  // ("T_Body_D.png" → material "M_Body"), when there are material names to match against.
+  // Fallback / complement for textures the JSON did not reference. Export tools often name textures
+  // <part>_<role> ("hair_df", "mask_nm") with the unprefixed set ("df", "nm") for the main body:
+  //  · a prefixed group goes to the material whose name contains the part ("hair" → "MI_Jett_Hair");
+  //  · the unprefixed group goes to every material no group claimed (except eyes/glass/lenses).
   const used = new Set(Object.values(table).flatMap((r) => Object.values(r)));
+  const groups = new Map<string, string[]>();
   for (const p of texturePaths) {
     if (used.has(p)) continue;
-    const core = coreMaterialName(stem(p).replace(/^(t|tex|tx)[_\-\s]+/i, '').replace(/[_\-\s]+[a-z]{1,4}$/i, ''));
-    const mat = materialNames.find((m) => core.length >= 3 && coreMaterialName(m) === core)
-      ?? materialNames.find((m) => { const c = coreMaterialName(m); return c.length >= 3 && core.length >= 3 && (core.includes(c) || c.includes(core)); });
-    if (mat) put(mat, roleOf(stem(p)) ?? 'map', p);
+    const st = stem(p).toLowerCase().replace(/^(t|tex|tx)[_\-\s]+/, '');
+    const m = /^(.*?)[_\-\s]*([a-z]{1,5})$/.exec(st);
+    const part = m && roleOf(m[2]!) ? m[1]! : st;
+    const list = groups.get(part) ?? []; list.push(p); groups.set(part, list);
   }
-  // one material, no names matched → everything goes on it
-  if (Object.keys(table).length === 0 && materialNames.length === 1) {
-    for (const p of texturePaths) put(materialNames[0]!, roleOf(stem(p)) ?? 'map', p);
+  const claimed = new Set(Object.keys(table));
+  const assign = (mat: string, files: readonly string[]) => { for (const p of files) put(mat, roleOf(stem(p)) ?? 'map', p); claimed.add(mat); };
+  for (const [part, files] of groups) {
+    if (!part) continue;
+    const core = coreMaterialName(part);
+    if (core.length < 2) continue;
+    const mats = materialNames.filter((m) => coreMaterialName(m) === core || looseName(m).includes(core));
+    for (const mat of mats) assign(mat, files);
+  }
+  const baseFiles = groups.get('') ?? [];
+  if (baseFiles.length) {
+    const rest = materialNames.filter((m) => !claimed.has(m) && !/eye|glass|lens|visor|teeth|tooth|tongue/i.test(m));
+    for (const mat of rest.length ? rest : materialNames.length === 1 ? materialNames : []) assign(mat, baseFiles);
+  }
+  // a single-material model takes every texture still unplaced
+  if (materialNames.length === 1) {
+    const placed = new Set(Object.values(table).flatMap((r) => Object.values(r)));
+    assign(materialNames[0]!, texturePaths.filter((p) => !placed.has(p)));
   }
   return table;
 }

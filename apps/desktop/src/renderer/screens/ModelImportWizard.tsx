@@ -130,7 +130,10 @@ function sidecarsOf(model: Dropped, all: readonly Dropped[]): { json: Dropped | 
   const jsons = inDir.filter((d) => /\.json$/i.test(d.rel));
   const json = jsons.find((d) => d.file.name.toLowerCase().startsWith(st + '.')) ?? (modelsHere === 1 ? jsons.find((d) => /material/i.test(d.file.name)) ?? null : null);
   const under = (d: Dropped) => (dir ? d.rel.startsWith(dir + '/') : true);
-  const textures = all.filter((d) => IMAGE_EXT.test(d.rel) && under(d));
+  // images lying loose in a parent folder are shared by the models below it (agents/eye_df.png)
+  const ancestors = new Set<string>(); for (let p = dir; p.includes('/'); ) { p = p.slice(0, p.lastIndexOf('/')); ancestors.add(p); }
+  const shared = (d: Dropped) => dir !== '' && ancestors.has(dirOf(d.rel));
+  const textures = all.filter((d) => IMAGE_EXT.test(d.rel) && (under(d) || shared(d)));
   return { json, textures };
 }
 
