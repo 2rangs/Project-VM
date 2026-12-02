@@ -233,8 +233,10 @@ const HUMANOID_KEYS: Record<HumanoidBone, BoneSpec> = {
   shoulderR: { keys: ['shoulder', 'clavicle', 'collar'], side: 'R', avoid: ['arm', 'pad'] },
   upperArmL: { keys: ['upperarm', 'uparm', 'arm'], side: 'L', avoid: ['fore', 'lower', 'hand', 'finger', 'clavicle', 'shoulder', 'forearm'] },
   upperArmR: { keys: ['upperarm', 'uparm', 'arm'], side: 'R', avoid: ['fore', 'lower', 'hand', 'finger', 'clavicle', 'shoulder', 'forearm'] },
-  foreArmL: { keys: ['forearm', 'lowerarm', 'loarm'], side: 'L', avoid: ['hand', 'finger', 'upper', 'wrist'] },
-  foreArmR: { keys: ['forearm', 'lowerarm', 'loarm'], side: 'R', avoid: ['hand', 'finger', 'upper', 'wrist'] },
+  // 'elbow' is the Riot/VALORANT rig's name for the forearm bone (Clavicle→Shoulder→Elbow→Hand); the
+  // "_Ndl" helper and twist bones are excluded. No standard rig names a non-forearm bone "elbow".
+  foreArmL: { keys: ['forearm', 'lowerarm', 'loarm', 'elbow'], side: 'L', avoid: ['hand', 'finger', 'upper', 'wrist', 'ndl', 'twist'] },
+  foreArmR: { keys: ['forearm', 'lowerarm', 'loarm', 'elbow'], side: 'R', avoid: ['hand', 'finger', 'upper', 'wrist', 'ndl', 'twist'] },
   handL: { keys: ['hand', 'wrist'], side: 'L', avoid: ['thumb', 'index', 'middle', 'ring', 'pinky', 'finger', 'fore', 'lower', 'upper', 'shoulder', 'clavicle', 'palm'] },
   handR: { keys: ['hand', 'wrist'], side: 'R', avoid: ['thumb', 'index', 'middle', 'ring', 'pinky', 'finger', 'fore', 'lower', 'upper', 'shoulder', 'clavicle', 'palm'] },
   thighL: { keys: ['thigh', 'upleg', 'upperleg'], side: 'L', avoid: ['lower', 'calf', 'shin', 'foot', 'toe', 'knee', 'ball'] },
@@ -267,6 +269,26 @@ export function autoHumanoid(names: readonly string[], joints: readonly JointInf
     const g = scoreBoneSpec(HUMANOID_KEYS[role], names);
     if (g.name) { bones[role] = g.name; conf[role] = g.confidence; }
   }
+
+  // VALORANT / Riot rig convention (verified from real dumps): the arm chain is
+  //   Clavicle → Shoulder → Elbow → Hand
+  // so "Shoulder" is the UPPER ARM, not the clavicle (that is "Clavicle") — the opposite of Mixamo,
+  // where "Shoulder" IS the clavicle. We only remap when BOTH a clavicle-named AND a shoulder-named bone
+  // exist on a side; a Mixamo/UE/Rigify rig (a Shoulder with no separate Clavicle, or no Shoulder at all)
+  // is left exactly as the keyword pass mapped it. This fixes the upper-arm (and clavicle) mapping that
+  // otherwise fails on these rigs, so the procedural auto-motion can drive the arms.
+  for (const side of ['L', 'R'] as const) {
+    const sided = names.filter((n) => sideOf(n) === side);
+    const clav = sided.find((n) => /clavicle|collar/.test(normalizeBoneName(n)));
+    const shoulder = sided.find((n) => { const z = normalizeBoneName(n); return z.includes('shoulder') && !z.includes('pad'); });
+    if (clav && shoulder && clav !== shoulder) {
+      const shk: HumanoidBone = side === 'L' ? 'shoulderL' : 'shoulderR';
+      const up: HumanoidBone = side === 'L' ? 'upperArmL' : 'upperArmR';
+      bones[shk] = clav; conf[shk] = Math.max(conf[shk] ?? 0, 0.9);
+      bones[up] = shoulder; conf[up] = Math.max(conf[up] ?? 0, 0.9);
+    }
+  }
+
   const byName = new Map(joints.map((j) => [j.name, j] as const));
   const nameEq = (a: string | undefined, b: string | undefined) => !!a && !!b && a === b;
   const stripSide = (s: string) => s.toLowerCase().replace(/right|left|[_.\- :]/g, '').replace(/(^|[^a-z])[rl]($|[^a-z])/g, '$1$2');

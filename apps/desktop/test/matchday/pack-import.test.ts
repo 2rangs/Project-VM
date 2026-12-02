@@ -345,3 +345,31 @@ test('buildPackJson: animation entries go to the animations library; empty-key (
   const { issues } = validatePack(json);
   assert.equal(issues.filter((i) => i.fatal).length, 0, JSON.stringify(issues));
 });
+
+test('autoHumanoid maps the VALORANT arm convention (Clavicle→Shoulder→Elbow→Hand), verified from real dumps', () => {
+  // Real VALORANT rig bone names (from a dumped first-person arm skeleton). "Shoulder" is the UPPER ARM
+  // and "Elbow" is the forearm here — the mapping that used to fail (task problem 5, the arm half).
+  const VAL_ARMS = [
+    'Pelvis', 'Spine1', 'Spine2', 'Neck', 'Head',
+    'L_Clavicle', 'L_Shoulder', 'L_Elbow', 'L_Hand', 'L_ShoulderPad', 'L_Elbow_Ndl', 'L_Twist1', 'L_HandTwist',
+    'R_Clavicle', 'R_Shoulder', 'R_Elbow', 'R_Hand', 'R_ShoulderPad', 'R_Elbow_Ndl', 'R_Twist1', 'R_HandTwist',
+  ];
+  const { bones } = autoHumanoid(VAL_ARMS);
+  assert.equal(bones.shoulderL, 'L_Clavicle', 'clavicle → shoulder slot');
+  assert.equal(bones.upperArmL, 'L_Shoulder', 'Shoulder bone → UPPER ARM (VALORANT convention)');
+  assert.equal(bones.foreArmL, 'L_Elbow', 'Elbow bone → forearm (not the _Ndl helper/twist)');
+  assert.equal(bones.handL, 'L_Hand');
+  assert.equal(bones.upperArmR, 'R_Shoulder');
+  assert.equal(bones.foreArmR, 'R_Elbow');
+});
+
+test('autoHumanoid still maps Mixamo arms (Shoulder = clavicle there, no separate Clavicle bone)', () => {
+  // Mixamo: RightShoulder is the CLAVICLE, RightArm the upper arm, RightForeArm the forearm. The VALORANT
+  // remap must NOT fire here (no "Clavicle"-named bone), so these keep the standard mapping.
+  const MIX = ['mixamorig:RightShoulder', 'mixamorig:RightArm', 'mixamorig:RightForeArm', 'mixamorig:RightHand',
+    'mixamorig:LeftShoulder', 'mixamorig:LeftArm', 'mixamorig:LeftForeArm', 'mixamorig:LeftHand'];
+  const { bones } = autoHumanoid(MIX);
+  assert.equal(bones.shoulderR, 'mixamorig:RightShoulder', 'Mixamo Shoulder stays the clavicle slot');
+  assert.equal(bones.upperArmR, 'mixamorig:RightArm', 'Mixamo Arm stays the upper arm');
+  assert.equal(bones.foreArmR, 'mixamorig:RightForeArm');
+});
