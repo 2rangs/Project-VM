@@ -63,6 +63,13 @@ import {
 import type { ActionCommand, BeliefState, DecisionPolicy, PolicyDecision, PolicyView, TeammateTransit } from "./policy-contract.js";
 import { buildPolicyView, roundPerceptionParams, SeededRandomSource, SpatialQueryAdapter, toPerceptionSnapshot } from "./view.js";
 import { deriveSeed } from "./rng.js";
+import {
+  castPositionErrorUnits,
+  lineupErrorUnits,
+  forgetsCast,
+  flashCatchesTeammate,
+  castWindupPenaltyMs,
+} from "@pv/player-humanity";
 import { MovementExecutor, type MoverHooks, type NavEvent, type SpotIntent } from "./mover.js";
 import { RoundMovementStyles } from "./movement-style.js";
 import { runBuyPhase, type BuyPhaseResult } from "./buy-phase.js";
@@ -149,6 +156,13 @@ const GUARD_POST_TOLERANCE_UNITS = 100;
 export const DEFUSE_REACH_UNITS = 150;
 
 const SURPRISE_DELAY_MS = 300; // reaction penalty for the side that did not see first
+// Map-sense pre-aim (cfg.attackPreaim, a wallSight-ON compensator): an attacker peeking a known hold
+// angle into a site pre-places its crosshair from map knowledge, so a blind entry into a stationary
+// holder is not a full surprise — the same role the (removed) false through-wall sight used to play,
+// but earned from map sense, not from seeing through a wall. Discounts the attacker's surprise delay
+// like a teammate call does (infoWeight), floored at this fraction. Only the attacker, only vs a
+// stationary holder it did not see first. A real entry is pre-aimed + traded, not a blind walk-in.
+const ATTACK_MAPSENSE_PREAIM = 0.35;
 // Crosshair placement (gaze model): a stationary holder already pre-aimed on the peeker's line sees
 // the shoulder clear onto its crosshair and clicks — real crosshair placement negates most of the
 // peeker's advantage, which a holder looking away pays in full. A dead-on holder still pays this
@@ -253,6 +267,8 @@ interface MoveWorld {
 // is met during the windup, the caster reacts this much slower (weapon not out), but no longer —
 // the window is bounded, so there is no infinitely-helpless caster.
 const DEFAULT_CAST_WINDUP_MS = 700;
+/** A cast miss at or below this (uu) is a small nudge — applied, but not worth a commentary tag. */
+const NOTABLE_CAST_ERROR_UNITS = 60;
 const CAST_WINDUP_PENALTY_MS = 500;
 
 /** Command-trace sink; a no-op unless config.traceCommands is on (see runRound). */
@@ -622,6 +638,17 @@ export class RoundSimulator {
         const catalogSpec = this.abilitiesCatalog[abilityId];
         if (!catalogSpec) { trace({ playerId: p.id, phase: "ability", abilityId, result: "noSpec" }, `ability:${p.id}:${abilityId}:noSpec`); continue; }
         const spec = this.runtimeSpec(catalogSpec);
+        // Player humanity: low agent-mastery degrades the cast. `hum` is set only when the match
+        // turned humanity on AND this player carries it; otherwise every branch below is skipped and
+        // the cast is exactly as before (byte-identical default path).
+        const hum = this.cfg.playerHumanity && p.humanity ? p.humanity : undefined;
+        if (hum && forgetsCast(hum, this.humUniform(`forget:${abilityId}`, p.id, state.tick))) {
+          // Forgot / mistimed this beat: the cast does not go out now (no charge spent). The player
+          // re-issues at the next decision step, so it lands late — or not at all this round.
+          push({ kind: "humanity", tick: state.tick, elapsedMs: state.elapsedMs, actor: p.id, detail: `forgotCast:${abilityId}` });
+          trace({ playerId: p.id, phase: "ability", abilityId, result: "humanityForgot" }, `ability:${p.id}:${abilityId}:humanityForgot`);
+          continue;
+        }
         // Where the effect lands. A thrown/placed ability (smoke, molly/area-denial, remote
         // recon, wall, slow) deploys at the commanded targetZone's centre when within the
         // catalog range; out of range it is rejected (no charge spent). Movement (dash) is
@@ -647,7 +674,26 @@ export class RoundSimulator {
             const screen = !onSpike && spec.blocksVision && cmd.screenZone && cmd.screenZone !== tz.id
               ? this.screenPoint(p, tz.id, cmd.screenZone, spec.radiusUnits ?? DEFAULT_OCCLUDER_RADIUS_UNITS, spec.rangeUnits)
               : null;
-            const landing = onSpike ? { ...sk.position! } : screen ?? this.landingPoint(p, tz.id, cmd.aimZone);
+            let landing = onSpike ? { ...sk.position! } : screen ?? this.landingPoint(p, tz.id, cmd.aimZone);
+            // Humanity: a low-mastery cast lands off target (lateral error). A lineup onto the spike
+            // has its own (smaller) miss. The error shifts WHERE it lands, not the target zone — so a
+            // smoke covers less of the intended sightline, a molly lands off the choke, etc. NOTE:
+            // `landing` may be the screenPoint cache's object, so we build a FRESH point, never mutate.
+            if (hum) {
+              const errU = this.humUniform(`casterr:${abilityId}`, p.id, state.tick);
+              const err = onSpike ? lineupErrorUnits(hum, errU) : castPositionErrorUnits(hum, errU);
+              if (err > 1) {
+                const dx = landing.x - p.position.x, dy = landing.y - p.position.y;
+                const m = Math.hypot(dx, dy) || 1;
+                const sign = this.humUniform(`castdir:${abilityId}`, p.id, state.tick) < 0.5 ? -1 : 1;
+                // lateral (perpendicular) offset so distance-to-caster (reach) barely changes
+                landing = { x: landing.x + (-dy / m) * err * sign, y: landing.y + (dx / m) * err * sign, z: landing.z };
+                // Tag only a NOTABLE miss (so commentary/box-score aren't spammed by small nudges).
+                if (err > NOTABLE_CAST_ERROR_UNITS) {
+                  push({ kind: "humanity", tick: state.tick, elapsedMs: state.elapsedMs, actor: p.id, detail: `${onSpike ? "lineupMiss" : "castError"}:${abilityId}` });
+                }
+              }
+            }
             const inReach = spec.rangeUnits != null ? dist3(p.position, landing) <= spec.rangeUnits : this.withinThrowReach(p.zoneId, tz.id);
             if (!inReach) {
               trace({ playerId: p.id, phase: "ability", abilityId, targetZone: cmd.targetZone, result: "outOfRange" }, `ability:${p.id}:${abilityId}:outOfRange`);
@@ -661,7 +707,15 @@ export class RoundSimulator {
         // effect origin (the throw target when one was given, else the caster).
         const isFlash = spec.effectTypes.includes("flash") || spec.effectTypes.includes("concuss");
         const isSuppress = spec.effectTypes.includes("suppress");
-        const affectedPlayerIds = isFlash || isSuppress ? this.flashTargets(state, p, spec.radiusUnits ?? 1500, origin, isFlash) : undefined;
+        let affectedPlayerIds = isFlash || isSuppress ? this.flashTargets(state, p, spec.radiusUnits ?? 1500, origin, isFlash) : undefined;
+        // Humanity: a botched flash also catches teammates in the blast (near-certain-loss in a duel).
+        if (hum && isFlash && affectedPlayerIds && flashCatchesTeammate(hum, this.humUniform(`friendly:${abilityId}`, p.id, state.tick))) {
+          const allies = this.friendlyFlashTargets(state, p, spec.radiusUnits ?? 1500, origin);
+          if (allies.length > 0) {
+            affectedPlayerIds = [...affectedPlayerIds, ...allies];
+            for (const a of allies) push({ kind: "humanity", tick: state.tick, elapsedMs: state.elapsedMs, actor: p.id, target: a, detail: `friendlyFlash:${abilityId}` });
+          }
+        }
         // recon: a frozen snapshot of the enemies the device can see when it lands — it becomes the
         // team's call on them (intel), usable for a pre-aimed swing while it is fresh.
         const snapshotEnemies = spec.effectTypes.includes("recon") ? this.reconTargets(state, p, spec.radiusUnits, origin) : undefined;
@@ -684,7 +738,8 @@ export class RoundSimulator {
         slot.chargesRemaining -= 1;
         slot.lastUsedAtMs = state.elapsedMs;
         // Cast occupation: weapon-unready for the ability's windup (equip/throw), catalog or default.
-        castBusyUntil.set(p.id, state.elapsedMs + (spec.windupMs ?? DEFAULT_CAST_WINDUP_MS));
+        // Humanity: a fumbled cast adds to the windup (longer weapon-down, more exposed mid-cast).
+        castBusyUntil.set(p.id, state.elapsedMs + (spec.windupMs ?? DEFAULT_CAST_WINDUP_MS) + (hum ? castWindupPenaltyMs(hum) : 0));
         push({ kind: "abilityUsed", tick: state.tick, elapsedMs: state.elapsedMs, actor: p.id, detail: abilityId });
         trace({ playerId: p.id, phase: "ability", abilityId, result: "used" });
         // movement effect (Jett dash, Omen Shrouded Step): instantly displace the caster to the
@@ -1382,6 +1437,28 @@ export class RoundSimulator {
       out.push(e.id);
     }
     return out;
+  }
+
+  /**
+   * Teammates a flash at `center` catches (player-humanity: a botched flash blinds your own). Same
+   * pop/facing test as an enemy flash, but on the caster's own team and never the caster itself.
+   */
+  private friendlyFlashTargets(state: SimState, caster: SimPlayer, radiusUnits: number, center: { x: number; y: number; z: number }): string[] {
+    const centerZone = this.spatial.nearestZone(center).id;
+    const out: string[] = [];
+    for (const m of state.players) {
+      if (!m.alive || m.teamId !== caster.teamId || m.id === caster.id) continue;
+      if (dist3(center, m.position) > radiusUnits) continue;
+      if (!this.seesPop(center, centerZone, m)) continue;
+      if (m.zoneId !== caster.zoneId && facingAngleTo(m.facing, m.position, center) > HALF_FOV_RAD) continue;
+      out.push(m.id);
+    }
+    return out;
+  }
+
+  /** A deterministic per-player uniform in [0,1) for a humanity draw (seed-stable; DECISION-010). */
+  private humUniform(label: string, playerId: string, tick: number): number {
+    return (deriveSeed(this.cfg.seed, `hum:${label}:${tick}:${playerId}`) % 1_000_000) / 1_000_000;
   }
 
   /**
@@ -2241,6 +2318,21 @@ export class RoundSimulator {
             state.spike.position = { ...loser.position };
           }
           events.push({ kind: "kill", tick: state.tick, elapsedMs: state.elapsedMs, actor: r.winner, target: r.loser, zoneId: loser.zoneId });
+          // Entry trade (cfg.entryTrade, a wallSight-ON compensator): a teammate going down is a hard
+          // call on the killer's spot — the team knows where its man just died and trades it. We write
+          // a high-confidence call on the killer into the loser's team intel, so a teammate's next duel
+          // with that killer is a pre-aimed trade swing (infoWeight) rather than a second blind entry.
+          // Grounded in open-aim's trade model (ally death -> 0.3-1.0 s swing, once per kill); the swing
+          // window is the info half-life (infoWindowMs). Shot cues already seed this weakly; the kill
+          // makes it a certain call while it is fresh.
+          if (this.cfg.entryTrade) {
+            const killer = state.players.find((p) => p.id === r.winner);
+            if (killer) {
+              let m = intel.get(loser.side);
+              if (!m) intel.set(loser.side, (m = new Map()));
+              m.set(killer.id, { atMs: state.elapsedMs, zoneId: killer.zoneId, confidence: 1 });
+            }
+          }
         }
         if (engTrace) {
           const atkP = a.side === "attack" ? a : b;
@@ -2409,7 +2501,12 @@ export class RoundSimulator {
       }
       return this.cfg.peekerAdvantageMs * (floor + (1 - floor) * t);
     };
-    const base = blindMs > 0 ? 0 : !seesEnemy ? SURPRISE_DELAY_MS * (1 - infoWeight) : stationary && opponentMoving ? peekPenaltyMs() : 0;
+    // Map-sense pre-aim: an attacker entering (moving) blind onto a stationary holder pre-aims the
+    // common angle from map knowledge, so its surprise is discounted like a fresh call would (floored).
+    const surpriseInfo = this.cfg.attackPreaim && !seesEnemy && p.side === "attack" && this.isMoving(p) && !opponentMoving
+      ? Math.max(infoWeight, ATTACK_MAPSENSE_PREAIM)
+      : infoWeight;
+    const base = blindMs > 0 ? 0 : !seesEnemy ? SURPRISE_DELAY_MS * (1 - surpriseInfo) : stationary && opponentMoving ? peekPenaltyMs() : 0;
     const traits = p.traits ?? AVERAGE_TRAITS;
     // Crossfire — Hick–Hyman law: choice reaction time grows with the log of the alternatives,
     // RT = b · log2(n + 1), n = extra enemy guns on this player, b = crossfirePenaltyMs (ms per bit).
