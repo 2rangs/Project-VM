@@ -40,6 +40,10 @@ export interface SeriesCfg {
   rosters?: { A?: RosterPlayer[]; B?: RosterPlayer[] };
   /** [career] Training map practice per team → added to its map records (mastery continuity). */
   practice?: { A?: Record<string, Record<string, number>>; B?: Record<string, Record<string, number>> };
+  /** Engine flags for every map (abilities, per-map comp choice); default off = byte-identical. */
+  options?: { enableAbilities?: boolean; compSelection?: boolean };
+  /** The manager's comp per map, per team (map → five agent slugs, lineup order). */
+  comps?: { A?: Record<string, string[]>; B?: Record<string, string[]> };
 }
 
 export function createSeriesHost(cfg: SeriesCfg): CommandHost {
@@ -65,12 +69,12 @@ export function createSeriesHost(cfg: SeriesCfg): CommandHost {
   }
   const series: SeriesSession = createSeriesSession(
     {
-      teamA: { ...cfg.teamA, scouting: cfg.scouting ?? true, staff: { analyst: cfg.analyst ?? 0.5 }, history: film(cfg.teamA, 1, cfg.rosters?.A), ...(cfg.rosters?.A ? { roster: cfg.rosters.A } : {}), ...practiceRecords(cfg.teamA.id, cfg.practice?.A) },
-      teamB: { ...cfg.teamB, history: film(cfg.teamB, 2, cfg.rosters?.B), ...(cfg.rosters?.B ? { roster: cfg.rosters.B } : {}), ...practiceRecords(cfg.teamB.id, cfg.practice?.B) },
+      teamA: { ...cfg.teamA, scouting: cfg.scouting ?? true, staff: { analyst: cfg.analyst ?? 0.5 }, history: film(cfg.teamA, 1, cfg.rosters?.A), ...(cfg.rosters?.A ? { roster: cfg.rosters.A } : {}), ...practiceRecords(cfg.teamA.id, cfg.practice?.A), ...(cfg.comps?.A ? { comps: cfg.comps.A } : {}) },
+      teamB: { ...cfg.teamB, history: film(cfg.teamB, 2, cfg.rosters?.B), ...(cfg.rosters?.B ? { roster: cfg.rosters.B } : {}), ...practiceRecords(cfg.teamB.id, cfg.practice?.B), ...(cfg.comps?.B ? { comps: cfg.comps.B } : {}) },
       format: cfg.format ?? 'bo3',
       seed,
       ownGeometry: true, // each game on its own map geometry (Ascent unchanged; dataset-less pool maps fall back)
-      match: { recordPerception: true, recordTracks: true, boxScore: true }, // positions + navigation trace for the live view; boxScore → per-player VLR-style line (passive, outcome byte-identical)
+      match: { recordPerception: true, recordTracks: true, boxScore: true, ...(cfg.options?.enableAbilities ? { enableAbilities: true } : {}), ...(cfg.options?.compSelection ? { compSelection: true } : {}) }, // positions + navigation trace for the live view; boxScore → per-player VLR-style line (passive, outcome byte-identical)
     },
     { aiTeams: ['B'], managed: true }, // [manager]
   );
@@ -107,7 +111,7 @@ export function createSeriesHost(cfg: SeriesCfg): CommandHost {
   }
   function uiState(ctx: SeriesGameContext, s: ReturnType<MatchSession['state']>, managed: ManagedSession | null = null) {
     return {
-      roundNumber: s.roundNumber, score: byUi(ctx, s.score), attacker: uiOf(ctx, s.attacker), economy: byUi(ctx, s.economy),
+      roundNumber: s.roundNumber, score: byUi(ctx, s.score), attacker: uiOf(ctx, s.attacker), economy: byUi(ctx, s.economy), comps: byUi(ctx, s.comps),
       timeoutsRemaining: byUi(ctx, s.timeoutsRemaining), timeoutActive: byUi(ctx, s.timeoutActive), finished: s.finished,
       ...(managed ? { manager: managerView(managed.state().manager, seats(ctx)) } : {}),
     };

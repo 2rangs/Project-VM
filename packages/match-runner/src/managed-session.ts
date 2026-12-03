@@ -183,6 +183,7 @@ export function createManagedSession(config0: MatchConfig, options: ManagedSessi
     score: engine.snapshotScore(),
     attacker: engine.nextAttacker,
     economy: engine.snapshotEconomy(),
+    comps: { A: engine.comps.A.agents, B: engine.comps.B.agents },
     // Timeouts that can be called NOW (the per-half limit included), so a UI never offers one the
     // engine would refuse; the per-map total is in the rules (2).
     timeoutsRemaining: { A: timeoutsLeftThisHalf("A"), B: timeoutsLeftThisHalf("B") },

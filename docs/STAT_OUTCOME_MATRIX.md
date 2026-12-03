@@ -497,6 +497,38 @@ F = max_조합  [5명↔5요원 최적 배정의 평균 커버리지] × [조합
 | 감독 motivating | 타임아웃·토크 효과 큼 | 효과 작음, AI는 늘 격려만 |
 | 감독 tactical | AI가 연패를 한 라운드 먼저 끊고 리딩으로 스택·템포 조정 | 4연패에서야 타임아웃, 지시 조정 없음 |
 
+## 5.3 맵별 요원 조합 선택 "CC" (`MatchConfig.compSelection`, match-runner `comp-select.ts`)
+
+경기 전, `comps`(감독 지정)가 없는 팀은 맵마다 다섯 요원을 고른다. 후보는 ① 그 맵의 **검증된 조합**
+(game-data `map-comps.json` `topComps`, 국제전 팀-맵) ② 맵의 상위 역할 템플릿 2개(`roleTemplates`)로
+**선수 풀에서 만든 조합**(좌석별로 그 역할 요원 중 `숙련 + w_meta·픽률` 최대, 중복 없음). 맵 데이터가 없으면
+(Icebox·Breeze 등) 리그 평균 픽률 + 표준 1/1/2/1 템플릿.
+
+```
+U(c) = w_fit·fit(c) + w_meta·meta(c) + w_proven·proven(c) + w_wr·(wr̃(c) − 0.5)
+  fit(c)    = 다섯 좌석 ↔ 다섯 요원 최적 배정(120가지)의 평균 숙련
+              숙련 = player-humanity deriveAgentMastery (풀 포함 0.9·exp, 풀 밖 0.5·exp, 역할 일치 ±0.1, 넓은 풀 −0.06)
+  meta(c)   = 요원 맵 픽률 평균
+  proven(c) = ln(1 + maps(c)) / ln(1 + 맵 최다 조합 maps)        (선수 풀 조합 = 0)
+  wr̃(c)     = (wins + κ/2)/(maps + κ), κ = 20                   (선수 풀 조합 = 0.5)
+P(c) = softmax(U / T),   T = T₀ · (1.4 − decisionMaking̅)   — 판단력 높은 팀은 최선 조합에 집중, 낮으면 습관대로 흩어진다
+추첨 = mulberry32(deriveSeed(seed, "comp-A"|"comp-B")) 한 번 → 시드마다 결정적
+좌석 배정: 고른 조합을 최적 배정 순서로 → 좌석 i(엔진 슬롯 i+1)의 선수가 agents[i]
+```
+
+| 옵션 (`MatchTuning`) | 기본값 | 효과 |
+|---|---|---|
+| `compFitWeight` | 1 | 선수 숙련 적합 비중 |
+| `compMetaWeight` | 0.3 | 맵 메타(픽률) 비중, 선수 풀 조합의 요원 선택에도 쓰임 |
+| `compProvenWeight` | 0.15 | 실제로 쓰인 조합 선호 |
+| `compWinRateWeight` | 0.5 | 조합 승률(수축) 비중 |
+| `compTemperature` (T₀) | 0.05 | 0 = 항상 최고 효용 조합 |
+
+조합이 바뀌면 스킬 OFF에서도 결과가 움직인다: 요원별 **유틸 킷 가격**(`utilityKitCost`)과 **궁 비용**이
+경제(구매·궁 보유 판단)에 들어간다. 스킬 ON이면 카탈로그는 두 팀 요원의 합집합, 휴머니티는 실제 배정 요원을 읽는다.
+감독 지정 `comps[slot]`이 항상 우선(시리즈: `SeriesTeamConfig.comps[맵]`). 결과는 `MatchResult.comps` /
+세션 상태 `comps`에 기록된다.
+
 ## 6. 검증 (2026-11-19 밸런스 복구, 160경기 · 3,388라운드 · 시드 1–160)
 
 ## 6. 검증 (2026-11-19 발소리·소음 읽기, 160경기 · 3,454라운드 · 시드 1–160)

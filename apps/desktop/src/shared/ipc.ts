@@ -110,6 +110,11 @@ export interface MatchOptions {
   /** Simulate agent abilities (engine flag, default off; off = byte-identical default match). When on,
    *  the round replay carries abilityUse events so the match screen can draw per-agent utility. */
   enableAbilities?: boolean;
+  /** Each team picks its per-map agent comp from its players' pools and the map meta (engine flag
+   *  compSelection, default off = the fixed comp). */
+  compSelection?: boolean;
+  /** The manager's comp per team (five agent slugs, lineup order); wins over compSelection. */
+  comps?: { A?: string[]; B?: string[] };
 }
 
 // ── Round decisions: WHY a round went the way it did. Mirrors match-runner

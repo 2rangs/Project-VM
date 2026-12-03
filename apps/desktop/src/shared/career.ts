@@ -15,6 +15,16 @@ export interface CareerSimSide {
   roster: SimRosterPlayer[];
   /** Training map practice (map → playerId → game-equivalents) added to the team's map records. */
   practice?: Record<string, Record<string, number>>;
+  /** The manager's comp per map (map → five agent slugs, lineup order); absent maps → engine choice. */
+  comps?: Record<string, string[]>;
+}
+
+/** Engine flags a career / series match can turn on (match-runner MatchConfig; default off = byte-identical). */
+export interface EngineMatchFlags {
+  /** Agent abilities (MatchConfig.enableAbilities). */
+  enableAbilities?: boolean;
+  /** Each team picks its per-map agent comp (MatchConfig.compSelection; comp-select.ts). */
+  compSelection?: boolean;
 }
 
 export interface CareerSimRequest {
@@ -23,6 +33,8 @@ export interface CareerSimRequest {
   format: 'bo1' | 'bo3' | 'bo5';
   home: CareerSimSide;
   away: CareerSimSide;
+  /** Engine flags for this fixture's games (default off). */
+  options?: EngineMatchFlags;
 }
 
 export interface CareerSimMap {
@@ -33,6 +45,8 @@ export interface CareerSimMap {
   players?: Record<string, { k: number; d: number }>;
   /** Full post-match box score per real player id (engine `boxScore`), for the season box line. */
   box?: Record<string, PlayerMatchStats>;
+  /** The agents each side fielded on this map (lineup order). */
+  comps?: { home: readonly string[]; away: readonly string[] };
 }
 
 export interface CareerSimOutcome {

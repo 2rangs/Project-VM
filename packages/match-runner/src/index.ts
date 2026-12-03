@@ -32,7 +32,11 @@ export type {
   AttackStrategyOrder,
   DefenseStrategyOrder,
 } from "./orders.js";
-export { resolveTeamRef, teamSkills, rosterSkills, rosterHumanity, isKnownTeam, simulatableTeamRefs, type RosterPlayer } from "./teams.js";
+export { resolveTeamRef, teamSkills, rosterSkills, rosterHumanity, rosterAgentMastery, isKnownTeam, simulatableTeamRefs, type RosterPlayer } from "./teams.js";
+// Per-map agent comp choice (MatchConfig.compSelection / comps; docs/STAT_OUTCOME_MATRIX.md "CC").
+export { chooseComp, scoreComps, teamCompOptions, assignSeats, validateComp, fieldableAgent, COMP_CHOICE_DEFAULTS } from "./comp-select.js";
+export type { CompChoice, CompCandidate, CompChoiceTuning, CompChoiceRequest } from "./comp-select.js";
+export { ASCENT_COMP } from "./abilities.js";
 export {
   newTeamEconomy,
   decideBuy,

@@ -13,7 +13,7 @@ import { AVERAGE_SKILLS, type CombatSkills } from "@pv/combat-engine";
 import { AVERAGE_TRAITS, type TacticalTraits } from "@pv/round-simulator";
 import { NEUTRAL_PROFILE, type PlayerProfile } from "@pv/shared-types";
 import { AVERAGE_INFO_PROFILE, type InfoProfile } from "@pv/decision-engine";
-import { deriveHumanity, NEUTRAL_HUMANITY, type PlayerHumanity, type HumanityInput } from "@pv/player-humanity";
+import { deriveHumanity, deriveAgentMastery, NEUTRAL_HUMANITY, type PlayerHumanity, type HumanityInput } from "@pv/player-humanity";
 import type { TeamRef } from "./match.js";
 
 /**
@@ -205,27 +205,47 @@ export function rosterHumanity(id: string, count: number, assignedAgents: readon
   return rosterPlayers(id, count, override).map((rp, i) => {
     const assignedAgent = assignedAgents[i];
     if (!assignedAgent || !rp) return NEUTRAL_HUMANITY;
-    const agentRole = getAgent(normalizeAgentSlug(assignedAgent))?.role ?? null;
-    const input: HumanityInput = {
-      assignedAgent,
-      assignedAgentRole: agentRole,
-      playerRole: getPlayer(rp.playerId)?.role ?? null,
-      // getAgentPool returns null when the player's pool is not in the data → leave undefined
-      // ("unknown"), which derive treats as neutral mastery rather than "off every agent".
-      agentPool: getAgentPool(rp.playerId) ?? undefined,
-      maps: attrNMaps(rp.attributes),
-      hasRatings: rp.hasRatings,
-      attrs: {
-        aim: attrValue(rp.attributes, "aim"),
-        firstBulletAccuracy: attrValue(rp.attributes, "firstBulletAccuracy"),
-        gameSense: attrValue(rp.attributes, "impact"),
-        aggression: attrValue(rp.attributes, "entryAggression"),
-        clutch: attrValue(rp.attributes, "clutch"),
-        consistency: attrValue(rp.attributes, "consistency"),
-      },
-    };
-    return deriveHumanity(input);
+    return deriveHumanity(humanityInput(rp, assignedAgent));
   });
+}
+
+/** The committed-data HumanityInput of one player on one agent (shared by humanity and comp choice). */
+function humanityInput(rp: RosterPlayer, assignedAgent: string): HumanityInput {
+  const agentRole = getAgent(normalizeAgentSlug(assignedAgent))?.role ?? null;
+  return {
+    assignedAgent,
+    assignedAgentRole: agentRole,
+    playerRole: getPlayer(rp.playerId)?.role ?? null,
+    // getAgentPool returns null when the player's pool is not in the data → leave undefined
+    // ("unknown"), which derive treats as neutral mastery rather than "off every agent".
+    agentPool: getAgentPool(rp.playerId) ?? undefined,
+    maps: attrNMaps(rp.attributes),
+    hasRatings: rp.hasRatings,
+    attrs: {
+      aim: attrValue(rp.attributes, "aim"),
+      firstBulletAccuracy: attrValue(rp.attributes, "firstBulletAccuracy"),
+      gameSense: attrValue(rp.attributes, "impact"),
+      aggression: attrValue(rp.attributes, "entryAggression"),
+      clutch: attrValue(rp.attributes, "clutch"),
+      consistency: attrValue(rp.attributes, "consistency"),
+    },
+  };
+}
+
+/**
+ * Per roster index: the player's mastery of an agent, as a function of the agent — player-humanity
+ * `deriveAgentMastery` (pool membership × role congruence × experience), the same prior humanity
+ * uses. A seat with no player reads NEUTRAL_HUMANITY.agentMastery on every agent. Feeds the comp
+ * choice (comp-select.ts). Pure: committed data only.
+ */
+export function rosterAgentMastery(id: string, count: number, override?: readonly RosterPlayer[]): Array<(agent: string) => number> {
+  return rosterPlayers(id, count, override).map((rp) => (agent: string): number =>
+    rp ? deriveAgentMastery(humanityInput(rp, agent)) : NEUTRAL_HUMANITY.agentMastery);
+}
+
+/** game-data primary role (lower-case) of each roster seat, or null (unknown player / no role). */
+export function rosterRoles(id: string, count: number, override?: readonly RosterPlayer[]): Array<string | null> {
+  return rosterPlayers(id, count, override).map((rp) => (rp ? getPlayer(rp.playerId)?.role?.toLowerCase() ?? null : null));
 }
 
 /** Form standard deviation for a player with consistency 0 (σ = FORM_SIGMA_MAX × (1 − consistency)). */

@@ -42,6 +42,7 @@ import {
 } from "./setup.js";
 import { loadAbilityCatalog, agentAbilityLoadout, effectFamiliesOf, agentRoleOf, ASCENT_COMP } from "./abilities.js";
 import { mapSiteBias, compUtilityBudget, attackPlanWeights } from "./comp-tactics.js";
+import { chooseComp, type CompChoice, type CompChoiceTuning } from "./comp-select.js";
 import {
   newTeamEconomy,
   decideTeamBuy,
@@ -60,7 +61,7 @@ import {
   type PlayerContext,
   type TeamDecisionTraits,
 } from "./economy.js";
-import { applyRoundForm, rosterConsistency, rosterHumanity, rosterInfoProfiles, rosterPlayerIds, rosterProfiles, rosterSkills, rosterTraits, type RosterPlayer, type RosterProfile } from "./teams.js";
+import { applyRoundForm, rosterAgentMastery, rosterConsistency, rosterHumanity, rosterInfoProfiles, rosterPlayerIds, rosterProfiles, rosterSkills, rosterTraits, type RosterPlayer, type RosterProfile } from "./teams.js";
 import { shotProfileShift, pressureClutchPenalty, type PlayerHumanity } from "@pv/player-humanity";
 import { CommsLedger, type InfoProfile } from "@pv/decision-engine";
 import { resolveMidPlan, type PlayerProfile, type ResolvedMidSidePlan } from "@pv/shared-types";
@@ -103,7 +104,7 @@ export interface TeamRef {
  * Pre-match engine options (all optional; omitted fields use the calibrated defaults). See
  * docs/STAT_OUTCOME_MATRIX.md for the formula each one feeds.
  */
-export interface MatchTuning extends Partial<PolicyTuning> {
+export interface MatchTuning extends Partial<PolicyTuning>, CompChoiceTuning {
   /** Crossfire (Hick–Hyman) slope b in ms per bit. Default 60. */
   readonly crossfireMsPerBit?: number;
   /** Info half-life in ms. Default 2000. */
@@ -317,6 +318,16 @@ export interface MatchConfig {
    */
   readonly comps?: Readonly<Partial<Record<TeamSlot, readonly string[]>>>;
   /**
+   * Per-map comp choice (comp-select.ts; docs/STAT_OUTCOME_MATRIX.md "CC"): a team without a
+   * `comps` entry picks its five agents for this map from the map's proven comps and comps built
+   * from its players' pools, weighted by player→agent mastery and map meta, softmax over the IGL's
+   * temperature, deterministic per seed. `comps` (the manager's pick) always wins for its slot.
+   * Default false: without it the comp is the fixed ASCENT_COMP (byte-identical). The agent matters
+   * with abilities off too (utility kit price and ultimate cost feed the economy).
+   * Tunables: MatchTuning.comp* (CompChoiceTuning).
+   */
+  readonly compSelection?: boolean;
+  /**
    * Player humanity (docs/handoff/player-humanity.md): per-player, per-agent human tendencies —
    * agent mastery degrades ability-cast quality (misplaced / late / forgotten casts, teammate
    * flashes, missed lineups), shot reliance drives dry peeks, low composure adds pressure noise.
@@ -441,6 +452,8 @@ export interface MatchResult {
   readonly wentToOvertime: boolean;
   /** Post-match player box score (per real player id); present only when `config.boxScore` is on. */
   readonly boxScore?: MatchBoxScore;
+  /** The five agents each team fielded (roster-seat order) and where they came from. */
+  readonly comps: Readonly<Record<TeamSlot, CompChoice>>;
 }
 
 export interface RunMatchOptions {
@@ -600,6 +613,8 @@ export class MatchEngine {
   private readonly matchId: string;
   /** Per-slot comp loadout (agents + abilities): the team's `comps` entry, else the fixed comp. */
   private readonly compLoadoutsBySlot: Record<TeamSlot, ReturnType<typeof loadoutsForComp>>;
+  /** Each team's comp and where it came from (manager / selected / default). */
+  private readonly compChoices: Record<TeamSlot, CompChoice>;
   /** Per-slot attack comp utility → plan weights (compTactics only; null = off, no tilt). */
   private readonly utilityWeightsBySlot: Record<TeamSlot, { readonly mid: number; readonly fake: number }> | null;
 
@@ -626,11 +641,13 @@ export class MatchEngine {
       const siteBias = mapSiteBias(config.map, this.tactics.sites.map((s) => s.site));
       if (siteBias) this.tactics = { ...this.tactics, siteBias };
     }
-    // Per-team comp (default ASCENT_COMP → byte-identical). compTactics also derives each team's
-    // attack plan weights from its comp utility budget (ability-effects); off → no weights, no tilt.
+    // Per-team comp: the manager's `comps` entry, else (compSelection) the team's own per-map choice
+    // (comp-select.ts), else the fixed ASCENT_COMP (default → byte-identical). compTactics also derives
+    // each team's attack plan weights from its comp utility budget; off → no weights, no tilt.
+    this.compChoices = { A: this.compChoiceFor("A"), B: this.compChoiceFor("B") };
     this.compLoadoutsBySlot = {
-      A: config.comps?.A ? loadoutsForComp(config.comps.A) : COMP_LOADOUTS,
-      B: config.comps?.B ? loadoutsForComp(config.comps.B) : COMP_LOADOUTS,
+      A: this.compChoices.A.source === "default" ? COMP_LOADOUTS : loadoutsForComp(this.compChoices.A.agents),
+      B: this.compChoices.B.source === "default" ? COMP_LOADOUTS : loadoutsForComp(this.compChoices.B.agents),
     };
     this.utilityWeightsBySlot = config.compTactics === true
       ? { A: attackPlanWeights(compUtilityBudget(this.compLoadoutsBySlot.A.map((c) => c.agent), effectFamiliesOf)),
@@ -641,15 +658,18 @@ export class MatchEngine {
     const ro = config.rosters ?? {};
     this.skillsBySlot = { A: rosterSkills(config.teamA.id, 5, ro.A), B: rosterSkills(config.teamB.id, 5, ro.B) };
     this.traitsBySlot = { A: rosterTraits(config.teamA.id, 5, ro.A), B: rosterTraits(config.teamB.id, 5, ro.B) };
-    const compAgents = COMP_LOADOUTS.map((c) => c.agent);
+    // Humanity reads the agent each seat actually plays (its team's comp).
+    const compAgents = (slot: TeamSlot) => this.compLoadoutsBySlot[slot].map((c) => c.agent);
     this.humanityBySlot = config.playerHumanity === true
-      ? { A: rosterHumanity(config.teamA.id, 5, compAgents, ro.A), B: rosterHumanity(config.teamB.id, 5, compAgents, ro.B) }
+      ? { A: rosterHumanity(config.teamA.id, 5, compAgents("A"), ro.A), B: rosterHumanity(config.teamB.id, 5, compAgents("B"), ro.B) }
       : { A: [], B: [] };
     this.profilesBySlot = { A: rosterProfiles(config.teamA.id, 5, ro.A), B: rosterProfiles(config.teamB.id, 5, ro.B) };
     this.infoBySlot = { A: rosterInfoProfiles(config.teamA.id, 5, ro.A), B: rosterInfoProfiles(config.teamB.id, 5, ro.B) };
     this.consistencyBySlot = { A: rosterConsistency(config.teamA.id, 5, ro.A), B: rosterConsistency(config.teamB.id, 5, ro.B) };
     this.abilitiesOn = config.enableAbilities ?? false;
-    this.abilities = this.abilitiesOn ? loadAbilityCatalog() : NO_ABILITIES;
+    // One catalog spanning both teams' agents (A's order, then B's extras; the default comp → as before).
+    const catalogAgents = [...new Set([...compAgents("A"), ...compAgents("B")])];
+    this.abilities = this.abilitiesOn ? loadAbilityCatalog(catalogAgents) : NO_ABILITIES;
     const abilityEffect = this.abilitiesOn ? (id: string): string | undefined => this.abilities[id]?.effectType : undefined;
     // Saver hunt defaults ON for a map on its OWN geometry and OFF on Ascent's (the default): the
     // hunt exists to pull the big-map save-round detonation over-shoot back toward VCT, and on
@@ -661,7 +681,8 @@ export class MatchEngine {
     this.policies = makeSimPolicies(this.sq, abilityEffect, this.spatial, this.tactics, config.plantTactics === true, config.midControl === true, config.informationLayer === true, config.ecoDefenseStack === true, saverHunt, config.utilityIntel === true, config.mapAwareRetake === true);
     this.playerIdsBySlot = { A: rosterPlayerIds(config.teamA.id, 5, ro.A), B: rosterPlayerIds(config.teamB.id, 5, ro.B) };
     this.matchId = `${config.teamA.id}-vs-${config.teamB.id}`;
-    const { crossfireMsPerBit, infoHalfLifeMs, formSigmaMax, damageCarryover, movingStopScale, peekerAdvantageMs, defuseHalfwayMs, ...policyTuning } = config.tuning ?? {};
+    // comp* keys are read by compChoiceFor, not by the policy
+    const { crossfireMsPerBit, infoHalfLifeMs, formSigmaMax, damageCarryover, movingStopScale, peekerAdvantageMs, defuseHalfwayMs, compFitWeight: _cf, compMetaWeight: _cm, compProvenWeight: _cp, compWinRateWeight: _cw, compTemperature: _ct, ...policyTuning } = config.tuning ?? {};
     this.policies.attack.setTuning(policyTuning);
     this.policies.defense.setTuning(policyTuning);
     this.simTuning = {
@@ -703,6 +724,38 @@ export class MatchEngine {
         this.opponentModels[slot] = model;
       }
     }
+  }
+
+  /**
+   * A team's comp for this map: the manager's MatchConfig.comps entry (as given), else with
+   * compSelection its own choice (comp-select.ts chooseComp — mastery × map meta, IGL softmax,
+   * deterministic per seed), else the fixed ASCENT_COMP.
+   */
+  private compChoiceFor(slot: TeamSlot): CompChoice {
+    const config = this.config;
+    const given = config.comps?.[slot];
+    if (given) return { agents: [...given], source: "manager" };
+    if (config.compSelection === true) {
+      const team = slot === "A" ? config.teamA : config.teamB;
+      const roster = config.rosters?.[slot];
+      const profiles = rosterProfiles(team.id, 5, roster);
+      const t = config.tuning ?? {};
+      const choice = chooseComp({
+        map: config.map,
+        mastery: rosterAgentMastery(team.id, 5, roster),
+        decisionMaking: profiles.reduce((s, p) => s + p.decisionMaking, 0) / Math.max(1, profiles.length),
+        seed: config.seed,
+        salt: slot,
+        tuning: { compFitWeight: t.compFitWeight, compMetaWeight: t.compMetaWeight, compProvenWeight: t.compProvenWeight, compWinRateWeight: t.compWinRateWeight, compTemperature: t.compTemperature },
+      });
+      if (choice) return choice;
+    }
+    return { agents: [...ASCENT_COMP], source: "default" };
+  }
+
+  /** The five agents each team fields this match (roster-seat order) and their source. */
+  get comps(): Readonly<Record<TeamSlot, CompChoice>> {
+    return this.compChoices;
   }
 
   /** Roster player ids by slot and roster index (null where a seat has no game-data player). */
@@ -1146,7 +1199,7 @@ export class MatchEngine {
             playerId: ids[i] ?? `${teamId}:${i + 1}`,
             teamId,
             teamSlot: slot,
-            agentId: COMP_LOADOUTS[i]!.agent,
+            agentId: this.compLoadoutsBySlot[slot][i]!.agent,
             creditsSpent: r.buys[slot].players[i]?.spent ?? 0,
           });
         }
@@ -1165,6 +1218,7 @@ export class MatchEngine {
       rounds: this.rounds,
       memory: this.memory,
       wentToOvertime: this.wentToOvertime,
+      comps: this.compChoices,
       ...(this.config.boxScore ? { boxScore: computeBoxScore(this.boxScoreRoundInputs()) } : {}),
     };
   }

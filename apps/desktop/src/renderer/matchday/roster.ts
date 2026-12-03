@@ -28,8 +28,10 @@ export function rosterPlayerIds(teamId: string | undefined, count = 5): string[]
 }
 
 /**
- * The agent each engine slot plays. Mirrors @pv/match-runner `ASCENT_COMP` (both teams field this
- * fixed comp; slot i plays agent i) — the comp is not exported to the app, so it is repeated here.
+ * The default agent each engine slot plays. Mirrors @pv/match-runner `ASCENT_COMP` (both teams field
+ * this fixed comp unless MatchConfig.compSelection / comps is set; slot i plays agent i). With either
+ * set, the engine reports each team's real comp (session state / run result `comps`) — pass it to
+ * agentOfSlot. TODO(ui follow-up): LiveMatch / CamStage3D / cards still read this constant.
  */
 export const COMP_SLUGS = ['omen', 'sova', 'kayo', 'killjoy', 'jett'] as const;
 
@@ -37,9 +39,13 @@ export interface SlotAgent { readonly name: string; readonly role: 'Duelist' | '
 const FALLBACK: Record<string, SlotAgent> = { kayo: { name: 'KAY/O', role: 'Initiator' } };
 const agentBySlug = new Map((agents as Array<{ slug: string; name: string; role: string }>).map((a) => [a.slug.replace(/[^a-z]/g, ''), a]));
 
-/** Agent name and role for engine slot 1..5 (name from game-data, never translated). */
-export function agentOfSlot(slot: number): SlotAgent | null {
-  const slug = COMP_SLUGS[slot - 1];
+/**
+ * Agent name and role for engine slot 1..5 (name from game-data, never translated). `comp` is the
+ * team's real comp for the map (engine state / result `comps[team]`, seat order = slot order —
+ * match-runner MatchConfig.compSelection / comps); omitted → the fixed comp.
+ */
+export function agentOfSlot(slot: number, comp: readonly string[] = COMP_SLUGS): SlotAgent | null {
+  const slug = comp[slot - 1]?.replace(/[^a-z]/g, '');
   if (!slug) return null;
   const a = agentBySlug.get(slug);
   if (a && /^(Duelist|Initiator|Controller|Sentinel)$/.test(a.role)) return { name: a.name, role: a.role as SlotAgent['role'] };
