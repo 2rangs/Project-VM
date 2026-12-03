@@ -406,6 +406,8 @@
 .mdx-chip.won { background: var(--mx-ally-deep); color: #eafffb; } .mdx-chip.lost { background: var(--mx-enemy-deep); color: #ffecee; }
 .mdx-chip.cur { border-color: var(--mx-ink); color: var(--mx-ink); height: 22px; }
 .mdx-chip.pistol { box-shadow: inset 0 -2px 0 var(--mx-sound); }
+/* a key round (shown under "key rounds only"): accent corner, once watched */
+.mdx-chip.key { clip-path: polygon(0 0, 100% 0, 100% 100%, 6px 100%, 0 calc(100% - 6px)); border-top-color: var(--mx-accent); }
 .mdx-scrubrow { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 8px; }
 .mdx-time { font-family: var(--mx-font); font-size: 13px; color: var(--mx-dim); font-variant-numeric: tabular-nums; text-align: center; }
 .mdx-scrub { position: relative; height: 18px; }

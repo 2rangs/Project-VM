@@ -409,10 +409,12 @@ test('timeline: dense engine samples are drawn exactly as recorded — no zone-c
 test('prefs: stored view preferences are validated field by field', () => {
   assert.deepEqual(parsePrefs(null), DEFAULT_PREFS);
   assert.deepEqual(parsePrefs('not json'), DEFAULT_PREFS);
-  assert.deepEqual(parsePrefs('{"mode":"cams","tempo":4,"belief":true,"detail":"key"}'), { mode: 'cams', tempo: 4, belief: true, detail: 'key' });
+  assert.deepEqual(parsePrefs('{"mode":"cams","tempo":4,"belief":true,"detail":"key","auto":false}'), { mode: 'cams', tempo: 4, belief: true, detail: 'key', auto: false });
   assert.deepEqual(parsePrefs('{"mode":"3d","tempo":3,"belief":"yes","detail":"nope"}'), DEFAULT_PREFS);
   assert.equal(DEFAULT_PREFS.tempo, 1, 'real time is the default');
-  assert.equal(DEFAULT_PREFS.detail, 'extended', 'extended detail is the default');
+  assert.equal(DEFAULT_PREFS.detail, 'rounds', 'key rounds only is the default (FM key highlights)');
+  assert.equal(DEFAULT_PREFS.auto, true, 'auto-advance between rounds is on by default');
+  assert.equal(parsePrefs('{"detail":"rounds"}').detail, 'rounds');
   assert.equal(parsePrefs('{"mode":"cams","tempo":"auto"}').tempo, 1, 'a stored highlights tempo falls back to real time');
   assert.equal(parsePrefs('{"tempo":0.5}').tempo, 0.5);
   assert.equal(parsePrefs('{"detail":"instant"}').detail, 'instant');
@@ -421,7 +423,7 @@ test('prefs: stored view preferences are validated field by field', () => {
 
 test('prefs: highlight detail defaults to the lightest level on a low graphics preset', async () => {
   const { suggestDetailForQuality } = await import('../../src/renderer/matchday/prefs.ts');
-  assert.equal(suggestDetailForQuality('low'), 'key', 'low-end machine starts on key highlights');
+  assert.equal(suggestDetailForQuality('low'), 'rounds', 'low-end machine starts on key rounds only');
   assert.equal(suggestDetailForQuality('medium'), DEFAULT_PREFS.detail);
   assert.equal(suggestDetailForQuality('high'), DEFAULT_PREFS.detail);
   assert.equal(suggestDetailForQuality(null), DEFAULT_PREFS.detail, 'no preset → normal default');

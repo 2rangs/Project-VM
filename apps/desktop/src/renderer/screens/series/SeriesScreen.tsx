@@ -18,6 +18,8 @@ import { MatchDayScreen } from '../MatchDayScreen.tsx';
 import { VetoBoard } from './VetoBoard.tsx';
 import './series.css';
 import { LoadingScreen } from '../../loading/Loading.tsx'; // [loading]
+import { loadPrefs } from '../../matchday/prefs.ts';
+import { mapWatchMinutes } from '../../matchday/pacing.ts';
 
 /** Pause before each AI veto step, so its choice is seen as it happens. */
 const AI_REVEAL_MS = Number((globalThis as { PV_VETO_REVEAL_MS?: number }).PV_VETO_REVEAL_MS ?? 900);
@@ -168,14 +170,24 @@ export function SeriesScreen({ ctx, fixture }: { ctx: ScreenCtx; fixture?: Caree
     await ser.refresh();
   }
   /** Play the next map in one go without opening Match Day. */
-  async function quickGame() {
+  async function quickGame(map?: string): Promise<boolean> {
     setQuickBusy(true); setQuickError(null);
+    let ok = true;
     try {
-      const res = await bridge.runSimulation({ mapId: view?.nextGame?.map ?? 'ascent', seed, rounds: 13, seriesGame: true }, () => {});
+      const res = await bridge.runSimulation({ mapId: map ?? view?.nextGame?.map ?? 'ascent', seed, rounds: 13, seriesGame: true }, () => {});
       ctx.setReplay(res.replay as Replay);
-    } catch (e) { setQuickError((e as Error).message); }
+    } catch (e) { setQuickError((e as Error).message); ok = false; }
     await ser.refresh();
     setQuickBusy(false);
+    return ok;
+  }
+  /** Quick-sim every remaining map (FM's "result only" for the rest of the series); stops on an error. */
+  async function quickRest() {
+    for (let i = 0; i < 5; i++) {
+      const v = (await bridge.seriesCmd({ cmd: 'view' })).view;
+      if (!v || v.phase !== 'playing' || !v.nextGame) break;
+      if (!(await quickGame(v.nextGame.map))) break;
+    }
   }
 
   if (runtime !== 'electron') return <div className="ser-wrap"><div className="md-empty muted">{t('ser.needElectron')}</div></div>;
@@ -290,6 +302,8 @@ export function SeriesScreen({ ctx, fixture }: { ctx: ScreenCtx; fixture?: Caree
               </div>
               <button className="md-run" onClick={() => setInGame(true)} disabled={ser.busy || quickBusy} data-testid="series-open-game">{t('ser.next.open')}</button>
               <button className="ord-cancel" onClick={() => void quickGame()} disabled={ser.busy || quickBusy} data-testid="series-quick-game">{quickBusy ? t('ser.next.quickBusy') : t('ser.next.quick')}</button>
+              <button className="ord-cancel" onClick={() => void quickRest()} disabled={ser.busy || quickBusy} data-testid="series-quick-rest">{t('ser.next.quickRest')}</button>
+              <span className="muted small" data-testid="series-estimate">{t('ser.next.estimate', { min: Math.round(mapWatchMinutes(loadPrefs())) })}</span>
             </div>
           )}
           {view.phase === 'finished' && view.winner && (

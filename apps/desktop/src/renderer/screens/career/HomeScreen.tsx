@@ -4,7 +4,8 @@
 import { useLang } from '../../i18n/index.tsx';
 import { Flag } from '../../ui.tsx';
 import { continueGame, useCareer } from '../../career/session.ts';
-import { CIRCUIT_MODEL, dayAgenda, eventOf, groupStandings, GROUPS, INTL_EVENTS, nextUserFixture, regionRanking, scoutedAbility, startingFive, type CareerState } from '../../career/world.ts';
+import { CIRCUIT_MODEL, dayAgenda, eventOf, groupStandings, GROUPS, INTL_EVENTS, nextUserFixture, regionRanking, rosterBlocked, scoutedAbility, startingFive, type CareerState } from '../../career/world.ts';
+import { DelegationCard, OffseasonCard, RosterLockBanner, StopBanner } from './LoopPanels.tsx';
 import { fixtureLabel, inboxText, opponentOf, teamName, userScore } from '../../career/view.ts';
 import { LoadingScreen } from '../../loading/Loading.tsx';
 import { Help } from '../../help/Help.tsx';
@@ -16,7 +17,8 @@ export function ContinueButton({ big }: { big?: boolean }) {
   if (!c) return null;
   const ag = dayAgenda(c);
   const busy = !!cs.busy;
-  const label = ag.userFixture ? t('home.continue.match') : ag.awaiting.length ? t('home.continue.answer') : t('app.continue');
+  const blocked = rosterBlocked(c);
+  const label = ag.userFixture ? t('home.continue.match') : ag.awaiting.length ? t('home.continue.answer') : blocked ? t('home.continue.roster') : t('app.continue');
   return (
     <button className={big ? 'md-run home-continue' : 'ctx-continue'} disabled={busy || !!ag.userFixture || ag.awaiting.length > 0}
       onClick={() => void continueGame()} data-testid={big ? 'home-continue' : 'continue'} title={label}>
@@ -134,9 +136,12 @@ export function HomeScreen({ go, openMatch, onTutorial }: { go: (route: string) 
           <button className="md-run" onClick={() => go('inbox')} data-testid="home-go-inbox">{t('home.goInbox')}</button>
         </div>
       )}
+      <RosterLockBanner go={go} />
+      {!ag.userFixture && ag.awaiting.length === 0 && <StopBanner go={go} />}
       {ag.seasonEnd && <div className="home-matchday" data-testid="home-season-end"><b>{t('home.seasonEnd', { season: c.season.season })}</b><span className="small muted">{t('home.seasonEndHint')}</span></div>}
 
       <div className="home-grid">
+        <OffseasonCard c={c} />
         <section className="md-card" data-testid="home-next">
           <h3>{t('home.next')}</h3>
           {next && opp !== undefined ? (
@@ -184,6 +189,8 @@ export function HomeScreen({ go, openMatch, onTutorial }: { go: (route: string) 
           })}
           <button className="ord-cancel mt" onClick={() => go('inbox')}>{t('nav.inbox')} →</button>
         </section>
+
+        <DelegationCard c={c} />
       </div>
     </div>
   );

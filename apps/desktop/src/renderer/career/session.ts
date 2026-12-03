@@ -13,6 +13,7 @@ import {
   recordResult, serializeCareer, setMapRecords, usesEngine, SIM_DEPTHS, type BatchSimulator, type CareerState, type ContinueResult, type Outcome,
   type SeriesOutcome, type SeriesRequest, type SimDepth, type DifficultyId,
   mediaOf, interactMut, promiseMut, type InteractKind, type InteractResult, type InteractError, type PromiseKind, type PlayerPromise, type PromiseError,
+  fillRosterMut, setStopPolicy, type StopKind, type StopPolicy,
 } from './world.ts';
 import { FIXTURES } from './fixtures.ts';
 import teamMaps from '../../data/team_maps.json';
@@ -160,7 +161,7 @@ const depthBatch = (depth: SimDepth): BatchSimulator => async (reqs, career) => 
 export async function continueGame(): Promise<ContinueResult | null> {
   const career = snap.career;
   if (!career || snap.busy) return null;
-  notify({ busy: { kind: 'continue', date: career.date }, error: null, notice: null });
+  notify({ busy: { kind: 'continue', date: career.date }, error: null, notice: null, lastStop: null });
   const sim = runtime === 'electron' && simDepth() !== 'quick' ? depthBatch(simDepth()) : quickBatch;
   try {
     const res = await continueCareer(career, sim, {
@@ -199,6 +200,26 @@ export function answer(itemId: string, option: string): void {
   answerInbox(snap.career, itemId, option);
   notify();
   void writeSlot();
+}
+
+/** Staff responsibilities (career/loop.ts): what a kind of report does to Continue. Saved with the career. */
+export function setDelegation(kind: StopKind, policy: StopPolicy): void {
+  if (!snap.career) return;
+  setStopPolicy(snap.career, kind, policy);
+  notify();
+  void writeSlot();
+}
+
+/** Roster lock with fewer than five: the director signs free agents (once; Continue then goes on). */
+export function directorFillRoster(): string[] {
+  const c = snap.career;
+  if (!c) return [];
+  const signed = fillRosterMut(c);
+  drainClubOutbox(c);
+  syncClubInbox(c);
+  notify({ lastStop: null });
+  void writeSlot();
+  return signed;
 }
 
 export function readItem(itemId: string): void {

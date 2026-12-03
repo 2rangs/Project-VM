@@ -25,7 +25,7 @@ import { computeFrame, type Frame } from '../../matchday/frame.ts';
 import { navDebugAt, type NavDebugFrame } from '../../matchday/navdebug.ts';
 import { eventJump, formatClock } from '../../matchday/monitor.ts';
 import { loadPrefs, savePrefs, type MatchPrefs } from '../../matchday/prefs.ts';
-import { roundPlayWindows } from '../../matchday/highlights.ts';
+import { autoAdvanceDelay, planWindows } from '../../matchday/highlights.ts';
 import { swingMoments, teamWinProb } from '../../matchday/winprob.ts';
 import { rosterHandles, COMP_SLUGS } from '../../matchday/roster.ts';
 import { usePlayback } from '../../matchday/usePlayback.ts';
@@ -116,14 +116,23 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
   const [toast, setToast] = useState<string | null>(null);
   const [mapOk, setMapOk] = useState<boolean | null>(null);
   const [showGraph, setShowGraph] = useState(false); // developer: navigation debug overlay (never on by default, not persisted)
-  const update = useCallback((patch: Partial<MatchPrefs>) => setPrefs((p) => { const n = { ...p, ...patch }; savePrefs(n); return n; }), []);
+  // `auto` is owned by the match-day screen (it may have changed since mount): keep the stored value.
+  const update = useCallback((patch: Partial<MatchPrefs>) => setPrefs((p) => { const n = { ...p, ...patch, auto: patch.auto ?? loadPrefs().auto }; savePrefs(n); return n; }), []);
 
   const tl = useMemo(() => (replay ? buildTimeline(replay, match, nav) : EMPTY), [replay, match]);
   // Highlight plan (관전 상세도): 'full' plays the whole round; the others play only chosen windows
   // and the playback clock skips the dead time between them. A ref so usePlayback reads the live level.
   const detailRef = useRef(prefs.detail);
   detailRef.current = prefs.detail;
-  const plan = useCallback((r: RoundTimeline) => (detailRef.current === 'full' ? null : roundPlayWindows(r, detailRef.current)), []);
+  // The 'rounds' level (key rounds only) needs the map's earlier rounds (score, streak): read them from a ref.
+  const roundsRef = useRef<readonly RoundTimeline[]>([]);
+  roundsRef.current = tl.rounds;
+  const plan = useCallback((r: RoundTimeline) => {
+    if (detailRef.current === 'full') return null;
+    const rs = roundsRef.current;
+    const i = rs.indexOf(r);
+    return planWindows(i >= 0 ? rs : [r], i >= 0 ? i : 0, detailRef.current);
+  }, []);
   const playback = usePlayback(tl, prefs.tempo, gfx.fpsCap, undefined, plan);
   const { seek } = playback;
 
@@ -187,9 +196,9 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
       const next = tl.rounds[idx + 1];
       if (next) seek(next.buyStartMs, { play: true });
       else if (session && !finished && !session.busy && !session.ordersOpen) session.onNext();
-    }, 1800);
+    }, idx >= 0 ? autoAdvanceDelay(tl.rounds, idx, prefs.detail) : 1800);
     return () => clearTimeout(id);
-  }, [autoPlay, over, playback.playing, idx, tl, session, finished, seek]);
+  }, [autoPlay, over, playback.playing, idx, tl, session, finished, seek, prefs.detail]);
   // Session start with auto-play on and nothing played yet.
   useEffect(() => {
     if (!autoPlay || !session || tl.rounds.length > 0 || session.busy || session.ordersOpen || finished) return;
