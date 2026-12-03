@@ -17,6 +17,13 @@ export function StartMenu({ onNewCareer, onQuickMatch }: { onNewCareer: () => vo
   const [panel, setPanel] = useState<'main' | 'load' | 'settings'>('main');
   const refresh = () => { bridge.saveList().then(setSlots).catch(() => setSlots([])); };
   useEffect(refresh, []);
+  // Warm the user's installed model pack while the menu is up (parsed once per app run, then shared by
+  // every match), so starting a match never waits on the models. Idle-timed so the menu paints first.
+  useEffect(() => {
+    if (!gfx.config.cams3d) return;
+    const id = setTimeout(() => { void import('../matchday/pack-preload.ts').then((m) => m.preloadPackForMatch(gfx.quality)).catch(() => undefined); }, 1200);
+    return () => clearTimeout(id);
+  }, [gfx.config.cams3d, gfx.quality]);
 
   const latest = (slots ?? []).filter((s) => s.meta).sort((a, b) => (b.meta!.savedAt < a.meta!.savedAt ? -1 : 1))[0] ?? null;
   const open = async (slot: SaveSlot) => { await loadCareer(slot); };
