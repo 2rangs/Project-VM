@@ -49,6 +49,7 @@ import { applyTeamwork, type TeamworkEntry } from "./teamwork.js";
 import { chooseMoveMode, withinEarshot, type MoveIntent } from "./movement.js";
 import { BASE_FAKE_RATE, NO_EVIDENCE, rotationCount, updateHitBelief, type HitBelief, type SiteEvidence } from "./hit-belief.js";
 import { planUtility } from "./utility.js";
+import { chooseStrategyByUtility, DEFAULT_IGL_TUNING, newScout, observeScout, StyleMemory, type IglTuning, type RoundScout, type SiteL, type StrategyChoice, type StrategyInputs } from "./igl-utility.js";
 
 
 /** A gun whose full damage ends this close (metres) fights up close: the shotguns (7–10 m). */
@@ -219,7 +220,7 @@ const ATTACK_FALLBACK_ZONE = "attacker-spawn";
  * Pre-match tunables of the decision formulas. Every field has a calibrated default
  * (DEFAULT_POLICY_TUNING); a match may override any subset (MatchConfig.tuning).
  */
-export interface PolicyTuning {
+export interface PolicyTuning extends IglTuning {
   /** Throw hazard λ₀: neutral-profile throws per second of holding a post-plant posture. */
   readonly throwRatePerSec: number;
   /** Throw hazard β: profile sensitivity (each +0.1 of z multiplies the rate by e^(β/10)). */
@@ -253,6 +254,8 @@ export const DEFAULT_POLICY_TUNING: PolicyTuning = {
   attackSaveMinWinChance: 0.09,
   heroMinWinChance: 0.08,
   saveMinWeaponValue: 1900,
+  // IGL utility (igl-utility.ts; read only when the team's strategy inputs are set — MatchConfig.iglUtility)
+  ...DEFAULT_IGL_TUNING,
 };
 
 /** Aggression at/above which a lone defender plays for the hero clutch. */
@@ -329,6 +332,8 @@ export interface PlanSummary {
   readonly retake?: RetakeDecision;
   /** What the team did about mid and how it believed mid stood (null: no mid on the map, or mid control off). */
   readonly mid?: MidDecision | null;
+  /** IGL utility (MatchConfig.iglUtility): the opening call's candidates, their utilities and why. */
+  readonly choice?: StrategyChoice;
 }
 
 /** A team's mid play for one round: the call, the players sent, and its own running estimate of control. */
@@ -394,6 +399,10 @@ interface StandingPlan {
   shownSite: string | null;
   /** Mid play of the round (null: no mid on the map, or mid control off). */
   mid: MidRound | null;
+  /** IGL utility: the team that played the plan, its opening choice and what its players saw of the opponent. */
+  teamId?: string;
+  choice?: StrategyChoice | null;
+  scout?: RoundScout | null;
   decidedAtMs: number;
   lastSeenClockMs: number;
   readonly revisions: Array<{ atMs: number; from: string; to: string; reason: string }>;
@@ -541,6 +550,10 @@ export class TeamDecisionPolicy implements DecisionPolicy {
   private tuning: PolicyTuning = DEFAULT_POLICY_TUNING;
   /** What this team has learned about the opponent in earlier rounds (null = no memory). */
   private opponentRead: OpponentRead | undefined;
+  /** IGL utility inputs of the team playing this side (null: the legacy weighted call — MatchConfig.iglUtility off). */
+  private strategyInputs: StrategyInputs | null = null;
+  /** IGL utility: each team's memory of the opponent's style and its own calls (keyed by team id; this side only). */
+  private readonly styleMemory = new Map<string, StyleMemory>();
   /** The standing plan for the round in progress. */
   private plan: StandingPlan | null = null;
   /** The most recent utility-intel hypothesis this side formed (for the trace / desktop panel). */
@@ -640,6 +653,47 @@ export class TeamDecisionPolicy implements DecisionPolicy {
   }
 
   /**
+   * IGL utility (igl-utility.ts, MatchConfig.iglUtility): the inputs of the team playing this side
+   * this round — manager tactical, playbook, map mastery. Non-null turns the utility-based opening
+   * call on for that team; null (the default) keeps the legacy weighted draw, byte-identical.
+   */
+  setStrategyInputs(inputs: StrategyInputs | null): void {
+    this.strategyInputs = inputs;
+  }
+
+  private memoryOf(teamId: string): StyleMemory {
+    let m = this.styleMemory.get(teamId);
+    if (!m) { m = new StyleMemory(); this.styleMemory.set(teamId, m); }
+    return m;
+  }
+
+  /** The IGL: the teammate with the best call quality (the information layer's caller rule), and its read attributes. */
+  private iglRead(view: PolicyView): { playerId: string | null; decisionMaking: number; callQuality: number; awareness: number } {
+    const mates = view.teammates.filter((p) => p.alive);
+    const dm = (p: (typeof mates)[number]) => profileFor(p.id, this.profiles).decisionMaking;
+    const cq = (p: (typeof mates)[number]) => this.infoProfiles?.get(String(p.id))?.callQuality ?? dm(p);
+    const igl = mates.slice().sort((a, b) => cq(b) - cq(a) || (String(a.id) < String(b.id) ? -1 : 1))[0];
+    if (!igl) return { playerId: null, decisionMaking: 0.5, callQuality: 0.5, awareness: 0.5 };
+    return { playerId: String(igl.id), decisionMaking: dm(igl), callQuality: cq(igl), awareness: this.infoProfiles?.get(String(igl.id))?.awareness ?? 0.5 };
+  }
+
+  /** The utility-based opening call (strategyInputs set). The spike planted → retake, as before. */
+  private utilityOpening(view: PolicyView, rng: RandomSource): { strategy: TeamStrategy; choice: StrategyChoice | null } {
+    if (view.side === "defense" && view.spike.phase === "planted") return { strategy: "retake", choice: null };
+    const bias = enemySiteBias(view, this.spatial);
+    const sites = this.siteLetters().filter((l): l is SiteL => l === "A" || l === "B" || l === "C");
+    const hint = this.utilityHint(view);
+    const choice = chooseStrategyByUtility({
+      view, sites: sites.length > 0 ? sites : ["A", "B"], bias, ...(this.opponentRead ? { read: this.opponentRead } : {}),
+      memory: this.memoryOf(String(view.teamId)), igl: this.iglRead(view), inputs: this.strategyInputs ?? {}, tuning: this.tuning,
+      eco: isEco(view), partial: isPartialBuy(view),
+      ...(this.midEnabled() ? { midWeight: midCallWeight(this.options.tactics?.midArea) } : {}),
+      ...(hint ? { boosts: hint.boosts } : {}),
+    }, rng);
+    return { strategy: choice.chosen, choice };
+  }
+
+  /**
    * Bind the plan's call to something executable: the site the attack will actually plant on, and
    * for a fake the site it shows first. Without this the call was only a label — the carrier went
    * to the nearest site whatever the plan said. A call that names a site (A/B execute, fake) fixes
@@ -694,6 +748,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
       ...(this.postPlant && this.postPlant.contextId === p.contextId ? { postPlant: this.postPlant.decision } : {}),
       ...(this.retake && this.retake.contextId === p.contextId ? { retake: this.retake.decision } : {}),
       ...(p.mid ? { mid: this.midDecision(p) } : {}),
+      ...(p.choice ? { choice: p.choice } : {}),
     } : null;
   }
 
@@ -758,13 +813,18 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     // before, the order only relabelled a plan bound to the IGL's own call. No order → unchanged.
     // Only for orders that ask for it (asOpening) — other orders keep the old relabel-only behaviour.
     const forced = this.order?.asOpening ? this.order.strategy : undefined;
-    const opening = forced && strategySide(forced) === view.side ? forced : selectStrategy(view, this.spatial, rng, this.opponentRead, this.siteLetters(), this.midEnabled() ? midCallWeight(this.options.tactics?.midArea) : undefined, this.utilityHint(view));
+    // IGL utility: the previous round on this side is over — fold what its team's players saw of the opponent.
+    if (p?.scout && p.teamId) this.memoryOf(p.teamId).fold(p.scout);
+    const isForced = !!forced && strategySide(forced) === view.side;
+    const utility = this.strategyInputs !== null && !isForced ? this.utilityOpening(view, rng) : null;
+    const opening = isForced ? forced! : utility ? utility.strategy : selectStrategy(view, this.spatial, rng, this.opponentRead, this.siteLetters(), this.midEnabled() ? midCallWeight(this.options.tactics?.midArea) : undefined, this.utilityHint(view));
     this.plan = {
       contextId: view.contextId, side: view.side, opening, strategy: opening,
       objective: null, feint: null, executeGo: false, uncommitted: false, slowSide: null, savedFrom: null, chasers: new Set<string>(),
       showers: null, patrolLeg: new Map(), heard: [], home: new Map(), rotation: { site: null, ids: [], changedAtMs: view.timeRemainingMs },
       rotations: [], rotated: new Set<string>(), belief: null, evidence: {}, shownSite: null, mid: null,
       decidedAtMs: view.timeRemainingMs, lastSeenClockMs: view.timeRemainingMs, revisions: [],
+      ...(this.strategyInputs !== null ? { teamId: String(view.teamId), choice: utility?.choice ?? null, scout: newScout(view.side === "attack" ? "attack" : "defense", view.timeRemainingMs) } : {}),
     };
     this.bindObjective(view, this.plan, rng);
     return this.plan;
@@ -2824,6 +2884,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     // The plan persists across decisions: the opening call is made ONCE per round (not re-drawn
     // every 500ms) and then only changes when new information justifies it (reconsider).
     const plan = this.currentPlan(view, rng);
+    if (plan.scout) observeScout(plan.scout, view, this.spatial);
     this.updateMid(view, plan, rng);
     this.midOpen = view.side === "attack" && !!plan.mid && !plan.mid.abandoned && this.midOwn(plan) >= DEFAULT_MID_CONTROL_TUNING.holdThreshold;
     const opening = plan.opening;

@@ -15,7 +15,7 @@ import { createEngine, deriveMapTactics, type MapTactics, type MapTacticsOverrid
 import { buildCatalog, type WeaponSpec } from "@pv/combat-engine";
 import type { AbilityCatalog } from "@pv/ability-engine";
 import { plantSpotAt, plantSpotsOf, type Side, type DecisionPolicy as SimDecisionPolicy } from "@pv/round-simulator";
-import { TeamDecisionPolicy, type OpponentRead, type PlanSummary, type PolicyOrder, type PolicyTuning } from "@pv/team-engine";
+import { TeamDecisionPolicy, type OpponentRead, type PlanSummary, type PolicyOrder, type PolicyTuning, type StrategyInputs } from "@pv/team-engine";
 import { buildBeliefState, type CommsLedger, type InfoProfile, type InformationTrace } from "@pv/decision-engine";
 import { spatialQueryFromEngine } from "@pv/integration-adapters";
 import { spikeBlastRadiusUnits, weaponPrice } from "@pv/game-rules";
@@ -208,6 +208,10 @@ export class WrappedTeamPolicy implements DecisionPolicy {
   }
   setTuning(tuning: Partial<PolicyTuning> | null): void {
     this.inner.setTuning(tuning);
+  }
+  /** IGL utility inputs of the team on this side (TeamDecisionPolicy.setStrategyInputs; null = legacy call). */
+  setStrategyInputs(inputs: StrategyInputs | null): void {
+    this.inner.setStrategyInputs(inputs);
   }
   setThrowFloors(floors: ReadonlyMap<string, number> | null): void {
     this.inner.setThrowFloors(floors);
