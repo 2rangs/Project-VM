@@ -15,6 +15,7 @@ import {
   buildIntel, playerViewAt, teamIntelAt, PERCEPTION, type IntelSound, type IntelTrack, type PlayerView, type TeamIntel,
 } from './visibility.ts';
 import { killsUpTo, monitorStatusAt, situationAt, type MonitorStatus, type Situation } from './monitor.ts';
+import { blindHeld } from './blind.ts';
 
 export interface FrameUnit {
   readonly id: string;
@@ -27,7 +28,7 @@ export interface FrameUnit {
   readonly kills: number;
   /** What the player is looking at (sim gaze model), or null when the engine does not record it. */
   readonly gaze: 'enemy' | 'threat' | 'hold' | 'route' | null;
-  /** Blinded by a flash this tick (engine sight only). */
+  /** Blinded by a flash this tick: the engine's sight record, or a recorded flash that names this player. */
   readonly blind: boolean;
 }
 
@@ -92,7 +93,7 @@ export function computeFrame(replay: Replay, tl: MatchTimeline, nav: NavModel, t
     view: engineSight ? engineView(round, p, t, nav, intel, engineSight.sees[p.id] ?? []) : playerViewAt(nav, round, p.id, t, intel),
     kills: tally.get(p.id) ?? 0,
     gaze: engineSight?.gaze[p.id] ?? null,
-    blind: !!engineSight?.blind.includes(p.id),
+    blind: !!engineSight?.blind.includes(p.id) || blindHeld(round.abilities, p.id, t),
   }));
 
   const seenBy = new Map<string, string[]>();

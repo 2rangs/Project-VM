@@ -16,13 +16,16 @@ import type { Frame } from '../../matchday/frame.ts';
 import { EYE_HEIGHT_M, firstPersonPose, toScene, type Blockout } from '../../matchday/world3d.ts';
 import { HeadingSmoother } from '../../matchday/heading.ts';
 import {
-  FirstPersonRig, abilityKindOf, animInputFor, applyMapLighting, buildAbilityProp, buildOperator, buildSpike, buildWeapon, drawCallsOf, poseOperator, pulseSpike,
-  roleForSlot, selectAnimState, setOperatorWeapon, updateAbilityProp, weaponClassOf,
+  FirstPersonRig, abilityKindOf, animInputFor, applyMapLighting, buildOperator, buildSpike, buildWeapon, drawCallsOf, poseOperator, pulseSpike,
+  roleForSlot, selectAnimState, setOperatorWeapon, weaponClassOf,
   type AbilityKind, type AnimState, type Operator, type ProceduralDetail, type Role, type WeaponClass,
 } from './models.ts';
 import { ModelRegistry, proceduralDetailFor, type GraphicsQuality } from './models-registry.ts';
 import { resolveAbility } from './ability-data-bundle.ts';
-import { styleFor } from './ability-data.ts';
+import { abilityVisual, type AbilityVisual } from './ability-visual.ts';
+import { AbilityFx, BlindOverlay, warmFxObjects } from './ability-fx3d.ts';
+import { blindAt, revealsAt, BLIND_TAIL_MS, type BlindState } from '../../matchday/blind.ts';
+import { displayPos, type AbilityUse } from '../../matchday/timeline.ts';
 import { IconAtlas, FigureOverlay, type IconProvider } from './overlays.ts';
 import { packSource, packAnimClips, usePackCache, loadedPackSources } from './pack-preload.ts';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -98,6 +101,8 @@ export interface CamPerf {
 }
 
 const BG = 0x0b131b;
+/** The utility mix the perf probe lays out (smokes of several agents, walls, mollies — the "6+ utility" case). */
+const PROBE_MIX = ['omen:Ability2', 'viper:Ability2', 'astra:Ability2', 'harbor:Ability2', 'jett:Grenade', 'brimstone:Ability1', 'clove:Ability2', 'brimstone:Ability2', 'sage:Grenade', 'phoenix:Ability1'];
 
 /** Beyond this the in-game map's small props are not drawn (ingame-map3d.ts tags them userData.detail). */
 const DETAIL_DRAW_M = 28;
@@ -288,7 +293,15 @@ export class CamStage3D {
   private packSpike: THREE.Group | null = null;   // planted spike, pack model (null → procedural `spike`)
   private carriedSpike: THREE.Group | null = null; // carried spike (pack model, else procedural)
   private mapId = 'ascent';
-  private readonly abilityProps = new Map<string, { g: THREE.Group; seen: number; pack?: boolean }>();
+  private readonly abilityProps = new Map<string, { fx: AbilityFx; seen: number }>();
+  /** Resolved visuals and the enemy utility our team has seen, for the current round. */
+  private readonly utilVis = new Map<string, AbilityVisual>();
+  private readonly revealedUtil = new Set<string>();
+  private utilRound = -1;
+  /** Per-monitor flash white-out pass, and a dev override that blinds the focused monitor (screenshots). */
+  private readonly blindFx = new BlindOverlay();
+  private debugBlind: { startPerf: number; holdMs: number; agent: string } | null = null;
+  private lastRoundAbilities: readonly AbilityUse[] | undefined;
   /** Cached tinted sprite materials for the real per-skill ability icons (valorant-api), keyed by
    *  (agent, slot, colour) so repeated utility never churns textures. Cleared on provider swap / destroy. */
   private readonly abilityBadgeMats = new Map<string, THREE.SpriteMaterial>();
@@ -722,6 +735,7 @@ export class CamStage3D {
     disposeScene(this.fpPackScene);
     for (const p of this.packProps.values()) p.dispose(); this.packProps.clear();
     for (const m of this.abilityBadgeMats.values()) { m.map?.dispose(); m.dispose(); } this.abilityBadgeMats.clear();
+    this.abilityProps.clear(); this.blindFx.dispose();
     this.renderer?.dispose();
     this.renderer?.domElement.remove();
     this.renderer = null;
@@ -874,9 +888,13 @@ export class CamStage3D {
     renderer.setViewport(0, 0, 1, 1); renderer.setScissor(0, 0, 1, 1);
     this.camera.aspect = 1; this.camera.updateProjectionMatrix();
     this.spike.visible = true;
-    const warm = (['smoke', 'wall', 'area', 'flash', 'orb'] as const).map((k) => { const g = buildAbilityProp(k, C.ally); g.position.copy(this.camera.position); this.scene.add(g); return g; });
+    // every ability-effect program (smoke / wall / field / pulse / flash) compiles now, not on first use
+    const warm = warmFxObjects(this.detail === 'high' ? 'high' : 'medium');
+    for (const f of warm) { f.group.position.copy(this.camera.position); f.group.frustumCulled = false; f.group.traverse((o) => { o.frustumCulled = false; }); this.scene.add(f.group); }
     renderer.render(this.scene, this.camera);
-    for (const g of warm) { this.scene.remove(g); g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).dispose(); }); }
+    for (const f of warm) f.dispose();
+    const b = this.blindFx; b.set({ level: 1, phase: 'hold', rays: 1, pop: null, agent: '', ageMs: 0, holdMs: 1 }, this.camera, 1, 0);
+    renderer.render(b.scene, b.camera);
     this.spike.visible = false;
     renderer.render(this.fp.scene, this.fp.camera);
     renderer.setScissorTest(false);
@@ -954,7 +972,7 @@ export class CamStage3D {
     }
     this.blank = false;
     const now = performance.now();
-    const sig = `${frame?.tMs ?? -1}|${views.map((v) => `${v.key}:${Math.round(v.x)},${Math.round(v.y)},${Math.round(v.w)},${Math.round(v.h)}:${v.followId}`).join('|')}|${this.perf.map}`;
+    const sig = `${frame?.tMs ?? -1}|${this.debugBlind || this.debugRevealUntil > now ? Math.round(now / 16) : ''}|${views.map((v) => `${v.key}:${Math.round(v.x)},${Math.round(v.y)},${Math.round(v.w)},${Math.round(v.h)}:${v.followId}`).join('|')}|${this.perf.map}`;
     if (sig === this.lastSig) return true;
     // a broadcast wall: never more than 60 redraws a second, whatever the display's refresh
     if (now - this.lastRender < 1000 / Math.min(CAMS_MAX_FPS, Math.max(1, this.cfg.fpsCap)) - 1) return false;
@@ -1033,6 +1051,25 @@ export class CamStage3D {
       fig.animate(selectAnimState(animInputFor(round, { id: e.id, deathMs: null }, { alive: true, moving: false, moveMode: null }, t, cls, abilityBy.get(e.id))), t, e.slot);
       enemyBy.set(e.id, { fig, seenBy: e.seenBy });
     }
+    // Enemies our recon revealed (bolt / drone / haunt / knife): drawn on every monitor of ours as a
+    // highlighted silhouette through walls, where they are now, for the reveal's length.
+    const revealed: Array<{ fig: Figure; pos: Vec3; left: number; life: number }> = [];
+    const reveals = revealsAt(round.abilities, new Set(frame.units.map((u) => u.id)), t);
+    if (this.debugRevealUntil > now) { // dev / screenshot: as if a recon bolt caught every living enemy
+      for (const p of round.players) if (p.team !== frame.team && !reveals.has(p.id)) reveals.set(p.id, { leftMs: this.debugRevealUntil - now, lifeMs: 3000, from: null });
+    }
+    for (const [id, rv] of reveals) {
+      const p = round.players.find((x) => x.id === id);
+      if (!p || (p.deathMs != null && p.deathMs <= t)) continue;
+      const fig = this.enemies[p.slot - 1]; if (!fig) continue;
+      const pos = displayPos(p, t);
+      if (!enemyBy.has(id)) {
+        const cls = gunOf(foe, p.slot);
+        fig.setWeapon(cls); fig.setDead(false);
+        fig.animate(selectAnimState(animInputFor(round, { id, deathMs: null }, { alive: true, moving: false, moveMode: null }, t, cls, abilityBy.get(id))), t, p.slot);
+      }
+      revealed.push({ fig, pos, left: rv.leftMs, life: rv.lifeMs });
+    }
     const { plant } = frame.round;
     const sp = frame.situation.spike;
     this.syncSpikeModels(); // swap to the pack's spike prop when it has one (planted + carried)
@@ -1066,6 +1103,9 @@ export class CamStage3D {
       }
     }
     this.updateAbilities(frame, t);
+    this.lastRoundAbilities = round.abilities;
+    const bigView = views.reduce((a, b) => (b.w * b.h > a.w * a.h ? b : a));
+    this.updateShowcase(frame.units.find((u) => u.id === bigView.followId) ?? null);
 
     renderer.setScissorTest(true);
     for (const view of views) {
@@ -1120,6 +1160,7 @@ export class CamStage3D {
       renderer.clear();
       if (this.glb?.userData.details) cullDetail(this.glb, this.camera.position);
       renderer.render(this.scene, this.camera);
+      if (revealed.length) this.renderReveals(renderer, revealed, enemyBy, me.id, eye.position, t);
       // first-person view model on top (own depth range) — the followed player's agent's pack arms
       // when the pack has them for that agent, else our procedural arms.
       const mine = states.get(me.id);
@@ -1143,6 +1184,13 @@ export class CamStage3D {
         this.fp.camera.aspect = view.w / view.h; this.fp.camera.updateProjectionMatrix();
         renderer.render(this.fp.scene, this.fp.camera);
       }
+      // a flashed player's own monitor whites out (teammates only see the pop in the world): one
+      // full-screen quad inside this monitor's scissor, held for the engine's blind, then clearing
+      const bl = this.blindFor(me.id, me.facingRad, me.pose.pos, t, view === bigView);
+      if (bl && bl.level > 0.004) {
+        this.blindFx.set(bl, this.camera, view.w / view.h, t / 1000);
+        renderer.render(this.blindFx.scene, this.blindFx.camera);
+      }
       this.perf.views += 1;
     }
     this.sample(performance.now() - now, renderer);
@@ -1150,57 +1198,121 @@ export class CamStage3D {
   }
 
   /**
-   * Placeholders for abilities in use: one pooled group per use, shown for its lifetime (ABILITY_LIFE_MS) at the
-   * position the engine reported. Our own team's are always drawn; an enemy's only while that player is in view,
-   * so utility never gives away what the team has not seen.
+   * The reveal pass: revealed enemies drawn again, alone (layer 1), with one flat highlight material that
+   * ignores depth — the game's red silhouette through walls. Only their figures are submitted, so the pass
+   * costs a few draw calls and only runs while a reveal is live.
+   */
+  private renderReveals(renderer: THREE.WebGLRenderer, revealed: ReadonlyArray<{ fig: Figure; pos: Vec3; left: number; life: number }>, enemyBy: ReadonlyMap<string, { fig: Figure; seenBy: readonly string[] }>, meId: string, eye: { x: number; z: number }, t: number): void {
+    const was = new Map<Figure, boolean>();
+    for (const e of this.enemies) { was.set(e, e.group.visible); e.group.visible = false; }
+    let fade = 0;
+    for (const r of revealed) {
+      const seenHere = [...enemyBy.values()].some((e) => e.fig === r.fig && e.seenBy.includes(meId));
+      if (!seenHere) { const s = toScene(r.pos); r.fig.place(s.x, this.groundY(r.pos), s.z, eye.x - s.x, eye.z - s.z); }
+      r.fig.group.visible = true;
+      r.fig.group.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.layers.enable(1); }); // bodies only, not the name sprite
+      fade = Math.max(fade, Math.min(1, r.left / 400, (r.life - r.left) / 120));
+    }
+    const m = this.revealMat;
+    m.opacity = (0.5 + 0.2 * Math.sin(t / 90)) * fade; // the game's pulsing highlight, out over the last 0.4 s
+    this.scene.overrideMaterial = m;
+    this.camera.layers.set(1);
+    renderer.render(this.scene, this.camera);
+    this.camera.layers.set(0);
+    this.scene.overrideMaterial = null;
+    for (const [e, v] of was) e.group.visible = v;
+  }
+  private readonly revealMat = new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0.6, depthTest: false, depthWrite: false, fog: false });
+
+  /** The blind on one monitor's player now: the recorded flash that caught them, or the dev override. */
+  private blindFor(id: string, facingRad: number, pos: Vec3, t: number, focused: boolean): BlindState | null {
+    const d = this.debugBlind;
+    if (d && focused) {
+      const age = performance.now() - d.startPerf;
+      if (age > d.holdMs + BLIND_TAIL_MS) this.debugBlind = null;
+      else return blindAt([{ tMs: 0, playerId: id, abilityId: `${d.agent}:Ability1`, pos: null, blinded: [id], blindMs: d.holdMs }], id, age);
+    }
+    return blindAt(this.lastRoundAbilities, id, t, facingRad, pos);
+  }
+
+  /** Dev / screenshot hook: reveal every living enemy on our cams for `ms` (as a recon pulse would). */
+  debugReveal(ms = 3000): void { this.debugRevealUntil = performance.now() + ms; this.lastSig = ''; }
+  private debugRevealUntil = 0;
+
+  /** Dev / screenshot hook: blind the focused monitor's player now for `holdMs` (then the usual tail). */
+  debugFlash(holdMs = 2250, agent = 'phoenix'): void { this.debugBlind = { startPerf: performance.now(), holdMs, agent }; this.lastSig = ''; }
+
+  /**
+   * Abilities in use, drawn as they look in game (ability-fx3d.ts): a thrown smoke / molly / flash flies
+   * in from the caster's hand, then the smoke blooms at the agent's tint and radius, a wall runs out along
+   * its true line, a field burns its radius, a flash pops, a recon bolt pulses — sized and timed from
+   * game-data (ability-visual.ts). Our own team's utility is always drawn. An enemy's is drawn once the
+   * team has seen it: its caster was in view at some point of its life, or one of our players stands at
+   * its edge — and from then on for its whole life (you do not forget a smoke you saw land). The real map
+   * occludes it per monitor like any other object.
    */
   private updateAbilities(frame: Frame, t: number): void {
     const uses = frame.round.abilities ?? [];
     const sweep = ++this.abilitySweep;
-    const visibleEnemy = new Set(frame.seen.map((e) => e.id));
+    const tSec = t / 1000;
+    const rn = frame.round.roundNum;
+    if (rn !== this.utilRound) { this.utilRound = rn; this.revealedUtil.clear(); this.utilVis.clear(); }
     uses.forEach((a, i) => {
-      const caster = frame.units.find((u) => u.id === a.playerId);
-      const casterSlot = caster?.slot ?? frame.seen.find((e) => e.id === a.playerId)?.slot;
-      const agentSlug = casterSlot != null ? this.agentSlugOfSlot(casterSlot) : undefined;
-      // precise kind / per-agent style / radius / lifetime from game-data (keyword abilityKindOf only
-      // as a fallback for ids the bundle does not know); size and fade follow the data.
-      const resolved = resolveAbility(a.abilityId, agentSlug, abilityKindOf(a.abilityId));
-      const kind: AbilityKind = resolved.kind;
+      if (!a.pos) return;
       const age = t - a.tMs;
-      if (age < 0 || age >= resolved.lifeMs || !a.pos) return;
-      const ours = frame.units.some((u) => u.id === a.playerId);
-      if (!ours && !visibleEnemy.has(a.playerId)) return;
-      const key = `${frame.round.roundNum}:${i}`;
+      if (age < -1500) return; // not yet in the air
+      const key = `${rn}:${i}`;
       let rec = this.abilityProps.get(key);
       if (!rec) {
-        // per-agent skill model from the user's pack (caster's agent → kind), else our procedural prop
-        const packProp = (PROP_SLOT_KEYS as readonly string[]).includes(kind) ? this.packPropFor(agentSlug, kind as PropKind) : null;
-        let g: THREE.Group; let isPack = false;
-        if (packProp) { g = new THREE.Group(); g.add(cloneSkinned(packProp.root)); g.userData.packProp = true; isPack = true; g.userData.kind = kind; }
-        else g = buildAbilityProp(kind, ours ? C.ally : C.enemy, { style: resolved.style, radiusM: resolved.radiusM, detail: this.detail });
-        const s = toScene(a.pos);
-        g.position.set(s.x, this.groundY(a.pos) + (kind === 'orb' || kind === 'flash' ? 1.2 : 0), s.z);
-        g.userData.baseY = g.position.y;
-        if (caster) g.rotation.y = Math.atan2(-Math.sin(caster.facingRad), Math.cos(caster.facingRad));
-        if (this.iconAtlas) { // icon above the utility so the viewer can read which skill it is
-          const badge = this.abilityBadge(agentSlug, a.abilityId, kind, ours ? C.ally : C.enemy);
-          badge.scale.set(0.6, 0.6, 1); badge.position.set(0, kind === 'smoke' || kind === 'wall' ? 4.4 : 1.3, 0);
-          g.add(badge);
-        }
-        this.scene.add(g);
-        rec = { g, seen: sweep, pack: isPack }; this.abilityProps.set(key, rec);
+        const vis = this.visualOf(key, a, frame);
+        if (age < vis.startMs || age >= vis.endMs) return;
+        const ours = frame.units.some((u) => u.id === a.playerId);
+        if (!ours && !this.enemyUtilSeen(key, a.playerId, vis, frame)) return;
+        const device = this.deviceFor(vis);
+        const badge = this.iconAtlas ? this.abilityBadge(vis.agent, a.abilityId, vis.kind, ours ? C.ally : C.enemy) : null;
+        const fx = new AbilityFx(vis, { detail: this.detail === 'high' ? 'high' : 'medium', groundY: (p) => this.groundY(p as Vec3), device, badge });
+        this.scene.add(fx.group);
+        if (fx.projectile) this.scene.add(fx.projectile);
+        rec = { fx, seen: sweep };
+        this.abilityProps.set(key, rec);
       }
       rec.seen = sweep;
-      if (!rec.pack) updateAbilityProp(rec.g, age, resolved.lifeMs); // procedural props pulse/fade; pack props sit (geometry shared with the source)
+      if (!rec.fx.update(age, tSec)) rec.seen = -1;
     });
     for (const [key, rec] of this.abilityProps) {
-      if (rec.seen !== sweep) { // out of its lifetime or scrubbed away: drop it
-        this.scene.remove(rec.g);
-        // a pack prop's clone shares geometry/materials with the loaded source (disposed on pack swap) — don't dispose here
-        if (!rec.pack) rec.g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).dispose(); });
-        this.abilityProps.delete(key);
-      }
+      if (rec.seen !== sweep) { rec.fx.dispose(); this.abilityProps.delete(key); } // over, or scrubbed away
     }
+  }
+
+  /** The resolved visual of one use (cached for the round). */
+  private visualOf(key: string, a: AbilityUse, frame: Frame): AbilityVisual {
+    let vis = this.utilVis.get(key);
+    if (vis) return vis;
+    // the id's own agent is the truth for the style (the enemy comp is not in slotAgents)
+    const res = resolveAbility(a.abilityId, undefined, abilityKindOf(a.abilityId));
+    const caster = frame.units.find((u) => u.id === a.playerId);
+    vis = abilityVisual({ abilityId: a.abilityId, at: a.pos!, from: a.from ?? null, wall: a.wall ?? null, durationMs: a.durationMs ?? null, ...(caster ? { facingRad: caster.facingRad } : {}) }, res.info, res.kind, res.style, res.radiusM, res.lifeMs);
+    this.utilVis.set(key, vis);
+    return vis;
+  }
+
+  /** Has our team seen this enemy utility? Sticky for its life once true. */
+  private enemyUtilSeen(key: string, casterId: string, vis: AbilityVisual, frame: Frame): boolean {
+    if (this.revealedUtil.has(key)) return true;
+    const near = (vis.shape === 'wall' ? 6 : vis.radiusM + 8) * 100;
+    const seen = frame.seen.some((e) => e.id === casterId)
+      || frame.units.some((u) => u.pose.alive && Math.hypot(u.pose.pos.x - vis.at.x, u.pose.pos.y - vis.at.y) < near);
+    if (seen) this.revealedUtil.add(key);
+    return seen;
+  }
+
+  /** The user's pack model for the effect's physical object (canister, emitter, device, flying flash). */
+  private deviceFor(vis: AbilityVisual): THREE.Object3D | null {
+    if (!(PROP_SLOT_KEYS as readonly string[]).includes(vis.kind)) return null;
+    // only an agent's OWN model: a bare-kind fallback prop would put the wrong object in someone's smoke
+    const k = `${vis.agent.replace(/[^a-z0-9]/g, '')}:${vis.kind}`;
+    const prop = this.packProps.get(k);
+    return prop ? cloneSkinned(prop.root) : null;
   }
 
   /** A billboard icon over an ability prop: the casting agent's real per-skill icon when the provider
@@ -1239,25 +1351,58 @@ export class CamStage3D {
     const avg = (fn: () => void, n = 20): number => { let ms = 0; for (let i = 0; i < n; i++) { const t0 = performance.now(); fn(); ms += performance.now() - t0; } return ms / n; };
     const draw = () => r.render(this.scene, this.camera);
     const baseMs = avg(draw);
-    const agents = ['omen', 'viper', 'astra', 'harbor', 'jett', 'brimstone', 'cypher', 'clove', 'sage', 'phoenix'];
-    const kinds: AbilityKind[] = ['smoke', 'smoke', 'wall', 'smoke', 'smoke', 'area', 'smoke', 'smoke', 'wall', 'area'];
-    const made: THREE.Group[] = [];
-    for (let i = 0; i < count; i++) {
-      const kind = kinds[i % kinds.length]!;
-      const g = buildAbilityProp(kind, C.ally, { style: styleFor(agents[i % agents.length]!, kind), radiusM: 4, detail: this.detail });
-      g.position.set((i % 4) * 7 - 10, 0, -Math.floor(i / 4) * 7 - 10);
-      updateAbilityProp(g, 1500, kind === 'smoke' ? 14000 : 8000); // steady state (grown, not fading)
-      this.scene.add(g); made.push(g);
-    }
-    // draw calls from the added props = one per visible mesh (no instancing); triangles from a fresh render.
-    const drawCalls = made.reduce((s, g) => s + drawCallsOf(g), 0);
+    // in front of the current camera so they are on screen (game units: scene x = game x, scene z = game y)
+    const c = this.camera.position, dir = new THREE.Vector3(); this.camera.getWorldDirection(dir);
+    const made = Array.from({ length: count }, (_, i) => PROBE_MIX[i % PROBE_MIX.length]!);
+    const fxs = made.map((spec, i) => {
+      const at = { x: (c.x + dir.x * (10 + (i >> 2) * 7) + ((i % 4) - 1.5) * 7 * -dir.z) * 100, y: (c.z + dir.z * (10 + (i >> 2) * 7) + ((i % 4) - 1.5) * 7 * dir.x) * 100, z: (c.y - 1.55) * 100 };
+      const fx = this.showcaseFx(spec, at, { x: c.x * 100, y: c.z * 100, z: (c.y - 1.55) * 100 });
+      fx.update(Math.max(0, fx.vis.fullMs) + 200, 1); // steady state (grown, not fading)
+      this.scene.add(fx.group);
+      return fx;
+    });
+    // draw calls from the added effects = one per visible mesh / sprite; triangles from a fresh render.
+    const drawCalls = fxs.reduce((s, f) => s + drawCallsOf(f.group), 0);
     r.info.autoReset = true; r.info.reset(); draw();
     const triangles = r.info.render.triangles;
     const ms = avg(draw);
-    // dispose only the per-instance materials — the geometry is shared/cached across ability props.
-    for (const g of made) { this.scene.remove(g); g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) (m.material as THREE.Material).dispose(); }); }
+    for (const f of fxs) f.dispose(); // per-use materials only — geometry is shared
+    r.info.autoReset = false;
     draw();
     return { count, quality: this.quality, detail: this.detail, drawCalls, triangles, baseMs, ms };
+  }
+
+  /** One effect for a showcase / probe entry (`[abilityId]`), landing at `at`, thrown from `from` (game units). */
+  private showcaseFx(abilityId: string, at: Vec3, from: Vec3): AbilityFx {
+    const res = resolveAbility(abilityId, undefined, abilityKindOf(abilityId));
+    const vis = abilityVisual({ abilityId, at, from }, res.info, res.kind, res.style, res.radiusM, res.lifeMs);
+    return new AbilityFx(vis, { detail: this.detail === 'high' ? 'high' : 'medium', groundY: (p) => this.groundY(p as Vec3), device: this.deviceFor(vis) });
+  }
+
+  /**
+   * Dev / screenshot hook: lay out a looping set of real abilities (smokes of several agents, a Viper /
+   * Sage / Phoenix wall, mollies, a recon bolt, a flash) in front of the focused monitor's player, so
+   * the look can be checked without waiting for a match to throw them. Cleared by `debugShowcase(0)`.
+   */
+  debugShowcase(on = true): void { this.showcaseReq = on; this.lastSig = ''; }
+  private showcaseReq = false;
+  private showcase: { fx: AbilityFx[]; start: number } | null = null;
+  private updateShowcase(me: { pose: { pos: Vec3 }; facingRad: number } | null): void {
+    if (!this.showcaseReq) { if (this.showcase) { for (const f of this.showcase.fx) f.dispose(); this.showcase = null; } return; }
+    if (!this.showcase && me) {
+      const p = me.pose.pos, fx = Math.cos(me.facingRad), fy = Math.sin(me.facingRad);
+      const put = (fwd: number, side: number): Vec3 => ({ x: p.x + fx * fwd * 100 - fy * side * 100, y: p.y + fy * fwd * 100 + fx * side * 100, z: p.z });
+      const list: AbilityFx[] = [];
+      const add = (id: string, fwd: number, side: number) => { const f = this.showcaseFx(id, put(fwd, side), p); this.scene.add(f.group); if (f.projectile) this.scene.add(f.projectile); list.push(f); };
+      add('omen:Ability2', 16, -6); add('brimstone:Ability2', 22, 5); add('astra:Ability2', 30, -2); add('viper:Ability1', 12, 7);
+      add('viper:Ability2', 26, -14); add('sage:Grenade', 9, 0); add('brimstone:Ability1', 7, -4); add('killjoy:Grenade', 8, 5);
+      add('sova:Ability2', 20, 12); add('phoenix:Ability2', 6, 1.5);
+      this.showcase = { fx: list, start: performance.now() };
+    }
+    if (this.showcase) {
+      const age = (performance.now() - this.showcase.start) % 9000 - 1000; // loop: fly-in, bloom, hold
+      for (const f of this.showcase.fx) f.update(f.vis.shape === 'flash' ? age : Math.min(age, f.vis.fadeMs - 1), performance.now() / 1000);
+    }
   }
 
   private sample(ms: number, renderer: THREE.WebGLRenderer): void {

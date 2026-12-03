@@ -33,7 +33,9 @@ export function runMatchCompact(cfg: RunMatchCfg, onRound?: (p: RoundProgress) =
     ...(cfg.options?.minThrowRates ? { minThrowRates: cfg.options.minThrowRates } : {}),
     // opt-in only: default (undefined) leaves the match-runner's own default (off) so default
     // matches stay byte-identical. Set from the Match Day "simulate abilities" demo toggle.
-    ...(cfg.options?.enableAbilities ? { enableAbilities: true } : {}),
+    // with abilities on, also record where each one landed (output only) so the cams and the tactical
+    // map draw the smoke / wall / molly where it sits rather than on the caster
+    ...(cfg.options?.enableAbilities ? { enableAbilities: true, abilityLanding: true } : {}),
   }, {
     // one progress report per round; the caller turns it into the loading screen's counter
     onRound: (r, score) => { onRound?.({ round: r.roundNumber, score: { A: score.A, B: score.B } }); },

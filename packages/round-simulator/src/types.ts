@@ -142,6 +142,17 @@ export interface SimEvent {
   readonly target?: PlayerId;
   readonly zoneId?: string;
   readonly detail?: string;
+  /** abilityUsed with SimConfig.abilityLanding: where the effect sits (the landing / pop point) — the
+   *  same origin the ability engine deployed it at. Absent otherwise (byte-identical default). */
+  readonly position?: Vector3;
+  /** abilityUsed with SimConfig.abilityLanding: the players a flash / concuss blinded (sorted ids) and
+   *  how long (ms, the spec's flashDurationMs). Absent when nobody was caught or without the flag. */
+  readonly blinded?: readonly PlayerId[];
+  readonly blindMs?: number;
+  /** abilityUsed with SimConfig.abilityLanding: the enemies a recon device revealed (sorted ids) and the
+   *  reveal's length (ms, the spec's revealDurationMs when it has one). Absent otherwise. */
+  readonly revealed?: readonly PlayerId[];
+  readonly revealMs?: number;
 }
 
 export type RoundEndReason = "elimination" | "spikeDetonation" | "spikeDefused" | "timeExpired";
@@ -631,6 +642,12 @@ export interface SimConfig {
    * either way.
    */
   readonly plantTactics?: boolean;
+  /**
+   * Record where each ability landed (SimEvent.position on abilityUsed → the exported abilityUse `at`),
+   * so a viewer can draw a smoke / wall / molly / flash pop where it sits instead of on the caster.
+   * Output only — no decision reads it. OFF (undefined) by default: the export keeps `at: null`.
+   */
+  readonly abilityLanding?: boolean;
   /**
    * Map-aware retake execution (docs/handoff/map-aware-retake.md). With it, the post-plant guard's
    * crosshair-placement advantage over the swinging retaker (PREAIM_PEEK_FLOOR_POST) is no longer a
