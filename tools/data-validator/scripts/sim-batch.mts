@@ -27,7 +27,7 @@
 //   --no-validate      only write the SimRun bundle + print the summary; skip sim:validate
 //   --sight-table T    node-to-node sight table (MatchConfig.sightTable): "art" (default, <map>.vis.json)
 //                      or "pawn" (<map>.vis-pawn.json, three-mesh-bvh on the in-game collision mesh)
-//   --workers N        play matches on N worker threads (default: min(4, cores-1); 1 = in-process).
+//   --workers N        play matches on N worker threads (default: min(4, cores/2), at least 1; 1 = in-process).
 //                      Every match is a pure function of its seed and the results are consumed in
 //                      match order, so the bundle and the report are byte-identical for any N.
 //   --python BIN       Python interpreter for sim:validate (default: $PYTHON or python3)
@@ -276,7 +276,7 @@ async function main(): Promise<void> {
     const [teamA, teamB] = pairFor(i);
     return { teamA, teamB, map, seed: seedStart + i, collectStats: true, boxScore: true, ...(args["gaze"] === true ? { gaze: true } : {}), ...(args["mid-control"] === true ? { midControl: true } : {}), ...(args["plant-tactics"] === true ? { plantTactics: true } : {}), ...(args["map-aware-retake"] === true ? { mapAwareRetake: true } : {}), ...(args["drawn-weapon"] === true ? { drawnWeapon: true } : typeof args["drawn-weapon"] === "string" ? { drawnWeapon: JSON.parse(args["drawn-weapon"] as string) } : {}), ...(args["sound"] === true ? { soundDetail: true } : {}), ...(args["no-buy-phase"] === true ? { buyPhase: false } : {}), ...(args["style"] === true ? { movementStyle: true } : args["no-style"] === true ? { movementStyle: false } : args["style-off"] ? { movementStyle: Object.fromEntries(String(args["style-off"]).split(",").map((k) => [k.trim(), false])) } : {}), ...(tuning ? { tuning } : {}), ...(maxRounds ? { maxRounds } : {}), ...(enableAbilities ? { enableAbilities: true } : {}), ...(args["ult-orbs"] === true ? { ultOrbs: true } : {}), ...(ownGeometry ? { geometry: "own" as const } : {}), ...(economy ? { economy } : {}), ...(args["no-weapon-modes"] === true ? { weaponModes: false } : args["weapon-modes"] === true ? { weaponModes: true } : {}), ...(args["information"] === true ? { informationLayer: true } : {}), ...(args["eco-stack"] === true ? { ecoDefenseStack: true } : {}), ...(args["no-wall-sight"] === true ? { wallSight: false } : args["wall-sight"] === true ? { wallSight: true } : {}), ...(args["saver-hunt"] === true ? { saverHunt: true } : args["no-saver-hunt"] === true ? { saverHunt: false } : {}), ...(args["forward-holds"] === true ? { forwardHolds: true } : {}), ...(args["utility-intel"] === true ? { utilityIntel: true } : {}), ...(typeof args["sight-table"] === "string" ? { sightTable: args["sight-table"] as "art" | "pawn" } : {}) };
   };
-  const workersArg = args["workers"] !== undefined ? Number(args["workers"]) : Math.min(4, Math.max(1, availableParallelism() - 1));
+  const workersArg = args["workers"] !== undefined ? Number(args["workers"]) : Math.min(4, Math.max(1, Math.floor(availableParallelism() / 2)));
   if (!Number.isInteger(workersArg) || workersArg < 1) { console.error("sim:batch: --workers must be an integer >= 1"); process.exit(2); }
   const configs = Array.from({ length: matches }, (_, i) => configFor(i));
   console.error(`sim:batch: ${Math.min(workersArg, matches)} worker(s)`);
