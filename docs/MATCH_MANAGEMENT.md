@@ -157,6 +157,7 @@ k_i = 침착함 = (clutch + consistency) / 2           평점 능력치 (평점 
 | 템포 / 리스크 / 수비 배치 | 경기 시작 시점의 지시(§2.2) |
 | 피스톨 공격 / 수비 | 1·13라운드 전략 지시 |
 | 피스톨 패배 후 | 2·14라운드 경제 지시(세이브 / 포스) — 피스톨을 졌을 때만 |
+| 전략 북(전략별 선호 0–10) · 감독 tactical · 맵 숙련 | `TeamMatchInputs.playbook` / `managerTactical` / `mapMastery` → IGL 효용 선택(`MatchConfig.iglUtility`, 기본 꺼짐; `docs/STAT_OUTCOME_MATRIX.md` §3.9). 아직 `prep.ts`에서 채우지 않음(UX-4) |
 
 **엔진 지원 대기 옵션:** 설치 위치·설치 후 운영·리테이크(engine-truth 세션, 공유 노트 `plant-plans-api.md`의 모양 그대로:
 `plantPreference {A,B: auto|default|safe|open|cover|near}`, `postPlantPlans`, `retakePlans`)와 미드 장악(maps-data, 모양 미공개).
