@@ -201,6 +201,8 @@ export interface TrackFrame {
     readonly sees?: readonly PlayerId[];
     /** True while the player is blinded by a flash (it then sees nobody). Absent otherwise. */
     readonly blind?: true;
+    /** True while the knife is out (config.drawnWeapon). Absent otherwise. */
+    readonly knife?: true;
     /** Gaze (unit vector, horizontal): where the player's crosshair points this tick. Living players. */
     readonly facing?: { readonly x: number; readonly y: number };
     /** What it is looking at: an enemy it sees, a believed threat, its held angle, or the way ahead. */
@@ -502,6 +504,8 @@ export interface RoundResult {
   readonly roster: Readonly<Record<PlayerId, Side>>;
   /** Per-tick position frames, present only when config.recordTracks is true. */
   readonly tracks?: readonly TrackFrame[];
+  /** Drawn-weapon tally (config.drawnWeapon): ticks knife-out, draws, contacts that owed equip time and the time owed. */
+  readonly drawnWeapon?: { readonly knifeTicks: number; readonly draws: number; readonly caught: number; readonly debtMs: number; readonly caughtAttack: number; readonly caughtDefense: number; readonly caughtKnifeOut: number };
   /** Navigation events (routes planned / re-planned, goals blocked or unreachable); with traceCommands or recordTracks. */
   readonly navTrace?: readonly NavTraceEvent[];
   /** Per-team observation/belief series, present only when config.recordPerception is true. */
@@ -647,6 +651,14 @@ export interface SimConfig {
    * the physical derivation.
    */
   readonly mapAwareRetake?: boolean;
+  /**
+   * Drawn weapon (drawn-weapon.ts, docs/ENGINE_TRUTH.md §13): a runner holds the knife while no enemy
+   * can reach it sooner than its gun takes to raise, and runs faster for it; with the gun up it runs at
+   * the gun class's share of that speed; meeting an enemy mid-draw owes the rest of the equip time.
+   * `true` uses DEFAULT_DRAWN_WEAPON; an object overrides parts of it. OFF (undefined) by default —
+   * without it every body runs at one speed and the default game is byte-identical.
+   */
+  readonly drawnWeapon?: boolean | Partial<import("./drawn-weapon.js").DrawnWeaponParams>;
   /** Sampling interval for recordPerception, in ticks. Defaults to decisionIntervalTicks. */
   readonly perceptionIntervalTicks?: number;
   /** HP lost per tick while a body is inside a molly / area-denial patch (manual-approx). */

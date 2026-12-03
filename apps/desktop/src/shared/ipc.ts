@@ -114,6 +114,10 @@ export interface MatchOptions {
   /** Simulate agent abilities (engine flag, default off; off = byte-identical default match). When on,
    *  the round replay carries abilityUse events so the match screen can draw per-agent utility. */
   enableAbilities?: boolean;
+  /** Drawn weapon (engine flag, default off; off = byte-identical default match): a runner holds the
+   *  knife while no enemy can reach it in time and runs faster for it; a gun up is slower by its class;
+   *  contact mid-draw owes the rest of the equip time. */
+  drawnWeapon?: boolean;
 }
 
 // ── Round decisions: WHY a round went the way it did. Mirrors match-runner
