@@ -42,7 +42,7 @@ import {
 } from "./setup.js";
 import { loadAbilityCatalog, agentAbilityLoadout, effectFamiliesOf, agentRoleOf, ASCENT_COMP } from "./abilities.js";
 import { mapSiteBias, compUtilityBudget, attackPlanWeights } from "./comp-tactics.js";
-import { chooseComp, type CompChoice, type CompChoiceTuning } from "./comp-select.js";
+import { chooseComp, spikeCarrierSeat, type CompChoice, type CompChoiceTuning } from "./comp-select.js";
 import {
   newTeamEconomy,
   decideTeamBuy,
@@ -1065,7 +1065,9 @@ export class MatchEngine {
       defenders,
       seed,
       roundNumber,
-      ...(this.abilitiesOn ? { spikeCarrierId: "atk4" } : {}),
+      // With abilities on the spike goes to the seat the execute needs least (comp-select spikeCarrierSeat:
+      // the sentinel — atk4 on the fixed comp, as before), so the utility players stay free to cast.
+      ...(this.abilitiesOn ? { spikeCarrierId: `atk${spikeCarrierSeat(this.compLoadoutsBySlot[attacker].map((c) => c.agent)) + 1}` } : {}),
       mapId: config.map,
       matchId: this.matchId,
       roundId: `r${roundNumber}`,

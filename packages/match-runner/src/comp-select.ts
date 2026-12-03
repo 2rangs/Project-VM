@@ -250,6 +250,20 @@ export function validateComp(agents: readonly string[]): string[] {
 }
 
 /**
+ * Which seat carries the spike with abilities on (0-based). The carrier must plant, so it should not
+ * be the one the execute needs for utility: the sentinel (its utility is set before the round and
+ * guards the plant), else a seat whose role is doubled in the comp (the redundant one; last such
+ * seat), else the last seat. The fixed ASCENT_COMP (Killjoy at seat 4) → index 3 = "atk4", as before.
+ */
+export function spikeCarrierSeat(agents: readonly string[]): number {
+  const roles = agents.map((a) => getAgent(normalizeAgentSlug(a))?.role?.toLowerCase() ?? null);
+  const sentinel = roles.indexOf("sentinel");
+  if (sentinel >= 0) return sentinel;
+  for (let i = roles.length - 1; i >= 0; i--) if (roles[i] && roles.filter((r) => r === roles[i]).length > 1) return i;
+  return Math.max(0, agents.length - 1);
+}
+
+/**
  * A team's comp options for a map, as the pre-match screen shows them: the same scoring and draw the
  * engine runs with compSelection (so `agents` is what the AI would field with this seed and salt).
  * A human manager picks any candidate (or any five fieldable agents) and passes it as

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { runMatch } from "../src/match.js";
 import { createMatchSession } from "../src/session.js";
 import { ASCENT_COMP } from "../src/abilities.js";
-import { assignSeats, chooseComp, scoreComps, teamCompOptions, validateComp, fieldableAgent } from "../src/comp-select.js";
+import { assignSeats, chooseComp, scoreComps, spikeCarrierSeat, teamCompOptions, validateComp, fieldableAgent } from "../src/comp-select.js";
 import { simulatableTeamRefs } from "../src/teams.js";
 
 const teams = simulatableTeamRefs();
@@ -50,6 +50,14 @@ describe("comp choice formula", () => {
     const c = teamCompOptions({ teamId: teams[0]!.id, map: "Icebox", seed: 1, salt: "A" })!;
     expect(c.agents).toHaveLength(5);
     expect(new Set(c.agents).size).toBe(5);
+  });
+
+  it("spike carrier: the sentinel's seat (atk4 on the fixed comp), else a doubled role", () => {
+    expect(spikeCarrierSeat(ASCENT_COMP)).toBe(3);
+    expect(spikeCarrierSeat(["killjoy", "omen", "sova", "kay-o", "jett"])).toBe(0);
+    // Bind 2 controllers + 2 initiators, no sentinel: the last seat of a doubled role (fade) carries
+    expect(spikeCarrierSeat(["raze", "brimstone", "skye", "viper", "fade"])).toBe(4);
+    expect(spikeCarrierSeat(["raze", "brimstone", "skye", "viper", "jett"])).toBe(4);
   });
 
   it("validateComp normalizes slugs and rejects bad comps", () => {
