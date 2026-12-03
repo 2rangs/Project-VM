@@ -102,4 +102,16 @@ export const fmEn: Record<string, string> = {
   'rev.calls': 'Our calls',
   'rev.calls.sub': '{team}\'s opening calls this match and how they went',
   'rev.calls.line': '{won} won of {n} rounds ({pct}%)',
+  // home dashboard + to-dos
+  'home.todo': 'To do',
+  'home.todo.none': 'Nothing needs you right now.',
+  'home.todo.answer': '{n} messages to answer',
+  'home.todo.lineupShort': 'Only {n} in the starting five — sign players',
+  'home.todo.tired': 'Tired starters: {names} — lighten training',
+  'home.todo.rusty': 'Starters short of sharpness: {names}',
+  'home.todo.noPlan': 'Set a game plan before the {date} match',
+  'home.todo.contracts': '{n} contracts end this season: {names}',
+  'home.todo.window': '{days} days left in the transfer window',
+  'home.chance': 'Win chance',
+  'home.chance.note': 'The calibrated quick estimate run 160 times with today\'s fives. The match itself is played by the engine.',
 };

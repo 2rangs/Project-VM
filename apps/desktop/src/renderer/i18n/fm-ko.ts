@@ -103,4 +103,16 @@ export const fmKo: Record<string, string> = {
   'rev.calls': '우리 콜 기록',
   'rev.calls.sub': '{team}의 이번 경기 오프닝 콜별 결과',
   'rev.calls.line': '{n}라운드 중 {won}승 ({pct}%)',
+  // home dashboard + to-dos
+  'home.todo': '할 일',
+  'home.todo.none': '지금 처리할 일이 없습니다.',
+  'home.todo.answer': '답해야 할 메시지 {n}개',
+  'home.todo.lineupShort': '선발 라인업이 {n}명뿐입니다 — 선수를 영입하세요',
+  'home.todo.tired': '피로한 선발: {names} — 훈련 강도를 낮추세요',
+  'home.todo.rusty': '경기 감각이 떨어진 선발: {names}',
+  'home.todo.noPlan': '{date} 경기 전에 게임 플랜을 정하세요',
+  'home.todo.contracts': '이번 시즌 계약 만료 {n}명: {names}',
+  'home.todo.window': '이적 시장 마감까지 {days}일',
+  'home.chance': '승리 확률',
+  'home.chance.note': '빠른 시뮬레이션 추정(보정됨)을 오늘의 라인업으로 160번 돌린 결과입니다. 실제 경기는 엔진이 치릅니다.',
 };

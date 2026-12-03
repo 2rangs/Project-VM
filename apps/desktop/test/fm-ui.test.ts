@@ -8,6 +8,8 @@ import { buildDesktopWorld, deserializeCareer, newCareer, serializeCareer, type 
 import { ALL_MAPS, cleanPlan, planForMap, seriesPlans, setMapPlanMut } from '../src/renderer/career/tactics.ts';
 import { PROFILE_GROUPS, mySquad, profileGroups, roleFits } from '../src/renderer/career/squad.ts';
 import { seriesSetup } from '../src/renderer/career/view.ts';
+import { todos, winChance } from '../src/renderer/career/dashboard.ts';
+import { nextUserFixture } from '../src/renderer/career/world.ts';
 import { ko } from '../src/renderer/i18n/ko.ts';
 
 const json = (f: string) => JSON.parse(readFileSync(new URL(`../src/data/${f}`, import.meta.url), 'utf8'));
@@ -69,4 +71,18 @@ test('profile: every attribute of every group, estimates flagged with a range, l
   assert.equal(g.technical!.find((a) => a.key === 'aim')!.estimated, false, 'aim is measured');
   const fits = roleFits(c.world, p);
   assert.equal(Object.keys(fits).length, 4);
+});
+
+test('home dashboard: win chance in 0..1 and deterministic, to-dos point at a screen, keys exist', () => {
+  const c = career();
+  const f = nextUserFixture(c);
+  if (f && f.home && f.away) {
+    const p = winChance(c, f, 40)!;
+    assert.ok(p >= 0 && p <= 1);
+    assert.equal(winChance(c, f, 40), p, 'same career, same estimate');
+  }
+  const list = todos(c, 2, f ?? null);
+  assert.equal(list[0]!.kind, 'answer', 'unanswered messages first');
+  assert.ok(list.some((x) => x.kind === 'noPlan') || !f, 'no game plan yet → a to-do');
+  for (const x of list) { assert.ok(x.route); assert.ok(ko[`home.todo.${x.kind}`], x.kind); }
 });

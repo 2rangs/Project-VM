@@ -209,3 +209,14 @@ select:focus, input:focus { border-color: var(--vl-ink); outline: none; }
 .ser-plan { padding: 2px 8px; border-left: 2px solid var(--vl-red); color: var(--vl-dim); }
 
 @media (prefers-reduced-motion: reduce) { .nav-item, .nav-item::after, .vl-tab::after, .md-run, .ord-cancel { transition: none; } }
+
+/* home dashboard (UX-9/11): to-dos, form strip, win chance */
+.home-todo-item { display: block; width: 100%; text-align: left; background: var(--vl-bg2); color: var(--vl-ink); border: 0; border-left: 2px solid var(--vl-line2); padding: 7px 10px; margin-top: 6px; font-size: 13px; cursor: pointer; transition: border-color .12s, background .12s; }
+.home-todo-item:hover { border-left-color: var(--vl-red); background: #1c2935; }
+.home-todo-item.urgent { border-left-color: var(--vl-red); }
+.home-form { display: inline-flex; gap: 2px; vertical-align: 3px; }
+.home-form i { font-style: normal; font-family: var(--vl-display); font-size: 10px; width: 14px; text-align: center; line-height: 14px; }
+.home-form i.w { background: var(--vl-teal); color: var(--vl-bg); } .home-form i.l { background: var(--vl-red); color: var(--vl-ink); }
+.home-chance { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.home-chance b { font-size: 26px; }
+.home-chance-bar { flex: 1; height: 4px; background: var(--vl-line); } .home-chance-bar i { display: block; height: 100%; background: var(--vl-red); }
