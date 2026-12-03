@@ -6,6 +6,7 @@ import {
   isUserFixture, lineupFor, matchRoster, teamStaffInputs, seriesRequest,
   type CareerState, type Fixture, type InboxItem, type SeriesOutcome,
 } from './world.ts';
+import { seriesPlans } from './tactics.ts';
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -34,6 +35,7 @@ export function userScore(c: CareerState, f: Fixture): { text: string; won: bool
 
 /** Today's five for the match: the manager's lineup / roster order, readiness applied. */
 const rosterOf = (c: CareerState, teamId: string): SimRosterPlayer[] => matchRoster(c, lineupFor(c, teamId));
+const handlesOf = (c: CareerState, teamId: string): string[] => lineupFor(c, teamId).map((id) => c.world.players[id]?.handle ?? id);
 const practiceOf = (c: CareerState, teamId: string) => c.world.club?.training.mapPractice[teamId] ?? {};
 
 /** Everything the series screen needs to play the manager's fixture with the career's teams. */
@@ -49,6 +51,10 @@ export function seriesSetup(c: CareerState, f: Fixture) {
     analyst: teamStaffInputs(c.world, c.userTeamId).analyst,
     rosters: { A: rosterOf(c, c.userTeamId), B: rosterOf(c, opp) },
     practice: { A: practiceOf(c, c.userTeamId), B: practiceOf(c, opp) },
+    /** [tactics] our game plan per map (career tactics screen); empty = the IGL's own play. */
+    plans: seriesPlans(c),
+    /** Both fives' handles in engine slot order (the live view / orders panel show names, not atk1). */
+    names: { A: handlesOf(c, c.userTeamId), B: handlesOf(c, opp) },
   };
 }
 

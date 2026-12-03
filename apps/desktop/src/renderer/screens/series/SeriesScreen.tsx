@@ -19,6 +19,13 @@ import { VetoBoard } from './VetoBoard.tsx';
 import './series.css';
 import { LoadingScreen } from '../../loading/Loading.tsx'; // [loading]
 
+/** [tactics] Which of our plans a map is played with: its own, the all-maps plan, or none (IGL). */
+export function planSourceOf(plans: SeriesStartRequest['plans'] | undefined, map: string): 'map' | 'all' | 'none' {
+  if (!plans) return 'none';
+  if (Object.keys(plans).some((k) => k !== '*' && k.toLowerCase() === map.toLowerCase())) return 'map';
+  return plans['*'] ? 'all' : 'none';
+}
+
 /** Pause before each AI veto step, so its choice is seen as it happens. */
 const AI_REVEAL_MS = Number((globalThis as { PV_VETO_REVEAL_MS?: number }).PV_VETO_REVEAL_MS ?? 900);
 
@@ -116,6 +123,10 @@ export interface CareerSeriesFixture {
   rosters: NonNullable<SeriesStartRequest['rosters']>;
   /** Training map practice per team (→ map mastery). */
   practice?: SeriesStartRequest['practice'];
+  /** [tactics] Our game plan per map ("*" = every other map) from the career tactics screen. */
+  plans?: SeriesStartRequest['plans'];
+  /** [tactics] Our five and theirs, in engine slot order (names for the live view and the orders panel). */
+  names?: { A: string[]; B: string[] };
   /** e.g. "Stage 1 · Group Alpha · Round 2". */
   label: string;
   onFinished: (view: SeriesView) => void | Promise<void>;
@@ -159,7 +170,7 @@ export function SeriesScreen({ ctx, fixture }: { ctx: ScreenCtx; fixture?: Caree
   }, [aiPending, aiStepNo, ser.busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function start() {
-    await ser.start({ teamA: refOf(teamA), teamB: refOf(teamB), format, seed, analyst, scouting, ...(fixture ? { rosters: fixture.rosters, ...(fixture.practice ? { practice: fixture.practice } : {}) } : {}) });
+    await ser.start({ teamA: refOf(teamA), teamB: refOf(teamB), format, seed, analyst, scouting, ...(fixture ? { rosters: fixture.rosters, ...(fixture.practice ? { practice: fixture.practice } : {}), ...(fixture.plans && Object.keys(fixture.plans).length ? { plans: fixture.plans } : {}) } : {}) });
   }
   /** Back from Match Day: if the map was left unfinished it is played out, then the series view refreshes. */
   async function returnFromGame() {
@@ -195,6 +206,7 @@ export function SeriesScreen({ ctx, fixture }: { ctx: ScreenCtx; fixture?: Caree
           note: toMapId(g.map) ? undefined : t('ser.geometry.note', { map: view.geometry }),
           returnLabel: t('ser.md.return'),
           onReturn: () => void returnFromGame(),
+          ...(fixture ? { career: true, plan: planSourceOf(fixture.plans, g.map), ...(fixture.names ? { names: fixture.names } : {}) } : {}),
         }}
       />
     );
@@ -232,7 +244,7 @@ export function SeriesScreen({ ctx, fixture }: { ctx: ScreenCtx; fixture?: Caree
                 {allTeams.map((x) => <option key={x.teamId} value={x.name}>{x.name}</option>)}
               </select>
             </label>
-            <label className="md-seed">{t('md.seed')} <input type="number" value={seed} onChange={(e) => setSeed(Number(e.target.value))} disabled={ser.busy || locked} data-testid="series-seed" /></label>
+{!fixture && <label className="md-seed">{t('md.seed')} <input type="number" value={seed} onChange={(e) => setSeed(Number(e.target.value))} disabled={ser.busy || locked} data-testid="series-seed" /></label>}
           </div>
           <div className="ser-setuprow">
             <span>{t('ser.setup.format')}</span>
@@ -242,6 +254,8 @@ export function SeriesScreen({ ctx, fixture }: { ctx: ScreenCtx; fixture?: Caree
               ))}
             </div>
           </div>
+{/* sandbox-only: seed / scouting / analyst (a career fixture takes them from the career) */}
+          {!fixture && (
           <div className="md-opts ser-opts" data-testid="series-options">
             <label className="md-opt">
               <input type="checkbox" checked={scouting} onChange={(e) => setScouting(e.target.checked)} disabled={ser.busy} data-testid="series-opt-scouting" />
@@ -255,14 +269,15 @@ export function SeriesScreen({ ctx, fixture }: { ctx: ScreenCtx; fixture?: Caree
               <span className="muted small">{t('ser.opt.analyst.hint')}</span>
             </label>
           </div>
+          )}
           <div className="ser-setuprow">
             <button className="md-run" onClick={() => void start()} disabled={ser.busy || teamA === teamB} data-testid="series-start">
               {ser.busy ? t('ser.setup.preparing') : t('ser.setup.start')}
             </button>
             {teamA === teamB && <span className="muted small">{t('ser.setup.sameTeam')}</span>}
           </div>
-          <div className="ser-geonote">ⓘ {t('ser.geometry.note', { map: 'Ascent' })}</div>
-          <p className="muted small">{t('ser.setup.about')}</p>
+          {!fixture && <div className="ser-geonote">ⓘ {t('ser.geometry.note', { map: 'Ascent' })}</div>}
+          {!fixture && <p className="muted small">{t('ser.setup.about')}</p>}
         </div>
       )}
 
@@ -288,6 +303,7 @@ export function SeriesScreen({ ctx, fixture }: { ctx: ScreenCtx; fixture?: Caree
                 <b>{t('ser.next.title', { n: view.nextGame.gameNumber, map: view.nextGame.map })}</b>
                 <span className="muted small"> {view.nextGame.pickedBy === 'decider' ? t('ser.decider') : t('ser.next.pickedBy', { team: view.teams[view.nextGame.pickedBy].name })} · {t('ser.next.side', { side: t(`ser.side.${view.nextGame.startingSides.A}`) })}</span>
               </div>
+              {fixture && <span className="ser-plan small" data-testid="series-plan">{t(`ser.plan.${planSourceOf(fixture.plans, view.nextGame.map)}`, { map: view.nextGame.map })}</span>}
               <button className="md-run" onClick={() => setInGame(true)} disabled={ser.busy || quickBusy} data-testid="series-open-game">{t('ser.next.open')}</button>
               <button className="ord-cancel" onClick={() => void quickGame()} disabled={ser.busy || quickBusy} data-testid="series-quick-game">{quickBusy ? t('ser.next.quickBusy') : t('ser.next.quick')}</button>
             </div>

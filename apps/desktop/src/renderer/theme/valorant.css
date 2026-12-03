@@ -1,0 +1,211 @@
+/* ════════════════════════════════════════════════════════════════════════════════════════════
+   PROJECT V — management UI theme (tactical-shooter client language).
+   Loaded LAST (main.tsx), so it re-skins the shared shell classes of styles.css, career.css and
+   club.css in one place instead of per screen. The live match (matchday.css, .mdx*) already
+   speaks this language; the tokens below are the same values (matchday/theme.ts).
+
+   Tokens   ink #ECE8E1 on navy #0F1923 · accent red #FF4655 · ally teal #4BE3C9 · 1px rules #2C3A47
+   Type     display = condensed caps (DIN Condensed / Bahnschrift SC / Oswald / Barlow Condensed /
+            Roboto Condensed — system or OFL lookalikes, never the game's font files);
+            text = system sans with the Korean system faces.
+   Shape    beveled corners (clip-path), 1px rules, corner brackets on key panels, red tick on the
+            active / hovered item, a faint scanline texture on the field. Transitions 120 ms.
+   No game logos or art are used.
+   ════════════════════════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --vl-bg: #0f1923; --vl-bg2: #0b131b; --vl-panel: #16212c; --vl-panel2: #1c2a37; --vl-raise: #223241;
+  --vl-line: #2c3a47; --vl-line2: #3a4b5a;
+  --vl-ink: #ece8e1; --vl-dim: #a9b3ba; --vl-muted: #7e8a94;
+  --vl-red: #ff4655; --vl-red-deep: #8f1f2b; --vl-red-wash: #ff465514;
+  --vl-teal: #4be3c9; --vl-teal-deep: #147a6c; --vl-gold: #f2d95c;
+  --vl-display: "DIN Condensed", "Bahnschrift SemiCondensed", "Oswald", "Barlow Condensed", "Roboto Condensed", "Arial Narrow", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --vl-text: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+  --vl-cut: 10px;
+  --vl-bevel: polygon(0 0, calc(100% - var(--vl-cut)) 0, 100% var(--vl-cut), 100% 100%, var(--vl-cut) 100%, 0 calc(100% - var(--vl-cut)));
+  --vl-bevel-sm: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+  /* re-map the legacy shell tokens so every screen that still reads them follows the theme */
+  --bg: var(--vl-bg); --panel: var(--vl-panel); --panel2: var(--vl-bg2); --line: var(--vl-line);
+  --fg: var(--vl-ink); --muted: var(--vl-muted); --accent: var(--vl-red);
+}
+
+body {
+  background: var(--vl-bg); color: var(--vl-ink); font-family: var(--vl-text);
+  background-image:
+    repeating-linear-gradient(0deg, #ffffff03 0 1px, transparent 1px 3px),
+    radial-gradient(120% 80% at 70% -10%, #1a2a38 0%, transparent 60%);
+}
+::selection { background: var(--vl-red); color: #fff; }
+h2 {
+  font-family: var(--vl-display); font-size: 30px; line-height: 1; font-weight: 700; letter-spacing: .02em;
+  text-transform: uppercase; margin: 0 0 14px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+}
+h2 .small, h2 .muted { font-family: var(--vl-text); text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 400; }
+h3 { font-family: var(--vl-display); font-size: 17px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.err { color: var(--vl-red); } .warn { color: var(--vl-gold); }
+.form-up, .pos { color: var(--vl-teal); } .form-down, .neg { color: var(--vl-red); }
+:focus-visible { outline: 2px solid var(--vl-ink); outline-offset: 2px; }
+input, select, textarea { accent-color: var(--vl-red); }
+select, input[type=text], input[type=number], input:not([type]), textarea {
+  background: var(--vl-bg2); color: var(--vl-ink); border: 1px solid var(--vl-line); border-radius: 0; padding: 5px 8px; font: inherit; font-size: 13px;
+}
+select:hover, input:hover { border-color: var(--vl-line2); }
+select:focus, input:focus { border-color: var(--vl-ink); outline: none; }
+
+/* ── shell ─────────────────────────────────────────────────────────────────────────────────── */
+.ctxbar {
+  background: linear-gradient(180deg, #0d1620, var(--vl-bg2)); border-bottom: 1px solid var(--vl-line);
+  height: 52px; padding: 0 18px; font-size: 13px; position: relative;
+}
+.ctxbar::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 220px; height: 2px; background: var(--vl-red); }
+.ctx-team b, .ctx-mid b { font-family: var(--vl-display); font-size: 18px; letter-spacing: .06em; text-transform: uppercase; }
+.ctx-rt { font-family: var(--vl-display); letter-spacing: .1em; text-transform: uppercase; color: var(--vl-muted); }
+.mgr-body { grid-template-columns: 216px 1fr 340px; }
+.leftnav { background: var(--vl-bg2); border-right: 1px solid var(--vl-line); padding: 12px 0; }
+.nav-grouplabel { font-family: var(--vl-display); font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--vl-muted); padding: 10px 18px 4px; }
+.nav-item {
+  position: relative; padding: 8px 18px; font-size: 13px; color: var(--vl-dim); transition: color .12s, background .12s;
+}
+.nav-item::before { content: ""; position: absolute; left: 0; top: 50%; width: 3px; height: 0; background: var(--vl-red); transform: translateY(-50%); transition: height .12s; }
+.nav-item::after { content: ""; position: absolute; left: 18px; right: 18px; bottom: 3px; height: 1px; background: var(--vl-red); transform: scaleX(0); transform-origin: left; transition: transform .14s ease-out; }
+.nav-item:hover { background: #ffffff06; color: var(--vl-ink); }
+.nav-item:hover::after { transform: scaleX(1); }
+.nav-item.on { background: linear-gradient(90deg, var(--vl-red-wash), transparent 80%); color: var(--vl-ink); box-shadow: none; font-weight: 600; }
+.nav-item.on::before { height: 70%; }
+.nav-ico { opacity: .9; }
+.nav-badge { background: var(--vl-red); color: #fff; border-radius: 0; clip-path: var(--vl-bevel-sm); font-family: var(--vl-display); font-size: 12px; padding: 1px 6px; }
+.soon-tag, .dev-tag { border-radius: 0; font-family: var(--vl-display); letter-spacing: .08em; text-transform: uppercase; }
+.detailpanel { background: var(--vl-bg2); border-left: 1px solid var(--vl-line); }
+.detail-head { font-family: var(--vl-display); font-size: 18px; letter-spacing: .05em; text-transform: uppercase; border-bottom: 1px solid var(--vl-line); position: relative; }
+.detail-head::after { content: ""; position: absolute; left: 14px; bottom: -1px; width: 40px; height: 2px; background: var(--vl-red); }
+.pad { padding: 22px 26px; }
+
+/* ── buttons ───────────────────────────────────────────────────────────────────────────────── */
+.md-run, .ord-cancel, .club-btn, .ctx-continue, .start-btn, .sidetoggle button, .md-optsbtn, .md-modetoggle button, .help-btn {
+  border-radius: 0; clip-path: var(--vl-bevel-sm); transition: background .12s, border-color .12s, color .12s;
+}
+.md-run, .ctx-continue, .club-btn.primary {
+  background: var(--vl-red); border: 1px solid var(--vl-red); color: #fff;
+  font-family: var(--vl-display); font-size: 15px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 7px 18px;
+}
+.md-run:hover:not(:disabled), .ctx-continue:hover:not(:disabled), .club-btn.primary:hover:not(:disabled) { background: #ff5c69; }
+.md-run:disabled, .ctx-continue:disabled { background: var(--vl-red-deep); border-color: var(--vl-red-deep); color: #ffffffaa; opacity: 1; cursor: default; }
+.ord-cancel, .club-btn {
+  background: transparent; border: 1px solid var(--vl-line2); color: var(--vl-ink); cursor: pointer;
+  font-family: var(--vl-display); font-size: 14px; letter-spacing: .06em; text-transform: uppercase; padding: 5px 12px;
+}
+.ord-cancel:hover:not(:disabled), .club-btn:hover:not(:disabled) { border-color: var(--vl-ink); background: #ffffff0d; }
+.ord-cancel:disabled, .club-btn:disabled { opacity: .4; cursor: default; }
+.club-btn.danger { border-color: var(--vl-red); color: var(--vl-red); }
+.sidetoggle button, .md-modetoggle button { background: transparent; border: 1px solid var(--vl-line); color: var(--vl-dim); font-family: var(--vl-display); font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
+.sidetoggle button.on, .md-modetoggle button.on { background: var(--vl-ink); border-color: var(--vl-ink); color: var(--vl-bg); }
+
+/* ── panels, cards, tables ─────────────────────────────────────────────────────────────────── */
+.md-card, .card, .fin-card, .club-msg, .offer-row, .nc-right, .nc-summary, .br-match, .taccard, .compcard, .rev-card {
+  background: linear-gradient(180deg, var(--vl-panel), #131d27); border: 1px solid var(--vl-line); border-radius: 0; clip-path: var(--vl-bevel);
+}
+.md-card h3, .rev-card h3 { border-bottom: 1px solid var(--vl-line); padding-bottom: 8px; margin-bottom: 10px; }
+.fin-value { font-family: var(--vl-display); font-size: 26px; letter-spacing: .02em; }
+.attr-grouplabel { font-family: var(--vl-display); font-size: 13px; letter-spacing: .16em; color: var(--vl-dim); }
+.pill, .chip, .window-pill, .srctag, .cal-dot, .ser-chip { border-radius: 0; }
+.chip { background: var(--vl-panel2); border-color: var(--vl-line); }
+.disclaimer-banner { border-radius: 0; }
+.disclaimer-banner.info { color: var(--vl-dim); background: #ffffff05; border: 1px solid var(--vl-line); border-left: 2px solid var(--vl-teal); }
+.disclaimer-banner.warn { color: var(--vl-gold); background: #f2d95c0d; border: 1px solid #f2d95c33; border-left: 2px solid var(--vl-gold); }
+.dt-scroll { border-radius: 0; border-color: var(--vl-line); }
+.dt th, .nc-table th {
+  background: var(--vl-bg2); color: var(--vl-muted); font-family: var(--vl-display); font-weight: 700; font-size: 13px;
+  letter-spacing: .1em; text-transform: uppercase; border-bottom: 1px solid var(--vl-line2);
+}
+.dt td, .nc-table td { border-bottom: 1px solid #1e2b37; }
+.dt tr.click:hover, .nc-table tbody tr:hover { background: #ffffff07; }
+.dt tr.sel, .nc-table tr.me td { background: var(--vl-red-wash); box-shadow: inset 2px 0 0 var(--vl-red); }
+.rating-track, .wage-bar { border-radius: 0; background: #0b131b; }
+.rating-fill { background: linear-gradient(90deg, var(--vl-teal-deep), var(--vl-teal)); }
+.wage-fill { background: var(--vl-teal); } .wage-fill.over { background: var(--vl-red); }
+.dt-filter { border-radius: 0; }
+
+/* ── start menu ────────────────────────────────────────────────────────────────────────────── */
+.start { background: radial-gradient(80% 60% at 50% 0%, #1c2c3b 0%, transparent 70%), var(--vl-bg); }
+.start-logo { font-family: var(--vl-display); font-size: 64px; letter-spacing: .3em; font-weight: 400; text-transform: uppercase; }
+.start-logo b { color: var(--vl-red); font-weight: 700; }
+.start-btn { background: var(--vl-panel); border: 1px solid var(--vl-line); font-family: var(--vl-display); font-size: 20px; letter-spacing: .08em; text-transform: uppercase; }
+.start-btn .start-sub { font-family: var(--vl-text); text-transform: none; letter-spacing: 0; }
+.start-btn:hover:not(:disabled) { border-color: var(--vl-ink); background: var(--vl-panel2); }
+.start-btn.primary { background: var(--vl-red); border-color: var(--vl-red); color: #fff; }
+.start-btn.primary .start-sub { color: #ffffffcc; }
+.start-slot { border-radius: 0; background: var(--vl-panel); }
+
+/* ── career screens ────────────────────────────────────────────────────────────────────────── */
+.home-date { font-family: var(--vl-display); font-size: 40px; letter-spacing: .03em; }
+.home-matchday { border: 1px solid var(--vl-red); border-radius: 0; background: linear-gradient(90deg, var(--vl-red-wash), transparent); clip-path: var(--vl-bevel); }
+.home-matchday.warn { border-color: #f2d95c66; background: linear-gradient(90deg, #f2d95c12, transparent); }
+.home-vs { font-family: var(--vl-display); font-size: 22px; letter-spacing: .04em; text-transform: uppercase; }
+.inbox-row { border-radius: 0; }
+.inbox-row.on { border-color: transparent; background: var(--vl-red-wash); box-shadow: inset 2px 0 0 var(--vl-red); }
+.nc-team { border-radius: 0; } .nc-team.on { border-color: var(--vl-red); background: var(--vl-red-wash); }
+.cal-d { border-radius: 0; } .cal-d.mine { background: var(--vl-red-wash); } .cal-d.today { border-color: var(--vl-ink); }
+.br-team.me span { color: var(--vl-red); }
+
+/* ════════ shared management components (renderer/ui/vl.tsx) ════════ */
+.vl-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--vl-line); position: relative; }
+.vl-head::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 64px; height: 2px; background: var(--vl-red); }
+.vl-head h2 { margin: 0; font-size: 38px; }
+.vl-kicker { font-family: var(--vl-display); font-size: 13px; letter-spacing: .24em; text-transform: uppercase; color: var(--vl-red); margin-bottom: 4px; }
+.vl-sub { color: var(--vl-dim); font-size: 12px; margin-top: 6px; }
+.vl-panel { position: relative; background: linear-gradient(180deg, var(--vl-panel), #131d27); border: 1px solid var(--vl-line); clip-path: var(--vl-bevel); padding: 14px 16px; }
+.vl-panel.bracket::before, .vl-panel.bracket::after { content: ""; position: absolute; width: 12px; height: 12px; border-color: var(--vl-ink); border-style: solid; opacity: .7; pointer-events: none; }
+.vl-panel.bracket::before { top: 6px; left: 6px; border-width: 1px 0 0 1px; }
+.vl-panel.bracket::after { bottom: 6px; right: 6px; border-width: 0 1px 1px 0; }
+.vl-panel-title { font-family: var(--vl-display); font-size: 16px; letter-spacing: .12em; text-transform: uppercase; color: var(--vl-ink); display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+.vl-panel-title .vl-note { margin-left: auto; font-family: var(--vl-text); font-size: 11px; letter-spacing: 0; text-transform: none; color: var(--vl-muted); }
+.vl-tabs { display: flex; gap: 2px; flex-wrap: wrap; border-bottom: 1px solid var(--vl-line); margin-bottom: 14px; }
+.vl-tab {
+  position: relative; background: none; border: none; color: var(--vl-muted); cursor: pointer; padding: 8px 14px 9px;
+  font-family: var(--vl-display); font-size: 17px; letter-spacing: .08em; text-transform: uppercase; transition: color .12s;
+}
+.vl-tab::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--vl-red); transform: scaleX(0); transition: transform .14s ease-out; }
+.vl-tab:hover { color: var(--vl-ink); } .vl-tab:hover::after { transform: scaleX(.5); }
+.vl-tab.on { color: var(--vl-ink); } .vl-tab.on::after { transform: scaleX(1); }
+.vl-tab .vl-dot { display: inline-block; width: 6px; height: 6px; background: var(--vl-red); margin-left: 6px; vertical-align: middle; transform: rotate(45deg); }
+.vl-label { font-family: var(--vl-display); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--vl-muted); }
+.vl-num { font-family: var(--vl-display); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+
+/* tier badge: a 1–20 value as a band (D C B A S), a sharp diamond-cut chip */
+.vl-tier { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 38px; height: 22px; padding: 0 6px;
+  font-family: var(--vl-display); font-size: 15px; font-weight: 700; clip-path: var(--vl-bevel-sm); font-variant-numeric: tabular-nums; }
+.vl-tier i { font-style: normal; font-size: 10px; letter-spacing: .1em; opacity: .75; }
+.vl-tier.t-d { background: #2a3440; color: var(--vl-muted); }
+.vl-tier.t-c { background: #263a45; color: var(--vl-dim); }
+.vl-tier.t-b { background: #17473f; color: #9ff2e2; }
+.vl-tier.t-a { background: var(--vl-teal-deep); color: #e8fffa; }
+.vl-tier.t-s { background: var(--vl-red); color: #fff; }
+.vl-tier.est { outline: 1px dashed #ffffff55; outline-offset: -3px; }
+
+/* meter: a thin segmented bar (condition / sharpness / morale) */
+.vl-meter { display: inline-flex; align-items: center; gap: 6px; }
+.vl-meter-track { position: relative; width: 64px; height: 6px; background: #0b131b; border: 1px solid var(--vl-line); }
+.vl-meter-fill { position: absolute; inset: 0 auto 0 0; background: var(--vl-teal); }
+.vl-meter.low .vl-meter-fill { background: var(--vl-red); } .vl-meter.mid .vl-meter-fill { background: var(--vl-gold); }
+.vl-meter-val { font-family: var(--vl-display); font-size: 14px; min-width: 26px; text-align: right; }
+
+/* role glyph chip */
+.vl-role { display: inline-flex; align-items: center; gap: 5px; font-family: var(--vl-display); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--vl-dim); }
+.vl-role svg { color: var(--vl-ink); }
+
+/* stars (role fit) */
+.vl-stars { color: var(--vl-gold); letter-spacing: 1px; font-size: 12px; white-space: nowrap; }
+.vl-stars .off { color: #3a4b5a; } .vl-stars .half { opacity: .45; }
+
+/* orders panel (tactical timeout): pick the entry / lurker by player, with the slot's agent */
+.ord-players { grid-column: 1 / -1; }
+.ord-picks { display: flex; gap: 4px; flex-wrap: wrap; }
+.ord-pick { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 92px; padding: 5px 9px; cursor: pointer;
+  background: #0b131b; border: 1px solid var(--vl-line); color: var(--vl-dim); clip-path: var(--vl-bevel-sm); font: inherit; font-size: 12px; text-align: left; }
+.ord-pick b { color: var(--vl-ink); font-size: 13px; }
+.ord-pick:hover { border-color: var(--vl-line2); }
+.ord-pick.on { border-color: var(--vl-red); background: var(--vl-red-wash); }
+.md-planbadge { padding: 2px 8px; border: 1px solid var(--vl-red); color: var(--vl-ink); clip-path: var(--vl-bevel-sm); }
+.ser-plan { padding: 2px 8px; border-left: 2px solid var(--vl-red); color: var(--vl-dim); }
+
+@media (prefers-reduced-motion: reduce) { .nav-item, .nav-item::after, .vl-tab::after, .md-run, .ord-cancel { transition: none; } }

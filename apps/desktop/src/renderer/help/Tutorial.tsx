@@ -30,7 +30,7 @@ export function Tutorial({ onClose, goto }: { onClose: () => void; goto?: (route
   const last = i === STEPS.length - 1;
   const close = () => { markTutorialSeen(); onClose(); };
   // Steps that name a screen jump there as the manager reads about it.
-  const ROUTE: Partial<Record<TutorialStep, string>> = { inbox: 'inbox', squad: 'squad', scouting: 'scouting', media: 'media', board: 'board' };
+  const ROUTE: Partial<Record<TutorialStep, string>> = { inbox: 'inbox', squad: 'my-squad', scouting: 'scouting', media: 'media', board: 'board' };
 
   return (
     <div className="tut-scrim" data-testid="tutorial" role="dialog" aria-modal="true">

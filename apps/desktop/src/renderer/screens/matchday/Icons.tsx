@@ -87,8 +87,8 @@ export const ROLE_ICON: Record<string, IconName> = {
 /** Shell navigation route → icon (the left nav draws these instead of text glyphs / emoji). */
 export const NAV_ICONS: Record<string, IconName> = {
   home: 'home', inbox: 'inbox', schedule: 'schedule', standings: 'standings',
-  'match-day': 'play', tactics: 'tactics', agents: 'ult', veto: 'series',
-  squad: 'squad', opponent: 'eye',
+  'match-day': 'play', 'career-match': 'play', tactics: 'tactics', agents: 'ult', veto: 'series',
+  squad: 'scout', 'my-squad': 'squad', opponent: 'eye',
   finance: 'finance', transfers: 'transfers', training: 'training', scouting: 'scout',
   'dev-debugger': 'debug', about: 'info',
 };
