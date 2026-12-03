@@ -21,6 +21,7 @@ import {
   type Combatant,
   type WeaponSpec,
   type DuelResult,
+  type CombatCalibration,
 } from "@pv/combat-engine";
 import {
   AbilityEngine,
@@ -61,6 +62,7 @@ import {
 import type { ActionCommand, BeliefState, DecisionPolicy, PolicyDecision, PolicyView, TeammateTransit } from "./policy-contract.js";
 import { buildPolicyView, roundPerceptionParams, SeededRandomSource, SpatialQueryAdapter, toPerceptionSnapshot } from "./view.js";
 import { deriveSeed } from "./rng.js";
+import { coverOf, masteryWindupScale, offAngleMs, resolveAttrHooks, utilityRadiusScale, withAttrCombat, type AttrHookParams } from "./attr-hooks.js";
 import { MovementExecutor, type MoverHooks, type NavEvent, type SpotIntent } from "./mover.js";
 import { RoundMovementStyles } from "./movement-style.js";
 import { runBuyPhase, type BuyPhaseResult } from "./buy-phase.js";
@@ -291,6 +293,10 @@ export class RoundSimulator {
   private readonly abilitiesCatalog: AbilityCatalog;
   private readonly roleOf?: (agentId: string) => string | null | undefined;
   private readonly cfg: SimConfig;
+  /** Attribute hooks in force (attr-hooks.ts), null when off. */
+  private readonly attr: AttrHookParams | null;
+  /** The duel calibration: cfg.combatCalibration plus the attribute duel terms when the hooks are on. */
+  private readonly duelCal: CombatCalibration | undefined;
   // Round-scoped posture sets (reset in runRound; always empty when no ground patch exists).
   /** Players currently leaving / crossing a fire patch: on the move, and unable to plant or defuse. */
   private readonly steppingOut = new Set<string>();
@@ -324,6 +330,8 @@ export class RoundSimulator {
     this.abilitiesCatalog = deps.abilities;
     this.roleOf = deps.roleOf;
     this.cfg = { ...DEFAULT_CONFIG, ...deps.config };
+    this.attr = resolveAttrHooks(this.cfg.attrHooks);
+    this.duelCal = withAttrCombat(this.cfg.combatCalibration, this.attr);
   }
 
   runRound(initial: SimState): RoundResult {
@@ -419,7 +427,7 @@ export class RoundSimulator {
     // Movement style (movement-style.ts) and the buy phase (buy-phase.ts). The round's plan is made
     // when the buy phase starts — the very decision tick 0 would make, from the same state — and the
     // buy phase carries it out behind the barriers; tick 0 then reuses it.
-    this.styles = this.cfg.movementStyle ? new RoundMovementStyles(this.spatial, deriveSeed(this.cfg.seed, "movement"), typeof this.cfg.movementStyle === "object" ? this.cfg.movementStyle : {}) : null;
+    this.styles = this.cfg.movementStyle ? new RoundMovementStyles(this.spatial, deriveSeed(this.cfg.seed, "movement"), typeof this.cfg.movementStyle === "object" ? this.cfg.movementStyle : {}, this.attr) : null;
     const opening: Partial<Record<Side, { view: PolicyView; decision: PolicyDecision }>> = {};
     let buyPhase: BuyPhaseResult | null = null;
     if ((this.cfg.buyPhaseMs ?? 0) > 0 && this.spatial.nav) {
@@ -612,7 +620,7 @@ export class RoundSimulator {
         if (!avail.usable) { trace({ playerId: p.id, phase: "ability", abilityId, result: "unavailable" }, `ability:${p.id}:${abilityId}:unavailable`); continue; }
         const catalogSpec = this.abilitiesCatalog[abilityId];
         if (!catalogSpec) { trace({ playerId: p.id, phase: "ability", abilityId, result: "noSpec" }, `ability:${p.id}:${abilityId}:noSpec`); continue; }
-        const spec = this.runtimeSpec(catalogSpec);
+        const spec = this.attrSpec(this.runtimeSpec(catalogSpec), p);
         // Where the effect lands. A thrown/placed ability (smoke, molly/area-denial, remote
         // recon, wall, slow) deploys at the commanded targetZone's centre when within the
         // catalog range; out of range it is rejected (no charge spent). Movement (dash) is
@@ -1239,6 +1247,22 @@ export class RoundSimulator {
     const durationMs = spec.effectType === "molly" ? spec.durationMs ?? this.cfg.tickMs : spec.durationMs;
     const radiusUnits = spec.radiusUnits ?? DEFAULT_PATCH_RADIUS_UNITS;
     return durationMs === spec.durationMs && radiusUnits === spec.radiusUnits ? spec : { ...spec, durationMs, radiusUnits };
+  }
+
+  /**
+   * The caster's own version of a spec (attrHooks; attr-hooks.ts): utilityUsage scales the effect
+   * radius (a well-placed smoke / flash / molly covers more of what it was thrown for), agentMastery
+   * the windup (a practised cast has the weapon back up sooner). Hooks off → the spec itself.
+   */
+  private attrSpec(spec: AbilitySpec, caster: SimPlayer): AbilitySpec {
+    if (!this.attr) return spec;
+    const r = utilityRadiusScale(caster.traits, this.attr);
+    const w = masteryWindupScale(caster.traits, this.attr);
+    return {
+      ...spec,
+      ...(spec.radiusUnits != null ? { radiusUnits: spec.radiusUnits * r } : {}),
+      windupMs: (spec.windupMs ?? DEFAULT_CAST_WINDUP_MS) * w,
+    };
   }
 
   /**
@@ -2059,6 +2083,11 @@ export class RoundSimulator {
           const speed = (pusher.moveMode === "run" ? RUN_UNITS_PER_SEC : WALK_UNITS_PER_SEC) * (this.weapons[pusher.weaponId]?.runSpeedMultiplier ?? 1);
           aAngleMs = aWatched ? smokeExitDelayMs(speed) : 0;
           bAngleMs = bWatched ? smokeExitDelayMs(speed) : 0;
+        } else if (this.attr && aMoving !== bMoving) {
+          // positioning → off-angle (attr-hooks.ts offAngleMs): the holder's spot choice shifts who
+          // reacts late — an off-angle the peeker clears second, or a common angle it pre-aims.
+          const off = offAngleMs((aMoving ? b : a).traits, this.attr);
+          if (aMoving) { aAngleMs += off.peekerMs; bAngleMs += off.holderMs; } else { bAngleMs += off.peekerMs; aAngleMs += off.holderMs; }
         }
         const aPeek = peek && peek.peeker === a ? peek : undefined;
         const bPeek = peek && peek.peeker === b ? peek : undefined;
@@ -2066,7 +2095,9 @@ export class RoundSimulator {
         const cb = this.toCombatant(b, abilityEngine, state, bSeesA, aAware, aMoving, castBusyUntil, bCross, lastAliveVsMany(b), bInfoW, bAngleMs, a, bPeek);
         const dm = dist3(a.position, b.position) / 100;
         events.push({ kind: "engage", tick: state.tick, elapsedMs: state.elapsedMs, actor: a.id, target: b.id, zoneId: a.zoneId });
-        const r = resolveDuel({ a: ca, b: cb, distanceMeters: dm }, seed, { calibration: this.cfg.combatCalibration, ...(this.cfg.gaze ? {} : { params: LEGACY_COMBAT_PARAMS }) });
+        // Vertical angle of the fight (leg-share term only; attrHooks off → absent = flat).
+        const pitchDeg = this.attr ? (Math.atan2(Math.abs(a.position.z - b.position.z) / 100, Math.max(0.5, dm)) * 180) / Math.PI : undefined;
+        const r = resolveDuel({ a: ca, b: cb, distanceMeters: dm, ...(pitchDeg !== undefined ? { pitchDeg } : {}) }, seed, { calibration: this.duelCal, ...(this.cfg.gaze ? {} : { params: LEGACY_COMBAT_PARAMS }) });
         if (this.cfg.gaze) {
           // A pair whose duel ended with both alive may meet again once both have re-acquired.
           const reacquire = Math.max(reacquireMs(a), reacquireMs(b));
@@ -2149,8 +2180,8 @@ export class RoundSimulator {
             aimOffsetDeg: { attacker: offsetDeg(atkP.facing, atkP.position, defP.position), defender: offsetDeg(defP.facing, defP.position, atkP.position) },
             gaze: { attacker: this.gazeOf.get(atkP.id) ?? "route", defender: this.gazeOf.get(defP.id) ?? "route" },
             readyMs: {
-              attacker: readyDelayMs(atkP === a ? ca : cb, COMBAT_PARAMS, this.cfg.combatCalibration ?? {}, dm),
-              defender: readyDelayMs(defP === a ? ca : cb, COMBAT_PARAMS, this.cfg.combatCalibration ?? {}, dm),
+              attacker: readyDelayMs(atkP === a ? ca : cb, COMBAT_PARAMS, this.duelCal ?? {}, dm),
+              defender: readyDelayMs(defP === a ? ca : cb, COMBAT_PARAMS, this.duelCal ?? {}, dm),
             },
             attackerFlashedMs: abilityEngine.blindRemainingMs(atkP.id, state.elapsedMs),
             defenderFlashedMs: abilityEngine.blindRemainingMs(defP.id, state.elapsedMs),
@@ -2313,7 +2344,8 @@ export class RoundSimulator {
         pace: peek ? (peek.kind === "slice" ? "walk" : "run") : p.moveMode === "walk" ? "walk" : "run",
         seesEnemyAtMs,
         flashBlindMs: blindMs,
-        behindCover: 0,
+        // positioning → cover (attr-hooks.ts coverOf): a holder on a good spot shows less of itself.
+        behindCover: this.attr && stationary ? coverOf(p.traits, this.attr) : 0,
         // Gaze: how far its crosshair is off the enemy when the fight starts (Fitts aim time in the
         // combat model; crosshair placement adds the height error). Replaces the pre-aim flag for timing.
         ...(opponent && this.cfg.gaze ? { aimOffsetDeg: peek?.kind === "slice" ? 0 : offsetDeg(p.facing, p.position, opponent.position) } : {}),

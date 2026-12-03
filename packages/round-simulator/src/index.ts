@@ -30,7 +30,8 @@ export { toRoundReplay, toPv6ReplayFormat, ROUND_REPLAY_VERSION } from "./replay
 export type { RoundReplay, Pv6SimEventLog, Pv6SimMeta } from "./replay.js";
 export { toValidationRun, toSimGameEvents } from "./export.js";
 export type { SimRun, SimRunRound, SimGameEvent } from "./export.js";
-export { ASCENT_OPENING_DUEL_CALIBRATION } from "./calibration.js";
+export { DEFAULT_ATTR_HOOKS, resolveAttrHooks, withAttrCombat, coverOf, offAngleMs, lurkQuietUnits, utilityRadiusScale, masteryWindupScale } from "./attr-hooks.js";
+export type { AttrHookParams } from "./attr-hooks.js";
 export { mulberry32, deriveSeed } from "./rng.js";
 export {
   crossfirePenaltyMs, infoWeight, clutchReactionMs, traitScale, angleAdvantageDelays, soundCueConfidence,

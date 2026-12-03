@@ -617,3 +617,43 @@ gameSense = mean(impact, mapAwareness); discipline = teamworkDiscipline; awarene
 communication = communication; clutch everywhere it was read (decisionMaking, callQuality, composure, pressure form,
 clutch reaction). Still to wire (ENG-3 part 2): positioning → cover term, lurking → lurker choice/timing,
 anchoring → hold persistence, utilityUsage → utility timing/effect, agentMastery → ability efficiency.
+
+## Attribute hooks (ENG-3 part 2, ENG-7) — 2026-12-03
+
+One named engine term per attribute that used to be read nowhere. Flag: `MatchConfig.tuning.attrHooks`
+(`true` = defaults, an object overrides coefficients; round-simulator `SimConfig.attrHooks`). **Default off; off is
+byte-identical** (3-match bundle compared with `cmp` against claude/pv7-attr-fill). Every term is **centred on the
+league-average 0.6**: a 0.6 player plays exactly as before, so the validated means hold and only the spread between
+players moves. Code: `packages/round-simulator/src/attr-hooks.ts` (formulas + `DEFAULT_ATTR_HOOKS`),
+combat-engine `CombatCalibration.attr` (duel terms), team-engine `assignRoles` / `throwChance` (lurker, anchor).
+
+| attribute | term (r = rating, Δ = r − 0.6) | default coefficient | high (0.8) vs low (0.4) |
+|---|---|---|---|
+| positioning | **cover**: a stationary holder's `behindCover = 0.5·Δ` → incoming hit chance × (1 − 0.5Δ) (`skills.ts` cover term, was dead: hardcoded 0) | `coverPerPoint 0.5` | 0.8: −10% hits taken on its post · 0.4: +10% (an open, bad spot) |
+| positioning | **off-angle**: holder vs peeker, `d = 250 ms·Δ`; d > 0 delays the peeker (it clears the common spot first), d < 0 delays the holder (its common angle was pre-aimed). Exactly one side pays | `offAngleMsPerPoint 250` | 0.8: peeker +50 ms · 0.4: holder +50 ms |
+| lurking | **lurker designation**: lowest of `aggression − 1.5·Δ` (was: lowest aggression) | `lurkSelectWeight 1.5` (PolicyTuning) | a born lurker is chosen over a merely passive player |
+| lurking | **pinch approach**: the lurker walks its last `1500·(1 + 2Δ)` uu quietly (LURK_QUIET_UNITS) — arrives later and unheard | `lurkQuietPerPoint 2` | 0.8: 2100 uu walked · 0.4: 900 uu |
+| anchoring | **hold persistence**: throw hazard `z −= 1·Δ` (λ = λ₀·e^{3z}) | `anchorHoldWeight 1` (PolicyTuning) | 0.8: throw rate ×0.55 · 0.4: ×1.82 |
+| utilityUsage | **effect radius** of a thrown/placed ability × `(1 + 0.5Δ)` (smoke / molly / flash reach) | `utilityRadiusPerPoint 0.5` | 0.8: +10% radius · 0.4: −10% |
+| agentMastery | **cast windup** (weapon-down time) × `(1 − 0.75Δ)` | `masteryWindupPerPoint 0.75` | 0.8: −15% windup · 0.4: +15% |
+| weaponControl | **spray decay**: after 3 free bullets (auto fire, ≥ 6 rounds/s) hit chance × `1 + 0.6Δ·min(1, (n−3)/5)`; a reload resets n | `combat.spray` | 0.8: +12% on a long spray · 0.4: −12% |
+| crosshairPlacement (+angle) | **leg share** of a non-head hit `clamp(0.15 + 0.25·(0.6 − cp) + 0.002·|pitch°|, 0.02, 0.4)` (was a flat 0.15; ENG-7) | `combat.legs` | cp 0.8: 0.10 · cp 0.4: 0.20 |
+| movement | **counter-strafe**: stop = `stopMs·0.92 + brake·1.5·(0.6 − m)`, brake = v / 34 m/s² (open-aim: run 5.4 m/s → 159 ms, walk 2.97 → 87 ms) — replaces `× lerp(1.4, 0.6, m)` | `combat.counterStrafe` | 0.8: −48 ms from a run · 0.4: +48 ms (legacy lerp was ±112 ms on 700 ms) |
+
+Plumbing: match-runner `rosterTraits` / `rosterProfiles` fill `positioning, lurking, utilityUsage, agentMastery` /
+`lurking, anchoring` only when the flag is on (`teams.ts`); `match.ts` passes `tuning.attrHooks` to the simulator.
+utilityUsage and agentMastery act only with `enableAbilities` (off in the gate), so the gate cannot see them.
+Abilities-on player humanity (origin/main `playerHumanity`, agent-pool mastery → cast errors) is separate and
+complementary: it reads agent-pool membership, this term reads the agentMastery rating.
+
+### ENG-7 constant ledger (this pass)
+
+| item | before | now |
+|---|---|---|
+| leg 15% | `rng() < 0.15`, no attribute | `legChance` (crosshairPlacement, vertical angle) under the flag; 0.15 exactly when off — `LEG_SHARE` |
+| `armor.shieldAbsorb 0.66` | defined, never read; `applyDamage` absorbs 1:1 (VALORANT shields absorb fully — Operator body 150 kills 100 + 50) | **deleted** (dead) |
+| `behindCover` | hardcoded 0 → `skills.ts` cover term dead | positioning term; range widened to [−0.5, 1] (negative = bad spot) |
+| `ASCENT_OPENING_DUEL_CALIBRATION` | exported, used by no engine path, comment "peeker 210" | **deleted** (+ its test) |
+| `SimConfig.peekerAdvantageMs` comment | "210 is a calibrated aggregate" | 180 (the default) — still a proxy |
+| `MatchTuning.damageCarryover` comment | "Default 0" | "Default 0.4" |
+| spray / recoil | none | weaponControl term (flagged) |

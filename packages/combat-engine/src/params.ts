@@ -48,10 +48,6 @@ export interface CombatParams {
     readonly movingMultiplier: number;
     readonly flashedMultiplier: number;
   };
-  readonly armor: {
-    /** Fraction of a hit absorbed by shield while shield remains (rest hits health). */
-    readonly shieldAbsorb: number;
-  };
   /**
    * Gaze-based time to first shot (used when a posture carries `aimOffsetDeg`):
    *   ready = seesEnemyAt + perception(reaction) + a + b(aim) · log2(1 + D/W)
@@ -96,7 +92,6 @@ export const DEFAULT_PARAMS: CombatParams = {
     maxHitChance: 0.98,
   },
   headshot: { baseLow: 0.05, baseHigh: 0.45, movingMultiplier: 0.5, flashedMultiplier: 0.2 },
-  armor: { shieldAbsorb: 0.66 },
   aim: {
     perceptionSlowMs: 220, // ordinary gamer simple RT (human-benchmark median ≈ 250–270 ms incl. click)
     perceptionFastMs: 140, // top-end pro simple RT
@@ -120,4 +115,40 @@ export interface CombatCalibration {
   readonly reactionScale?: number;
   /** Multiplier on accuracy.stopMs (the time a moving shooter needs to stop). Infinity = never stops. */
   readonly stopTimeScale?: number;
+  /**
+   * Attribute terms (round-simulator attrHooks; docs/STAT_OUTCOME_MATRIX.md "Attribute hooks").
+   * Each is absent by default, and absent means exactly the pre-hook behaviour. Every term is
+   * centred on the league-average rating 0.6: a 0.6 player gets today's numbers, only the spread moves.
+   */
+  readonly attr?: AttrCombatTerms;
+}
+
+/** League-average rating: every attribute term is zero here. */
+export const ATTR_BASELINE = 0.6;
+
+/** Attribute → duel terms. All optional; see each field. */
+export interface AttrCombatTerms {
+  /**
+   * weaponControl → spray decay. After the first `freeShots` bullets of a burst (automatic fire,
+   * fireRate ≥ `minFireRate`), hit chance is multiplied by
+   *     1 + perPoint · (weaponControl − 0.6) · min(1, (n − freeShots) / rampShots)
+   * (n = the shot's index in the duel, 1-based). A 0.6 player sprays as before; 0.8 holds the spray
+   * tighter, 0.4 loses it. Slow single-shot weapons (Sheriff, Operator, Marshal) reset between shots.
+   */
+  readonly spray?: { readonly perPoint: number; readonly freeShots: number; readonly rampShots: number; readonly minFireRate: number };
+  /**
+   * Leg share of a non-head hit (was a flat 0.15): a crosshair carried low drifts to the legs,
+   *     leg = clamp(base + perPoint · (0.6 − crosshairPlacement) + perPitchDeg · |pitch|, 0.02, 0.4)
+   * pitch = the duel's vertical angle (Duel.pitchDeg: height difference over range) — on a steep
+   * angle the shooter's vertical error spreads over a body seen foreshortened, more of it low.
+   */
+  readonly legs?: { readonly base: number; readonly perPoint: number; readonly perPitchDeg: number };
+  /**
+   * movement → counter-strafe. The skill part of the stop time becomes physical: the time to brake
+   * from the pace's speed at `decelMps2` (open-aim strafe.js: 34 m/s²; run 5.4 m/s → 0.159 s, walk
+   * 2.97 m/s → 0.087 s), scaled by skill, replacing the legacy ×lerp(1.4, 0.6, movement):
+   *     stop = base · lerp(1.4, 0.6, 0.6) + brake · perPoint · (0.6 − movement),   brake = v / decel
+   * A 0.6 mover stops exactly when it did; perPoint 1.5 → a 1.0 mover is 0.6·brake faster.
+   */
+  readonly counterStrafe?: { readonly decelMps2: number; readonly runMps: number; readonly walkMps: number; readonly perPoint: number };
 }

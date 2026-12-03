@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   RoundSimulator, ScriptedPolicy, makeSyntheticRound, SYNTHETIC_DEFENSE_ANCHORS,
-  toValidationRun, toSimGameEvents, toPv6ReplayFormat, ASCENT_OPENING_DUEL_CALIBRATION,
+  toValidationRun, toSimGameEvents, toPv6ReplayFormat,
 } from "../src/index.js";
 import { loadSpatial, loadWeapons, NO_ABILITIES, spatialQuery } from "./fixtures/setup.js";
 
@@ -61,9 +61,3 @@ describe("PV-6 replay bridge", () => {
   });
 });
 
-describe("opening-duel calibration constant", () => {
-  it("is a symmetric hitChanceScale < 1", () => {
-    expect(ASCENT_OPENING_DUEL_CALIBRATION.hitChanceScale).toBeLessThan(1);
-    expect(ASCENT_OPENING_DUEL_CALIBRATION.hitChanceScale).toBeGreaterThan(0);
-  });
-});

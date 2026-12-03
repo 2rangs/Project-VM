@@ -40,6 +40,17 @@ export interface TacticalTraits {
   readonly gameSense: number;
   readonly trading: number;
   readonly clutch: number;
+  /**
+   * Attribute-hook ratings (attr-hooks.ts; read only with SimConfig.attrHooks on, absent = 0.6):
+   *  - positioning:  a holder's cover and off-angle choice.
+   *  - lurking:      the lurker's quiet approach.
+   *  - utilityUsage: ability effect radius.
+   *  - agentMastery: ability cast windup.
+   */
+  readonly positioning?: number;
+  readonly lurking?: number;
+  readonly utilityUsage?: number;
+  readonly agentMastery?: number;
 }
 
 export const AVERAGE_TRAITS: TacticalTraits = { gameSense: 0.6, trading: 0.6, clutch: 0.6 };
@@ -609,6 +620,14 @@ export interface SimConfig {
    */
   readonly wallSight?: boolean;
   /**
+   * Attribute hooks (attr-hooks.ts; docs/STAT_OUTCOME_MATRIX.md "Attribute hooks"): positioning →
+   * cover + off-angle, lurking → the lurk's quiet approach, utilityUsage → effect radius,
+   * agentMastery → cast windup, weaponControl → spray decay, crosshairPlacement + angle → leg share,
+   * movement → counter-strafe. `true` = DEFAULT_ATTR_HOOKS; an object overrides coefficients.
+   * Every term is zero for a 0.6 player. Default OFF; off is byte-identical.
+   */
+  readonly attrHooks?: boolean | Partial<import("./attr-hooks.js").AttrHookParams>;
+  /**
    * Sound detail (docs/ENGINE_TRUTH.md §9): a landing off a drop is a sound whose reach grows with
    * the fall (perception-engine landingSound), and gunfire masks quieter cues (footsteps, landings)
    * for listeners it is much louder for (isMasked). OFF by default until measured into calibration.
@@ -660,7 +679,8 @@ export interface SimConfig {
    * Peeker's advantage (ms): how stale a stationary holder's picture of a MOVING enemy is — the
    * peeker is already further out than the holder sees, so the holder reacts this much later even on
    * mutual sight. It follows from latency, not from a team's choice, so it is not a match option.
-   * NOTE: 210 is a calibrated aggregate (opening-duel rate, README §31), not a measured latency.
+   * NOTE: the default 180 (DEFAULT_CONFIG) is a calibrated aggregate (opening-duel rate, README §31;
+   * 210 before the real-roster refit), not a measured latency — a proxy (ENG-7 ledger).
    * The opposing effect, the angle advantage, is derived from geometry (situational.ts).
    */
   readonly peekerAdvantageMs: number;
