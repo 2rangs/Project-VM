@@ -42,6 +42,9 @@
 //   --weapon-modes     catalogue run-and-gun + Classic burst on (now the default; flag is a no-op)
 //   --no-weapon-modes  the six v1.2 guns duel as before (no run-and-gun, no alt-fire)
 //   --abilities        agent abilities on (default off — as the desktop game plays today)
+//   --humanity         player humanity on (MatchConfig.playerHumanity; default off): per-player,
+//                      per-agent tendencies — agent mastery degrades cast quality, shot reliance
+//                      drives dry peeks, low composure adds pressure noise (docs/handoff/player-humanity.md)
 //   --information      information layer on (MatchConfig.informationLayer; default off)
 //   --eco-stack        eco-defence pre-contact stack on (MatchConfig.ecoDefenseStack; default off)
 //   --no-wall-sight    wall-aware LoS OFF (MatchConfig.wallSight=false): the pre-fix node-snap path
@@ -56,6 +59,11 @@
 //   --forward-holds    forward defensive holds on (MatchConfig.forwardHolds; default off): a subset
 //                      of defenders start on a forward off-site angle (open-aim) instead of stacking
 //                      on the site, chosen per round by role / economy / count / opponent
+//   --comp-tactics     comp-/map-aware tactics on (MatchConfig.compTactics; default off): the attack's
+//                      full-buy site choice is tilted by the map's cited plant-site prior, and each
+//                      team's comp utility budget tilts its mid/split + fake weights (comp-tactics.ts)
+//   --comp-a LIST      field this comp (agent slugs, comma-separated) for team A instead of ASCENT_COMP
+//   --comp-b LIST      field this comp for team B (use with --comp-tactics to see comp sensitivity)
 //   --teams-only       print the paired teams' first-five combat skills as JSON and exit (the
 //                      roster check in tests/test_sim_batch_runner.py uses it)
 //   --mirror           both teams league-average players (every attribute and trait at the
@@ -152,6 +160,22 @@ function batchTeams(mirror: boolean): TeamRef[] {
   return teams;
 }
 
+/** Site letter (A/B/C) a zone id belongs to by prefix; mid/other/null → null. Report-only. */
+function siteOfZone(zone: string | null | undefined): "A" | "B" | "C" | null {
+  if (!zone) return null;
+  const s = String(zone);
+  if (s.startsWith("a-")) return "A";
+  if (s.startsWith("b-")) return "B";
+  if (s.startsWith("c-")) return "C";
+  return null;
+}
+
+/** The site label of the defence's last pre-plant rotation (report-only); null if it never rotated. */
+function lastRotationSite(rotations: ReadonlyArray<{ site: string | null }> | undefined): string | null {
+  if (!rotations || rotations.length === 0) return null;
+  return rotations[rotations.length - 1]!.site;
+}
+
 /** Mean combat skill of a team's first five (what the round fields). */
 function strengthOf(team: TeamRef): number {
   const five = rosterSkills(team.id, 5);
@@ -183,6 +207,7 @@ async function main(): Promise<void> {
   const comparePath = args["compare"] !== undefined ? resolvePath(String(args["compare"])) : undefined;
   const doValidate = args["no-validate"] !== true;
   const enableAbilities = args["abilities"] === true; // --abilities: run with agent abilities on (PV-3)
+  const playerHumanity = args["humanity"] === true; // --humanity: per-player human tendencies on
   const mirror = args["mirror"] === true;
   // --belief-beta B --belief-tau T: the teams' round-win belief curve (economy option; default sim fit).
   // --economy '{"ecoSidearms":true}': any other economy options (JSON), merged under the belief flags.
@@ -218,11 +243,19 @@ async function main(): Promise<void> {
   let attackRoundWins = 0, totalRounds = 0, pistolRounds = 0, pistolAttackWins = 0, otMatches = 0;
   const metrics = new EngineMetrics();
 
-  console.error(`sim:batch: simulating ${matches} match(es) on ${map}${ownGeometry ? " (its own geometry)" : map.toLowerCase() === "ascent" ? "" : " (on Ascent's geometry)"}, seeds ${seedStart}..${seedStart + matches - 1}, ${rosters}${enableAbilities ? ", abilities on" : ""}`);
+  // --comp-a / --comp-b: field a non-default comp (agent slugs, comma-separated) for A / B. Lets a
+  // batch measure comp sensitivity (same seeds, different comp). Omitted → the fixed ASCENT_COMP.
+  const parseComp = (k: string): readonly string[] | undefined =>
+    typeof args[k] === "string" ? String(args[k]).split(",").map((s) => s.trim()).filter(Boolean) : undefined;
+  const compA = parseComp("comp-a");
+  const compB = parseComp("comp-b");
+  const comps = compA || compB ? { ...(compA ? { A: compA } : {}), ...(compB ? { B: compB } : {}) } : undefined;
+
+  console.error(`sim:batch: simulating ${matches} match(es) on ${map}${ownGeometry ? " (its own geometry)" : map.toLowerCase() === "ascent" ? "" : " (on Ascent's geometry)"}, seeds ${seedStart}..${seedStart + matches - 1}, ${rosters}${enableAbilities ? ", abilities on" : ""}${playerHumanity ? ", humanity on" : ""}`);
   const t0 = Date.now();
   for (let i = 0; i < matches; i++) {
     const [teamA, teamB] = pairFor(i);
-    const config: MatchConfig = { teamA, teamB, map, seed: seedStart + i, collectStats: true, boxScore: true, ...(args["gaze"] === true ? { gaze: true } : {}), ...(args["mid-control"] === true ? { midControl: true } : {}), ...(args["plant-tactics"] === true ? { plantTactics: true } : {}), ...(args["map-aware-retake"] === true ? { mapAwareRetake: true } : {}), ...(args["drawn-weapon"] === true ? { drawnWeapon: true } : typeof args["drawn-weapon"] === "string" ? { drawnWeapon: JSON.parse(args["drawn-weapon"] as string) } : {}), ...(args["sound"] === true ? { soundDetail: true } : {}), ...(args["no-buy-phase"] === true ? { buyPhase: false } : {}), ...(args["style"] === true ? { movementStyle: true } : args["no-style"] === true ? { movementStyle: false } : args["style-off"] ? { movementStyle: Object.fromEntries(String(args["style-off"]).split(",").map((k) => [k.trim(), false])) } : {}), ...(tuning ? { tuning } : {}), ...(maxRounds ? { maxRounds } : {}), ...(enableAbilities ? { enableAbilities: true } : {}), ...(args["ult-orbs"] === true ? { ultOrbs: true } : {}), ...(ownGeometry ? { geometry: "own" as const } : {}), ...(economy ? { economy } : {}), ...(args["no-weapon-modes"] === true ? { weaponModes: false } : args["weapon-modes"] === true ? { weaponModes: true } : {}), ...(args["information"] === true ? { informationLayer: true } : {}), ...(args["eco-stack"] === true ? { ecoDefenseStack: true } : {}), ...(args["no-wall-sight"] === true ? { wallSight: false } : args["wall-sight"] === true ? { wallSight: true } : {}), ...(args["saver-hunt"] === true ? { saverHunt: true } : args["no-saver-hunt"] === true ? { saverHunt: false } : {}), ...(args["forward-holds"] === true ? { forwardHolds: true } : {}), ...(args["utility-intel"] === true ? { utilityIntel: true } : {}) };
+    const config: MatchConfig = { teamA, teamB, map, seed: seedStart + i, collectStats: true, boxScore: true, ...(args["gaze"] === true ? { gaze: true } : {}), ...(args["mid-control"] === true ? { midControl: true } : {}), ...(args["plant-tactics"] === true ? { plantTactics: true } : {}), ...(args["map-aware-retake"] === true ? { mapAwareRetake: true } : {}), ...(args["drawn-weapon"] === true ? { drawnWeapon: true } : typeof args["drawn-weapon"] === "string" ? { drawnWeapon: JSON.parse(args["drawn-weapon"] as string) } : {}), ...(args["sound"] === true ? { soundDetail: true } : {}), ...(args["no-buy-phase"] === true ? { buyPhase: false } : {}), ...(args["style"] === true ? { movementStyle: true } : args["no-style"] === true ? { movementStyle: false } : args["style-off"] ? { movementStyle: Object.fromEntries(String(args["style-off"]).split(",").map((k) => [k.trim(), false])) } : {}), ...(tuning ? { tuning } : {}), ...(maxRounds ? { maxRounds } : {}), ...(enableAbilities ? { enableAbilities: true } : {}), ...(playerHumanity ? { playerHumanity: true } : {}), ...(args["ult-orbs"] === true ? { ultOrbs: true } : {}), ...(ownGeometry ? { geometry: "own" as const } : {}), ...(economy ? { economy } : {}), ...(args["no-weapon-modes"] === true ? { weaponModes: false } : args["weapon-modes"] === true ? { weaponModes: true } : {}), ...(args["information"] === true ? { informationLayer: true } : {}), ...(args["eco-stack"] === true ? { ecoDefenseStack: true } : {}), ...(args["no-wall-sight"] === true ? { wallSight: false } : args["wall-sight"] === true ? { wallSight: true } : {}), ...(args["attack-preaim"] === true ? { attackPreaim: true } : {}), ...(args["entry-trade"] === true ? { entryTrade: true } : {}), ...(args["saver-hunt"] === true ? { saverHunt: true } : args["no-saver-hunt"] === true ? { saverHunt: false } : {}), ...(args["forward-holds"] === true ? { forwardHolds: true } : {}), ...(args["utility-intel"] === true ? { utilityIntel: true } : {}), ...(args["comp-tactics"] === true ? { compTactics: true } : {}), ...(comps ? { comps } : {}) };
     const m = runMatch(config);
     if (m.wentToOvertime) otMatches++;
     metrics.addMatch(m.boxScore); // report-only per-player box-score distributions
@@ -254,6 +287,29 @@ async function main(): Promise<void> {
           defense: r.decisions.plans[def]?.mid ?? null,
           truth: r.mid ? { final: r.mid.final, heldMs: r.mid.heldMs, firstHeld: r.mid.firstHeld } : null,
         } } : {}),
+        // Tactical plan (report-only, never judged): the IGL's opening call and final strategy for each
+        // side, the attack's objective site, its fake show, and the defence's final pre-plant rotation.
+        // Feeds the comp/map diversity analysis (site-selection, execution-type and rotation entropy).
+        // Derived from decisions.plans only — it does NOT change the simulation.
+        tactics: {
+          attack: {
+            opening: r.decisions.plans[atk]?.opening ?? null,
+            strategy: r.decisions.plans[atk]?.strategy ?? null,
+            site: siteOfZone(r.decisions.plans[atk]?.objective ?? null),
+            feint: r.decisions.plans[atk]?.feint ?? null,
+            showers: r.decisions.plans[atk]?.showers ?? null,
+          },
+          defense: {
+            opening: r.decisions.plans[def]?.opening ?? null,
+            strategy: r.decisions.plans[def]?.strategy ?? null,
+            shownSite: r.decisions.plans[def]?.shownSite ?? null,
+            // Pre-plant rotations: how many times the defence re-committed bodies, and where it last
+            // sent them. (The initial 2-1-2 placement is geometry-derived; see engine `defenderStarts`.)
+            rotations: r.decisions.plans[def]?.rotations?.length ?? 0,
+            lastRotationSite: lastRotationSite(r.decisions.plans[def]?.rotations),
+            retake: r.decisions.plans[def]?.retake?.approach ?? null,
+          },
+        },
       });
       totalRounds++;
       reasonCounts[r.reason] = (reasonCounts[r.reason] ?? 0) + 1;
@@ -267,7 +323,7 @@ async function main(): Promise<void> {
   const bundle = {
     meta: {
       synthetic: true,
-      label: `sim-batch ${matches} matches (seeds ${seedStart}..${seedStart + matches - 1}, ${map}, ${rosters}${enableAbilities ? ", abilities on" : ""}${tuning ? `, tuning ${JSON.stringify(tuning)}` : ""}${args["gaze"] === true ? ", gaze model" : ""}${args["sound"] === true ? ", sound detail" : ""}${args["no-buy-phase"] === true ? ", no buy phase" : ""}${args["style"] === true ? ", movement style" : ""}${args["no-style"] === true ? ", no movement style" : ""}${args["style-off"] ? `, style off: ${args["style-off"]}` : ""})`,
+      label: `sim-batch ${matches} matches (seeds ${seedStart}..${seedStart + matches - 1}, ${map}, ${rosters}${enableAbilities ? ", abilities on" : ""}${playerHumanity ? ", humanity on" : ""}${tuning ? `, tuning ${JSON.stringify(tuning)}` : ""}${args["gaze"] === true ? ", gaze model" : ""}${args["sound"] === true ? ", sound detail" : ""}${args["no-buy-phase"] === true ? ", no buy phase" : ""}${args["style"] === true ? ", movement style" : ""}${args["no-style"] === true ? ", no movement style" : ""}${args["style-off"] ? `, style off: ${args["style-off"]}` : ""})`,
       rounds: rounds.length, matches, map, seedStart,
       generatedAt: new Date().toISOString(),
     },
