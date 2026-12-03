@@ -39,6 +39,7 @@ import {
   toSimPolicies,
   NO_ABILITIES,
   loadUltOrbs,
+  type SightTable,
 } from "./setup.js";
 import { loadAbilityCatalog, agentAbilityLoadout, agentRoleOf, ASCENT_COMP } from "./abilities.js";
 import {
@@ -193,6 +194,13 @@ export interface MatchConfig {
    * ships behind this flag pending a recalibration pass. docs/handoff/pv7-wall-sight.md.
    */
   readonly wallSight?: boolean;
+  /**
+   * Node-to-node sight table (setup.ts SightTable): "pawn" reads `<map>.vis-pawn.json`, measured with
+   * three-mesh-bvh against the in-game solid collision mesh, instead of the art-mesh `<map>.vis.json`
+   * (OPEN_AIM_DEEP.md §1: 8 % (Ascent) to 51 % (Lotus) of the art table's visible pairs pass a wall).
+   * Default "art" — byte-identical. docs/handoff/sim-perf.md.
+   */
+  readonly sightTable?: SightTable;
   /**
    * Drawn weapon (round-simulator SimConfig.drawnWeapon; docs/ENGINE_TRUTH.md §13): a runner holds the
    * knife while no enemy can reach it sooner than its gun takes to raise, and runs faster for it; a gun
@@ -573,7 +581,7 @@ export class MatchEngine {
 
   constructor(private readonly config: MatchConfig, private readonly options: RunMatchOptions = {}) {
     this.weapons = loadWeapons({ modes: config.weaponModes !== false });
-    this.spatial = loadSpatial(geometryOf(config));
+    this.spatial = loadSpatial(geometryOf(config), config.sightTable);
     this.sq = makeSpatialQuery(this.spatial);
     this.tactics = loadTactics(geometryOf(config), this.spatial);
     this.orbs = loadUltOrbs(geometryOf(config));

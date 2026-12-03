@@ -25,6 +25,11 @@
 //   --compare FILE     a prior report JSON (e.g. docs/research/SIM_BASELINE_2026-11-18.json) to diff
 //                      against — the report gains Δ-vs-baseline + improved/worsened columns
 //   --no-validate      only write the SimRun bundle + print the summary; skip sim:validate
+//   --sight-table T    node-to-node sight table (MatchConfig.sightTable): "art" (default, <map>.vis.json)
+//                      or "pawn" (<map>.vis-pawn.json, three-mesh-bvh on the in-game collision mesh)
+//   --workers N        play matches on N worker threads (default: min(4, cores-1); 1 = in-process).
+//                      Every match is a pure function of its seed and the results are consumed in
+//                      match order, so the bundle and the report are byte-identical for any N.
 //   --python BIN       Python interpreter for sim:validate (default: $PYTHON or python3)
 //   --tuning JSON      MatchConfig.tuning for every match (pre-match engine options, e.g. '{"damageCarryover":0.5}')
 //   --sound            sound detail on (SimConfig.soundDetail: landings off drops, gunfire masking)
@@ -84,6 +89,8 @@
 // is constant; buyTiers come from the match-runner's per-team BuyDecision for the round's attacker.
 
 import { spawnSync } from "node:child_process";
+import { availableParallelism } from "node:os";
+import { Worker } from "node:worker_threads";
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -169,6 +176,51 @@ function assertRealRosters(teams: readonly TeamRef[]): void {
   if (values.size <= 1) throw new Error(`sim:batch: real-roster mode but every rating is ${[...values][0]} — team ids are not resolving to rosters`);
 }
 
+type MatchResult = ReturnType<typeof runMatch>;
+
+/**
+ * Play `configs` and yield the results in config order. With workers > 1 the matches run on a
+ * worker_threads pool (sim-batch-worker.mts); a match depends only on its MatchConfig, and results
+ * are handed out strictly in order, so the caller sees exactly what an in-process loop would.
+ */
+async function* playInOrder(configs: readonly MatchConfig[], workers: number): AsyncGenerator<MatchResult> {
+  if (workers <= 1 || configs.length <= 1) { for (const c of configs) yield runMatch(c); return; }
+  type Slot = { promise: Promise<MatchResult>; resolve: (m: MatchResult) => void; reject: (e: Error) => void };
+  const slots: Slot[] = configs.map(() => {
+    let resolve!: Slot["resolve"], reject!: Slot["reject"];
+    const promise = new Promise<MatchResult>((res, rej) => { resolve = res; reject = rej; });
+    promise.catch(() => undefined); // surfaced when awaited in order
+    return { promise, resolve, reject };
+  });
+  let next = 0;
+  const pool: Worker[] = [];
+  const feed = (w: Worker): void => {
+    if (next >= configs.length) return;
+    const i = next++;
+    w.postMessage({ i, config: configs[i] });
+  };
+  for (let k = 0; k < Math.min(workers, configs.length); k++) {
+    const w = new Worker(new URL("./sim-batch-worker.mts", import.meta.url));
+    w.on("message", (msg: { i: number; m?: MatchResult; error?: string }) => {
+      if (msg.error !== undefined) slots[msg.i]!.reject(new Error(`match ${msg.i}: ${msg.error}`));
+      else slots[msg.i]!.resolve(msg.m!);
+      feed(w);
+    });
+    w.on("error", (e) => { for (const s of slots) s.reject(e); });
+    pool.push(w);
+    feed(w);
+  }
+  try {
+    for (let i = 0; i < slots.length; i++) {
+      const m = await slots[i]!.promise;
+      slots[i]!.promise = Promise.resolve(undefined as never); // drop the reference once consumed
+      yield m;
+    }
+  } finally {
+    await Promise.all(pool.map((w) => w.terminate()));
+  }
+}
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const matches = Number(args["matches"] ?? 20);
@@ -220,10 +272,18 @@ async function main(): Promise<void> {
 
   console.error(`sim:batch: simulating ${matches} match(es) on ${map}${ownGeometry ? " (its own geometry)" : map.toLowerCase() === "ascent" ? "" : " (on Ascent's geometry)"}, seeds ${seedStart}..${seedStart + matches - 1}, ${rosters}${enableAbilities ? ", abilities on" : ""}`);
   const t0 = Date.now();
-  for (let i = 0; i < matches; i++) {
+  const configFor = (i: number): MatchConfig => {
     const [teamA, teamB] = pairFor(i);
-    const config: MatchConfig = { teamA, teamB, map, seed: seedStart + i, collectStats: true, boxScore: true, ...(args["gaze"] === true ? { gaze: true } : {}), ...(args["mid-control"] === true ? { midControl: true } : {}), ...(args["plant-tactics"] === true ? { plantTactics: true } : {}), ...(args["map-aware-retake"] === true ? { mapAwareRetake: true } : {}), ...(args["drawn-weapon"] === true ? { drawnWeapon: true } : typeof args["drawn-weapon"] === "string" ? { drawnWeapon: JSON.parse(args["drawn-weapon"] as string) } : {}), ...(args["sound"] === true ? { soundDetail: true } : {}), ...(args["no-buy-phase"] === true ? { buyPhase: false } : {}), ...(args["style"] === true ? { movementStyle: true } : args["no-style"] === true ? { movementStyle: false } : args["style-off"] ? { movementStyle: Object.fromEntries(String(args["style-off"]).split(",").map((k) => [k.trim(), false])) } : {}), ...(tuning ? { tuning } : {}), ...(maxRounds ? { maxRounds } : {}), ...(enableAbilities ? { enableAbilities: true } : {}), ...(args["ult-orbs"] === true ? { ultOrbs: true } : {}), ...(ownGeometry ? { geometry: "own" as const } : {}), ...(economy ? { economy } : {}), ...(args["no-weapon-modes"] === true ? { weaponModes: false } : args["weapon-modes"] === true ? { weaponModes: true } : {}), ...(args["information"] === true ? { informationLayer: true } : {}), ...(args["eco-stack"] === true ? { ecoDefenseStack: true } : {}), ...(args["no-wall-sight"] === true ? { wallSight: false } : args["wall-sight"] === true ? { wallSight: true } : {}), ...(args["saver-hunt"] === true ? { saverHunt: true } : args["no-saver-hunt"] === true ? { saverHunt: false } : {}), ...(args["forward-holds"] === true ? { forwardHolds: true } : {}), ...(args["utility-intel"] === true ? { utilityIntel: true } : {}) };
-    const m = runMatch(config);
+    return { teamA, teamB, map, seed: seedStart + i, collectStats: true, boxScore: true, ...(args["gaze"] === true ? { gaze: true } : {}), ...(args["mid-control"] === true ? { midControl: true } : {}), ...(args["plant-tactics"] === true ? { plantTactics: true } : {}), ...(args["map-aware-retake"] === true ? { mapAwareRetake: true } : {}), ...(args["drawn-weapon"] === true ? { drawnWeapon: true } : typeof args["drawn-weapon"] === "string" ? { drawnWeapon: JSON.parse(args["drawn-weapon"] as string) } : {}), ...(args["sound"] === true ? { soundDetail: true } : {}), ...(args["no-buy-phase"] === true ? { buyPhase: false } : {}), ...(args["style"] === true ? { movementStyle: true } : args["no-style"] === true ? { movementStyle: false } : args["style-off"] ? { movementStyle: Object.fromEntries(String(args["style-off"]).split(",").map((k) => [k.trim(), false])) } : {}), ...(tuning ? { tuning } : {}), ...(maxRounds ? { maxRounds } : {}), ...(enableAbilities ? { enableAbilities: true } : {}), ...(args["ult-orbs"] === true ? { ultOrbs: true } : {}), ...(ownGeometry ? { geometry: "own" as const } : {}), ...(economy ? { economy } : {}), ...(args["no-weapon-modes"] === true ? { weaponModes: false } : args["weapon-modes"] === true ? { weaponModes: true } : {}), ...(args["information"] === true ? { informationLayer: true } : {}), ...(args["eco-stack"] === true ? { ecoDefenseStack: true } : {}), ...(args["no-wall-sight"] === true ? { wallSight: false } : args["wall-sight"] === true ? { wallSight: true } : {}), ...(args["saver-hunt"] === true ? { saverHunt: true } : args["no-saver-hunt"] === true ? { saverHunt: false } : {}), ...(args["forward-holds"] === true ? { forwardHolds: true } : {}), ...(args["utility-intel"] === true ? { utilityIntel: true } : {}), ...(typeof args["sight-table"] === "string" ? { sightTable: args["sight-table"] as "art" | "pawn" } : {}) };
+  };
+  const workersArg = args["workers"] !== undefined ? Number(args["workers"]) : Math.min(4, Math.max(1, availableParallelism() - 1));
+  if (!Number.isInteger(workersArg) || workersArg < 1) { console.error("sim:batch: --workers must be an integer >= 1"); process.exit(2); }
+  const configs = Array.from({ length: matches }, (_, i) => configFor(i));
+  console.error(`sim:batch: ${Math.min(workersArg, matches)} worker(s)`);
+  let i = -1;
+  for await (const m of playInOrder(configs, workersArg)) {
+    i++;
+    const [teamA, teamB] = pairFor(i);
     if (m.wentToOvertime) otMatches++;
     metrics.addMatch(m.boxScore); // report-only per-player box-score distributions
     const strength = { A: strengthOf(teamA), B: strengthOf(teamB) };

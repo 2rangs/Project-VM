@@ -206,6 +206,15 @@ export class Navigator {
   private visBits: Uint8Array | null = null;
   private visRange = 0;
   private seenCache: Map<number, Int32Array> | null = null;
+  /**
+   * sim-perf: per search radius (in cells), per hash cell → every node of the (2r+1)² cells around it,
+   * flattened. `locate` scans one typed array instead of (2r+1)² Map lookups. Built lazily from the same
+   * cells in the same way, so the candidate set — and with the (score, index) tie-break, the answer — is
+   * exactly the old loop's.
+   */
+  private readonly candCache: Array<Map<number, Int32Array>> = [];
+  /** sim-perf: per zone, its node list as a typed array (locateInZone scans it in file order, as before). */
+  private readonly zoneArr = new Map<string, Int32Array>();
 
   constructor(data: NavData, movement: { unitsPerMeter: number; runSpeedMetersPerSec: number; walkSpeedMetersPerSec: number }) {
     this.mapId = data.mapId;
@@ -311,17 +320,33 @@ export class Navigator {
   locateInZone(p: Vec2 | Vec3, zoneId: string | null | undefined, maxDist = 700): number | null {
     if (zoneId) {
       const hasZ = typeof (p as Vec3).z === "number";
+      const px = p.x, py = p.y, pz = hasZ ? (p as Vec3).z : 0;
+      const nodes = this.zoneNodeArray(zoneId);
+      const X = this.x, Y = this.y, Z = this.z;
       let best = -1, bestScore = Infinity;
-      for (const i of this.byZone.get(zoneId) ?? []) {
-        const d = Math.hypot(this.x[i]! - p.x, this.y[i]! - p.y);
+      for (let k = 0; k < nodes.length; k++) {
+        const i = nodes[k]!;
+        const dx = X[i]! - px, dy = Y[i]! - py;
+        // sim-perf: hypot(dx, dy) >= max(|dx|, |dy|) and score >= d, so a node whose larger axis gap
+        // already exceeds the cut-off or the best score cannot be taken — skip its hypot. Ties
+        // (score === bestScore) still go to the earlier node, as before.
+        const adx = dx < 0 ? -dx : dx, ady = dy < 0 ? -dy : dy, m = adx > ady ? adx : ady;
+        if (m > maxDist || m > bestScore) continue;
+        const d = Math.hypot(dx, dy);
         if (d > maxDist) continue;
-        const dz = hasZ ? Math.abs(this.z[i]! - (p as Vec3).z) : 0;
+        const dz = hasZ ? Math.abs(Z[i]! - pz) : 0;
         const score = d + (dz > FLOOR_BAND ? 4 * dz : dz * 0.5);
         if (score < bestScore) { bestScore = score; best = i; }
       }
       if (best >= 0) return best;
     }
     return this.locate(p);
+  }
+
+  private zoneNodeArray(zoneId: string): Int32Array {
+    let a = this.zoneArr.get(zoneId);
+    if (!a) { a = Int32Array.from(this.byZone.get(zoneId) ?? []); this.zoneArr.set(zoneId, a); }
+    return a;
   }
 
   /**
@@ -385,8 +410,7 @@ export class Navigator {
     let prev = na;
     for (let k = 1; k < steps; k++) {
       const t = k / steps;
-      const s = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t };
-      const m = this.locate(s, LOCATE_RADIUS);
+      const m = this.locateXY(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, true, a.z + (b.z - a.z) * t, LOCATE_RADIUS);
       if (m === null || m === prev) continue;
       if (!this.nodesVisible(prev, m)) {
         // Confirm it is a wall, not a doorway snap flip: a shadowed node sees neither end of the
@@ -427,21 +451,49 @@ export class Navigator {
    */
   locate(p: Vec2 | Vec3, maxDist = LOCATE_RADIUS): number | null {
     const hasZ = typeof (p as Vec3).z === "number";
+    return this.locateXY(p.x, p.y, hasZ, hasZ ? (p as Vec3).z : 0, maxDist);
+  }
+
+  /**
+   * `locate` on raw coordinates (no point object). The answer is the minimum of (score, node index)
+   * over the nodes of the (2r+1)² hash cells around the point — independent of scan order — so the
+   * flattened candidate list and the pruning below give exactly the old nested-loop result.
+   */
+  private locateXY(px: number, py: number, hasZ: boolean, pz: number, maxDist: number): number | null {
     const r = Math.ceil(maxDist / GRID);
-    const cx = Math.floor(p.x / GRID), cy = Math.floor(p.y / GRID);
+    const cands = this.cellCandidates(Math.floor(px / GRID), Math.floor(py / GRID), r);
+    const X = this.x, Y = this.y, Z = this.z;
     let best = -1, bestScore = Infinity;
-    for (let ix = cx - r; ix <= cx + r; ix++) for (let iy = cy - r; iy <= cy + r; iy++) {
-      const cell = this.hash.get(ix * 100003 + iy);
-      if (!cell) continue;
-      for (const i of cell) {
-        const d = Math.hypot(this.x[i]! - p.x, this.y[i]! - p.y);
-        if (d > maxDist) continue;
-        const dz = hasZ ? Math.abs(this.z[i]! - (p as Vec3).z) : 0;
-        const score = d + (dz > FLOOR_BAND ? 4 * dz : dz * 0.5);
-        if (score < bestScore || (score === bestScore && i < best)) { bestScore = score; best = i; }
-      }
+    for (let k = 0; k < cands.length; k++) {
+      const i = cands[k]!;
+      const dx = X[i]! - px, dy = Y[i]! - py;
+      // hypot(dx, dy) >= max(|dx|, |dy|) and score >= d: such a node is beyond the cut-off or strictly
+      // worse than the best so far, so it can neither be taken nor tie — skip its hypot.
+      const adx = dx < 0 ? -dx : dx, ady = dy < 0 ? -dy : dy, m = adx > ady ? adx : ady;
+      if (m > maxDist || m > bestScore) continue;
+      const d = Math.hypot(dx, dy);
+      if (d > maxDist) continue;
+      const dz = hasZ ? Math.abs(Z[i]! - pz) : 0;
+      const score = d + (dz > FLOOR_BAND ? 4 * dz : dz * 0.5);
+      if (score < bestScore || (score === bestScore && i < best)) { bestScore = score; best = i; }
     }
     return best < 0 ? null : best;
+  }
+
+  /** Every node of the (2r+1)² hash cells around cell (cx, cy), flattened (memoised per cell and r). */
+  private cellCandidates(cx: number, cy: number, r: number): Int32Array {
+    const byCell = (this.candCache[r] ??= new Map<number, Int32Array>());
+    const key = cx * 100003 + cy;
+    let out = byCell.get(key);
+    if (out) return out;
+    const acc: number[] = [];
+    for (let ix = cx - r; ix <= cx + r; ix++) for (let iy = cy - r; iy <= cy + r; iy++) {
+      const cell = this.hash.get(ix * 100003 + iy);
+      if (cell) for (const i of cell) acc.push(i);
+    }
+    out = Int32Array.from(acc);
+    byCell.set(key, out);
+    return out;
   }
 
   /** The zone whose area a position lies in, or null off the roadmap. */
