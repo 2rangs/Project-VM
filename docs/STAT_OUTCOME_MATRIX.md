@@ -184,6 +184,29 @@ stopMs: 달리기 700ms, 걷기 350ms   (걷기/달리기 속도 비 340 : 675 �
 해체 가능 = 스파이크에서 150uu 이내, 같은 층
 ```
 
+### 2.9 손에 든 무기 — 칼을 언제까지 들고 뛰는가 (옵션 `drawnWeapon`, 기본 OFF)
+
+```
+칼을 든다  ⇔  추정 접촉 시간 > 장착 시간 + marginMs          (다시 꺼낼 때는 × hysteresis)
+추정 접촉 시간 = 참값 × (1 + misjudge · (1 − gameSense) · (2u − 1))
+걸렸을 때 첫 발 지연 = 남은 장착 시간  (칼을 든 채면 장착 시간 전부)
+이동 속도 = 기준 속도 × knifeSpeed × (칼이면 1, 총이면 carrySpeed[무기 종류])
+```
+
+참값의 정의와 속도 기준점은 `docs/ENGINE_TRUTH.md` §13.
+
+| 능력치 | 높을 때 | 낮을 때 |
+|---|---|---|
+| gameSense | 접촉 시점을 정확히 읽는다 — 칼을 한계까지 들고 뛰어 로테이션이 빠르고, 걸리는 일이 거의 없다 | 오차가 커진다(0.2면 ±40%) — 일찍 넣어 늦게 도착하거나, 늦게 넣어 총을 올리다 맞는다 |
+
+| 무기 | 총 든 속도(칼 대비) | 장착 시간 |
+|---|---|---|
+| 권총 · SMG | 0.85 | 750–1000ms |
+| 라이플 · 샷건 | 0.80 | 1000ms |
+| 저격 · 중화기 | 0.76 | 1100–1500ms |
+
+무거운 총일수록 칼과의 속도 차가 크고 올리는 데도 오래 걸린다 — 오퍼레이터를 든 선수가 로테이션에서 얻는 것도, 걸렸을 때 잃는 것도 가장 크다.
+
 ## 3. 팀 판단 수식 (team-engine)
 
 코드: `packages/team-engine/src/policy.ts`.
@@ -617,3 +640,15 @@ gameSense = mean(impact, mapAwareness); discipline = teamworkDiscipline; awarene
 communication = communication; clutch everywhere it was read (decisionMaking, callQuality, composure, pressure form,
 clutch reaction). Still to wire (ENG-3 part 2): positioning → cover term, lurking → lurker choice/timing,
 anchoring → hold persistence, utilityUsage → utility timing/effect, agentMastery → ability efficiency.
+
+**Engine flag (2026-12-04).** The match engine reads estimated values only with `PV_ENGINE_ESTIMATES=1`
+(`setEngineEstimates(true)`); default OFF, where each estimated slot's `raw` (null / old flat 0.6) is read and sims are
+byte-identical to the raw dataset. The UI and career always show the full estimated set. Gate, 160 matches:
+
+| seeds | engine estimates OFF | ON |
+|---|---|---|
+| 1–160 | 14/15 (semi-vs-eco 0.981; defuse 0.196) | 14/15 (defuse 0.208) |
+| 161–320 | 13/15 (eco-vs-full 0.098, semi-vs-eco 0.990) | 13/15 (defuse 0.200, semi-vs-eco 0.980) |
+
+ON trades the semi-vs-eco/eco-vs-full failures for a defuse-share failure (+0.012), so it stays off until
+the defuse-share recalibration.

@@ -52,6 +52,8 @@ import type {
   TrackFrame,
   NavTraceEvent,
 } from "./types.js";
+import { DEFAULT_DRAWN_WEAPON, DrawnWeapons, firstSightMs, hashUnit } from "./drawn-weapon.js";
+import { barrierAreas } from "./buy-phase.js";
 import { AVERAGE_TRAITS, BODY_OVERLAP_UNITS, LEGACY_STOP_MS, DEFAULT_CONFIG, type AbilityCue, type PlantRecord, type RoundStats, type ShotCue } from "./types.js";
 import {
   BODY_HALF_WIDTH, abilityCastCueConfidence, angleAdvantageDelays, clutchReactionMs, crossfirePenaltyMs, infoWeight as infoFreshness,
@@ -61,6 +63,13 @@ import {
 import type { ActionCommand, BeliefState, DecisionPolicy, PolicyDecision, PolicyView, TeammateTransit } from "./policy-contract.js";
 import { buildPolicyView, roundPerceptionParams, SeededRandomSource, SpatialQueryAdapter, toPerceptionSnapshot } from "./view.js";
 import { deriveSeed } from "./rng.js";
+import {
+  castPositionErrorUnits,
+  lineupErrorUnits,
+  forgetsCast,
+  flashCatchesTeammate,
+  castWindupPenaltyMs,
+} from "@pv/player-humanity";
 import { MovementExecutor, type MoverHooks, type NavEvent, type SpotIntent } from "./mover.js";
 import { RoundMovementStyles } from "./movement-style.js";
 import { runBuyPhase, type BuyPhaseResult } from "./buy-phase.js";
@@ -147,6 +156,13 @@ const GUARD_POST_TOLERANCE_UNITS = 100;
 export const DEFUSE_REACH_UNITS = 150;
 
 const SURPRISE_DELAY_MS = 300; // reaction penalty for the side that did not see first
+// Map-sense pre-aim (cfg.attackPreaim, a wallSight-ON compensator): an attacker peeking a known hold
+// angle into a site pre-places its crosshair from map knowledge, so a blind entry into a stationary
+// holder is not a full surprise — the same role the (removed) false through-wall sight used to play,
+// but earned from map sense, not from seeing through a wall. Discounts the attacker's surprise delay
+// like a teammate call does (infoWeight), floored at this fraction. Only the attacker, only vs a
+// stationary holder it did not see first. A real entry is pre-aimed + traded, not a blind walk-in.
+const ATTACK_MAPSENSE_PREAIM = 0.35;
 // Crosshair placement (gaze model): a stationary holder already pre-aimed on the peeker's line sees
 // the shoulder clear onto its crosshair and clicks — real crosshair placement negates most of the
 // peeker's advantage, which a holder looking away pays in full. A dead-on holder still pays this
@@ -251,6 +267,8 @@ interface MoveWorld {
 // is met during the windup, the caster reacts this much slower (weapon not out), but no longer —
 // the window is bounded, so there is no infinitely-helpless caster.
 const DEFAULT_CAST_WINDUP_MS = 700;
+/** A cast miss at or below this (uu) is a small nudge — applied, but not worth a commentary tag. */
+const NOTABLE_CAST_ERROR_UNITS = 60;
 const CAST_WINDUP_PENALTY_MS = 500;
 
 /** Command-trace sink; a no-op unless config.traceCommands is on (see runRound). */
@@ -394,6 +412,10 @@ export class RoundSimulator {
     // Navigation: every player takes its own standing spot; from here on only the executor moves them.
     this.mover = new MovementExecutor(this.spatial, { runUnitsPerSec: RUN_UNITS_PER_SEC, walkUnitsPerSec: WALK_UNITS_PER_SEC });
     this.mover.reset(state.players);
+    // Drawn weapon (config.drawnWeapon): what each body holds decides its run speed. Off → no hook.
+    this.drawn = this.cfg.drawnWeapon ? new DrawnWeapons({ ...DEFAULT_DRAWN_WEAPON, ...(typeof this.cfg.drawnWeapon === "object" ? this.cfg.drawnWeapon : {}) }) : null;
+    this.travelMsCache.clear(); this.sightZonesCache.clear(); this.enemyReach = null;
+    this.attachDrawn();
     this.spikeRunner = null;
     this.plantPlans.clear();
     this.guardPosts.clear();
@@ -440,8 +462,10 @@ export class RoundSimulator {
       });
       this.mover = new MovementExecutor(this.spatial, { runUnitsPerSec: RUN_UNITS_PER_SEC, walkUnitsPerSec: WALK_UNITS_PER_SEC });
       this.mover.reset(state.players);
+      this.attachDrawn(); // the round's executor is new: it needs the run-speed hook again
       this.publishZones(state);
     }
+    if (this.drawn) this.initEnemyReach(state, buyPhase !== null);
 
     const push = (e: SimEvent) => events.push(e);
     push({ kind: "roundStart", tick: 0, elapsedMs: 0 });
@@ -553,6 +577,7 @@ export class RoundSimulator {
           }
         }
         this.prevPos.set(p.id, { x: p.position.x, y: p.position.y });
+        this.decideDrawn(p, state);
         // a jiggler is back behind its cover until it has re-acquired (then it re-peeks)
         if (!((this.coverUntil.get(p.id) ?? 0) > state.elapsedMs)) this.mover.step(p, dt, alive, hooks);
         // A stationary player aims at its hold zone (aimZone → targetZone → default enemy choke),
@@ -613,6 +638,17 @@ export class RoundSimulator {
         const catalogSpec = this.abilitiesCatalog[abilityId];
         if (!catalogSpec) { trace({ playerId: p.id, phase: "ability", abilityId, result: "noSpec" }, `ability:${p.id}:${abilityId}:noSpec`); continue; }
         const spec = this.runtimeSpec(catalogSpec);
+        // Player humanity: low agent-mastery degrades the cast. `hum` is set only when the match
+        // turned humanity on AND this player carries it; otherwise every branch below is skipped and
+        // the cast is exactly as before (byte-identical default path).
+        const hum = this.cfg.playerHumanity && p.humanity ? p.humanity : undefined;
+        if (hum && forgetsCast(hum, this.humUniform(`forget:${abilityId}`, p.id, state.tick))) {
+          // Forgot / mistimed this beat: the cast does not go out now (no charge spent). The player
+          // re-issues at the next decision step, so it lands late — or not at all this round.
+          push({ kind: "humanity", tick: state.tick, elapsedMs: state.elapsedMs, actor: p.id, detail: `forgotCast:${abilityId}` });
+          trace({ playerId: p.id, phase: "ability", abilityId, result: "humanityForgot" }, `ability:${p.id}:${abilityId}:humanityForgot`);
+          continue;
+        }
         // Where the effect lands. A thrown/placed ability (smoke, molly/area-denial, remote
         // recon, wall, slow) deploys at the commanded targetZone's centre when within the
         // catalog range; out of range it is rejected (no charge spent). Movement (dash) is
@@ -638,7 +674,26 @@ export class RoundSimulator {
             const screen = !onSpike && spec.blocksVision && cmd.screenZone && cmd.screenZone !== tz.id
               ? this.screenPoint(p, tz.id, cmd.screenZone, spec.radiusUnits ?? DEFAULT_OCCLUDER_RADIUS_UNITS, spec.rangeUnits)
               : null;
-            const landing = onSpike ? { ...sk.position! } : screen ?? this.landingPoint(p, tz.id, cmd.aimZone);
+            let landing = onSpike ? { ...sk.position! } : screen ?? this.landingPoint(p, tz.id, cmd.aimZone);
+            // Humanity: a low-mastery cast lands off target (lateral error). A lineup onto the spike
+            // has its own (smaller) miss. The error shifts WHERE it lands, not the target zone — so a
+            // smoke covers less of the intended sightline, a molly lands off the choke, etc. NOTE:
+            // `landing` may be the screenPoint cache's object, so we build a FRESH point, never mutate.
+            if (hum) {
+              const errU = this.humUniform(`casterr:${abilityId}`, p.id, state.tick);
+              const err = onSpike ? lineupErrorUnits(hum, errU) : castPositionErrorUnits(hum, errU);
+              if (err > 1) {
+                const dx = landing.x - p.position.x, dy = landing.y - p.position.y;
+                const m = Math.hypot(dx, dy) || 1;
+                const sign = this.humUniform(`castdir:${abilityId}`, p.id, state.tick) < 0.5 ? -1 : 1;
+                // lateral (perpendicular) offset so distance-to-caster (reach) barely changes
+                landing = { x: landing.x + (-dy / m) * err * sign, y: landing.y + (dx / m) * err * sign, z: landing.z };
+                // Tag only a NOTABLE miss (so commentary/box-score aren't spammed by small nudges).
+                if (err > NOTABLE_CAST_ERROR_UNITS) {
+                  push({ kind: "humanity", tick: state.tick, elapsedMs: state.elapsedMs, actor: p.id, detail: `${onSpike ? "lineupMiss" : "castError"}:${abilityId}` });
+                }
+              }
+            }
             const inReach = spec.rangeUnits != null ? dist3(p.position, landing) <= spec.rangeUnits : this.withinThrowReach(p.zoneId, tz.id);
             if (!inReach) {
               trace({ playerId: p.id, phase: "ability", abilityId, targetZone: cmd.targetZone, result: "outOfRange" }, `ability:${p.id}:${abilityId}:outOfRange`);
@@ -652,7 +707,15 @@ export class RoundSimulator {
         // effect origin (the throw target when one was given, else the caster).
         const isFlash = spec.effectTypes.includes("flash") || spec.effectTypes.includes("concuss");
         const isSuppress = spec.effectTypes.includes("suppress");
-        const affectedPlayerIds = isFlash || isSuppress ? this.flashTargets(state, p, spec.radiusUnits ?? 1500, origin, isFlash) : undefined;
+        let affectedPlayerIds = isFlash || isSuppress ? this.flashTargets(state, p, spec.radiusUnits ?? 1500, origin, isFlash) : undefined;
+        // Humanity: a botched flash also catches teammates in the blast (near-certain-loss in a duel).
+        if (hum && isFlash && affectedPlayerIds && flashCatchesTeammate(hum, this.humUniform(`friendly:${abilityId}`, p.id, state.tick))) {
+          const allies = this.friendlyFlashTargets(state, p, spec.radiusUnits ?? 1500, origin);
+          if (allies.length > 0) {
+            affectedPlayerIds = [...affectedPlayerIds, ...allies];
+            for (const a of allies) push({ kind: "humanity", tick: state.tick, elapsedMs: state.elapsedMs, actor: p.id, target: a, detail: `friendlyFlash:${abilityId}` });
+          }
+        }
         // recon: a frozen snapshot of the enemies the device can see when it lands — it becomes the
         // team's call on them (intel), usable for a pre-aimed swing while it is fresh.
         const snapshotEnemies = spec.effectTypes.includes("recon") ? this.reconTargets(state, p, spec.radiusUnits, origin) : undefined;
@@ -675,7 +738,8 @@ export class RoundSimulator {
         slot.chargesRemaining -= 1;
         slot.lastUsedAtMs = state.elapsedMs;
         // Cast occupation: weapon-unready for the ability's windup (equip/throw), catalog or default.
-        castBusyUntil.set(p.id, state.elapsedMs + (spec.windupMs ?? DEFAULT_CAST_WINDUP_MS));
+        // Humanity: a fumbled cast adds to the windup (longer weapon-down, more exposed mid-cast).
+        castBusyUntil.set(p.id, state.elapsedMs + (spec.windupMs ?? DEFAULT_CAST_WINDUP_MS) + (hum ? castWindupPenaltyMs(hum) : 0));
         push({ kind: "abilityUsed", tick: state.tick, elapsedMs: state.elapsedMs, actor: p.id, detail: abilityId });
         trace({ playerId: p.id, phase: "ability", abilityId, result: "used" });
         // movement effect (Jett dash, Omen Shrouded Step): instantly displace the caster to the
@@ -805,7 +869,7 @@ export class RoundSimulator {
         tracks.push({
           tick: state.tick, elapsedMs: state.elapsedMs,
           players: state.players.map((p) => {
-            const base = { id: p.id, side: p.side, x: p.position.x, y: p.position.y, z: p.position.z, alive: p.alive };
+            const base = { id: p.id, side: p.side, x: p.position.x, y: p.position.y, z: p.position.z, alive: p.alive, ...(p.alive && this.drawn?.isKnifeOut(p.id) ? { knife: true as const } : {}) };
             // dead before this tick: no sight. Killed on it: the sight it had when the duel began.
             if (!p.alive && !killedNow.has(p.id)) return base;
             // the sight the engagement step decided on this tick (resolveEngagements' `sees`)
@@ -845,6 +909,7 @@ export class RoundSimulator {
       },
       roster: Object.fromEntries(state.players.map((p) => [p.id, p.side])),
       tracks: this.cfg.recordTracks ? tracks : undefined,
+      ...(this.drawn ? { drawnWeapon: { ...this.drawn.tally } } : {}),
       ...(buyPhase ? { buyPhase: { durationMs: buyPhase.durationMs, ...(this.cfg.recordTracks ? { tracks: buyPhase.frames } : {}), setups: buyPhase.setups } } : {}),
       navTrace: this.cfg.traceCommands || this.cfg.recordTracks ? navEvents : undefined,
       perception: this.cfg.recordPerception
@@ -1375,6 +1440,28 @@ export class RoundSimulator {
   }
 
   /**
+   * Teammates a flash at `center` catches (player-humanity: a botched flash blinds your own). Same
+   * pop/facing test as an enemy flash, but on the caster's own team and never the caster itself.
+   */
+  private friendlyFlashTargets(state: SimState, caster: SimPlayer, radiusUnits: number, center: { x: number; y: number; z: number }): string[] {
+    const centerZone = this.spatial.nearestZone(center).id;
+    const out: string[] = [];
+    for (const m of state.players) {
+      if (!m.alive || m.teamId !== caster.teamId || m.id === caster.id) continue;
+      if (dist3(center, m.position) > radiusUnits) continue;
+      if (!this.seesPop(center, centerZone, m)) continue;
+      if (m.zoneId !== caster.zoneId && facingAngleTo(m.facing, m.position, center) > HALF_FOV_RAD) continue;
+      out.push(m.id);
+    }
+    return out;
+  }
+
+  /** A deterministic per-player uniform in [0,1) for a humanity draw (seed-stable; DECISION-010). */
+  private humUniform(label: string, playerId: string, tick: number): number {
+    return (deriveSeed(this.cfg.seed, `hum:${label}:${tick}:${playerId}`) % 1_000_000) / 1_000_000;
+  }
+
+  /**
    * What the executor asks the round on a mover's behalf. Movement itself — the path, the
    * position, the zone a position lies in — is the executor's (mover.ts); these hooks keep the
    * round's zone-level rules attached to it:
@@ -1824,6 +1911,105 @@ export class RoundSimulator {
   /** The round's movement styles (config.movementStyle), or null. */
   private styles: RoundMovementStyles | null = null;
 
+  /** Drawn-weapon state for the round (config.drawnWeapon), or null. */
+  private drawn: DrawnWeapons | null = null;
+  /** Run time between two zones' standing points (ms), cached for the round (the floor does not change). */
+  private readonly travelMsCache = new Map<string, number>();
+  private travelMs(from: string, to: string): number {
+    if (from === to) return 0;
+    const key = `${from}>${to}`;
+    let ms = this.travelMsCache.get(key);
+    if (ms === undefined) { ms = this.spatial.shortestTravelTimeMs(from, to, "run") ?? Number.POSITIVE_INFINITY; this.travelMsCache.set(key, ms); }
+    return ms;
+  }
+  /** Give the round's executor the drawn-weapon run-speed hook (config.drawnWeapon). */
+  private attachDrawn(): void {
+    const drawn = this.drawn;
+    if (drawn) this.mover.runScale = (p) => drawn.speedScale(p.id, this.weapons[p.weaponId]?.category ?? "Rifles");
+  }
+  /**
+   * Per side, the run time (ms) from where it could stand when the barriers dropped to each zone. A
+   * side is free behind its barrier for the whole buy phase (buy-phase.ts barrierAreas), so every zone
+   * of that area — and wherever its players actually stood at tick 0 — is 0: a defender may be holding
+   * its site the moment the round goes live. Beyond the area it is the run from the area's nearest zone.
+   */
+  private enemyReach: Record<Side, Map<string, number>> | null = null;
+  private initEnemyReach(state: SimState, hadBuyPhase: boolean): void {
+    const startOf = (side: Side) => state.players.filter((p) => p.side === side).map((p) => p.zoneId);
+    const areas = hadBuyPhase ? barrierAreas(this.spatial, startOf("defense")) : { attack: new Set<string>(), defense: new Set<string>() };
+    const reach = (side: Side): Map<string, number> => {
+      const from = [...new Set([...areas[side], ...startOf(side)])];
+      const out = new Map<string, number>();
+      for (const z of this.spatial.zones) {
+        let best = Number.POSITIVE_INFINITY;
+        for (const f of from) { const ms = this.travelMs(f, z.id); if (ms < best) best = ms; if (best === 0) break; }
+        out.set(z.id, best);
+      }
+      return out;
+    };
+    this.enemyReach = { attack: reach("attack"), defense: reach("defense") };
+  }
+  /** Zones a holder standing in `zone` can see into (itself included), cached for the round. */
+  private readonly sightZonesCache = new Map<string, readonly string[]>();
+  private sightZones(zone: string): readonly string[] {
+    let v = this.sightZonesCache.get(zone);
+    if (!v) { v = [zone, ...this.spatial.visibleZonesFrom(zone).filter((z) => z !== zone)]; this.sightZonesCache.set(zone, v); }
+    return v;
+  }
+  /**
+   * Soonest `p` can be in an enemy's sights, by what its side can know (drawn-weapon.ts):
+   *
+   *     contact = min over zones Z of  max( T_me(sight of Z),  T_enemy(Z) − elapsed )
+   *
+   * Z is anywhere an enemy could stand: T_enemy(Z) is its run time there from where it could be when
+   * the barriers dropped (initEnemyReach), so once the round is older than that it may ALREADY be holding Z (the term is ≤ 0) and what is left is my own
+   * run time to the nearest floor a holder in Z sees — zero if I am standing on it. Before that it is
+   * a race to Z. A zone the side believes threatened counts as occupied now. Both a runner coming at
+   * me and a holder I am walking into are the same expression.
+   */
+  private contactMsFor(p: SimPlayer, state: SimState, threatLevel: number): number {
+    const enemySide: Side = p.side === "attack" ? "defense" : "attack";
+    const reach = this.enemyReach?.[enemySide];
+    const believed = new Set<string>();
+    for (const t of this.beliefNow[p.side]?.threatZones ?? []) if (t.threatLevel >= threatLevel) believed.add(t.zoneId);
+    // My run time to a zone is measured from where I AM on my route, not from my zone's standing point:
+    // the time left to the next zone on the route, then zone to zone from there. (Zone-to-zone alone
+    // stays flat across a long zone and collapses at its far edge — too late to raise a gun.)
+    const next = this.mover.isMoving(p) ? this.mover.nextZoneOf(p) : null;
+    const toNext = next && next !== p.zoneId ? Math.max(0, this.mover.msToNextZone(p) ?? 0) : null;
+    const myMs = (v: string): number => {
+      if (v === p.zoneId) return 0;
+      const direct = this.travelMs(p.zoneId, v);
+      return toNext !== null ? Math.min(direct, toNext + this.travelMs(next!, v)) : direct;
+    };
+    let best = Number.POSITIVE_INFINITY;
+    for (const z of this.spatial.zones) {
+      const enemyMs = believed.has(z.id) ? 0 : (reach?.get(z.id) ?? Number.POSITIVE_INFINITY) - state.elapsedMs;
+      if (enemyMs >= best) continue;
+      let mine = Number.POSITIVE_INFINITY;
+      for (const v of this.sightZones(z.id)) { const ms = myMs(v); if (ms < mine) mine = ms; if (mine === 0) break; }
+      const ms = firstSightMs(mine, enemyMs);
+      if (ms < best) best = ms;
+    }
+    return best;
+  }
+  /** Hold the knife or the gun this tick (config.drawnWeapon); the mover reads the result as run speed. */
+  private decideDrawn(p: SimPlayer, state: SimState): void {
+    const drawn = this.drawn;
+    if (!drawn) return;
+    const weapon = this.weapons[p.weaponId];
+    const equipMs = weapon?.equipTimeMs ?? 1000;
+    // one misjudgement per decision interval, so the estimate does not flicker tick to tick
+    const slot = Math.floor(state.tick / Math.max(1, this.cfg.decisionIntervalTicks));
+    let idHash = 0; for (let i = 0; i < p.id.length; i++) idHash = (Math.imul(idHash, 31) + p.id.charCodeAt(i)) | 0;
+    drawn.decide(p.id, {
+      running: p.moveMode === "run" && this.mover.isMoving(p),
+      contactMs: this.contactMsFor(p, state, drawn.params.threatLevel),
+      equipMs, gameSense: (p.traits ?? AVERAGE_TRAITS).gameSense,
+      u: hashUnit(this.cfg.seed, idHash, slot), nowMs: state.elapsedMs,
+    });
+  }
+
   /** The threat level a side's belief puts on a zone (0 when it has none). */
   private threatOf(side: Side, zoneId: string): number {
     for (const t of this.beliefNow[side]?.threatZones ?? []) if (t.zoneId === zoneId) return t.threatLevel;
@@ -2060,6 +2246,11 @@ export class RoundSimulator {
           aAngleMs = aWatched ? smokeExitDelayMs(speed) : 0;
           bAngleMs = bWatched ? smokeExitDelayMs(speed) : 0;
         }
+        // Drawn weapon: a player met with the knife out, or mid-draw, owes the rest of its equip time.
+        if (this.drawn) {
+          aAngleMs += this.drawn.contactDebtMs(a.id, this.weapons[a.weaponId]?.equipTimeMs ?? 1000, state.elapsedMs, a.side);
+          bAngleMs += this.drawn.contactDebtMs(b.id, this.weapons[b.weaponId]?.equipTimeMs ?? 1000, state.elapsedMs, b.side);
+        }
         const aPeek = peek && peek.peeker === a ? peek : undefined;
         const bPeek = peek && peek.peeker === b ? peek : undefined;
         const ca = this.toCombatant(a, abilityEngine, state, aSeesB, bAware, bMoving, castBusyUntil, aCross, lastAliveVsMany(a), aInfoW, aAngleMs, b, aPeek);
@@ -2127,6 +2318,21 @@ export class RoundSimulator {
             state.spike.position = { ...loser.position };
           }
           events.push({ kind: "kill", tick: state.tick, elapsedMs: state.elapsedMs, actor: r.winner, target: r.loser, zoneId: loser.zoneId });
+          // Entry trade (cfg.entryTrade, a wallSight-ON compensator): a teammate going down is a hard
+          // call on the killer's spot — the team knows where its man just died and trades it. We write
+          // a high-confidence call on the killer into the loser's team intel, so a teammate's next duel
+          // with that killer is a pre-aimed trade swing (infoWeight) rather than a second blind entry.
+          // Grounded in open-aim's trade model (ally death -> 0.3-1.0 s swing, once per kill); the swing
+          // window is the info half-life (infoWindowMs). Shot cues already seed this weakly; the kill
+          // makes it a certain call while it is fresh.
+          if (this.cfg.entryTrade) {
+            const killer = state.players.find((p) => p.id === r.winner);
+            if (killer) {
+              let m = intel.get(loser.side);
+              if (!m) intel.set(loser.side, (m = new Map()));
+              m.set(killer.id, { atMs: state.elapsedMs, zoneId: killer.zoneId, confidence: 1 });
+            }
+          }
         }
         if (engTrace) {
           const atkP = a.side === "attack" ? a : b;
@@ -2295,7 +2501,12 @@ export class RoundSimulator {
       }
       return this.cfg.peekerAdvantageMs * (floor + (1 - floor) * t);
     };
-    const base = blindMs > 0 ? 0 : !seesEnemy ? SURPRISE_DELAY_MS * (1 - infoWeight) : stationary && opponentMoving ? peekPenaltyMs() : 0;
+    // Map-sense pre-aim: an attacker entering (moving) blind onto a stationary holder pre-aims the
+    // common angle from map knowledge, so its surprise is discounted like a fresh call would (floored).
+    const surpriseInfo = this.cfg.attackPreaim && !seesEnemy && p.side === "attack" && this.isMoving(p) && !opponentMoving
+      ? Math.max(infoWeight, ATTACK_MAPSENSE_PREAIM)
+      : infoWeight;
+    const base = blindMs > 0 ? 0 : !seesEnemy ? SURPRISE_DELAY_MS * (1 - surpriseInfo) : stationary && opponentMoving ? peekPenaltyMs() : 0;
     const traits = p.traits ?? AVERAGE_TRAITS;
     // Crossfire — Hick–Hyman law: choice reaction time grows with the log of the alternatives,
     // RT = b · log2(n + 1), n = extra enemy guns on this player, b = crossfirePenaltyMs (ms per bit).

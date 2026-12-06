@@ -128,4 +128,4 @@ export function getAscentComps(): unknown { return load("ascent-comps.json"); }
 export function getAscentTactics(): unknown { return load("ascent-tactics.json"); }
 export function getPatchMeta(): unknown { return load("patch-meta.json"); }
 
-export { ESTIMATE_RECIPES, estimateAttribute, estimateScale, withEstimates, estimatesEnabled, type EstimateScale, type EstimatedAttr } from "./estimates.ts";
+export { ESTIMATE_RECIPES, estimateAttribute, estimateScale, withEstimates, estimatesEnabled, engineEstimatesEnabled, setEngineEstimates, engineAttrValue, type EstimateScale, type EstimatedAttr } from "./estimates.ts";

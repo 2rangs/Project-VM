@@ -94,6 +94,13 @@ export interface MapTactics {
   readonly approachSide: Readonly<Record<string, string>>;
   /** The map's middle: its zones, chokes and what holding it opens (null = the map has no mid). */
   readonly midArea: MidArea | null;
+  /**
+   * ATTACK map site preference (compTactics only): a multiplicative weight per site letter for the
+   * IGL's full-buy site choice, normalised so the mean over the map's sites is ≈1. Absent on the
+   * default path (the IGL weights every site the same). The match-runner fills it from the cited
+   * per-map plant-site prior when `MatchConfig.compTactics` is on; it is not a geometry fact.
+   */
+  readonly siteBias?: Readonly<Record<string, number>>;
   /** Which values came from the map's hand-authored file rather than the rules. */
   readonly authored: readonly string[];
 }

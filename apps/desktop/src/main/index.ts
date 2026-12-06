@@ -15,7 +15,7 @@ import { mapDisplayName, mapTransform } from '../shared/maps.ts';
 import { mergeMatch, type RawMatch } from '../shared/match-merge.ts';
 import {
   IPC, type SessionCommand, type SessionReply, type SessionStartRequest, type SessionState,
-  type SimProgress, type SimRunRequest, type SimResult, type MapGeometryData, type MapTraversal,
+  type SimProgress, type SimRunRequest, type SimResult, type MapGeometryData, type MapTraversal, type InGameMapBytes,
 } from '../shared/ipc.ts';
 // [series]
 import { SeriesHost } from './series-host.ts';
@@ -225,6 +225,35 @@ ipcMain.handle(IPC.mapMesh, async (_e, mapId: string): Promise<Uint8Array | null
     : [path.join(app.getAppPath(), 'assets', 'maps'), path.join(dirname, '..', '..', 'assets', 'maps'), path.join(os.homedir(), 'ProjectV-assets', 'maps', 'glb')];
   for (const dir of dirs) {
     try { return new Uint8Array(await readFile(path.join(dir, `${safe}.glb`))); } catch { /* try the next location */ }
+  }
+  return null;
+});
+
+// Optional local "in-game" map for the team cams: open-aim's map files (textured GLB + baked
+// lightmaps + collision; github.com/unkwsr/open-aim). Game-derived, so never shipped or committed —
+// the user keeps a copy. Looked up in PV_INGAME_MAPS_DIR, else ~/ProjectV-assets/open-aim/maps, else
+// an open-aim clone at ~/ProjectV-assets/open-aim/repo/app/site/aim-maps. open-aim names maps by
+// their internal code names; ours map onto them here (breeze / fracture / abyss have none).
+const INGAME_CODE: Record<string, string> = { ascent: 'ascent', bind: 'duality', haven: 'triad', split: 'bonsai', icebox: 'port', pearl: 'pitt', lotus: 'jam', sunset: 'juliett' };
+ipcMain.handle(IPC.mapInGame, async (_e, mapId: string): Promise<InGameMapBytes | null> => {
+  if (process.env.PV_INGAME_MAPS === '0') return null;
+  const code = INGAME_CODE[path.basename(String(mapId)).toLowerCase()];
+  if (!code) return null;
+  const home = path.join(os.homedir(), 'ProjectV-assets', 'open-aim');
+  const dirs = process.env.PV_INGAME_MAPS_DIR ? [process.env.PV_INGAME_MAPS_DIR] : [path.join(home, 'maps'), path.join(home, 'repo', 'app', 'site', 'aim-maps')];
+  for (const dir of dirs) {
+    try {
+      const f = (ext: string) => path.join(dir, `${code}.${ext}`);
+      const lightmaps = await readFile(f('lightmaps.json'), 'utf8');
+      const atlas = (JSON.parse(lightmaps) as { atlases?: Record<string, { irr?: string; sh?: string }> }).atlases?.['0'];
+      const irrName = path.basename(atlas?.irr ?? `${code}.lightmap.packed.irr.png`);
+      const shName = path.basename(atlas?.sh ?? `${code}.lightmap.packed.sh.png`);
+      const [glb, irr, sh, collision] = await Promise.all([
+        readFile(f('glb')), readFile(path.join(dir, irrName)), readFile(path.join(dir, shName)),
+        readFile(f('collision.json'), 'utf8').catch(() => null),
+      ]);
+      return { glb: new Uint8Array(glb), lightmaps, irr: new Uint8Array(irr), sh: new Uint8Array(sh), collision };
+    } catch { /* try the next location */ }
   }
   return null;
 });

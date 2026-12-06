@@ -8,11 +8,12 @@
  *   round-simulator's per-side skill, so stronger rosters shoot better — a real-data signal
  *   without touching PV-4's SimState (per-player skills are a later, finer pass).
  */
-import { getTeam, getPlayer, listSimulatableTeams, type Player } from "@pv/game-data";
+import { getTeam, getPlayer, getAgent, getAgentPool, normalizeAgentSlug, listSimulatableTeams, engineAttrValue, type Player } from "@pv/game-data";
 import { AVERAGE_SKILLS, type CombatSkills } from "@pv/combat-engine";
 import { AVERAGE_TRAITS, type TacticalTraits } from "@pv/round-simulator";
 import { NEUTRAL_PROFILE, type PlayerProfile } from "@pv/shared-types";
 import { AVERAGE_INFO_PROFILE, type InfoProfile } from "@pv/decision-engine";
+import { deriveHumanity, NEUTRAL_HUMANITY, type PlayerHumanity, type HumanityInput } from "@pv/player-humanity";
 import type { TeamRef } from "./match.js";
 
 /**
@@ -52,9 +53,8 @@ export function isKnownTeam(id: string): boolean {
 }
 
 function attrValue(attrs: unknown, key: string): number | null {
-  const a = attrs as Record<string, unknown> | null;
-  const slot = a?.[key] as { value?: number } | undefined;
-  return typeof slot?.value === "number" ? slot.value : null;
+  // Estimated slots are read only with the engine-estimates flag on (game-data estimates.ts).
+  return engineAttrValue((attrs as Record<string, unknown> | null)?.[key]);
 }
 
 function skillsFromAttributes(attrs: unknown, hasRatings: boolean): CombatSkills {
@@ -179,6 +179,52 @@ export function rosterInfoProfiles(id: string, count: number, override?: readonl
 /** Per-player consistency rating (league average 0.6 when unrated) — sizes the round-form swing. */
 export function rosterConsistency(id: string, count: number, override?: readonly RosterPlayer[]): number[] {
   return rosterPlayers(id, count, override).map((p) => rated(p, "consistency", 0.6));
+}
+
+/** Total maps carried on any rated attribute (players.json has no top-level maps; nMaps is per-attr). */
+function attrNMaps(attrs: unknown): number | null {
+  const a = attrs as Record<string, { nMaps?: number }> | null;
+  if (!a) return null;
+  for (const k of Object.keys(a)) {
+    const n = a[k]?.nMaps;
+    if (typeof n === "number") return n;
+  }
+  return null;
+}
+
+/**
+ * Per-player PlayerHumanity for the first `count` roster players, given the agent each is assigned
+ * this match (the comp slot's agent). Derived from COMMITTED data only — agent-pool membership,
+ * role congruence (player role vs agent role), total maps, and attributes — never from per-agent
+ * play counts (our data has none; see docs/handoff/player-humanity.md §2). Unknown/unrated players
+ * get NEUTRAL_HUMANITY. A career `agentMasteryOverride` (per-agent mastery the manager builds) can
+ * be threaded later via a richer RosterPlayer; here the pro-roster prior is used.
+ */
+export function rosterHumanity(id: string, count: number, assignedAgents: readonly string[], override?: readonly RosterPlayer[]): PlayerHumanity[] {
+  return rosterPlayers(id, count, override).map((rp, i) => {
+    const assignedAgent = assignedAgents[i];
+    if (!assignedAgent || !rp) return NEUTRAL_HUMANITY;
+    const agentRole = getAgent(normalizeAgentSlug(assignedAgent))?.role ?? null;
+    const input: HumanityInput = {
+      assignedAgent,
+      assignedAgentRole: agentRole,
+      playerRole: getPlayer(rp.playerId)?.role ?? null,
+      // getAgentPool returns null when the player's pool is not in the data → leave undefined
+      // ("unknown"), which derive treats as neutral mastery rather than "off every agent".
+      agentPool: getAgentPool(rp.playerId) ?? undefined,
+      maps: attrNMaps(rp.attributes),
+      hasRatings: rp.hasRatings,
+      attrs: {
+        aim: attrValue(rp.attributes, "aim"),
+        firstBulletAccuracy: attrValue(rp.attributes, "firstBulletAccuracy"),
+        gameSense: attrValue(rp.attributes, "impact"),
+        aggression: attrValue(rp.attributes, "entryAggression"),
+        clutch: attrValue(rp.attributes, "clutch"),
+        consistency: attrValue(rp.attributes, "consistency"),
+      },
+    };
+    return deriveHumanity(input);
+  });
 }
 
 /** Form standard deviation for a player with consistency 0 (σ = FORM_SIGMA_MAX × (1 − consistency)). */

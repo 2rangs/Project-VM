@@ -32,6 +32,7 @@ import type {
   Side,
 } from "./types.js";
 import { AVERAGE_TRAITS, type TacticalTraits } from "./types.js";
+import type { PlayerHumanity } from "@pv/player-humanity";
 import type { DecisionPolicy, TeamEconomyState } from "./policy-contract.js";
 import { RoundSimulator } from "./simulator.js";
 
@@ -64,6 +65,8 @@ export interface MatchRoundPlayer {
   readonly skills?: CombatSkills;
   /** Per-player tactical ratings (crossfire / info / clutch cases); defaults to AVERAGE_TRAITS. */
   readonly traits?: TacticalTraits;
+  /** Per-player human tendencies for the assigned agent; present only when playerHumanity is on. */
+  readonly humanity?: PlayerHumanity;
   /** Starting zone id; defaults to the side's spawn ("attacker-spawn"/"defender-spawn"). */
   readonly spawnZoneId?: string;
   readonly loadout: PlayerLoadout;
@@ -173,6 +176,7 @@ function buildSimPlayer(spatial: SpatialEngine, p: MatchRoundPlayer, side: Side)
     weaponId: p.loadout.weaponId,
     skills: p.skills ?? AVERAGE_SKILLS,
     traits: p.traits ?? AVERAGE_TRAITS,
+    ...(p.humanity ? { humanity: p.humanity } : {}),
     abilities,
     ultimatePoints: p.loadout.ultimatePoints ?? 0,
     ultimateCost: p.loadout.ultimateCost ?? 7,
