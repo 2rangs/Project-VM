@@ -590,3 +590,10 @@
 .mdx-heard-ability { position: absolute; transform: translate(-50%, -50%); pointer-events: none; border: 1px dashed var(--mx-ally, #16b8a6); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .mdx-heard-ability img { width: 70%; height: 70%; object-fit: contain; }
 .mdx-heard-ability.evidence { box-shadow: 0 0 0 2px #16b8a644; }
+
+/* Team cams: the round win-probability strip sits in the gap above the monitor wall as a thin bar,
+   not across the top monitors' picture and OSD. */
+.mdx-cams .mdx-wall-overlay .mdx-winprob { top: -9px; width: min(360px, 40%); gap: 0; }
+.mdx-cams .mdx-wall-overlay .mdx-winprob-label { display: none; }
+.mdx-cams .mdx-wall-overlay .mdx-winprob-bar { height: 7px; border-width: 0; }
+.mdx-cams .mdx-wall-overlay .mdx-winprob-bar b { display: none; }

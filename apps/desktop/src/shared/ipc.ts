@@ -31,6 +31,7 @@ export const IPC = {
   seriesStop: 'pv:series:stop',
   /** renderer → main (invoke): read the optional local map mesh (assets/maps/<map>.glb); null when absent. */
   mapMesh: 'pv:asset:map-mesh',
+  mapInGame: 'pv:asset:map-ingame',
   /** renderer → main (invoke): read a map's committed geometry (zone graph + navigation roadmap); null when absent. */
   mapData: 'pv:asset:map-data',
   // [career] background simulation of a day's AI fixtures + save slots (src/main/career-host.ts)
@@ -68,6 +69,9 @@ export const IPC = {
 } as const;
 
 /** Result of a pack write / optimise (import wizard). Korean error text; `dir` is where it was written. */
+/** The files of a local in-game map (see renderer/screens/matchday/ingame-map3d.ts). */
+export interface InGameMapBytes { glb: Uint8Array; lightmaps: string; irr: Uint8Array; sh: Uint8Array; collision: string | null }
+
 export interface PackWriteResult { ok: boolean; error?: string; dir?: string; outFile?: string; message?: string }
 
 // ── Interactive match session (tactical timeouts; @pv/match-runner MatchSession) ──
@@ -115,6 +119,10 @@ export interface MatchOptions {
   compSelection?: boolean;
   /** The manager's comp per team (five agent slugs, lineup order); wins over compSelection. */
   comps?: { A?: string[]; B?: string[] };
+  /** Drawn weapon (engine flag, default off; off = byte-identical default match): a runner holds the
+   *  knife while no enemy can reach it in time and runs faster for it; a gun up is slower by its class;
+   *  contact mid-draw owes the rest of the equip time. */
+  drawnWeapon?: boolean;
 }
 
 // ── Round decisions: WHY a round went the way it did. Mirrors match-runner
@@ -364,6 +372,9 @@ export interface PvBridge {
   prematchReport(req: PrematchRequest): Promise<OpponentReportView>;
   /** Optional real map mesh for the 3D team cams (never shipped in git); null → blockout. */
   loadMapMesh(mapId: string): Promise<Uint8Array | null>;
+  /** Optional local in-game map (textured GLB + baked lightmaps + collision, open-aim layout; never
+   *  shipped or committed). null → the vertex-coloured mesh / blockout. */
+  loadMapInGame(mapId: string): Promise<InGameMapBytes | null>;
   /** A map's committed geometry for the 2D/3D view (zone graph + navigation roadmap); null when absent. */
   loadMapData(mapId: string): Promise<MapGeometryData | null>;
   // [career]

@@ -16,7 +16,7 @@ export interface MatchSessionCfg {
   teamA?: { id: string; name: string }; teamB?: { id: string; name: string };
   map?: string; seed?: number; aiTeams?: ('A' | 'B')[];
   /** Pre-match options chosen in the Match Day setup (see src/shared/ipc.ts MatchOptions). */
-  options?: { opponentMemory?: boolean; minThrowRates?: { teams?: Record<string, number>; players?: Record<string, number> }; moodEffects?: boolean; aiManager?: boolean; timeoutsPerHalf?: number; enableAbilities?: boolean; compSelection?: boolean; comps?: { A?: string[]; B?: string[] } };
+  options?: { opponentMemory?: boolean; minThrowRates?: { teams?: Record<string, number>; players?: Record<string, number> }; moodEffects?: boolean; aiManager?: boolean; timeoutsPerHalf?: number; enableAbilities?: boolean; compSelection?: boolean; comps?: { A?: string[]; B?: string[] }; drawnWeapon?: boolean };
   /** [manager] Our pre-match plan, and the opponent film our report was read from. */
   plan?: MatchPlan;
   scouting?: { logs: TeamGameLog[]; uptake?: number };
@@ -66,6 +66,7 @@ export function createMatchSessionHost(cfg: MatchSessionCfg): CommandHost {
       ...(cfg.options?.enableAbilities ? { enableAbilities: true } : {}),
       ...(cfg.options?.compSelection ? { compSelection: true } : {}),
       ...(cfg.options?.comps ? { comps: cfg.options.comps } : {}),
+      ...(cfg.options?.drawnWeapon ? { drawnWeapon: true } : {}),
     },
     {
       aiTeams: cfg.aiTeams ?? ['B'],
