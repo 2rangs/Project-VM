@@ -1,6 +1,6 @@
 import { defineConfig } from 'electron-vite';
 import react from '@vitejs/plugin-react';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
@@ -60,6 +60,24 @@ function pvEngineDataPaths(): Plugin {
   };
 }
 
+/**
+ * `import url from '<file>?datauri'` → the file as a base64 data: URL string. Used for the basis
+ * texture transcoder's .wasm (ingame-map3d.ts): a data: URL loads under file:// in the packaged app,
+ * where a fetched asset URL would not.
+ */
+function dataUriImports(): Plugin {
+  return {
+    name: 'pv-datauri-imports',
+    enforce: 'pre',
+    load(id) {
+      if (!id.endsWith('?datauri')) return null;
+      const file = id.slice(0, -'?datauri'.length);
+      const mime = file.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream';
+      return `export default ${JSON.stringify(`data:${mime};base64,${readFileSync(file).toString('base64')}`)};`;
+    },
+  };
+}
+
 export default defineConfig({
   main: {
     resolve: { alias },
@@ -91,7 +109,7 @@ export default defineConfig({
     // pixi.js; resolve those from THIS app's node_modules so the build needs no
     // install in apps/replay-viewer and the renderer never bundles two Reacts.
     resolve: { alias, dedupe: ['react', 'react-dom', 'pixi.js'] },
-    plugins: [react()],
+    plugins: [react(), dataUriImports()],
     build: {
       rollupOptions: { input: path.resolve(here, 'src/renderer/index.html') },
     },

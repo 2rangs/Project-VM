@@ -57,6 +57,7 @@ const browserBridge: PvBridge = {
   async sessionTeamTalk() { throw new Error('interactive session requires Electron'); },
   async prematchReport() { throw new Error('the pre-match report requires Electron'); },
   async loadMapMesh() { return null; }, // browser fallback: the cams use the navgraph blockout
+  async loadMapInGame() { return null; },
   async loadMapData() { return null; }, // browser fallback: the view uses the bundled Ascent geometry
   // [career] no engine process in the browser: the career falls back to the quick estimate.
   async careerSimulate() { throw new Error('engine simulation requires Electron'); },

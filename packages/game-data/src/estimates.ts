@@ -54,7 +54,7 @@ export const ESTIMATE_RECIPES: Readonly<Record<string, Recipe>> = {
 };
 
 interface AttrSlot { value?: unknown; uncertainty?: unknown; nMaps?: unknown }
-export interface EstimatedAttr { value: number; uncertainty: number; estimated: true; basis: string }
+export interface EstimatedAttr { value: number; uncertainty: number; estimated: true; basis: string; /** What the dataset had before estimating (null = unmeasured) — what the engine reads with engine estimates off. */ raw?: number | null }
 type PlayerLike = { readonly playerId: string; readonly role: string | null; readonly attributes: unknown; readonly hasRatings: boolean };
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -132,7 +132,7 @@ export function withEstimates<P extends PlayerLike>(p: P, scale: EstimateScale):
   for (const key of Object.keys(ESTIMATE_RECIPES)) {
     if (!missing(p.attributes, key)) continue;
     const e = estimateAttribute(p, key, scale);
-    if (e) { attrs[key] = e; changed = true; }
+    if (e) { attrs[key] = { ...e, raw: num(slotOf(p.attributes, key)?.value) }; changed = true; }
   }
   return changed ? { ...p, attributes: attrs } : p;
 }
@@ -141,4 +141,25 @@ export function withEstimates<P extends PlayerLike>(p: P, scale: EstimateScale):
 export function estimatesEnabled(): boolean {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
   return env?.PV_ATTR_ESTIMATES !== "0";
+}
+
+/**
+ * Whether the match engine reads estimated values (flag, default OFF). With it off the engine reads each
+ * estimated slot's `raw` value (what the dataset had: null or the old flat placeholder), so sims are
+ * byte-identical to the raw dataset while the UI/career still show the full estimated attribute set.
+ * Off because ON moved defuse share 0.196 → 0.208 / 0.200 (gate tolerance 0.200) on seeds 1–160 / 161–320.
+ * Turn on with PV_ENGINE_ESTIMATES=1 or setEngineEstimates(true).
+ */
+let engineEstimatesOverride: boolean | null = null;
+export function setEngineEstimates(on: boolean | null): void { engineEstimatesOverride = on; }
+export function engineEstimatesEnabled(): boolean {
+  if (engineEstimatesOverride !== null) return engineEstimatesOverride;
+  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
+  return env?.PV_ENGINE_ESTIMATES === "1";
+}
+/** The value the engine should read from an attribute slot (honours the engine-estimates flag). */
+export function engineAttrValue(slot: unknown): number | null {
+  const s = slot as { value?: unknown; estimated?: unknown; raw?: unknown } | undefined;
+  if (s?.estimated === true && !engineEstimatesEnabled()) return num(s.raw);
+  return num(s?.value);
 }

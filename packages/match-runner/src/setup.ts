@@ -206,6 +206,10 @@ export class WrappedTeamPolicy implements DecisionPolicy {
   setOpponentRead(read: OpponentRead | null): void {
     this.inner.setOpponentRead(read);
   }
+  /** ATTACK comp utility → plan weights for the coming round (compTactics; null = no tilt). */
+  setUtilityWeights(weights: { readonly mid: number; readonly fake: number } | null): void {
+    this.inner.setUtilityWeights(weights);
+  }
   setTuning(tuning: Partial<PolicyTuning> | null): void {
     this.inner.setTuning(tuning);
   }

@@ -554,6 +554,8 @@ export class TeamDecisionPolicy implements DecisionPolicy {
   private strategyInputs: StrategyInputs | null = null;
   /** IGL utility: each team's memory of the opponent's style and its own calls (keyed by team id; this side only). */
   private readonly styleMemory = new Map<string, StyleMemory>();
+  /** ATTACK comp utility → plan weights (compTactics; see setUtilityWeights). undefined = no tilt. */
+  private utilityWeights: { readonly mid: number; readonly fake: number } | undefined;
   /** The standing plan for the round in progress. */
   private plan: StandingPlan | null = null;
   /** The most recent utility-intel hypothesis this side formed (for the trace / desktop panel). */
@@ -648,6 +650,14 @@ export class TeamDecisionPolicy implements DecisionPolicy {
    * The team's cross-round read of the opponent (opponent-model.ts), used as the prior behind the
    * round's opening call. null/omitted → the team plays every round as if it were the first.
    */
+  /**
+   * The attacking team's comp utility → plan weights for the coming round (match-runner
+   * comp-tactics.ts attackPlanWeights). Set per round on the attack policy when compTactics is on;
+   * null clears it (the default, no tilt). Only the attack full-buy plan reads it.
+   */
+  setUtilityWeights(weights: { readonly mid: number; readonly fake: number } | null): void {
+    this.utilityWeights = weights ?? undefined;
+  }
   setOpponentRead(read: OpponentRead | null): void {
     this.opponentRead = read ?? undefined;
   }
@@ -677,6 +687,23 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     return { playerId: String(igl.id), decisionMaking: dm(igl), callQuality: cq(igl), awareness: this.infoProfiles?.get(String(igl.id))?.awareness ?? 0.5 };
   }
 
+  /**
+   * Multiplicative nudges on the utility call (ln added to U): the utility-intel hint and, on attack,
+   * the compTactics map site preference (per planted site) and comp utility budget (mid / fakes) —
+   * the same factors the legacy call multiplies its weights by. None set → every factor 1.
+   */
+  private openingBoosts(view: PolicyView, hint?: Partial<Record<TeamStrategy, number>>): Partial<Record<TeamStrategy, number>> {
+    const out: Partial<Record<TeamStrategy, number>> = { ...(hint ?? {}) };
+    if (view.side !== "attack") return out;
+    const site = this.options.tactics?.siteBias as Readonly<Partial<Record<string, number>>> | undefined;
+    const uw = this.utilityWeights;
+    const mul = (s: TeamStrategy, f: number | undefined) => { if (f !== undefined && f !== 1) out[s] = (out[s] ?? 1) * f; };
+    mul("aExecute", site?.A); mul("bExecute", site?.B); mul("cExecute", site?.C);
+    mul("fakeAtoB", site?.B); mul("fakeBtoA", site?.A); // a fake plants on the other site
+    mul("midControl", uw?.mid); mul("fakeAtoB", uw?.fake); mul("fakeBtoA", uw?.fake);
+    return out;
+  }
+
   /** The utility-based opening call (strategyInputs set). The spike planted → retake, as before. */
   private utilityOpening(view: PolicyView, rng: RandomSource): { strategy: TeamStrategy; choice: StrategyChoice | null } {
     if (view.side === "defense" && view.spike.phase === "planted") return { strategy: "retake", choice: null };
@@ -688,7 +715,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
       memory: this.memoryOf(String(view.teamId)), igl: this.iglRead(view), inputs: this.strategyInputs ?? {}, tuning: this.tuning,
       eco: isEco(view), partial: isPartialBuy(view),
       ...(this.midEnabled() ? { midWeight: midCallWeight(this.options.tactics?.midArea) } : {}),
-      ...(hint ? { boosts: hint.boosts } : {}),
+      boosts: this.openingBoosts(view, hint?.boosts),
     }, rng);
     return { strategy: choice.chosen, choice };
   }
@@ -817,7 +844,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     if (p?.scout && p.teamId) this.memoryOf(p.teamId).fold(p.scout);
     const isForced = !!forced && strategySide(forced) === view.side;
     const utility = this.strategyInputs !== null && !isForced ? this.utilityOpening(view, rng) : null;
-    const opening = isForced ? forced! : utility ? utility.strategy : selectStrategy(view, this.spatial, rng, this.opponentRead, this.siteLetters(), this.midEnabled() ? midCallWeight(this.options.tactics?.midArea) : undefined, this.utilityHint(view));
+    const opening = isForced ? forced! : utility ? utility.strategy : selectStrategy(view, this.spatial, rng, this.opponentRead, this.siteLetters(), this.midEnabled() ? midCallWeight(this.options.tactics?.midArea) : undefined, this.options.tactics?.siteBias, view.side === "attack" ? this.utilityWeights : undefined, this.utilityHint(view));
     this.plan = {
       contextId: view.contextId, side: view.side, opening, strategy: opening,
       objective: null, feint: null, executeGo: false, uncommitted: false, slowSide: null, savedFrom: null, chasers: new Set<string>(),

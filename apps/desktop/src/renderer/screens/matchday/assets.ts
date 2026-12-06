@@ -32,6 +32,21 @@ async function loadMesh(mapId: string): Promise<void> {
   if (store.mesh === 'ready' || store.mesh === 'absent') return;
   store.mesh = 'loading'; emit();
   try {
+    // the local in-game map (textured + baked light, ingame-map3d.ts) when the user has one for this map
+    const ingame = await bridge.loadMapInGame(mapId).catch(() => null);
+    if (ingame) {
+      try {
+        const { prepareInGameMapStandalone } = await import('./ingame-map3d.ts');
+        const t0 = performance.now();
+        const { root, triangles, draws } = await prepareInGameMapStandalone(ingame);
+        store.root = root; store.triangles = triangles; store.mesh = 'ready';
+        console.info(`[assets] in-game map ready: ${Math.round(triangles).toLocaleString()} triangles, ${draws} draws, ${Math.round(performance.now() - t0)} ms`);
+        emit();
+        return;
+      } catch (e) {
+        console.warn('[assets] in-game map failed to load — trying the plain map mesh', e);
+      }
+    }
     const bytes = await bridge.loadMapMesh(mapId);
     if (!bytes) { store.mesh = 'absent'; emit(); return; }
     const { prepareMeshBytes } = await import('./mesh3d.ts'); // lazy: three.js loads only when a mesh exists

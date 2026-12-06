@@ -25,7 +25,8 @@
     "@pv/round-simulator": "workspace:*",
     "@pv/spatial-engine": "workspace:*",
     "@pv/combat-engine": "workspace:*",
-    "@pv/ability-engine": "workspace:*"
+    "@pv/ability-engine": "workspace:*",
+    "@pv/player-humanity": "workspace:*"
   },
   "devDependencies": {
     "tsx": "^4.19.2"
