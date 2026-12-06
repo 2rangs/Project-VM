@@ -19,7 +19,7 @@ export function VlHead({ kicker, title, sub, children, testId }: { kicker?: Reac
 
 export function VlPanel({ title, note, bracket, children, className, testId }: { title?: ReactNode; note?: ReactNode; bracket?: boolean; children: ReactNode; className?: string; testId?: string }) {
   return (
-    <section className={`vl-panel ${bracket ? 'bracket' : ''} ${className ?? ''}`} data-testid={testId}>
+    <section className={`vl-panel ${bracket ? 'vl-bracket' : ''} ${className ?? ''}`} data-testid={testId}>
       {title && <h3 className="vl-panel-title">{title}{note && <span className="vl-note">{note}</span>}</h3>}
       {children}
     </section>

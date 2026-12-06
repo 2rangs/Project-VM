@@ -69,7 +69,7 @@ export function PlayerProfile({ c, playerId, onBack }: { c: CareerState; playerI
   return (
     <div className="pad sq-profile" data-testid="player-profile">
       <button className="ord-cancel" onClick={onBack} data-testid="profile-back"><Icon name="back" size={11} /> {t('sq.back')}</button>
-      <section className="sq-hero vl-panel bracket">
+      <section className="sq-hero vl-panel vl-bracket">
         <div className="sq-hero-id">
           <div className="vl-kicker">{row?.academy ? t('sq.academy') : row?.inLineup ? t('sq.starter') : own ? t('sq.squad') : t('sq.other')}</div>
           <div className="sq-hero-handle" data-testid="profile-handle">{p.handle ?? p.playerId}</div>
@@ -219,7 +219,7 @@ export function MySquadScreen() {
                 <td onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={cmp.includes(r.playerId)} onChange={() => toggleCmp(r.playerId)} aria-label={t('sq.compare.pick')} data-testid={`sq-cmp-${r.playerId}`} /></td>
                 <td>
                   <b className="sq-handle">{r.handle}</b>
-                  {r.inLineup && <span className="sq-tag start">{t('sq.tag.start')}</span>}
+                  {r.inLineup && <span className="sq-tag lead">{t('sq.tag.start')}</span>}
                   {r.academy && <span className="sq-tag">{t('sq.tag.academy')}</span>}
                   <div className="muted small">{t('career.age', { n: r.age })}</div>
                 </td>

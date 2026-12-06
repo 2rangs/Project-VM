@@ -154,9 +154,9 @@ select:focus, input:focus { border-color: var(--vl-ink); outline: none; }
 .vl-kicker { font-family: var(--vl-display); font-size: 13px; letter-spacing: .24em; text-transform: uppercase; color: var(--vl-red); margin-bottom: 4px; }
 .vl-sub { color: var(--vl-dim); font-size: 12px; margin-top: 6px; }
 .vl-panel { position: relative; background: linear-gradient(180deg, var(--vl-panel), #131d27); border: 1px solid var(--vl-line); clip-path: var(--vl-bevel); padding: 14px 16px; }
-.vl-panel.bracket::before, .vl-panel.bracket::after { content: ""; position: absolute; width: 12px; height: 12px; border-color: var(--vl-ink); border-style: solid; opacity: .7; pointer-events: none; }
-.vl-panel.bracket::before { top: 6px; left: 6px; border-width: 1px 0 0 1px; }
-.vl-panel.bracket::after { bottom: 6px; right: 6px; border-width: 0 1px 1px 0; }
+.vl-panel.vl-bracket::before, .vl-panel.vl-bracket::after { content: ""; position: absolute; width: 12px; height: 12px; border-color: var(--vl-ink); border-style: solid; opacity: .7; pointer-events: none; }
+.vl-panel.vl-bracket::before { top: 6px; left: 6px; border-width: 1px 0 0 1px; }
+.vl-panel.vl-bracket::after { bottom: 6px; right: 6px; border-width: 0 1px 1px 0; }
 .vl-panel-title { font-family: var(--vl-display); font-size: 16px; letter-spacing: .12em; text-transform: uppercase; color: var(--vl-ink); display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
 .vl-panel-title .vl-note { margin-left: auto; font-family: var(--vl-text); font-size: 11px; letter-spacing: 0; text-transform: none; color: var(--vl-muted); }
 .vl-tabs { display: flex; gap: 2px; flex-wrap: wrap; border-bottom: 1px solid var(--vl-line); margin-bottom: 14px; }
@@ -220,3 +220,21 @@ select:focus, input:focus { border-color: var(--vl-ink); outline: none; }
 .home-chance { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 .home-chance b { font-size: 26px; }
 .home-chance-bar { flex: 1; height: 4px; background: var(--vl-line); } .home-chance-bar i { display: block; height: 100%; background: var(--vl-red); }
+
+/* shared segmented tabs/toggles (finance, match day, language, map mode): red underline, no blue pill */
+.md-tabs { gap: 2px; border-bottom: 1px solid var(--vl-line); }
+.md-tabs button, .md-modetoggle button, .lang-switch button { background: transparent; border: 0; border-radius: 0; color: var(--vl-dim); font-family: var(--vl-display); letter-spacing: .1em; text-transform: uppercase; position: relative; padding: 6px 12px; }
+.md-tabs button::after, .md-modetoggle button::after, .lang-switch button::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; background: var(--vl-red); transform: scaleX(0); transition: transform .14s ease-out; }
+.md-tabs button:hover, .md-modetoggle button:hover, .lang-switch button:hover { color: var(--vl-ink); }
+.md-tabs button.on, .md-modetoggle button.on, .lang-switch button.on { background: transparent; color: var(--vl-ink); border-color: transparent; }
+.md-tabs button.on::after, .md-modetoggle button.on::after, .lang-switch button.on::after { transform: scaleX(1); }
+/* scouting bars / development chart in the theme's colours (team A/B colours stay: they are a code) */
+.rating-fill { background: linear-gradient(90deg, #8a2a33, var(--vl-red)); }
+.range-band { background: #ff465555; border-radius: 0; }
+.dev-line { stroke: var(--vl-red); } .dev-dot { fill: var(--vl-ink); } .dev-band { stroke: #ff465588; stroke-linecap: butt; }
+.rating-num { white-space: nowrap; }
+/* leftover blue washes in per-screen CSS (our row / selected / next) → the theme's red wash */
+.bx-table tr.me td, .cal-d.mine, .ser-maps tr.next { background: #ff465514; }
+.club-btn.primary, .nc-team.on { background: #ff465522; border-color: var(--vl-red); }
+.ser-rec, .ser-mdbanner { border-color: #ff465566; background: #ff46550f; border-radius: 0; }
+.ser-rectag { border-color: #ff465566; color: var(--vl-red); border-radius: 0; }

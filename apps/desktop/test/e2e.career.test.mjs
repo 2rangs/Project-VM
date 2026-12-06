@@ -201,6 +201,8 @@ async function main() {
   // ── the next Continue plays the rest of the day's fixtures through the engine in the background ──
   await simMode('league'); // the engine plays the other series of our league
   await page.getByTestId('nav-home').click();
+  // A result against expectation brings a post-match presser (media-hook onMatchResult): answer it first.
+  if (await page.getByTestId('home-awaiting').count()) await answerInbox(page);
   await page.getByTestId('home-continue').click();
   await page.waitForSelector('[data-testid="career-progress"]', { timeout: 60000 });
   mark('engine continue started');

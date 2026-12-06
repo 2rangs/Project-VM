@@ -7,7 +7,7 @@
 .sq-handle { font-family: var(--vl-display); font-size: 19px; letter-spacing: .04em; text-transform: uppercase; }
 .sq-ca { font-size: 19px; }
 .sq-tag { margin-left: 8px; font-family: var(--vl-display); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; padding: 1px 6px; border: 1px solid var(--vl-line2); color: var(--vl-dim); vertical-align: 2px; }
-.sq-tag.start { border-color: var(--vl-red); color: var(--vl-red); }
+.sq-tag.lead { border-color: var(--vl-red); color: var(--vl-red); }
 
 .sq-profile { display: flex; flex-direction: column; gap: 14px; }
 .sq-profile > .ord-cancel { align-self: flex-start; }

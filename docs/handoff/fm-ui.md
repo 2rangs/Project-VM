@@ -107,6 +107,9 @@
 - **상호작용**: 호버하면 레드 언더라인이 슬라이드인되고, 선택된 행에는 레드 워시가 깔립니다. `prefers-reduced-motion`을 존중합니다.
 - **글꼴**: 시스템 condensed 스택입니다(macOS는 DIN Condensed, Windows는 Bahnschrift SemiCondensed, 그다음 Oswald / Barlow Condensed / Arial Narrow, 한글은 Apple SD Gothic Neo / 맑은 고딕). Riot 폰트, 로고, 에셋은 쓰지 않았습니다. OFL 폰트는 번들하지 않았습니다(아래 열린 문제 참고).
 - **적용 범위**: 셸(ctxbar, leftnav), 버튼, 카드, 표, 시작 메뉴, 홈, 받은편지함, 캘린더, 전술, 내 스쿼드, 프로필, 재정, 스카우팅. 경기 화면도 같은 토큰을 씁니다.
+- **공용 탭과 토글**(`.md-tabs`, `.md-modetoggle`, `.lang-switch`): 파란 알약 모양 대신 레드 언더라인으로 바꿨습니다. 스카우팅 범위 바와 성장 차트도 테마 색을 씁니다.
+- **팀 A/B 색**(파랑/주황)은 정보를 구분하는 코드이므로 그대로 두었습니다.
+- **클래스 이름 주의**: 전역 `.start`(시작 메뉴)와 `.bracket`(대회 대진표)이 이미 있습니다. 그래서 코너 브래킷은 `vl-bracket`, 스쿼드의 선발 태그는 `sq-tag lead`로 이름을 지었습니다. 새 컴포넌트에는 `vl-`/화면 접두사를 붙이세요.
 
 ## 테스트
 
@@ -125,6 +128,13 @@
   - 빈 북은 바이트 동일
   - ecoPolicy
   - 시리즈 `plansByMap`
+- `origin/main`(70290b9, attr-fill 포함)을 병합한 뒤 다시 돌린 결과:
+  - tsc 통과
+  - unit 84/84
+  - matchday 201/201
+  - match-runner vitest 162/162 (`--maxWorkers=2`)
+- e2e(`test:e2e`)와 `test:e2e:club`이 통과합니다.
+- `test:e2e:career` 수정: 시리즈 결과가 예상과 다르면 경기 후 기자회견(media-hook `onMatchResult`)이 받은편지함에 와서 Continue가 막힙니다. 그래서 테스트가 Continue 전에 대기 중인 메시지에 답하도록 했습니다.
 
 ## 열린 문제
 
