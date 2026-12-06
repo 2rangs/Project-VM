@@ -31,6 +31,7 @@
       "@pv/decision-engine": ["../../packages/decision-engine/src/index.ts"],
       "@pv/economy-engine": ["../../packages/economy-engine/src/index.ts"],
       "@pv/game-data": ["../../packages/game-data/src/index.ts"],
+      "@pv/game-data/estimates": ["../../packages/game-data/src/estimates.ts"],
       "@pv/game-rules": ["../../packages/game-rules/src/index.ts"],
       "@pv/integration-adapters": ["../../packages/integration-adapters/src/index.ts"],
       "@pv/match-runner": ["../../packages/match-runner/src/index.ts"],

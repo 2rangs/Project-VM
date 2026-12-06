@@ -13,7 +13,8 @@
 //   x' = min_k + R · (x − min_k)                (min_k = the calibration's real minimum)
 // With CLUB_FLAGS.moraleInMatch on (default off), morale m (club/people.ts, neutral 0.5), d = m − 0.5, scales the same span by (1 + moraleAbility · d)
 // (capped at the real maximum), and moves two decision attributes:
-//   consistency' = clamp(consistency + moraleConsistency · d)   → discipline (decision profile) and round-form σ
+//   consistency' = clamp(consistency + moraleConsistency · d)   → round-form σ (and discipline when unrated)
+//   teamworkDiscipline' = the same shift                         → discipline (decision profile)
 //   clutch'      = clamp(clutch + moraleClutch · d)             → decisionMaking (profile) and pressure form
 // Both reach the engine through match-runner's existing roster → profile/form path (teams.ts
 // rosterProfiles, rosterConsistency); at neutral morale the player is exactly as rated.
@@ -79,7 +80,7 @@ export function matchAttributes(state: CareerState, p: WorldPlayer): Record<stri
       v = lo + R * (1 + DEPTH_MODEL.moraleAbility * d) * (v - lo);
       if (d > 0) v = Math.min(v, Math.max(slot.value, hi));
     }
-    if (d !== 0 && k === "consistency") v = Math.min(1, Math.max(0, v + DEPTH_MODEL.moraleConsistency * d));
+    if (d !== 0 && (k === "consistency" || k === "teamworkDiscipline")) v = Math.min(1, Math.max(0, v + DEPTH_MODEL.moraleConsistency * d));
     if (d !== 0 && k === "clutch") v = Math.min(1, Math.max(0, v + DEPTH_MODEL.moraleClutch * d));
     out[k] = v === slot.value ? slot : { ...slot, value: Math.round(v * 10000) / 10000 };
   }

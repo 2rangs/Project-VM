@@ -56,6 +56,9 @@ export interface RatedAttr {
   value: number;
   uncertainty: number;
   nMaps?: number;
+  /** Estimated, not measured (game-data estimates.ts); `raw` is what the engine reads with engine estimates off. */
+  estimated?: true;
+  raw?: number | null;
 }
 export interface UnratedAttr {
   value: null;

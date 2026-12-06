@@ -6,6 +6,7 @@
 // (licence unclear -> gitignored). When absent, a small manual-approx table is
 // used so the package still works offline.
 
+import { estimateScale, estimatesEnabled, withEstimates } from "./estimates.ts";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { normalizeAgentSlug, normalizeId } from "./normalize.ts";
@@ -65,7 +66,10 @@ function agents(): Map<string, Agent> {
 }
 function players(): Map<string, Player> {
   if (_players) return _players;
-  _players = new Map(load<Player[]>("players.json").map((p) => [normalizeId(p.playerId), p]));
+  const raw = load<Player[]>("players.json");
+  // FM rule: every rated player carries a full attribute set — unmeasured ones are estimated (estimates.ts)
+  const list = estimatesEnabled() ? (() => { const scale = estimateScale(raw); return raw.map((p) => withEstimates(p, scale)); })() : raw;
+  _players = new Map(list.map((p) => [normalizeId(p.playerId), p]));
   return _players;
 }
 function teams(): Map<string, Team> {
@@ -141,3 +145,4 @@ export function getLineups(mapId: string): readonly unknown[] {
   if (!_lineups) _lineups = load<{ maps: Record<string, unknown[]> }>("lineups.json").maps;
   return _lineups[normalizeId(mapId)] ?? [];
 }
+export { ESTIMATE_RECIPES, estimateAttribute, estimateScale, withEstimates, estimatesEnabled, engineEstimatesEnabled, setEngineEstimates, engineAttrValue, type EstimateScale, type EstimatedAttr } from "./estimates.ts";

@@ -8,7 +8,7 @@
  *   round-simulator's per-side skill, so stronger rosters shoot better — a real-data signal
  *   without touching PV-4's SimState (per-player skills are a later, finer pass).
  */
-import { getTeam, getPlayer, getAgent, getAgentPool, normalizeAgentSlug, listSimulatableTeams, type Player } from "@pv/game-data";
+import { getTeam, getPlayer, getAgent, getAgentPool, normalizeAgentSlug, listSimulatableTeams, engineAttrValue, type Player } from "@pv/game-data";
 import { AVERAGE_SKILLS, type CombatSkills } from "@pv/combat-engine";
 import { AVERAGE_TRAITS, type TacticalTraits } from "@pv/round-simulator";
 import { NEUTRAL_PROFILE, type PlayerProfile } from "@pv/shared-types";
@@ -53,9 +53,8 @@ export function isKnownTeam(id: string): boolean {
 }
 
 function attrValue(attrs: unknown, key: string): number | null {
-  const a = attrs as Record<string, unknown> | null;
-  const slot = a?.[key] as { value?: number } | undefined;
-  return typeof slot?.value === "number" ? slot.value : null;
+  // Estimated slots are read only with the engine-estimates flag on (game-data estimates.ts).
+  return engineAttrValue((attrs as Record<string, unknown> | null)?.[key]);
 }
 
 function skillsFromAttributes(attrs: unknown, hasRatings: boolean): CombatSkills {
@@ -124,14 +123,14 @@ function rated(p: ReturnType<typeof rosterPlayers>[number], key: string, fallbac
 
 /**
  * Per-player TacticalTraits (the duel-situation ratings; docs/STAT_OUTCOME_MATRIX.md):
- *   gameSense ← impact   (round impact is the available proxy for reading the fight)
+ *   gameSense ← mean(impact, mapAwareness)   (measured round impact + the estimated read of the map)
  *   trading   ← trading
  *   clutch    ← clutch
  * Unrated players get the league-average trait.
  */
 export function rosterTraits(id: string, count: number, override?: readonly RosterPlayer[]): TacticalTraits[] {
   return rosterPlayers(id, count, override).map((p) => ({
-    gameSense: rated(p, "impact", AVERAGE_TRAITS.gameSense),
+    gameSense: (rated(p, "impact", AVERAGE_TRAITS.gameSense) + rated(p, "mapAwareness", rated(p, "impact", AVERAGE_TRAITS.gameSense))) / 2,
     trading: rated(p, "trading", AVERAGE_TRAITS.trading),
     clutch: rated(p, "clutch", AVERAGE_TRAITS.clutch),
   }));
@@ -143,7 +142,7 @@ export type RosterProfile = Omit<PlayerProfile, "playerId">;
 /**
  * Per-player decision profile (drives throws / save-vs-hero calls in the TeamDecisionPolicy):
  *   aggression     ← entryAggression
- *   discipline     ← consistency       (teamworkDiscipline has no rating yet)
+ *   discipline     ← teamworkDiscipline, else consistency
  *   decisionMaking ← mean(impact, clutch)
  *   teamwork       ← trading
  * Unrated players get NEUTRAL_PROFILE.
@@ -151,7 +150,7 @@ export type RosterProfile = Omit<PlayerProfile, "playerId">;
 export function rosterProfiles(id: string, count: number, override?: readonly RosterPlayer[]): RosterProfile[] {
   return rosterPlayers(id, count, override).map((p) => ({
     aggression: rated(p, "entryAggression", NEUTRAL_PROFILE.aggression),
-    discipline: rated(p, "consistency", NEUTRAL_PROFILE.discipline),
+    discipline: rated(p, "teamworkDiscipline", rated(p, "consistency", NEUTRAL_PROFILE.discipline)),
     decisionMaking: (rated(p, "impact", NEUTRAL_PROFILE.decisionMaking) + rated(p, "clutch", NEUTRAL_PROFILE.decisionMaking)) / 2,
     teamwork: rated(p, "trading", NEUTRAL_PROFILE.teamwork),
   }));

@@ -611,7 +611,7 @@ B(수비 2) 1v2 0.05 · 2v2 0.46 · 3v2 0.74 · 4v2 0.90 · 5v2 1.00. 페이크�
 
 ## 8. 스킬 메커닉 (ability mechanics — `MatchConfig.abilityMechanics`, 기본 OFF)
 
-입력 속성(선수별, `match-runner/teams.ts rosterUtility`): `agentMastery`(배정 요원 숙련 — player-humanity 사전값), `utilityUsage`(없으면 `impact`), `communication`(없으면 `trading`), `awareness`(`mapAwareness`, 없으면 `impact`). 미평가 0.6. 공식: `packages/ability-engine/src/mechanics.ts`, 런타임: `packages/round-simulator/src/ability-mechanics.ts`. 튜너블은 모두 `MatchConfig.tuning.abilityMechanics`(= `AbilityMechanicsTuning`, 기본값 괄호).
+입력 속성(선수별, `match-runner/teams.ts rosterUtility`): `agentMastery`(배정 요원 숙련 — player-humanity 사전값), `utilityUsage`(없으면 `impact`), `communication`(없으면 `trading`), `awareness`(`mapAwareness`, 없으면 `impact`). 미평가 0.6. 추정 속성(attr-fill, 아래 절)은 `PV_ENGINE_ESTIMATES=1`일 때만 읽힘 — 기본은 대체값. 공식: `packages/ability-engine/src/mechanics.ts`, 런타임: `packages/round-simulator/src/ability-mechanics.ts`. 튜너블은 모두 `MatchConfig.tuning.abilityMechanics`(= `AbilityMechanicsTuning`, 기본값 괄호).
 
 | 이름 | 공식 | 속성 → 결과 | 튜너블 |
 |---|---|---|---|
@@ -628,10 +628,53 @@ B(수비 2) 1v2 0.05 · 2v2 0.46 · 3v2 0.74 · 4v2 0.90 · 5v2 1.00. 페이크�
 
 장치 모델 (`packages/game-data/data/ability-mechanics.json`, 출처 `datasets/community/ability-constants.json`):
 - **pulse**: Sova Recon(무장 500 ms, 2 펄스 × 1600 ms, 공개 750 ms, 30 m, 다트 시야 필요, HP 20), Fade Haunt(3 × 500 ms, 무장 1500 ms), KAY/O 칼(1 펄스, 15 m, 시야 무관, 억제 8 s).
-- **scout**: Sova Owl Drone(조종, 7 s, 시야 30 m, 태그 → +1.6 s·+2.8 s 핑), Skye Trailblazer(조종, 접촉 시 기절), Fade Prowler(자동, 접촉 시 근시 — 엔진에선 실명으로 근사), Gekko Wingman(자동, 접촉 기절).
-- **hitFeedback**: Skye Guiding Light — 플래시가 적을 맞히면 시전자에게 "맞았다" 피드백, 팀에는 "플래시 터진 곳에 적" (`feedback` 채널, 정확한 위치 아님). 로드맵 경로로 이동, 이동 경로를 이벤트에 기록.
+- **scout**: Sova Owl Drone(조종, 7 s, 시야 30 m, 태그 → +1.6 s·+2.8 s 핑), Skye Trailblazer(조종, 접촉 시 기절), Fade Prowler(자동, 접촉 시 근시 — 엔진에선 실명으로 근사), Gekko Wingman(자동, 접촉 기절). 로드맵 경로로 이동, 이동 경로를 이벤트에 기록.
+- **hitFeedback**: Skye Guiding Light — 플래시가 적을 맞히면 시전자에게 "맞았다" 피드백, 팀에는 "플래시 터진 곳에 적" (`feedback` 채널, 정확한 위치 아님).
 - **line**: Breach Fault Line(길이 56 m × 폭 8 m, 지연 1 s, 기절 2.5 s, 벽 관통).
 - **wallLine**: Viper Toxic Screen·Harbor High Tide — 시전자→착지 방향 선분, 1.6r 간격 구 체인으로 시야 차단(`wallOccluderCenters`, r = 150).
 - 맵 지정형(Omen·Brimstone·Astra·Harbor Cove·Clove 연막)은 오차 × 0.35.
 
 결정성: 모든 추첨은 `deriveSeed(seed, "mech:…")` 해시, RNG 스트림 불변. OFF면 런타임이 생성되지 않아 결과 바이트 동일.
+## Estimated attributes (FM rule: no holes) — 2026-12-03
+
+The dataset measures ten attributes; twelve more were `null` for every player and clutch was a flat 0.6. Like
+Football Manager's researchers, we now **estimate every attribute** and let scouting knowledge, not a shared
+placeholder, carry the uncertainty (`packages/game-data/src/estimates.ts`, applied at load to real players and in
+`career/generate.ts` to generated ones; `PV_ATTR_ESTIMATES=0` loads the raw dataset).
+
+    raw_k   = Σ_j w_kj · z_j + r_k(role)          z_j = (measured_j − 0.6) / 0.144
+    est_k   = √ρ · std(raw_k) + √(1−ρ) · n_k(p)   ρ = 0.5, n ~ N(0,1) hashed per (player, attribute)
+    value_k = clamp(0.6 + 0.10 · est_k, 0.15, 0.97),  uncertainty ≈ 0.14, flagged `estimated`
+
+| attribute | from (weights, z) | role prior (z) |
+|---|---|---|
+| movement | entryAggression .3, aim .3, reaction .2 | duelist +.3 |
+| weaponControl | tracking .4, aim .3, firstBulletAccuracy .2 | — |
+| positioning | consistency .3, impact .3, entryAggression −.2 | sentinel +.2 |
+| utilityUsage | impact .25, trading .15 | initiator/controller +.35, duelist −.3 |
+| mapAwareness | impact .4, trading .3 | — |
+| rotations | trading .35, impact .25 | sentinel/controller +.3, duelist −.2 |
+| communication | trading .45, consistency .2 | initiator/controller +.2 |
+| teamworkDiscipline | consistency .4, trading .3 | duelist −.2 |
+| lurking | entryAggression −.35, impact .2 | sentinel +.4, controller +.2, duelist −.4 |
+| anchoring | consistency .3, entryAggression −.3 | sentinel +.5, duelist −.4 |
+| agentMastery | impact .3, log(maps/60) .4 | — |
+| clutch (was flat) | impact .35, consistency .25, aim .15 | — |
+
+weaponPreference is a choice, not a rating, and stays null. Engine reads now on real values:
+gameSense = mean(impact, mapAwareness); discipline = teamworkDiscipline; awareness = mapAwareness;
+communication = communication; clutch everywhere it was read (decisionMaking, callQuality, composure, pressure form,
+clutch reaction). Still to wire (ENG-3 part 2): positioning → cover term, lurking → lurker choice/timing,
+anchoring → hold persistence, utilityUsage → utility timing/effect, agentMastery → ability efficiency.
+
+**Engine flag (2026-12-04).** The match engine reads estimated values only with `PV_ENGINE_ESTIMATES=1`
+(`setEngineEstimates(true)`); default OFF, where each estimated slot's `raw` (null / old flat 0.6) is read and sims are
+byte-identical to the raw dataset. The UI and career always show the full estimated set. Gate, 160 matches:
+
+| seeds | engine estimates OFF | ON |
+|---|---|---|
+| 1–160 | 14/15 (semi-vs-eco 0.981; defuse 0.196) | 14/15 (defuse 0.208) |
+| 161–320 | 13/15 (eco-vs-full 0.098, semi-vs-eco 0.990) | 13/15 (defuse 0.200, semi-vs-eco 0.980) |
+
+ON trades the semi-vs-eco/eco-vs-full failures for a defuse-share failure (+0.012), so it stays off until
+the defuse-share recalibration.
