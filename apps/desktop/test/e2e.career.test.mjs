@@ -203,6 +203,8 @@ async function main() {
   // ── the next Continue plays the rest of the day's fixtures through the engine in the background ──
   await simMode('league'); // the engine plays the other series of our league
   await page.getByTestId('nav-home').click();
+  // A post-match press conference (a question) may be waiting after the series: answer it first.
+  if (await page.getByTestId('home-awaiting').count()) await answerInbox(page);
   await page.getByTestId('home-continue').click();
   await page.waitForSelector('[data-testid="career-progress"]', { timeout: 60000 });
   mark('engine continue started');
