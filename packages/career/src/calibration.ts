@@ -36,8 +36,11 @@ export interface Calibration {
   readonly agentFreq: Record<Role, Record<string, number>>;
   /** Real players' rating uncertainty: median per attribute (what a full-sample estimate looks like). */
   readonly medianUncertainty: number;
+  /** Population scale of the attribute estimator (game-data estimates.ts), for generated players. */
+  readonly estimateScale?: EstimateScale;
 }
 
+import { estimateScale as deriveEstimateScale, type EstimateScale } from "@pv/game-data/estimates";
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 export function attrValue(attrs: unknown, key: string): number | null {
   const slot = (attrs as Record<string, { value?: unknown } | undefined> | null)?.[key];
@@ -101,6 +104,7 @@ export function deriveCalibration(real: readonly RealPlayerInput[]): Calibration
     caMax: Number.isFinite(caMax) ? caMax : 0.75,
     roleShare, countries, agentFreq,
     medianUncertainty: uncertainties.length ? uncertainties[Math.floor(uncertainties.length / 2)]! : 0.05,
+    estimateScale: deriveEstimateScale(real.map((p) => ({ playerId: String((p as { playerId?: unknown }).playerId ?? ""), role: p.role ?? null, attributes: p.attributes, hasRatings: !!p.hasRatings }))),
   };
 }
 

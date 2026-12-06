@@ -608,3 +608,47 @@ B(수비 2) 1v2 0.05 · 2v2 0.46 · 3v2 0.74 · 4v2 0.90 · 5v2 1.00. 페이크�
 - **연막은 벽이 아니다** — 통과할 수 있어야 하고, 플래시류 없이 뚫으면 도박(정보 없는 진입과 같은
   불리함)이어야 한다. 현재는 시야 차단만 모델링되어 있다.
 - 20경기 표본에서는 피스톨 라운드가 40개뿐이라 피스톨 지표가 흔들린다(0.425). 판정은 160경기 기준.
+
+## Estimated attributes (FM rule: no holes) — 2026-12-03
+
+The dataset measures ten attributes; twelve more were `null` for every player and clutch was a flat 0.6. Like
+Football Manager's researchers, we now **estimate every attribute** and let scouting knowledge, not a shared
+placeholder, carry the uncertainty (`packages/game-data/src/estimates.ts`, applied at load to real players and in
+`career/generate.ts` to generated ones; `PV_ATTR_ESTIMATES=0` loads the raw dataset).
+
+    raw_k   = Σ_j w_kj · z_j + r_k(role)          z_j = (measured_j − 0.6) / 0.144
+    est_k   = √ρ · std(raw_k) + √(1−ρ) · n_k(p)   ρ = 0.5, n ~ N(0,1) hashed per (player, attribute)
+    value_k = clamp(0.6 + 0.10 · est_k, 0.15, 0.97),  uncertainty ≈ 0.14, flagged `estimated`
+
+| attribute | from (weights, z) | role prior (z) |
+|---|---|---|
+| movement | entryAggression .3, aim .3, reaction .2 | duelist +.3 |
+| weaponControl | tracking .4, aim .3, firstBulletAccuracy .2 | — |
+| positioning | consistency .3, impact .3, entryAggression −.2 | sentinel +.2 |
+| utilityUsage | impact .25, trading .15 | initiator/controller +.35, duelist −.3 |
+| mapAwareness | impact .4, trading .3 | — |
+| rotations | trading .35, impact .25 | sentinel/controller +.3, duelist −.2 |
+| communication | trading .45, consistency .2 | initiator/controller +.2 |
+| teamworkDiscipline | consistency .4, trading .3 | duelist −.2 |
+| lurking | entryAggression −.35, impact .2 | sentinel +.4, controller +.2, duelist −.4 |
+| anchoring | consistency .3, entryAggression −.3 | sentinel +.5, duelist −.4 |
+| agentMastery | impact .3, log(maps/60) .4 | — |
+| clutch (was flat) | impact .35, consistency .25, aim .15 | — |
+
+weaponPreference is a choice, not a rating, and stays null. Engine reads now on real values:
+gameSense = mean(impact, mapAwareness); discipline = teamworkDiscipline; awareness = mapAwareness;
+communication = communication; clutch everywhere it was read (decisionMaking, callQuality, composure, pressure form,
+clutch reaction). Still to wire (ENG-3 part 2): positioning → cover term, lurking → lurker choice/timing,
+anchoring → hold persistence, utilityUsage → utility timing/effect, agentMastery → ability efficiency.
+
+**Engine flag (2026-12-04).** The match engine reads estimated values only with `PV_ENGINE_ESTIMATES=1`
+(`setEngineEstimates(true)`); default OFF, where each estimated slot's `raw` (null / old flat 0.6) is read and sims are
+byte-identical to the raw dataset. The UI and career always show the full estimated set. Gate, 160 matches:
+
+| seeds | engine estimates OFF | ON |
+|---|---|---|
+| 1–160 | 14/15 (semi-vs-eco 0.981; defuse 0.196) | 14/15 (defuse 0.208) |
+| 161–320 | 13/15 (eco-vs-full 0.098, semi-vs-eco 0.990) | 13/15 (defuse 0.200, semi-vs-eco 0.980) |
+
+ON trades the semi-vs-eco/eco-vs-full failures for a defuse-share failure (+0.012), so it stays off until
+the defuse-share recalibration.

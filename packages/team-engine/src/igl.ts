@@ -162,6 +162,23 @@ export function selectStrategy(
   view: PolicyView, spatial: SpatialQuery, rng: RandomSource, read?: OpponentRead, sites: readonly string[] = ["A", "B"],
   /** Weight of the mid-control call (mid-control.ts midCallWeight: what mid is worth on this map). */
   midWeight = 0.8,
+  /**
+   * ATTACK map site preference (compTactics): a multiplicative factor per site letter, already
+   * normalised so the mean over the map's sites is ≈1 (the caller passes the cited per-map
+   * plant-site prior). Undefined → every site 1 (the default, byte-identical path). It tilts which
+   * site a full buy executes/fakes onto so the plant-site distribution matches real pro play per
+   * map (e.g. Ascent A-favoured, Breeze A-heavy); it never removes a site, so the call stays a
+   * sample and the in-round enemy read and opponent tendency still dominate.
+   */
+  siteWeight?: Readonly<Partial<Record<SiteLetter, number>>>,
+  /**
+   * ATTACK comp utility budget → plan weights (compTactics): multiplicative factors for the
+   * `midControl` and `fake` options, ≈1 for a league-average utility budget (match-runner
+   * comp-tactics.ts attackPlanWeights). A smoke/info-rich comp mids and splits more; a flash/info-rich
+   * comp fakes more; a utility-poor comp does neither and so executes directly more often. Undefined →
+   * both 1 (the default, byte-identical path). It never silences an option, so the call stays a sample.
+   */
+  utilityWeight?: { readonly mid: number; readonly fake: number },
   /** Utility-intel hint (default off → unchanged). Nudges a full-buy attack toward the read's call. */
   hint?: StrategyHint,
 ): TeamStrategy {
@@ -170,6 +187,9 @@ export function selectStrategy(
   // A third site: the same reasoning over three. (A two-site map takes the code below unchanged.)
   const hasC = sites.includes("C");
   const of = (k: SiteLetter): number => bias[k] ?? 0;
+  const sw = (k: SiteLetter): number => siteWeight?.[k] ?? 1;
+  const uMid = utilityWeight?.mid ?? 1;
+  const uFake = utilityWeight?.fake ?? 1;
   const letters: readonly SiteLetter[] = ["A", "B", "C"];
 
   if (view.side === "defense") {
@@ -207,20 +227,21 @@ export function selectStrategy(
     // other two. The cross-round read still only knows A and B, so C carries no tendency factor.
     const thin = (k: SiteLetter): number => 1 + Math.max(0, Math.max(...letters.filter((o) => o !== k).map(of)) - of(k));
     return weightedPick(rng, boosted([
-      ["aExecute", thin("A") * (1 + TENDENCY_WEIGHT * Math.max(0, -defA))],
-      ["bExecute", thin("B") * (1 + TENDENCY_WEIGHT * Math.max(0, defA))],
-      ["midControl", midWeight],
-      ["fakeAtoB", (bias.A > bias.B ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, defA))],
-      ["fakeBtoA", (bias.B > bias.A ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, -defA))],
-      ["cExecute", thin("C")],
+      ["aExecute", thin("A") * (1 + TENDENCY_WEIGHT * Math.max(0, -defA)) * sw("A")],
+      ["bExecute", thin("B") * (1 + TENDENCY_WEIGHT * Math.max(0, defA)) * sw("B")],
+      ["midControl", midWeight * uMid],
+      ["fakeAtoB", (bias.A > bias.B ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, defA)) * sw("B") * uFake],
+      ["fakeBtoA", (bias.B > bias.A ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, -defA)) * sw("A") * uFake],
+      ["cExecute", thin("C") * sw("C")],
     ] as const, hint));
   }
   return weightedPick(rng, boosted([
-    ["aExecute", aWeight],
-    ["bExecute", bWeight],
-    ["midControl", 0.8],
-    ["fakeAtoB", (bias.A > bias.B ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, defA))],
-    ["fakeBtoA", (bias.B > bias.A ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, -defA))],
+    ["aExecute", aWeight * sw("A")],
+    ["bExecute", bWeight * sw("B")],
+    ["midControl", 0.8 * uMid],
+    // A fake that shows A and hits B plants on B, so it carries B's site preference, and vice-versa.
+    ["fakeAtoB", (bias.A > bias.B ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, defA)) * sw("B") * uFake],
+    ["fakeBtoA", (bias.B > bias.A ? 0.9 : 0.3) * (1 + TENDENCY_WEIGHT * Math.max(0, -defA)) * sw("A") * uFake],
   ] as const, hint));
 }
 
