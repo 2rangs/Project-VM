@@ -32,6 +32,7 @@ import { deriveSeed, mulberry32 } from "./rng.js";
 import type { PlayerRole } from "./policy-contract.js";
 import type { MovementExecutor } from "./mover.js";
 import { barrierAreas } from "./buy-phase.js";
+import { lurkQuietUnits, type AttrHookParams } from "./attr-hooks.js";
 import { AVERAGE_TRAITS, type SimPlayer, type TacticalTraits } from "./types.js";
 
 export interface BuyPhaseStyle {
@@ -185,7 +186,7 @@ export class RoundMovementStyles {
   private readonly checked = new Set<string>();
 
   private readonly parts: Required<MovementStyleParts>;
-  constructor(private readonly spatial: SpatialEngine, private readonly seed: number, parts: MovementStyleParts = {}) {
+  constructor(private readonly spatial: SpatialEngine, private readonly seed: number, parts: MovementStyleParts = {}, private readonly attr: AttrHookParams | null = null) {
     this.parts = { lanes: true, spacing: true, routes: true, checks: true, lurk: true, ...parts };
   }
 
@@ -281,6 +282,8 @@ export class RoundMovementStyles {
   pace(p: SimPlayer, mode: "run" | "walk", remainingUnits: number, calm: boolean, own: { carrier: boolean; joining: boolean } = { carrier: false, joining: false }): "run" | "walk" {
     if (!this.parts.lurk || mode === "walk" || !calm || own.carrier || own.joining || this.roles.get(p.id) !== "lurker") return mode;
     const st = this.styles.get(p.id);
-    return st && st.quiet >= 0.5 && remainingUnits > 0 && remainingUnits < LURK_QUIET_UNITS ? "walk" : mode;
+    // lurking (attrHooks): a better lurker walks a longer last stretch — it arrives later and unheard.
+    const quietUnits = this.attr ? lurkQuietUnits(LURK_QUIET_UNITS, p.traits, this.attr) : LURK_QUIET_UNITS;
+    return st && st.quiet >= 0.5 && remainingUnits > 0 && remainingUnits < quietUnits ? "walk" : mode;
   }
 }

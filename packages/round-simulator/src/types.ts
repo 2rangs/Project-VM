@@ -41,6 +41,17 @@ export interface TacticalTraits {
   readonly gameSense: number;
   readonly trading: number;
   readonly clutch: number;
+  /**
+   * Attribute-hook ratings (attr-hooks.ts; read only with SimConfig.attrHooks on, absent = 0.6):
+   *  - positioning:  a holder's cover and off-angle choice.
+   *  - lurking:      the lurker's quiet approach.
+   *  - utilityUsage: ability effect radius.
+   *  - agentMastery: ability cast windup.
+   */
+  readonly positioning?: number;
+  readonly lurking?: number;
+  readonly utilityUsage?: number;
+  readonly agentMastery?: number;
 }
 
 export const AVERAGE_TRAITS: TacticalTraits = { gameSense: 0.6, trading: 0.6, clutch: 0.6 };
@@ -154,6 +165,17 @@ export interface SimEvent {
   readonly target?: PlayerId;
   readonly zoneId?: string;
   readonly detail?: string;
+  /** abilityUsed with SimConfig.abilityLanding: where the effect sits (the landing / pop point) — the
+   *  same origin the ability engine deployed it at. Absent otherwise (byte-identical default). */
+  readonly position?: Vector3;
+  /** abilityUsed with SimConfig.abilityLanding: the players a flash / concuss blinded (sorted ids) and
+   *  how long (ms, the spec's flashDurationMs). Absent when nobody was caught or without the flag. */
+  readonly blinded?: readonly PlayerId[];
+  readonly blindMs?: number;
+  /** abilityUsed with SimConfig.abilityLanding: the enemies a recon device revealed (sorted ids) and the
+   *  reveal's length (ms, the spec's revealDurationMs when it has one). Absent otherwise. */
+  readonly revealed?: readonly PlayerId[];
+  readonly revealMs?: number;
 }
 
 export type RoundEndReason = "elimination" | "spikeDetonation" | "spikeDefused" | "timeExpired";
@@ -647,6 +669,14 @@ export interface SimConfig {
    */
   readonly entryTrade?: boolean;
   /**
+   * Attribute hooks (attr-hooks.ts; docs/STAT_OUTCOME_MATRIX.md "Attribute hooks"): positioning →
+   * cover + off-angle, lurking → the lurk's quiet approach, utilityUsage → effect radius,
+   * agentMastery → cast windup, weaponControl → spray decay, crosshairPlacement + angle → leg share,
+   * movement → counter-strafe. `true` = DEFAULT_ATTR_HOOKS; an object overrides coefficients.
+   * Every term is zero for a 0.6 player. Default OFF; off is byte-identical.
+   */
+  readonly attrHooks?: boolean | Partial<import("./attr-hooks.js").AttrHookParams>;
+  /**
    * Sound detail (docs/ENGINE_TRUTH.md §9): a landing off a drop is a sound whose reach grows with
    * the fall (perception-engine landingSound), and gunfire masks quieter cues (footsteps, landings)
    * for listeners it is much louder for (isMasked). OFF by default until measured into calibration.
@@ -669,6 +699,12 @@ export interface SimConfig {
    * either way.
    */
   readonly plantTactics?: boolean;
+  /**
+   * Record where each ability landed (SimEvent.position on abilityUsed → the exported abilityUse `at`),
+   * so a viewer can draw a smoke / wall / molly / flash pop where it sits instead of on the caster.
+   * Output only — no decision reads it. OFF (undefined) by default: the export keeps `at: null`.
+   */
+  readonly abilityLanding?: boolean;
   /**
    * Map-aware retake execution (docs/handoff/map-aware-retake.md). With it, the post-plant guard's
    * crosshair-placement advantage over the swinging retaker (PREAIM_PEEK_FLOOR_POST) is no longer a
@@ -706,7 +742,8 @@ export interface SimConfig {
    * Peeker's advantage (ms): how stale a stationary holder's picture of a MOVING enemy is — the
    * peeker is already further out than the holder sees, so the holder reacts this much later even on
    * mutual sight. It follows from latency, not from a team's choice, so it is not a match option.
-   * NOTE: 210 is a calibrated aggregate (opening-duel rate, README §31), not a measured latency.
+   * NOTE: the default 180 (DEFAULT_CONFIG) is a calibrated aggregate (opening-duel rate, README §31;
+   * 210 before the real-roster refit), not a measured latency — a proxy (ENG-7 ledger).
    * The opposing effect, the angle advantage, is derived from geometry (situational.ts).
    */
   readonly peekerAdvantageMs: number;

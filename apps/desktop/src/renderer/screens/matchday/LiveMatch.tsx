@@ -333,6 +333,10 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
       (window as unknown as { __mdxAnim?: () => unknown }).__mdxAnim = () => stage.animLibDebug();
       (window as unknown as { __mdxAbilities?: () => number }).__mdxAbilities = () => stage.abilityCount;
       (window as unknown as { __mdxPerfProbe?: (n: number) => unknown }).__mdxPerfProbe = (n: number) => stage.perfProbeUtility(n);
+      // screenshot / dev hooks: blind the focused monitor now; lay out a looping set of real abilities in front of it
+      (window as unknown as { __mdxFlash?: (ms?: number, agent?: string) => void }).__mdxFlash = (ms?: number, agent?: string) => stage.debugFlash(ms, agent);
+      (window as unknown as { __mdxShowcase?: (on?: boolean) => void }).__mdxShowcase = (on?: boolean) => stage.debugShowcase(on);
+      (window as unknown as { __mdxReveal?: (ms?: number) => void }).__mdxReveal = (ms?: number) => stage.debugReveal(ms);
       void preloadMatchAssets(mapId, 20000, true, gfx.quality); // covers re-opening the view
       ro = new ResizeObserver(() => stage.resize(host.clientWidth, host.clientHeight));
       ro.observe(host);
@@ -375,7 +379,7 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
       }
       const rects = lc.rects;
       const sig = `${tMs}|${L.version}|${mapOk}|${layoutNonce.current}`;
-      if (sig === lastSig && lastDone) return; // paused and nothing moved: keep the last picture
+      if (sig === lastSig && lastDone && !camStageRef.current?.animating) return; // (dev overlays animate while paused) // paused and nothing moved: keep the last picture
       // 2. the frame (team knowledge at this instant), computed once for both stages
       const frameNow = L.replay && L.tl.rounds.length > 0 ? computeFrame(L.replay, L.tl, nav, L.viewTeam, tMs) : null;
       const views: StageView[] = [];

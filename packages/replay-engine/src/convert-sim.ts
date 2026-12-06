@@ -18,7 +18,7 @@ const ABILITY_DETAIL_KEYS = ['instanceId', 'wall', 'wallHeightUnits', 'wallThick
 export interface SimEventBase { seq: number; tick: number; timeMs: number; kind: string }
 export interface SimMoveEvent extends SimEventBase { kind: 'move'; playerId: string; from: Vec3; to: Vec3 }
 export interface SimKillEvent extends SimEventBase { kind: 'kill'; victim: string; killer: string | null; cause?: string; weaponId?: string | null }
-export interface SimAbilityEvent extends SimEventBase { kind: 'abilityUse'; playerId: string; abilityId: string; at: Vec3 | null }
+export interface SimAbilityEvent extends SimEventBase { kind: 'abilityUse'; playerId: string; abilityId: string; at: Vec3 | null; /** flash: who it blinded, for how long (round-simulator abilityLanding flag) */ blinded?: string[]; blindMs?: number; /** recon: who it revealed, for how long */ revealed?: string[]; revealMs?: number }
 export interface SimSpikeEvent extends SimEventBase { kind: string; playerId: string | null; at: Vec3 | null }
 export interface SimRoundStart extends SimEventBase { kind: 'roundStart'; roundNumber: number }
 export interface SimRoundEnd extends SimEventBase { kind: 'roundEnd'; winner?: string; reason?: string }
@@ -99,7 +99,7 @@ export function fromSimEventLog(events: readonly SimEvent[], meta: ConvertSimMet
       case 'abilityUse': {
         const a = e as unknown as SimAbilityEvent;
         if (a.playerId) seenPlayers.add(a.playerId);
-        outEvents.push({ tMs: e.timeMs, roundNum: curRound, kind: 'abilitySpawn', actorId: a.playerId, pos: a.at, data: { abilityId: a.abilityId } });
+        outEvents.push({ tMs: e.timeMs, roundNum: curRound, kind: 'abilitySpawn', actorId: a.playerId, pos: a.at, data: { abilityId: a.abilityId, ...(a.blinded ? { blinded: a.blinded, blindMs: a.blindMs } : {}), ...(a.revealed ? { revealed: a.revealed, ...(a.revealMs ? { revealMs: a.revealMs } : {}) } : {}) } });
         // ability mechanics detail (round-simulator export enrichAbilityUses; docs/handoff/ability-mechanics.md §3)
         {
           const x = e as unknown as Record<string, unknown>;

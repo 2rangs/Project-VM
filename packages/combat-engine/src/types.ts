@@ -105,7 +105,11 @@ export interface EngagePosture {
   readonly seesEnemyAtMs: number;
   /** Remaining blind time (ms) from a flash at t0; delays and degrades fire. */
   readonly flashBlindMs: number;
-  /** Cover/angle disadvantage against this combatant in [0,1]; reduces incoming hit chance. */
+  /**
+   * Cover/angle disadvantage against this combatant in [-0.5, 1]: incoming hit chance × (1 − it).
+   * Positive = behind cover / a hard angle; negative = caught in the open on a bad spot (the
+   * positioning term, round-simulator attrHooks, is centred on 0 for a league-average player).
+   */
   readonly behindCover: number;
   /**
    * Angle (degrees) between where this combatant's crosshair points and the enemy when it first
@@ -159,6 +163,11 @@ export interface Duel {
   readonly a: Combatant;
   readonly b: Combatant;
   readonly distanceMeters: number;
+  /**
+   * Vertical angle of the line between them (deg, sign ignored): the height difference over the
+   * range. Read only by the leg-share term (CombatCalibration.attr.legs); absent = a flat fight.
+   */
+  readonly pitchDeg?: number;
 }
 
 // ---- Event log ----

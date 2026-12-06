@@ -32,6 +32,14 @@ import { buildWalkIndex, maskFloor, maskFromRgba, sightClip, sightFan, unitsPerP
 import { abilityKindOf, roleForSlot, type Role } from './models.ts';
 import { resolveAbility } from './ability-data-bundle.ts';
 import type { AbilityIcons2D } from './ability-icons-2d.ts';
+import { abilityVisual, easeOut, envelope, flashTint, SHAPE_ORDER, type AbilityVisual, type FxLook } from './ability-visual.ts';
+import { blindAt, revealsAt } from '../../matchday/blind.ts';
+import { displayPos, type AbilityUse } from '../../matchday/timeline.ts';
+
+/** The 2D border pattern for an effect look (drawAbilityDisc's texture families). */
+const TEXTURE_2D: Partial<Record<FxLook, string>> = {
+  gas: 'toxic', acid: 'toxic', water: 'water', fire: 'fire', cosmic: 'nebula', electric: 'cage', ice: 'ice', nano: 'cage', shock: 'wind', smoke: 'shadow',
+};
 
 export interface StageView {
   readonly key: string;
@@ -624,36 +632,148 @@ export class MatchStage {
    */
   private drawAbilities(node: ViewNode, over: Graphics, cam: Camera, frame: Frame, follow: FrameUnit | null, compact: boolean, t: number): void {
     const uses = frame.round.abilities ?? [];
+    // a flashed player of ours: a white halo on the token while the white-out lasts (in sync with the cams' wash)
+    for (const u of frame.units) {
+      if (!u.pose.alive) continue;
+      const b = blindAt(uses, u.id, t);
+      if (!b) continue;
+      const p = this.toScreen(cam, u.pose.pos);
+      over.circle(p.x, p.y, compact ? 9 : 12).fill({ color: 0xffffff, alpha: 0.55 * b.level }).stroke({ color: flashTint(b.agent).rim, width: 2, alpha: 0.9 * b.level });
+    }
     if (!uses.length) return;
+    // enemies our recon revealed: a red ping where they are, pulsing, for the reveal's length
+    const reveals = revealsAt(uses, new Set(frame.units.map((u) => u.id)), t);
+    for (const [id, rv] of reveals) {
+      const p = frame.round.players.find((x) => x.id === id);
+      if (!p || (p.deathMs != null && p.deathMs <= t)) continue;
+      const q = this.toScreen(cam, displayPos(p, t));
+      const fade = Math.min(1, rv.leftMs / 400);
+      const ph = ((rv.lifeMs - rv.leftMs) % 700) / 700;
+      const d = compact ? 6 : 8;
+      over.poly([q.x, q.y - d, q.x + d, q.y, q.x, q.y + d, q.x - d, q.y]).fill({ color: 0xff3b3b, alpha: 0.9 * fade }).stroke({ color: 0xffffff, width: 1.5, alpha: 0.9 * fade });
+      over.circle(q.x, q.y, d + 4 + ph * 12).stroke({ color: 0xff3b3b, width: 2, alpha: (1 - ph) * 0.8 * fade });
+      if (rv.from) { const f = this.toScreen(cam, rv.from); over.moveTo(f.x, f.y).lineTo(q.x, q.y).stroke({ color: 0xff3b3b, width: 1, alpha: 0.35 * fade }); }
+    }
+    const rn = frame.round.roundNum;
+    if (rn !== this.util2dRound) { this.util2dRound = rn; this.util2dVis.clear(); this.util2dSeen.clear(); }
     const ourIds = new Set(frame.units.map((u) => u.id));
     const seenIds = new Set(frame.seen.map((e) => e.id));
+    // ground effects first, smokes over them, flash pops on top
+    const live: Array<{ a: AbilityUse; i: number; vis: AbilityVisual; age: number }> = [];
     uses.forEach((a, i) => {
       if (!a.pos) return;
-      const res = resolveAbility(a.abilityId, undefined, abilityKindOf(a.abilityId));
       const age = t - a.tMs;
-      if (age < 0 || age >= res.lifeMs) return;
-      if (!ourIds.has(a.playerId) && !seenIds.has(a.playerId)) return; // enemy utility only while seen
-      const p = this.toScreen(cam, a.pos);
-      const grow = Math.min(1, age / (res.kind === 'wall' ? 400 : 600));
-      const fade = Math.min(1, (res.lifeMs - age) / Math.min(1200, res.lifeMs * 0.3));
-      const st = res.style;
-      const rr = this.px(cam, res.radiusM * 100) * (0.4 + 0.6 * grow);
-      if (res.kind === 'wall') {
-        const facing = frame.units.find((u) => u.id === a.playerId)?.facingRad ?? 0;
-        this.drawAbilityWall(over, p, this.screenAngle(cam, facing), this.px(cam, 900), Math.max(2, this.px(cam, 70)), st, fade);
-      } else if (res.kind === 'flash' || res.kind === 'orb') {
-        over.circle(p.x, p.y, Math.max(3, rr * 0.3)).fill({ color: st.color, alpha: 0.5 * fade }).stroke({ color: st.edge, width: 1.5, alpha: 0.9 * fade });
-      } else {
-        this.drawAbilityDisc(over, p, Math.max(4, rr), res.kind, st, fade, t);
+      if (age < -1500) return;
+      const key = `${rn}:${i}`;
+      let vis = this.util2dVis.get(key);
+      if (!vis) {
+        const res = resolveAbility(a.abilityId, undefined, abilityKindOf(a.abilityId));
+        const caster = frame.units.find((u) => u.id === a.playerId);
+        vis = abilityVisual({ abilityId: a.abilityId, at: a.pos, from: a.from ?? null, wall: a.wall ?? null, durationMs: a.durationMs ?? null, ...(caster ? { facingRad: caster.facingRad } : {}) }, res.info, res.kind, res.style, res.radiusM, res.lifeMs);
+        this.util2dVis.set(key, vis);
       }
-      // real per-skill icon on top, else a small kind glyph
-      const slot = res.info?.slot ?? (a.abilityId.includes(':') ? a.abilityId.slice(a.abilityId.lastIndexOf(':') + 1) : '');
-      const slug = res.info?.agentSlug ?? '';
-      const tex = slug && slot ? this.abilityIcons?.textureFor(slug, slot) ?? null : null;
-      const key = `ab:${frame.round.roundNum}:${i}`;
-      if (tex) node.abilityIcon(key, tex, p.x, p.y, Math.max(compact ? 11 : 14, Math.min(32, rr * 0.9)), Math.min(1, fade + 0.1));
-      else this.abilityGlyph(over, p.x, p.y, res.kind, st.edge, Math.max(4, Math.min(10, rr * 0.3)), Math.min(1, fade + 0.1));
+      if (age < vis.startMs || age >= vis.endMs) return;
+      if (!ourIds.has(a.playerId) && !this.util2dSeen.has(key)) {
+        // enemy utility: once the team has seen it (caster in view, or one of ours at its edge) — sticky
+        const near = (vis.shape === 'wall' ? 6 : vis.radiusM + 8) * 100;
+        if (!seenIds.has(a.playerId) && !frame.units.some((u) => u.pose.alive && Math.hypot(u.pose.pos.x - vis!.at.x, u.pose.pos.y - vis!.at.y) < near)) return;
+        this.util2dSeen.add(key);
+      }
+      live.push({ a, i, vis, age });
     });
+    live.sort((x, y) => SHAPE_ORDER[x.vis.shape] - SHAPE_ORDER[y.vis.shape]);
+    for (const { i, vis, age } of live) {
+      const env = envelope(vis, age);
+      const p = this.toScreen(cam, vis.at);
+      if (env.flight >= 0) { // in the air: the throw's dot runs from the caster to the landing
+        if (vis.from) {
+          const q = this.toScreen(cam, vis.from), f = env.flight;
+          const x = q.x + (p.x - q.x) * f, y = q.y + (p.y - q.y) * f;
+          const tx = q.x + (p.x - q.x) * Math.max(0, f - 0.25), ty = q.y + (p.y - q.y) * Math.max(0, f - 0.25);
+          over.moveTo(tx, ty).lineTo(x, y).stroke({ color: vis.edge, width: 1.5, alpha: 0.6 });
+          over.circle(x, y, 2.5).fill({ color: vis.shape === 'flash' ? 0xffffff : vis.edge, alpha: 0.95 });
+        }
+        continue;
+      }
+      const fade = env.alpha;
+      const st = { color: vis.color, edge: vis.edge, texture: TEXTURE_2D[vis.look] ?? 'plain', opacity: vis.shape === 'smoke' ? 0.8 : 0.45 };
+      const rr = this.px(cam, vis.radiusM * 100);
+      let icon = p, iconR = rr;
+      switch (vis.shape) {
+        case 'smoke': {
+          const r = Math.max(4, rr * (0.25 + 0.75 * easeOut(env.grow)) * (0.9 + 0.1 * fade));
+          this.drawAbilityDisc(over, p, r, 'smoke', st, fade * Math.min(1, env.grow * 3), t);
+          // remaining life: a thin arc that unwinds clockwise from 12 o'clock
+          const left = 1 - Math.min(1, Math.max(0, (age - vis.fullMs) / Math.max(1, vis.fadeMs - vis.fullMs)));
+          if (left > 0.01 && r > 8) this.arc(over, p.x, p.y, r + 2.5, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2).stroke({ color: st.edge, width: 1.5, alpha: 0.75 * fade });
+          break;
+        }
+        case 'area':
+          this.drawAbilityDisc(over, p, Math.max(4, rr * (0.3 + 0.7 * easeOut(env.grow))), 'area', st, fade, t);
+          break;
+        case 'wall': {
+          const w = vis.wall!;
+          const A = this.toScreen(cam, w.a);
+          let B = this.toScreen(cam, w.b);
+          const run = w.grow === 'run' ? easeOut(env.grow) : 1;
+          B = { x: A.x + (B.x - A.x) * run, y: A.y + (B.y - A.y) * run };
+          let off = { x: 0, y: 0 };
+          if (w.travelMps) { const mv = this.toScreen(cam, { x: w.a.x + vis.dir.x * w.travelMps * age / 10, y: w.a.y + vis.dir.y * w.travelMps * age / 10, z: w.a.z }); off = { x: mv.x - A.x, y: mv.y - A.y }; }
+          const thick = Math.max(2.5, this.px(cam, w.thickM * 100)) * (w.grow === 'rise' ? 0.4 + 0.6 * easeOut(env.grow) : 1);
+          const sides = w.pairGapM ? [-w.pairGapM / 2, w.pairGapM / 2] : [0];
+          const len = Math.hypot(B.x - A.x, B.y - A.y) || 1, nx = -(B.y - A.y) / len, ny = (B.x - A.x) / len;
+          for (const sd of sides) {
+            const o = this.px(cam, sd * 100);
+            this.drawAbilityWallSeg(over, { x: A.x + nx * o + off.x, y: A.y + ny * o + off.y }, { x: B.x + nx * o + off.x, y: B.y + ny * o + off.y }, thick, st, fade);
+          }
+          icon = { x: (A.x + B.x) / 2 + off.x, y: (A.y + B.y) / 2 + off.y }; iconR = 14;
+          break;
+        }
+        case 'flash': { // the pop: a white burst and a ring racing out
+          const f = Math.min(1, age / 520);
+          const R = this.px(cam, 250 + 650 * easeOut(f));
+          const tint = flashTint(vis.agent);
+          over.circle(p.x, p.y, Math.max(3, R * 0.45)).fill({ color: 0xffffff, alpha: 0.85 * (1 - f) });
+          over.circle(p.x, p.y, Math.max(4, R)).stroke({ color: tint.rim, width: 2, alpha: 0.9 * (1 - f) });
+          for (let k = 0; k < 8; k++) { const an = (k / 8) * Math.PI * 2 + 0.2; over.moveTo(p.x + Math.cos(an) * R * 0.5, p.y + Math.sin(an) * R * 0.5).lineTo(p.x + Math.cos(an) * R * 1.15, p.y + Math.sin(an) * R * 1.15).stroke({ color: 0xffffff, width: 1.5, alpha: 0.8 * (1 - f) }); }
+          iconR = 12;
+          break;
+        }
+        case 'recon': { // the bolt, and the reveal pulses sweeping out to its radius
+          for (let k = 0; k < vis.pulses; k++) {
+            const f = (age - k * vis.pulseGapMs) / 1100;
+            if (f < 0 || f > 1) continue;
+            over.circle(p.x, p.y, Math.max(3, rr * easeOut(f))).stroke({ color: vis.edge, width: 2, alpha: (1 - f) * fade });
+          }
+          over.circle(p.x, p.y, 3).fill({ color: vis.edge, alpha: fade });
+          iconR = 14;
+          break;
+        }
+        default: { // a placed device; a trapwire stretched across the doorway
+          if (vis.wireM > 0) {
+            const hx = -vis.dir.y * vis.wireM * 50, hy = vis.dir.x * vis.wireM * 50;
+            const a1 = this.toScreen(cam, { x: vis.at.x - hx, y: vis.at.y - hy, z: vis.at.z }), b1 = this.toScreen(cam, { x: vis.at.x + hx, y: vis.at.y + hy, z: vis.at.z });
+            over.moveTo(a1.x, a1.y).lineTo(b1.x, b1.y).stroke({ color: vis.edge, width: 1.5, alpha: 0.9 * fade });
+          }
+          over.rect(p.x - 3, p.y - 3, 6, 6).fill({ color: vis.color, alpha: 0.9 * fade }).stroke({ color: vis.edge, width: 1, alpha: fade });
+          iconR = 12;
+        }
+      }
+      // the caster's skill icon (valorant-api) on the effect, else a small kind glyph
+      const tex = vis.agent && vis.slot ? this.abilityIcons?.textureFor(vis.agent, vis.slot) ?? null : null;
+      const key = `ab:${rn}:${i}`;
+      if (tex) node.abilityIcon(key, tex, icon.x, icon.y, Math.max(compact ? 11 : 14, Math.min(28, iconR * 0.8)), Math.min(1, fade + 0.1));
+      else this.abilityGlyph(over, icon.x, icon.y, vis.kind, vis.edge, Math.max(4, Math.min(9, iconR * 0.3)), Math.min(1, fade + 0.1));
+    }
+  }
+  private readonly util2dVis = new Map<string, AbilityVisual>();
+  private readonly util2dSeen = new Set<string>();
+  private util2dRound = -1;
+
+  /** A wall drawn to its true length: a translucent band between its two ends and a bright core line. */
+  private drawAbilityWallSeg(g: Graphics, A: { x: number; y: number }, B: { x: number; y: number }, thick: number, st: { color: number; edge: number; opacity: number }, fade: number): void {
+    g.moveTo(A.x, A.y).lineTo(B.x, B.y).stroke({ color: st.color, width: thick + 3, alpha: (st.opacity + 0.15) * fade, cap: 'round' });
+    g.moveTo(A.x, A.y).lineTo(B.x, B.y).stroke({ color: st.edge, width: Math.max(1.5, thick * 0.4), alpha: 0.95 * fade, cap: 'round' });
   }
 
   /** A filled disc for a smoke / molly, with a per-texture border pattern (toxic double ring, water
@@ -701,16 +821,6 @@ export class MatchStage {
       default:
         g.circle(p.x, p.y, r).stroke({ color: st.edge, width: ew, alpha: 0.85 * fade });
     }
-  }
-
-  /** An oriented translucent slab for a wall ability (length along the caster's facing). */
-  private drawAbilityWall(g: Graphics, p: { x: number; y: number }, ang: number, len: number, thick: number, st: { color: number; edge: number; opacity: number }, fade: number): void {
-    const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx;
-    const hl = len / 2, ht = thick / 2;
-    const corner = (s1: number, s2: number): [number, number] => [p.x + dx * hl * s1 + nx * ht * s2, p.y + dy * hl * s1 + ny * ht * s2];
-    const [ax, ay] = corner(-1, -1), [bx, by] = corner(1, -1), [cx, cy] = corner(1, 1), [ex, ey] = corner(-1, 1);
-    g.poly([ax, ay, bx, by, cx, cy, ex, ey]).fill({ color: st.color, alpha: (st.opacity + 0.1) * fade });
-    g.moveTo(p.x - dx * hl, p.y - dy * hl).lineTo(p.x + dx * hl, p.y + dy * hl).stroke({ color: st.edge, width: 2.5, alpha: 0.95 * fade });
   }
 
   /** A tiny kind glyph used when no real icon is loaded (cloud / slab / hazard ring / burst / dot). */

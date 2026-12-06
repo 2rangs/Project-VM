@@ -88,7 +88,55 @@ export interface AbilityUse {
   readonly tMs: number;
   readonly playerId: string;
   readonly abilityId: string;
+  /** Where the effect sits: the engine's landing point when it records one (abilityLanding), else the
+   *  caster's position at the cast (older replays) — null when neither is known. */
   readonly pos: Vec3 | null;
+  /** The caster's position at the cast (throw origin), when tracks exist. A wall runs from here
+   *  toward `pos`; a projectile flies from here. */
+  readonly from?: Vec3 | null;
+  /** True when `pos` is the engine's recorded landing (not the caster fallback). */
+  readonly landed?: boolean;
+  /** A flash: the players it blinded and for how long (ms), when the engine records it. */
+  readonly blinded?: readonly string[];
+  readonly blindMs?: number;
+  /** A recon device: the enemies it revealed and for how long (ms), when the engine records it. */
+  readonly revealed?: readonly string[];
+  readonly revealMs?: number;
+  /** A wall: its two ends on the floor when the engine records them (else the renderer derives them). */
+  readonly wall?: { readonly a: Vec3; readonly b: Vec3 };
+  /** How long the effect lasts (ms), when the engine records it (else game-data). */
+  readonly durationMs?: number;
+}
+
+const isVec = (v: unknown): v is Vec3 => !!v && typeof (v as Vec3).x === 'number' && typeof (v as Vec3).y === 'number';
+const asVec = (v: unknown): Vec3 | null => (isVec(v) ? { x: v.x, y: v.y, z: typeof v.z === 'number' ? v.z : 0 } : null);
+const ids = (v: unknown): string[] | null => (Array.isArray(v) && v.length ? v.map(String) : null);
+const num = (...vs: unknown[]): number | null => { for (const v of vs) if (typeof v === 'number' && Number.isFinite(v) && v > 0) return v; return null; };
+
+/**
+ * Read an `abilitySpawn` event's optional detail. Accepts this branch's fields (round-simulator
+ * abilityLanding: blinded / blindMs / revealed / revealMs) and the spellings an engine extension may
+ * use (landing / wallA+wallB / wall{a,b} / endpoints[2] / revealTargets / targets / durationMs), so either
+ * producer feeds the same renderer; anything missing falls back to the caster position and game-data.
+ */
+export function abilityDetailOf(data: Record<string, unknown> | undefined): Partial<Pick<AbilityUse, 'blinded' | 'blindMs' | 'revealed' | 'revealMs' | 'wall' | 'durationMs'>> & { landing?: Vec3 } {
+  const d = data ?? {};
+  const out: { -readonly [K in 'blinded' | 'blindMs' | 'revealed' | 'revealMs' | 'wall' | 'durationMs']?: AbilityUse[K] } & { landing?: Vec3 } = {};
+  const landing = asVec(d.landing) ?? asVec(d.at) ?? asVec(d.landingPos);
+  if (landing) out.landing = landing;
+  const blinded = ids(d.blinded) ?? ids(d.blindTargets);
+  const blindMs = num(d.blindMs, d.blindDurationMs, d.flashDurationMs);
+  if (blinded && blindMs) { out.blinded = blinded; out.blindMs = blindMs; }
+  const revealed = ids(d.revealed) ?? ids(d.revealTargets) ?? ids(d.revealedIds);
+  if (revealed) { out.revealed = revealed; const ms = num(d.revealMs, d.revealDurationMs); if (ms) out.revealMs = ms; }
+  const w = d.wall as { a?: unknown; b?: unknown } | undefined;
+  const ends = Array.isArray(d.endpoints) ? d.endpoints : null;
+  const a = asVec(w?.a) ?? asVec(d.wallA) ?? asVec(d.wallFrom) ?? asVec(ends?.[0]);
+  const b = asVec(w?.b) ?? asVec(d.wallB) ?? asVec(d.wallTo) ?? asVec(ends?.[1]);
+  if (a && b) out.wall = { a, b };
+  const dur = num(d.durationMs, d.lifeMs);
+  if (dur) out.durationMs = dur;
+  return out;
 }
 
 export interface RoundTimeline {
@@ -267,10 +315,16 @@ export function buildTimeline(replay: Replay, match: MatchSummary | null, nav: N
     // A defuse happens on the planted spike.
     const defuseOnSpike = defuse && plant ? { ...defuse, pos: plant.pos, zone: plant.zone, site: plant.site } : defuse;
 
-    const abilities: AbilityUse[] = evs.filter((e) => e.kind === 'abilitySpawn' && e.actorId).map((e) => ({
-      tMs: e.tMs, playerId: e.actorId!, abilityId: String((e.data as { abilityId?: unknown } | undefined)?.abilityId ?? ''),
-      pos: e.pos ?? (() => { const a = players.find((p) => p.id === e.actorId); return a && hasTracks ? logicalAt(a, e.tMs).pos : null; })(),
-    }));
+    const abilities: AbilityUse[] = evs.filter((e) => e.kind === 'abilitySpawn' && e.actorId).map((e) => {
+      const caster = players.find((p) => p.id === e.actorId);
+      const from = caster && hasTracks ? logicalAt(caster, e.tMs).pos : null;
+      const { landing, ...detail } = abilityDetailOf(e.data);
+      const at = e.pos ?? landing ?? null;
+      return {
+        tMs: e.tMs, playerId: e.actorId!, abilityId: String(e.data?.abilityId ?? ''),
+        pos: at ?? from, from, landed: !!at, ...detail,
+      };
+    });
 
     rounds.push({ ...partial, kills, plant, defuse: defuseOnSpike, abilities });
   }

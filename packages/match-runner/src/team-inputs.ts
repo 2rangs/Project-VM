@@ -20,7 +20,7 @@
  */
 import type { PlantPreferences, TacticalTraits } from "@pv/round-simulator";
 import type { MidPlans, PostPlantPlans, RetakePlans } from "@pv/shared-types";
-import type { OpponentPrior, PolicyTuning, SiteKey } from "@pv/team-engine";
+import type { OpponentPrior, PolicyTuning, SiteKey, StrategyInputs } from "@pv/team-engine";
 
 export interface TeamMatchInputs {
   /** Multiplies the team's throw hazard λ₀ (1 = unchanged). */
@@ -59,6 +59,15 @@ export interface TeamMatchInputs {
    * entry wins field by field. Omitted → the IGL decides everything.
    */
   readonly midPlans?: MidPlans;
+  /**
+   * IGL utility (MatchConfig.iglUtility; team-engine igl-utility.ts): the manager's tactical
+   * attribute (0..1, default 0.6) — part of the IGL's read ρ —, the playbook (0..10 per strategy and
+   * side, 5 = the engine's habit, 0 = never) — the prior π —, and the team's map mastery M (0..1,
+   * default the league median: no effect) — the mastery × familiarity term. Read only with iglUtility on.
+   */
+  readonly managerTactical?: StrategyInputs["managerTactical"];
+  readonly playbook?: StrategyInputs["playbook"];
+  readonly mapMastery?: StrategyInputs["mapMastery"];
 }
 
 /**

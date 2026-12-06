@@ -27,6 +27,7 @@ import {
   type RoundStats,
   type EngagementRecord, type PlantRecord,
   type RoundCombatTally,
+  type AttrHookParams,
 } from "@pv/round-simulator";
 import { computeBoxScore, type MatchBoxScore, type RoundInput, type RoundPlayer } from "./box-score.js";
 import { lossBonusTierFor, type TeamEconomyState } from "@pv/economy-engine";
@@ -66,7 +67,7 @@ import { applyRoundForm, rosterConsistency, rosterUtility, rosterHumanity, roste
 import { shotProfileShift, pressureClutchPenalty, type PlayerHumanity } from "@pv/player-humanity";
 import { CommsLedger, type InfoProfile } from "@pv/decision-engine";
 import { resolveMidPlan, type PlayerProfile, type ResolvedMidSidePlan } from "@pv/shared-types";
-import { MidControlTracker, OpponentModel, decideMidCall, defenderStartsFor, forwardHoldStarts, type MidControlRecord, type OpponentRead, type PlanSummary, type PolicyTuning, type RoundObservation, type SiteKey } from "@pv/team-engine";
+import { MidControlTracker, OpponentModel, decideMidCall, defenderStartsFor, forwardHoldStarts, type MidControlRecord, type OpponentRead, type PlanSummary, type PolicyTuning, type RoundObservation, type SiteKey, type StrategyInputs } from "@pv/team-engine";
 import { MAP_IDS, isMapId } from "@pv/spatial-engine";
 import { toPolicyOrder, type TeamOrder } from "./orders.js";
 // [series] per-team inputs + series metadata (additive; see ./team-inputs.ts)
@@ -112,7 +113,7 @@ export interface MatchTuning extends Partial<PolicyTuning> {
   readonly infoHalfLifeMs?: number;
   /** Round-form σ for a player with consistency 0. Default 0.08. */
   readonly formSigmaMax?: number;
-  /** Attrition: share of duel damage a survivor carries into the next fight (0..1). Default 0. */
+  /** Attrition: share of duel damage a survivor carries into the next fight (0..1). Default 0.4 (round-simulator DEFAULT_CONFIG). */
   readonly damageCarryover?: number;
   /**
    * Multiplier on the time a shooter caught on the move needs before it fights like a set player
@@ -122,6 +123,14 @@ export interface MatchTuning extends Partial<PolicyTuning> {
   readonly movingStopScale?: number;
   /** Simulator peeker's-advantage constant (ms; round-simulator SimConfig.peekerAdvantageMs). Default 180. */
   readonly peekerAdvantageMs?: number;
+  /**
+   * Attribute hooks (round-simulator SimConfig.attrHooks; docs/STAT_OUTCOME_MATRIX.md "Attribute hooks"):
+   * positioning, lurking, anchoring, utilityUsage, agentMastery, weaponControl, movement and the leg share
+   * each drive one named term, zero for a 0.6 player. `true` = defaults; an object overrides coefficients.
+   * Also fills the players' lurking / anchoring profile (team-engine lurker designation, throw hazard;
+   * coefficients lurkSelectWeight / anchorHoldWeight). Default off.
+   */
+  readonly attrHooks?: boolean | Partial<AttrHookParams>;
   /** Half-defuse checkpoint (ms; SimConfig.defuseHalfwayMs). Default off. */
   readonly defuseHalfwayMs?: number;
   /** Ability-mechanics tunables (lineup Rasch difficulty, throw scatter, device hazard…; ability-engine mechanics.ts). */
@@ -184,6 +193,9 @@ export interface MatchConfig {
    * went down is recorded either way (RoundRecord.plant).
    */
   readonly plantTactics?: boolean;
+  /** Record each ability's landing point in the replay (round-simulator SimConfig.abilityLanding) so
+   *  the viewer draws utility where it sits. Output only; default off (byte-identical without it). */
+  readonly abilityLanding?: boolean;
   /**
    * Map-aware retake execution (round-simulator SimConfig.mapAwareRetake, docs/handoff/
    * map-aware-retake.md): the post-plant guard's pre-aim advantage over the retaker's swing scales
@@ -361,6 +373,17 @@ export interface MatchConfig {
    * forward-hold data and are unaffected.
    */
   readonly forwardHolds?: boolean;
+  /**
+   * IGL utility (team-engine igl-utility.ts, docs/DECISION_MODEL.md §8): the opening call is chosen
+   * by utility — playbook prior + belief-based expected win + map mastery × familiarity − risk −
+   * own predictability — through softmax(U/T), with the read and temperature from the IGL's
+   * decisionMaking / callQuality / awareness and the manager's tactical; eco and force rounds choose
+   * between the pick play and a stack-rush. Teams learn the opponent's style (rush / stack / forward)
+   * from what their own players saw. Each round's choice and alternatives are recorded on
+   * decisions.plans[slot].choice. Per-team inputs: teamInputs[slot].managerTactical / playbook /
+   * mapMastery. Default false — off, the legacy weighted draw runs, byte-identical.
+   */
+  readonly iglUtility?: boolean;
   /**
    * Minimum throw rates (throws per second of holding a post-plant posture). A player's floor is
    * the larger of their team's and their own entry; nobody throws less often than their floor,
@@ -563,6 +586,15 @@ function siteOf(zoneId: string | undefined): SiteKey | null {
  *  - defendersMet: how many defenders the attackers killed on each site (the attackers' evidence
  *    of where the defense was set up).
  */
+/** IGL utility inputs from a team's match inputs (all optional). */
+function strategyInputsOf(inp: TeamMatchInputs | undefined): StrategyInputs {
+  return {
+    ...(inp?.managerTactical !== undefined ? { managerTactical: inp.managerTactical } : {}),
+    ...(inp?.playbook ? { playbook: inp.playbook } : {}),
+    ...(inp?.mapMastery !== undefined ? { mapMastery: inp.mapMastery } : {}),
+  };
+}
+
 export function observedTendencies(events: readonly SimEvent[]): Required<Pick<RoundObservation, "plantSite" | "firstContactSite" | "defendersMet">> {
   let plantSite: SiteKey | null = null;
   let firstContactSite: SiteKey | null = null;
@@ -613,7 +645,7 @@ export class MatchEngine {
   private readonly consistencyBySlot: Record<TeamSlot, number[]>;
   /** What each team has learned about the other so far this match. */
   private readonly opponentModels: Record<TeamSlot, OpponentModel>;
-  private readonly simTuning: { crossfirePenaltyMs?: number; infoWindowMs?: number; damageCarryover?: number; peekerAdvantageMs?: number; defuseHalfwayMs?: number; combatCalibration?: { stopTimeScale?: number } };
+  private readonly simTuning: { crossfirePenaltyMs?: number; infoWindowMs?: number; damageCarryover?: number; peekerAdvantageMs?: number; defuseHalfwayMs?: number; attrHooks?: boolean | Partial<AttrHookParams>; combatCalibration?: { stopTimeScale?: number } };
   private readonly formSigmaMax: number | undefined;
   /** Per roster index: the player's minimum throw rate (max of team and player entries). */
   private readonly throwFloorsBySlot: Record<TeamSlot, number[]>;
@@ -664,12 +696,13 @@ export class MatchEngine {
     this.maxRounds = config.maxRounds ?? 60;
     const ro = config.rosters ?? {};
     this.skillsBySlot = { A: rosterSkills(config.teamA.id, 5, ro.A), B: rosterSkills(config.teamB.id, 5, ro.B) };
-    this.traitsBySlot = { A: rosterTraits(config.teamA.id, 5, ro.A), B: rosterTraits(config.teamB.id, 5, ro.B) };
+    const attrHooksOn = !!config.tuning?.attrHooks;
+    this.traitsBySlot = { A: rosterTraits(config.teamA.id, 5, ro.A, attrHooksOn), B: rosterTraits(config.teamB.id, 5, ro.B, attrHooksOn) };
     const compAgents = COMP_LOADOUTS.map((c) => c.agent);
     this.humanityBySlot = config.playerHumanity === true
       ? { A: rosterHumanity(config.teamA.id, 5, compAgents, ro.A), B: rosterHumanity(config.teamB.id, 5, compAgents, ro.B) }
       : { A: [], B: [] };
-    this.profilesBySlot = { A: rosterProfiles(config.teamA.id, 5, ro.A), B: rosterProfiles(config.teamB.id, 5, ro.B) };
+    this.profilesBySlot = { A: rosterProfiles(config.teamA.id, 5, ro.A, attrHooksOn), B: rosterProfiles(config.teamB.id, 5, ro.B, attrHooksOn) };
     this.infoBySlot = { A: rosterInfoProfiles(config.teamA.id, 5, ro.A), B: rosterInfoProfiles(config.teamB.id, 5, ro.B) };
     this.consistencyBySlot = { A: rosterConsistency(config.teamA.id, 5, ro.A), B: rosterConsistency(config.teamB.id, 5, ro.B) };
     this.abilitiesOn = config.enableAbilities ?? false;
@@ -685,7 +718,7 @@ export class MatchEngine {
     this.policies = makeSimPolicies(this.sq, abilityEffect, this.spatial, this.tactics, config.plantTactics === true, config.midControl === true, config.informationLayer === true, config.ecoDefenseStack === true, saverHunt, config.utilityIntel === true, config.mapAwareRetake === true);
     this.playerIdsBySlot = { A: rosterPlayerIds(config.teamA.id, 5, ro.A), B: rosterPlayerIds(config.teamB.id, 5, ro.B) };
     this.matchId = `${config.teamA.id}-vs-${config.teamB.id}`;
-    const { crossfireMsPerBit, infoHalfLifeMs, formSigmaMax, damageCarryover, movingStopScale, peekerAdvantageMs, defuseHalfwayMs, abilityMechanics: mechTuning, ...policyTuning } = config.tuning ?? {};
+    const { crossfireMsPerBit, infoHalfLifeMs, formSigmaMax, damageCarryover, movingStopScale, peekerAdvantageMs, defuseHalfwayMs, attrHooks, abilityMechanics: mechTuning, ...policyTuning } = config.tuning ?? {};
     this.policies.attack.setTuning(policyTuning);
     this.policies.defense.setTuning(policyTuning);
     this.simTuning = {
@@ -694,6 +727,7 @@ export class MatchEngine {
       ...(damageCarryover !== undefined ? { damageCarryover } : {}),
       ...(peekerAdvantageMs !== undefined ? { peekerAdvantageMs } : {}),
       ...(defuseHalfwayMs !== undefined ? { defuseHalfwayMs } : {}),
+      ...(attrHooks ? { attrHooks } : {}),
       ...(movingStopScale !== undefined ? { combatCalibration: { stopTimeScale: movingStopScale } } : {}),
     };
     this.formSigmaMax = formSigmaMax;
@@ -982,6 +1016,10 @@ export class MatchEngine {
     readBefore[defender] = useMemory ? this.opponentModels[defender].read() : null;
     this.policies.attack.setOpponentRead(readBefore[attacker]);
     this.policies.defense.setOpponentRead(readBefore[defender]);
+    if (config.iglUtility === true) { // IGL utility: each side's team inputs (manager tactical, playbook, map mastery)
+      this.policies.attack.setStrategyInputs(strategyInputsOf(config.teamInputs?.[attacker]));
+      this.policies.defense.setStrategyInputs(strategyInputsOf(config.teamInputs?.[defender]));
+    }
     // [series] The side policies are shared, so per-team tunables are re-bound to whoever plays the side.
     if (config.teamInputs || this.perTeamTuning) { // [manager] or round inputs were ever set
       this.policies.attack.setTuning(this.policyTuningFor(attacker));
@@ -1046,7 +1084,7 @@ export class MatchEngine {
       mapId: config.map,
       matchId: this.matchId,
       roundId: `r${roundNumber}`,
-      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.utilityIntel ? { utilityIntel: true } : {}), ...(config.collectStats ? { collectStats: true } : {}), ...(config.boxScore ? { collectBoxScore: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.wallSight ? { wallSight: true } : {}), ...(config.attackPreaim ? { attackPreaim: true } : {}), ...(config.entryTrade ? { entryTrade: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), ...(config.mapAwareRetake ? { mapAwareRetake: true } : {}), ...(config.drawnWeapon ? { drawnWeapon: config.drawnWeapon } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...(config.playerHumanity ? { playerHumanity: true } : {}), ...(this.mechanics ? { abilityMechanics: this.mechanics.tuning ?? true } : {}), ...this.simTuning },
+      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.utilityIntel ? { utilityIntel: true } : {}), ...(config.collectStats ? { collectStats: true } : {}), ...(config.boxScore ? { collectBoxScore: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.wallSight ? { wallSight: true } : {}), ...(config.attackPreaim ? { attackPreaim: true } : {}), ...(config.entryTrade ? { entryTrade: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), ...(config.mapAwareRetake ? { mapAwareRetake: true } : {}), ...(config.abilityLanding ? { abilityLanding: true } : {}), ...(config.drawnWeapon ? { drawnWeapon: config.drawnWeapon } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...(config.playerHumanity ? { playerHumanity: true } : {}), ...(this.mechanics ? { abilityMechanics: this.mechanics.tuning ?? true } : {}), ...this.simTuning },
     });
     // Clear orders so they do not leak into the next round (the session re-sets them each round).
     this.policies.attack.setOrder(null);

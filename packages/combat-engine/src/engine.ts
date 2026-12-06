@@ -10,7 +10,7 @@ import type {
 import { DEFAULT_PARAMS, type CombatCalibration, type CombatParams } from "./params.js";
 import { mulberry32, deriveSeed, type Rng } from "./rng.js";
 import { applyDamage, damageForRange } from "./damage.js";
-import { headshotChance, hitChance, keepsMovingAgainst, pelletLandChance, readyDelayMs } from "./skills.js";
+import { headshotChance, hitChance, keepsMovingAgainst, legChance, pelletLandChance, readyDelayMs } from "./skills.js";
 
 interface FighterState {
   readonly c: Combatant;
@@ -21,6 +21,8 @@ interface FighterState {
   ammo: number;
   nextFireAt: number;
   shotsFired: number;
+  /** Shots since the last reload (the spray index; a reload resets the recoil). */
+  burst: number;
   shotsHit: number;
   rng: Rng;
   reloading: boolean;
@@ -48,15 +50,16 @@ function initState(c: Combatant, opponent: Combatant, seed: number, p: CombatPar
     // crosshair drifts off it.
     nextFireAt: readyDelayMs(c, p, cal, distanceMeters, (c.posture.lateralSpeedMps ?? 0) + (opponent.posture.lateralSpeedMps ?? 0)),
     shotsFired: 0,
+    burst: 0,
     shotsHit: 0,
     rng: mulberry32(deriveSeed(seed, c.id)),
     reloading: false,
   };
 }
 
-function rollLocation(rng: Rng, hsChance: number): HitLocation {
+function rollLocation(rng: Rng, hsChance: number, legShare: number): HitLocation {
   if (rng() < hsChance) return "head";
-  if (rng() < 0.15) return "leg";
+  if (rng() < legShare) return "leg";
   return "body";
 }
 
@@ -100,17 +103,20 @@ export function resolveDuel(duel: Duel, seed: number, opts: ResolveOptions = {})
       events.push({ kind: "reloadStart", timeMs: t, actor: shooter.c.id });
       shooter.nextFireAt = t + shooter.c.weapon.reloadTimeMs;
       shooter.ammo = shooter.c.weapon.magazineSize;
+      shooter.burst = 0;
       events.push({ kind: "reloadEnd", timeMs: shooter.nextFireAt, actor: shooter.c.id });
       continue;
     }
 
     const target = opponentOf(shooter);
     shooter.shotsFired += 1;
+    shooter.burst += 1;
     shooter.ammo -= shooter.mode.ammoPerShot;
     events.push({ kind: "shot", timeMs: t, actor: shooter.c.id, target: target.c.id });
 
     const isFirst = shooter.shotsFired === 1;
-    const pHit = hitChance(shooter.c, target.c, duel.distanceMeters, isFirst, p, cal, t);
+    const pHit = hitChance(shooter.c, target.c, duel.distanceMeters, isFirst, p, cal, t, shooter.burst);
+    const legShare = legChance(shooter.c, duel.pitchDeg ?? 0, cal);
     let landed = shooter.rng() < pHit;
     let loc: HitLocation = "body";
     let dmg = 0;
@@ -121,14 +127,14 @@ export function resolveDuel(duel: Duel, seed: number, opts: ResolveOptions = {})
       let n = 0;
       for (let k = 0; k < shooter.mode.pellets; k++) {
         if (shooter.rng() >= q) continue;
-        const l = rollLocation(shooter.rng, hs);
+        const l = rollLocation(shooter.rng, hs, legShare);
         if (n === 0) loc = l;
         dmg += damageForRange(shooter.c.weapon, duel.distanceMeters, l);
         n++;
       }
       landed = n > 0;
     } else if (landed) {
-      loc = rollLocation(shooter.rng, headshotChance(shooter.c, p, cal, t));
+      loc = rollLocation(shooter.rng, headshotChance(shooter.c, p, cal, t), legShare);
       dmg = damageForRange(shooter.c.weapon, duel.distanceMeters, loc);
     }
     if (landed) {
