@@ -224,7 +224,7 @@ async function* playInOrder(configs: readonly MatchConfig[], workers: number): A
     w.postMessage({ i, config: configs[i] });
   };
   for (let k = 0; k < Math.min(workers, configs.length); k++) {
-    const w = new Worker(new URL("./sim-batch-worker.mts", import.meta.url));
+    const w = new Worker(new URL("./sim-batch-worker.mjs", import.meta.url));
     w.on("message", (msg: { i: number; m?: MatchResult; error?: string }) => {
       if (msg.error !== undefined) slots[msg.i]!.reject(new Error(`match ${msg.i}: ${msg.error}`));
       else slots[msg.i]!.resolve(msg.m!);

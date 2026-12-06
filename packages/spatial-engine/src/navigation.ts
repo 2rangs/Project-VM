@@ -155,9 +155,8 @@ export class NavBlockers {
   addZone(id: string, zoneId: string): void {
     this.remove(id);
     const nodes = this.nav.zoneNodes(zoneId);
-    const set = new Set(nodes);
-    const edges = this.nav.edgesTouching(set);
-    this.byId.set(id, { nodes: [...nodes], edges });
+    const edges = this.nav.zoneEdges(zoneId); // sim-perf: memoised per zone (was a scan of every walk edge per call)
+    this.byId.set(id, { nodes: [...nodes], edges: edges as number[] });
     for (const n of nodes) this.nodeCount.set(n, (this.nodeCount.get(n) ?? 0) + 1);
     for (const e of edges) this.edgeCount.set(e, (this.edgeCount.get(e) ?? 0) + 1);
     this.version++;
@@ -657,14 +656,24 @@ export class Navigator {
     costOf: (node: number) => number, gate: ZoneGate | null, useHeuristic: boolean,
   ): { nodes: number[]; arcs: Array<Arc | null> } | null {
     const n = this.nodeCount;
-    const gScore = new Float64Array(n).fill(Infinity);
-    const came = new Int32Array(n).fill(-1);
-    const cameArc: Array<Arc | null> = new Array(n).fill(null);
-    const closed = new Uint8Array(n);
+    // sim-perf: reuse the search buffers (reset to the same initial values) instead of allocating four
+    // node-sized arrays per search. A nested search (a cost callback that pathfinds) gets fresh ones.
+    const reuse = this.searchDepth === 0;
+    const buf = reuse ? this.searchBuffers() : { gScore: new Float64Array(n), came: new Int32Array(n), cameArc: new Array<Arc | null>(n), closed: new Uint8Array(n), heap: new MinHeap() };
+    const { gScore, came, cameArc, closed, heap } = buf;
+    gScore.fill(Infinity); came.fill(-1); cameArc.fill(null); closed.fill(0); heap.clear();
+    this.searchDepth++;
+    try {
     // a link may beat the straight line, so the straight-line heuristic is only used without links
     const vmax = this.speeds.run;
-    const h = (i: number): number => (useHeuristic && !this.hasLinks ? this.dist(i, g) / vmax : 0);
-    const heap = new MinHeap();
+    // sim-perf: the heuristic dist(i, g) / vmax is a pure function of (i, g); memoised per goal, same value.
+    const hRow = useHeuristic && !this.hasLinks ? this.heuristicRow(g) : null;
+    const h = (i: number): number => {
+      if (!hRow) return 0;
+      let v = hRow[i]!;
+      if (v !== v) { v = this.dist(i, g) / vmax; hRow[i] = v; } // NaN = not yet computed
+      return v;
+    };
     for (const src of sources) {
       if (blockers?.nodeBlocked(src.node)) continue;
       if (src.ms < gScore[src.node]!) { gScore[src.node] = src.ms; heap.push(src.ms + h(src.node), src.node); }
@@ -693,6 +702,35 @@ export class Navigator {
     for (let u = g; u !== -1; u = came[u]!) { nodes.push(u); arcs.push(cameArc[u]!); }
     nodes.reverse(); arcs.reverse();
     return { nodes, arcs };
+    } finally {
+      this.searchDepth--;
+    }
+  }
+
+  private searchDepth = 0;
+  private searchBuf: { gScore: Float64Array; came: Int32Array; cameArc: Array<Arc | null>; closed: Uint8Array; heap: MinHeap } | null = null;
+  private searchBuffers() {
+    const n = this.nodeCount;
+    return (this.searchBuf ??= { gScore: new Float64Array(n), came: new Int32Array(n), cameArc: new Array<Arc | null>(n), closed: new Uint8Array(n), heap: new MinHeap() });
+  }
+  /** Per goal node: dist(i, goal) / run speed, NaN until first asked (bounded: cleared past 512 goals). */
+  private readonly hRows = new Map<number, Float64Array>();
+  private heuristicRow(g: number): Float64Array {
+    let row = this.hRows.get(g);
+    if (!row) {
+      if (this.hRows.size >= 512) this.hRows.clear();
+      row = new Float64Array(this.nodeCount).fill(Number.NaN);
+      this.hRows.set(g, row);
+    }
+    return row;
+  }
+
+  /** Walk edges touching a zone's nodes (`edgesTouching(zoneNodes(zone))`), memoised per zone; read-only. */
+  private readonly zoneEdgeCache = new Map<string, number[]>();
+  zoneEdges(zoneId: string): readonly number[] {
+    let e = this.zoneEdgeCache.get(zoneId);
+    if (!e) { e = this.edgesTouching(new Set(this.zoneNodes(zoneId))); this.zoneEdgeCache.set(zoneId, e); }
+    return e;
   }
 
   /**
@@ -737,6 +775,7 @@ class MinHeap {
   private readonly pr: number[] = [];
   private readonly id: number[] = [];
   get size(): number { return this.pr.length; }
+  clear(): void { this.pr.length = 0; this.id.length = 0; }
   private less(i: number, j: number): boolean {
     return this.pr[i]! < this.pr[j]! || (this.pr[i]! === this.pr[j]! && this.id[i]! < this.id[j]!);
   }
