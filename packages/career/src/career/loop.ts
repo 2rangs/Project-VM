@@ -38,6 +38,7 @@ import { SCHEDULE_MODEL, teamStrength } from "./schedule.ts";
 import { applyMatchLoad, fatigueOf, readiness, sharpnessOf } from "./readiness.ts";
 import { quickSeries } from "./quick-sim.ts";
 import type { CareerState, Fixture, SeriesRequest } from "./types.ts";
+import { lineupFor } from "./career.ts";
 import { deriveSeed } from "../rng.ts";
 import { CLUB_MODEL } from "../club/constants.ts";
 import { windowStatus } from "../club/calendar.ts";
@@ -375,11 +376,12 @@ function marketDigest(state: CareerState): void {
 
 function scrim(state: CareerState, n: number): void {
   const teams = state.season.teams.filter((t) => t !== state.userTeamId).sort();
-  if (!teams.length || squadShort(state)) return;
+  // Today's five (the manager's pick, topped up from the academy when the roster is short).
+  const ours = lineupFor(state, state.userTeamId);
+  if (!teams.length || ours.length < SCHEDULE_MODEL.minRoster) return;
   const seed = deriveSeed(state.seed, `scrim:${state.season.season}:${n}`);
   const opp = teams[seed % teams.length]!;
   const side = (id: string, lineup: readonly string[]) => ({ teamId: id, name: name(state, id), lineup, analyst: teamStaffInputs(state.world, id).analyst });
-  const ours = startingFive(state.world, state.userTeamId).map((p) => p.playerId);
   const theirs = startingFive(state.world, opp).map((p) => p.playerId);
   const req: SeriesRequest = { fixtureId: `scrim-${state.season.season}-${n}`, scope: "league", seed, format: "bo3", home: side(state.userTeamId, ours), away: side(opp, theirs) };
   const out = quickSeries(req, state);

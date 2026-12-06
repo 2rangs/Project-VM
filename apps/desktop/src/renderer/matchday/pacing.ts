@@ -13,26 +13,26 @@ import type { MatchPrefs } from './prefs.ts';
 
 export const PACING = {
   /**
-   * Measured on engine maps (apps/desktop scripts/run-match.mts, Ascent, seeds 11–13; scratch
-   * script in docs/handoff/career-loop.md): rounds per map, the share of key rounds and the mean
-   * match-ms each level plays per round.
+   * Measured on three engine maps (scripts/run-match.mts, Ascent, seeds 11–13: 24, 24 and 17
+   * rounds) with highlights.ts planWindows: rounds per map, the share of key rounds (52%) and the
+   * mean match-ms each level plays per round.
    */
   roundsPerMap: 22,
-  keyRoundShare: 0.5,
-  playedMs: { instant: 0, rounds: 9000, key: 14000, extended: 24000, full: 105000 } as Record<HighlightLevel, number>,
-  /** The interactive session simulates the next round on demand (engine host, per round). */
-  roundSimMs: 700,
-  /** Without auto-advance: reading the result and clicking Next. */
-  clickMs: 3000,
-  /** Opening a map (load screen, assets) and its result card. */
+  keyRoundShare: 0.52,
+  playedMs: { instant: 0, rounds: 6_000, key: 9_400, extended: 10_000, full: 91_700 } as Record<HighlightLevel, number>,
+  /** The interactive session simulates the next round on demand (engine host, per round; assumed). */
+  roundSimMs: 1_500,
+  /** Without auto-advance: reading the round result / economy and clicking Next (assumed). */
+  clickMs: 8_000,
+  /** Opening a map (load screen, assets) and its result card (assumed). */
   mapOverheadMs: 45_000,
-  /** Lineup pick + veto (AI steps are revealed one by one) before the first map. */
-  prepMs: 150_000,
-  /** Series screen between maps. */
-  betweenMapsMs: 30_000,
-  /** Series summary and recording the result. */
-  afterMs: 45_000,
-  /** Maps in a Bo3 on average (2–0 / 2–1 mix of close series). */
+  /** Lineup pick, pre-match plan and the veto (AI steps revealed one by one) before the first map (assumed). */
+  prepMs: 240_000,
+  /** Map result and the series screen between maps (assumed). */
+  betweenMapsMs: 45_000,
+  /** Series summary and recording the result (assumed). */
+  afterMs: 60_000,
+  /** Maps in a Bo3 on average (2–0 / 2–1 mix). */
   mapsPerBo3: 2.4,
 } as const;
 

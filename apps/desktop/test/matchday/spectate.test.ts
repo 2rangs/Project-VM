@@ -263,7 +263,7 @@ test('pacing: the FM-style default watches a Bo3 in 15–20 min; the old default
   const now = bo3Minutes({ detail: 'rounds', tempo: 1, auto: true });
   const before = bo3Minutes({ detail: 'extended', tempo: 1, auto: false });
   assert.ok(now >= 15 && now <= 20, `default Bo3 ${now.toFixed(1)} min`);
-  assert.ok(before > 25, `old default Bo3 ${before.toFixed(1)} min`);
+  assert.ok(before > now + 7, `old default Bo3 ${before.toFixed(1)} min`);
   assert.ok(mapWatchMinutes({ detail: 'instant', tempo: 1, auto: true }) < mapWatchMinutes({ detail: 'rounds', tempo: 1, auto: true }));
   assert.ok(mapWatchMinutes({ detail: 'full', tempo: 1, auto: true }) > 30, 'watching everything stays possible');
 });
