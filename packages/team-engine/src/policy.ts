@@ -242,7 +242,20 @@ export interface PolicyTuning {
    * smallest loss bonus: a gun the next round's loss bonus buys back is not worth saving.
    */
   readonly saveMinWeaponValue: number;
+  /**
+   * anchoring → hold persistence (attrHooks; read only when a profile carries `anchoring`): the throw
+   * hazard's z loses anchorHoldWeight · (anchoring − 0.6). Default ANCHOR_HOLD_WEIGHT.
+   */
+  readonly anchorHoldWeight?: number;
+  /**
+   * lurking → lurker designation (attrHooks; read only when profiles carry `lurking`): the lurker is
+   * the lowest of aggression − lurkSelectWeight · (lurking − 0.6). Default LURK_SELECT_WEIGHT.
+   */
+  readonly lurkSelectWeight?: number;
 }
+
+/** Default anchoring weight in the throw hazard (same scale as discipline: 1 = one discipline point). */
+export const ANCHOR_HOLD_WEIGHT = 1;
 
 /** Defaults behind the 160-match Ascent validation (seeds 1..160); see docs/STAT_OUTCOME_MATRIX.md §6. */
 export const DEFAULT_POLICY_TUNING: PolicyTuning = {
@@ -416,15 +429,17 @@ export function lanchesterWinChance(own: number, enemy: number, enemyEdge = 1): 
  * Chance that a player with this profile throws during one decision step of `dtSec` seconds:
  *     λ = max(minRate, λ₀ · exp(β · z)),   p = 1 − e^(−λ · dtSec)
  * `minRatePerSec` is the player's floor (team / player minimum throw rate) — nobody is below it,
- * however disciplined.
+ * however disciplined. With an `anchoring` rating (attrHooks) the anchor term joins z:
+ *     z −= anchorHoldWeight · (anchoring − 0.6)     (0 for a league-average anchor)
  */
 export function throwChance(
-  profile: Pick<PlayerProfile, "aggression" | "discipline" | "decisionMaking">,
+  profile: Pick<PlayerProfile, "aggression" | "discipline" | "decisionMaking" | "anchoring">,
   dtSec: number,
-  tuning: Pick<PolicyTuning, "throwRatePerSec" | "throwProfileBeta"> = DEFAULT_POLICY_TUNING,
+  tuning: Pick<PolicyTuning, "throwRatePerSec" | "throwProfileBeta" | "anchorHoldWeight"> = DEFAULT_POLICY_TUNING,
   minRatePerSec = 0,
 ): number {
-  const z = (profile.aggression - 0.5) - (profile.discipline - 0.5) - (profile.decisionMaking - 0.5);
+  let z = (profile.aggression - 0.5) - (profile.discipline - 0.5) - (profile.decisionMaking - 0.5);
+  if (profile.anchoring !== undefined) z -= (tuning.anchorHoldWeight ?? ANCHOR_HOLD_WEIGHT) * (profile.anchoring - 0.6);
   const rate = Math.max(minRatePerSec, tuning.throwRatePerSec * Math.exp(tuning.throwProfileBeta * z));
   return 1 - Math.exp(-rate * dtSec);
 }
@@ -870,7 +885,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
       } else if (call.stance === "contest") {
         const holder = view.spike.holderId ? String(view.spike.holderId) : null;
         const pool = alive.filter((p) => String(p.id) !== holder);
-        const roles = assignRoles(view, plan.opening, this.profiles, rng);
+        const roles = assignRoles(view, plan.opening, this.profiles, rng, this.tuning.lurkSelectWeight);
         const roleOf = new Map(roles.map((r) => [String(r.playerId), r.role as string]));
         const byAggression = pool.map((p) => ({ id: String(p.id), a: profileFor(p.id, this.profiles).aggression })).sort((p, q) => q.a - p.a || (p.id < q.id ? -1 : 1)).map((p) => p.id);
         let order: string[];
@@ -2848,7 +2863,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     const strategy = ordered ?? plan.strategy;
     const reconReason = ordered ? `order: forced ${ordered}` : recon.reason;
     const reconChanged = ordered ? ordered !== opening : plan.strategy !== opening;
-    const roles = this.applyRoleOrder(assignRoles(view, strategy, this.profiles, rng));
+    const roles = this.applyRoleOrder(assignRoles(view, strategy, this.profiles, rng, this.tuning.lurkSelectWeight));
     const roleOf = new Map(roles.map((r) => [String(r.playerId), r.role]));
     this.lastRoles = new Map(roleOf);
 

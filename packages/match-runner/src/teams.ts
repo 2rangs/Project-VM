@@ -126,13 +126,21 @@ function rated(p: ReturnType<typeof rosterPlayers>[number], key: string, fallbac
  *   gameSense ← mean(impact, mapAwareness)   (measured round impact + the estimated read of the map)
  *   trading   ← trading
  *   clutch    ← clutch
+ * With `attrHooks` (MatchTuning.attrHooks) also the attribute-hook ratings, each ← its own attribute:
+ *   positioning, lurking, utilityUsage, agentMastery   (round-simulator attr-hooks.ts)
  * Unrated players get the league-average trait.
  */
-export function rosterTraits(id: string, count: number, override?: readonly RosterPlayer[]): TacticalTraits[] {
+export function rosterTraits(id: string, count: number, override?: readonly RosterPlayer[], attrHooks = false): TacticalTraits[] {
   return rosterPlayers(id, count, override).map((p) => ({
     gameSense: (rated(p, "impact", AVERAGE_TRAITS.gameSense) + rated(p, "mapAwareness", rated(p, "impact", AVERAGE_TRAITS.gameSense))) / 2,
     trading: rated(p, "trading", AVERAGE_TRAITS.trading),
     clutch: rated(p, "clutch", AVERAGE_TRAITS.clutch),
+    ...(attrHooks ? {
+      positioning: rated(p, "positioning", 0.6),
+      lurking: rated(p, "lurking", 0.6),
+      utilityUsage: rated(p, "utilityUsage", 0.6),
+      agentMastery: rated(p, "agentMastery", 0.6),
+    } : {}),
   }));
 }
 
@@ -145,14 +153,16 @@ export type RosterProfile = Omit<PlayerProfile, "playerId">;
  *   discipline     ← teamworkDiscipline, else consistency
  *   decisionMaking ← mean(impact, clutch)
  *   teamwork       ← trading
+ * With `attrHooks`: lurking ← lurking (lurker designation), anchoring ← anchoring (throw hazard).
  * Unrated players get NEUTRAL_PROFILE.
  */
-export function rosterProfiles(id: string, count: number, override?: readonly RosterPlayer[]): RosterProfile[] {
+export function rosterProfiles(id: string, count: number, override?: readonly RosterPlayer[], attrHooks = false): RosterProfile[] {
   return rosterPlayers(id, count, override).map((p) => ({
     aggression: rated(p, "entryAggression", NEUTRAL_PROFILE.aggression),
     discipline: rated(p, "teamworkDiscipline", rated(p, "consistency", NEUTRAL_PROFILE.discipline)),
     decisionMaking: (rated(p, "impact", NEUTRAL_PROFILE.decisionMaking) + rated(p, "clutch", NEUTRAL_PROFILE.decisionMaking)) / 2,
     teamwork: rated(p, "trading", NEUTRAL_PROFILE.teamwork),
+    ...(attrHooks ? { lurking: rated(p, "lurking", 0.6), anchoring: rated(p, "anchoring", 0.6) } : {}),
   }));
 }
 

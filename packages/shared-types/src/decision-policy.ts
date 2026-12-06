@@ -176,6 +176,13 @@ export interface PlayerProfile {
   readonly discipline: number; // tacticalDiscipline — follows team orders
   readonly decisionMaking: number; // avoids bad fights
   readonly teamwork: number; // timing alignment with the team
+  /**
+   * Attribute hooks (MatchTuning.attrHooks; absent = off, the pre-hook behaviour):
+   *  - lurking:   who the IGL designates lurker (team-engine assignRoles, lurkSelectWeight).
+   *  - anchoring: how long a holder keeps its post (throw hazard z term, anchorHoldWeight).
+   */
+  readonly lurking?: number;
+  readonly anchoring?: number;
 }
 
 export const NEUTRAL_PROFILE: Omit<PlayerProfile, "playerId"> = {

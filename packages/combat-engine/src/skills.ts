@@ -1,5 +1,5 @@
 import type { Combatant, WeaponSpec } from "./types.js";
-import type { CombatCalibration, CombatParams } from "./params.js";
+import { ATTR_BASELINE, type CombatCalibration, type CombatParams } from "./params.js";
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * clamp(t, 0, 1);
@@ -58,8 +58,41 @@ export function readyDelayMs(c: Combatant, p: CombatParams, cal: CombatCalibrati
 export function stoppedAtMs(c: Combatant, p: CombatParams, cal: CombatCalibration = {}): number {
   if (!c.posture.moving) return 0;
   if (c.posture.keepsMoving) return Number.POSITIVE_INFINITY;
-  const base = c.posture.pace === "walk" ? p.accuracy.stopMs.walk : p.accuracy.stopMs.run;
+  const walk = c.posture.pace === "walk";
+  const base = walk ? p.accuracy.stopMs.walk : p.accuracy.stopMs.run;
+  const cs = cal.attr?.counterStrafe;
+  if (cs) {
+    // movement → counter-strafe (AttrCombatTerms.counterStrafe): the average mover's stop time, plus
+    // the physical brake time scaled by how far the skill is from average.
+    const brakeMs = ((walk ? cs.walkMps : cs.runMps) / cs.decelMps2) * 1000;
+    const stop = base * lerp(1.4, 0.6, ATTR_BASELINE) + brakeMs * cs.perPoint * (ATTR_BASELINE - c.skills.movement);
+    return c.posture.seesEnemyAtMs + Math.max(0, stop) * (cal.stopTimeScale ?? 1);
+  }
   return c.posture.seesEnemyAtMs + base * lerp(1.4, 0.6, c.skills.movement) * (cal.stopTimeScale ?? 1);
+}
+
+/**
+ * weaponControl → spray decay (AttrCombatTerms.spray): the hit-chance multiplier of the n-th shot
+ * (1-based) of a burst. 1 without the term, for the first `freeShots` and for slow single-shot weapons.
+ */
+export function sprayFactor(shooter: Combatant, shotIndex: number, cal: CombatCalibration = {}): number {
+  const s = cal.attr?.spray;
+  if (!s || shotIndex <= s.freeShots || shooter.weapon.fireRate < s.minFireRate) return 1;
+  const ramp = Math.min(1, (shotIndex - s.freeShots) / Math.max(1, s.rampShots));
+  return Math.max(0.1, 1 + s.perPoint * (shooter.skills.weaponControl - ATTR_BASELINE) * ramp);
+}
+
+/** The flat leg share of a non-head hit before the leg term (and with it off). */
+export const LEG_SHARE = 0.15;
+
+/**
+ * Leg share of a non-head hit (AttrCombatTerms.legs): crosshair placement and the duel's vertical
+ * angle. LEG_SHARE without the term.
+ */
+export function legChance(shooter: Combatant, pitchDeg: number, cal: CombatCalibration = {}): number {
+  const l = cal.attr?.legs;
+  if (!l) return LEG_SHARE;
+  return clamp(l.base + l.perPoint * (ATTR_BASELINE - shooter.skills.crosshairPlacement) + l.perPitchDeg * Math.abs(pitchDeg), 0.02, 0.4);
 }
 
 /**
@@ -101,6 +134,7 @@ export function hitChance(
   p: CombatParams,
   cal: CombatCalibration = {},
   atMs?: number,
+  shotIndex?: number,
 ): number {
   let chance = p.accuracy.pointBlank;
 
@@ -127,8 +161,10 @@ export function hitChance(
   // flash-blinded shooter.
   if (shooter.posture.flashBlindMs > 0) chance *= p.accuracy.flashedAccuracy;
 
-  // target behind cover / hard angle.
-  chance *= 1 - clamp(target.posture.behindCover, 0, 1);
+  // target behind cover / hard angle (negative: caught on a bad, open spot).
+  chance *= 1 - clamp(target.posture.behindCover, -0.5, 1);
+  // weaponControl: spray decay over a long burst (1 unless CombatCalibration.attr.spray is set).
+  if (shotIndex !== undefined) chance *= sprayFactor(shooter, shotIndex, cal);
   // moving target is harder to hit; tracking skill recovers some of it.
   if (movingAt(target, p, cal, atMs)) chance *= lerp(0.7, 1, shooter.skills.tracking);
 

@@ -27,6 +27,7 @@ import {
   type RoundStats,
   type EngagementRecord, type PlantRecord,
   type RoundCombatTally,
+  type AttrHookParams,
 } from "@pv/round-simulator";
 import { computeBoxScore, type MatchBoxScore, type RoundInput, type RoundPlayer } from "./box-score.js";
 import { lossBonusTierFor, type TeamEconomyState } from "@pv/economy-engine";
@@ -110,7 +111,7 @@ export interface MatchTuning extends Partial<PolicyTuning> {
   readonly infoHalfLifeMs?: number;
   /** Round-form σ for a player with consistency 0. Default 0.08. */
   readonly formSigmaMax?: number;
-  /** Attrition: share of duel damage a survivor carries into the next fight (0..1). Default 0. */
+  /** Attrition: share of duel damage a survivor carries into the next fight (0..1). Default 0.4 (round-simulator DEFAULT_CONFIG). */
   readonly damageCarryover?: number;
   /**
    * Multiplier on the time a shooter caught on the move needs before it fights like a set player
@@ -120,6 +121,14 @@ export interface MatchTuning extends Partial<PolicyTuning> {
   readonly movingStopScale?: number;
   /** Simulator peeker's-advantage constant (ms; round-simulator SimConfig.peekerAdvantageMs). Default 180. */
   readonly peekerAdvantageMs?: number;
+  /**
+   * Attribute hooks (round-simulator SimConfig.attrHooks; docs/STAT_OUTCOME_MATRIX.md "Attribute hooks"):
+   * positioning, lurking, anchoring, utilityUsage, agentMastery, weaponControl, movement and the leg share
+   * each drive one named term, zero for a 0.6 player. `true` = defaults; an object overrides coefficients.
+   * Also fills the players' lurking / anchoring profile (team-engine lurker designation, throw hazard;
+   * coefficients lurkSelectWeight / anchorHoldWeight). Default off.
+   */
+  readonly attrHooks?: boolean | Partial<AttrHookParams>;
   /** Half-defuse checkpoint (ms; SimConfig.defuseHalfwayMs). Default off. */
   readonly defuseHalfwayMs?: number;
 }
@@ -599,7 +608,7 @@ export class MatchEngine {
   private readonly consistencyBySlot: Record<TeamSlot, number[]>;
   /** What each team has learned about the other so far this match. */
   private readonly opponentModels: Record<TeamSlot, OpponentModel>;
-  private readonly simTuning: { crossfirePenaltyMs?: number; infoWindowMs?: number; damageCarryover?: number; peekerAdvantageMs?: number; defuseHalfwayMs?: number; combatCalibration?: { stopTimeScale?: number } };
+  private readonly simTuning: { crossfirePenaltyMs?: number; infoWindowMs?: number; damageCarryover?: number; peekerAdvantageMs?: number; defuseHalfwayMs?: number; attrHooks?: boolean | Partial<AttrHookParams>; combatCalibration?: { stopTimeScale?: number } };
   private readonly formSigmaMax: number | undefined;
   /** Per roster index: the player's minimum throw rate (max of team and player entries). */
   private readonly throwFloorsBySlot: Record<TeamSlot, number[]>;
@@ -649,12 +658,13 @@ export class MatchEngine {
     this.maxRounds = config.maxRounds ?? 60;
     const ro = config.rosters ?? {};
     this.skillsBySlot = { A: rosterSkills(config.teamA.id, 5, ro.A), B: rosterSkills(config.teamB.id, 5, ro.B) };
-    this.traitsBySlot = { A: rosterTraits(config.teamA.id, 5, ro.A), B: rosterTraits(config.teamB.id, 5, ro.B) };
+    const attrHooksOn = !!config.tuning?.attrHooks;
+    this.traitsBySlot = { A: rosterTraits(config.teamA.id, 5, ro.A, attrHooksOn), B: rosterTraits(config.teamB.id, 5, ro.B, attrHooksOn) };
     const compAgents = COMP_LOADOUTS.map((c) => c.agent);
     this.humanityBySlot = config.playerHumanity === true
       ? { A: rosterHumanity(config.teamA.id, 5, compAgents, ro.A), B: rosterHumanity(config.teamB.id, 5, compAgents, ro.B) }
       : { A: [], B: [] };
-    this.profilesBySlot = { A: rosterProfiles(config.teamA.id, 5, ro.A), B: rosterProfiles(config.teamB.id, 5, ro.B) };
+    this.profilesBySlot = { A: rosterProfiles(config.teamA.id, 5, ro.A, attrHooksOn), B: rosterProfiles(config.teamB.id, 5, ro.B, attrHooksOn) };
     this.infoBySlot = { A: rosterInfoProfiles(config.teamA.id, 5, ro.A), B: rosterInfoProfiles(config.teamB.id, 5, ro.B) };
     this.consistencyBySlot = { A: rosterConsistency(config.teamA.id, 5, ro.A), B: rosterConsistency(config.teamB.id, 5, ro.B) };
     this.abilitiesOn = config.enableAbilities ?? false;
@@ -670,7 +680,7 @@ export class MatchEngine {
     this.policies = makeSimPolicies(this.sq, abilityEffect, this.spatial, this.tactics, config.plantTactics === true, config.midControl === true, config.informationLayer === true, config.ecoDefenseStack === true, saverHunt, config.utilityIntel === true, config.mapAwareRetake === true);
     this.playerIdsBySlot = { A: rosterPlayerIds(config.teamA.id, 5, ro.A), B: rosterPlayerIds(config.teamB.id, 5, ro.B) };
     this.matchId = `${config.teamA.id}-vs-${config.teamB.id}`;
-    const { crossfireMsPerBit, infoHalfLifeMs, formSigmaMax, damageCarryover, movingStopScale, peekerAdvantageMs, defuseHalfwayMs, ...policyTuning } = config.tuning ?? {};
+    const { crossfireMsPerBit, infoHalfLifeMs, formSigmaMax, damageCarryover, movingStopScale, peekerAdvantageMs, defuseHalfwayMs, attrHooks, ...policyTuning } = config.tuning ?? {};
     this.policies.attack.setTuning(policyTuning);
     this.policies.defense.setTuning(policyTuning);
     this.simTuning = {
@@ -679,6 +689,7 @@ export class MatchEngine {
       ...(damageCarryover !== undefined ? { damageCarryover } : {}),
       ...(peekerAdvantageMs !== undefined ? { peekerAdvantageMs } : {}),
       ...(defuseHalfwayMs !== undefined ? { defuseHalfwayMs } : {}),
+      ...(attrHooks ? { attrHooks } : {}),
       ...(movingStopScale !== undefined ? { combatCalibration: { stopTimeScale: movingStopScale } } : {}),
     };
     this.formSigmaMax = formSigmaMax;
