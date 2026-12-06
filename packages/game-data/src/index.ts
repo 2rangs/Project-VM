@@ -123,3 +123,21 @@ export function listSimulatableTeams(): Array<Team & { roster: RosterEntry[] }> 
 export function getAscentComps(): unknown { return load("ascent-comps.json"); }
 export function getAscentTactics(): unknown { return load("ascent-tactics.json"); }
 export function getPatchMeta(): unknown { return load("patch-meta.json"); }
+
+// --- ability mechanics + lineup library (docs/handoff/ability-mechanics.md) ---
+let _mechanics: Record<string, unknown> | null = null;
+let _lineups: Record<string, unknown[]> | null = null;
+/**
+ * Per-ability mechanics (pulse / scout / line / wallLine / hitFeedback, map-placed flag, catalog gap
+ * fills) in engine units, keyed by abilityId. Built by tools/ability-mechanics/build_mechanics.py
+ * from the sourced table datasets/community/ability-constants.json.
+ */
+export function getAbilityMechanics(): Readonly<Record<string, unknown>> {
+  if (!_mechanics) _mechanics = load<{ abilities: Record<string, unknown> }>("ability-mechanics.json").abilities;
+  return _mechanics;
+}
+/** The lineup library of one map, in our map coordinates (tools/lineups/resolve_lineups.py). [] when none. */
+export function getLineups(mapId: string): readonly unknown[] {
+  if (!_lineups) _lineups = load<{ maps: Record<string, unknown[]> }>("lineups.json").maps;
+  return _lineups[normalizeId(mapId)] ?? [];
+}

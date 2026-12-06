@@ -67,6 +67,8 @@ export interface MatchRoundPlayer {
   readonly traits?: TacticalTraits;
   /** Per-player human tendencies for the assigned agent; present only when playerHumanity is on. */
   readonly humanity?: PlayerHumanity;
+  /** Utility attributes for the ability mechanics (present only when they are on). */
+  readonly utility?: import("./types.js").UtilityAttributes;
   /** Starting zone id; defaults to the side's spawn ("attacker-spawn"/"defender-spawn"). */
   readonly spawnZoneId?: string;
   readonly loadout: PlayerLoadout;
@@ -87,6 +89,8 @@ export interface MatchRoundInput {
   /** Agent-slug → tactical role, for the identity a heard ability cast carries (utility-intel). */
   readonly roleOf?: (agentId: string) => string | null | undefined;
   readonly policies: Readonly<Record<Side, DecisionPolicy>>;
+  /** Ability-mechanics data (with config.abilityMechanics): mechanics table + this geometry's lineups. */
+  readonly abilityMechanics?: import("./ability-mechanics.js").AbilityMechanicsData;
 
   readonly attackers: MatchRoundTeam;
   readonly defenders: MatchRoundTeam;
@@ -177,6 +181,7 @@ function buildSimPlayer(spatial: SpatialEngine, p: MatchRoundPlayer, side: Side)
     skills: p.skills ?? AVERAGE_SKILLS,
     traits: p.traits ?? AVERAGE_TRAITS,
     ...(p.humanity ? { humanity: p.humanity } : {}),
+    ...(p.utility ? { utility: p.utility } : {}),
     abilities,
     ultimatePoints: p.loadout.ultimatePoints ?? 0,
     ultimateCost: p.loadout.ultimateCost ?? 7,
@@ -229,6 +234,7 @@ export function runMatchRound(input: MatchRoundInput): MatchRoundOutput {
     weapons: input.weapons,
     abilities: input.abilities,
     ...(input.roleOf ? { roleOf: input.roleOf } : {}),
+    ...(input.abilityMechanics ? { abilityMechanics: input.abilityMechanics } : {}),
     policies: input.policies,
     config: { ...input.config, seed: input.seed },
   });

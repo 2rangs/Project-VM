@@ -228,6 +228,25 @@ export function rosterHumanity(id: string, count: number, assignedAgents: readon
   });
 }
 
+/**
+ * Per-player utility attributes for the ability mechanics (round-simulator ability-mechanics.ts;
+ * docs/STAT_OUTCOME_MATRIX.md §ability mechanics):
+ *   agentMastery  ← the player-humanity prior for the ASSIGNED agent (pool, role fit, experience)
+ *   utilityUsage  ← utilityUsage (estimated on claude/pv7-attr-fill), else impact
+ *   communication ← communication, else trading   (as rosterInfoProfiles)
+ *   awareness     ← mapAwareness,  else impact
+ * Unrated players get the league average 0.6.
+ */
+export function rosterUtility(id: string, count: number, assignedAgents: readonly string[], override?: readonly RosterPlayer[]): Array<{ agentMastery: number; utilityUsage: number; communication: number; awareness: number }> {
+  const mastery = rosterHumanity(id, count, assignedAgents, override);
+  return rosterPlayers(id, count, override).map((p, i) => ({
+    agentMastery: p?.hasRatings ? mastery[i]?.agentMastery ?? 0.6 : 0.6,
+    utilityUsage: rated(p, "utilityUsage", rated(p, "impact", 0.6)),
+    communication: rated(p, "communication", rated(p, "trading", 0.6)),
+    awareness: rated(p, "mapAwareness", rated(p, "impact", 0.6)),
+  }));
+}
+
 /** Form standard deviation for a player with consistency 0 (σ = FORM_SIGMA_MAX × (1 − consistency)). */
 export const FORM_SIGMA_MAX = 0.08;
 /** Form shift per clutch rating point in a pressure round (clutch 1.0 → +2%, 0.2 → −2%). */

@@ -1,0 +1,2214 @@
+{
+ "schemaVersion": "1.0.0",
+ "generatedBy": "tools/lineups/resolve_lineups.py",
+ "sourceTables": [
+  "datasets/community/lineups.json"
+ ],
+ "note": "Positions are our own derived map coordinates (uu) at callout-region precision; descriptions are our own words. Sources listed per lineup (facts only).",
+ "maps": {
+  "ascent": [
+   {
+    "id": "ascent-brimstone-molly-a-postplant",
+    "map": "ascent",
+    "agent": "brimstone",
+    "abilityId": "brimstone:Ability1",
+    "ability": "Incendiary",
+    "side": "attack",
+    "site": "A",
+    "purpose": "post-plant-deny",
+    "roundPhase": "post-plant",
+    "stand": {
+     "zone": "a-main",
+     "position": {
+      "x": 5340,
+      "y": -4720,
+      "z": 390
+     }
+    },
+    "target": {
+     "zone": "a-site",
+     "position": {
+      "x": 6140,
+      "y": -6620,
+      "z": 500
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "a-site"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from A Main (variants from A Lobby, Mid Top, Mid Cubby)",
+     "target": "onto the Generator default plant",
+     "timing": null
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=A%20Main",
+     "https://lineupsvalorant.com/?map=Ascent&start=A%20Lobby",
+     "https://lineupsvalorant.com/?map=Ascent&start=Mid%20Top"
+    ]
+   },
+   {
+    "id": "ascent-brimstone-molly-b-postplant",
+    "map": "ascent",
+    "agent": "brimstone",
+    "abilityId": "brimstone:Ability1",
+    "ability": "Incendiary",
+    "side": "attack",
+    "site": "B",
+    "purpose": "post-plant-deny",
+    "roundPhase": "post-plant",
+    "stand": {
+     "zone": "b-main",
+     "position": {
+      "x": -1960,
+      "y": -5820,
+      "z": 96
+     }
+    },
+    "target": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "b-site"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from B Main",
+     "target": "onto the default B plant",
+     "timing": null
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=B%20Main"
+    ]
+   },
+   {
+    "id": "ascent-brimstone-molly-b-triples",
+    "map": "ascent",
+    "agent": "brimstone",
+    "abilityId": "brimstone:Ability1",
+    "ability": "Incendiary",
+    "side": "attack",
+    "site": "B",
+    "purpose": "post-plant-deny",
+    "roundPhase": "post-plant",
+    "stand": {
+     "zone": "b-lobby",
+     "position": {
+      "x": -1460,
+      "y": -1370,
+      "z": 200
+     }
+    },
+    "target": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "b-site"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from B Lobby",
+     "target": "onto the triple-box plant on B",
+     "timing": null
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=B%20Lobby"
+    ]
+   },
+   {
+    "id": "ascent-brimstone-smoke-a-link-rafters",
+    "map": "ascent",
+    "agent": "brimstone",
+    "abilityId": "brimstone:Ability2",
+    "ability": "Sky Smoke",
+    "side": "attack",
+    "site": "A",
+    "purpose": "execute-smoke",
+    "roundPhase": "execute",
+    "stand": {
+     "zone": "a-lobby",
+     "position": {
+      "x": 4490,
+      "y": -3020,
+      "z": 392
+     }
+    },
+    "target": {
+     "zone": "a-rafters",
+     "position": {
+      "x": 6140,
+      "y": -8220,
+      "z": 789
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "a-rafters",
+     "a-tree"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "standard Brimstone A layout",
+     "target": "covers Rafters fully and the link doorway; under Heaven partly hidden",
+     "timing": null
+    },
+    "sources": [
+     "https://www.esportstales.com/valorant/best-brimstone-smokes-for-ascent-on-attack"
+    ]
+   },
+   {
+    "id": "ascent-brimstone-smoke-b-boathouse",
+    "map": "ascent",
+    "agent": "brimstone",
+    "abilityId": "brimstone:Ability2",
+    "ability": "Sky Smoke",
+    "side": "attack",
+    "site": "B",
+    "purpose": "execute-smoke",
+    "roundPhase": "execute",
+    "stand": {
+     "zone": "b-main",
+     "position": {
+      "x": -1960,
+      "y": -5820,
+      "z": 96
+     }
+    },
+    "target": {
+     "zone": "b-boathouse",
+     "position": {
+      "x": -4510,
+      "y": -7770,
+      "z": -113
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "b-boathouse"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from B Main",
+     "target": "at the back of B to blind players sitting deep",
+     "timing": "optional third smoke"
+    },
+    "sources": [
+     "https://www.esportstales.com/valorant/best-brimstone-smokes-for-ascent-on-attack"
+    ]
+   },
+   {
+    "id": "ascent-brimstone-smoke-mid-bottom-cubby",
+    "map": "ascent",
+    "agent": "brimstone",
+    "abilityId": "brimstone:Ability2",
+    "ability": "Sky Smoke",
+    "side": "attack",
+    "site": "mid",
+    "purpose": "execute-smoke",
+    "roundPhase": "mid-round",
+    "stand": {
+     "zone": "mid-top",
+     "position": {
+      "x": 2740,
+      "y": -2120,
+      "z": 400
+     }
+    },
+    "target": {
+     "zone": "mid-bottom",
+     "position": {
+      "x": 1140,
+      "y": -5970,
+      "z": 200
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "mid-bottom",
+     "mid-cubby"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from top mid",
+     "target": "blocks sight from Mid Bottom and Cubby",
+     "timing": null
+    },
+    "sources": [
+     "https://www.esportstales.com/valorant/best-brimstone-smokes-for-ascent-on-attack"
+    ]
+   },
+   {
+    "id": "ascent-cypher-a-setup",
+    "map": "ascent",
+    "agent": "cypher",
+    "abilityId": "cypher:Grenade",
+    "ability": "Trapwire",
+    "side": "defense",
+    "site": "A",
+    "purpose": "setup-trap",
+    "roundPhase": "setup",
+    "stand": {
+     "zone": "a-site",
+     "position": {
+      "x": 6140,
+      "y": -6620,
+      "z": 500
+     }
+    },
+    "target": {
+     "zone": "a-site",
+     "position": {
+      "x": 6140,
+      "y": -6620,
+      "z": 500
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "a-main",
+     "a-site",
+     "a-tree"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "anchoring A",
+     "target": "trips across entries onto A, spycam watching A Main/site, one-way cages",
+     "timing": null
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=A%20Site"
+    ]
+   },
+   {
+    "id": "ascent-cypher-b-setup",
+    "map": "ascent",
+    "agent": "cypher",
+    "abilityId": "cypher:Grenade",
+    "ability": "Trapwire",
+    "side": "defense",
+    "site": "B",
+    "purpose": "setup-trap",
+    "roundPhase": "setup",
+    "stand": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "target": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "b-main",
+     "b-site"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "anchoring B",
+     "target": "trips on B entrances, spycam over site, one-way cages",
+     "timing": null
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=B%20Site"
+    ]
+   },
+   {
+    "id": "ascent-fade-haunt-a-lobby",
+    "map": "ascent",
+    "agent": "fade",
+    "abilityId": "fade:Ability2",
+    "ability": "Haunt",
+    "side": "attack",
+    "site": "A",
+    "purpose": "entry-info",
+    "roundPhase": "execute",
+    "stand": {
+     "zone": "a-lobby",
+     "position": {
+      "x": 4490,
+      "y": -3020,
+      "z": 392
+     }
+    },
+    "target": {
+     "zone": "a-site",
+     "position": {
+      "x": 6140,
+      "y": -6620,
+      "z": 500
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "a-garden",
+     "a-rafters",
+     "a-site",
+     "a-tree"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from A Lobby",
+     "target": "drops over A; reveals site, Tree, Garden and Heaven",
+     "timing": null
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=A%20Lobby"
+    ]
+   },
+   {
+    "id": "ascent-fade-haunt-b-main",
+    "map": "ascent",
+    "agent": "fade",
+    "abilityId": "fade:Ability2",
+    "ability": "Haunt",
+    "side": "attack",
+    "site": "B",
+    "purpose": "entry-info",
+    "roundPhase": "execute",
+    "stand": {
+     "zone": "b-main",
+     "position": {
+      "x": -1960,
+      "y": -5820,
+      "z": 96
+     }
+    },
+    "target": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "b-site",
+     "mid-market"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from B Main/B Lobby",
+     "target": "drops over B; reveals site and toward Market",
+     "timing": null
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=B%20Main",
+     "https://lineupsvalorant.com/?map=Ascent&start=B%20Lobby"
+    ]
+   },
+   {
+    "id": "ascent-fade-haunt-def-a-main",
+    "map": "ascent",
+    "agent": "fade",
+    "abilityId": "fade:Ability2",
+    "ability": "Haunt",
+    "side": "defense",
+    "site": "A",
+    "purpose": "entry-info",
+    "roundPhase": "early",
+    "stand": {
+     "zone": "a-site",
+     "position": {
+      "x": 6140,
+      "y": -6620,
+      "z": 500
+     }
+    },
+    "target": {
+     "zone": "a-main",
+     "position": {
+      "x": 5340,
+      "y": -4720,
+      "z": 390
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "a-lobby",
+     "a-main"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from A site",
+     "target": "drops into A Main/Lobby for early info",
+     "timing": null
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=A%20Site"
+    ]
+   },
+   {
+    "id": "ascent-gekko-moshpit-b-postplant",
+    "map": "ascent",
+    "agent": "gekko",
+    "abilityId": "gekko:Grenade",
+    "ability": "Mosh Pit",
+    "side": "attack",
+    "site": "B",
+    "purpose": "post-plant-deny",
+    "roundPhase": "post-plant",
+    "stand": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "target": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "b-site"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from B site",
+     "target": "lands on default B plant",
+     "timing": null
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=B%20Site"
+    ]
+   },
+   {
+    "id": "ascent-kayo-frag-b-postplant",
+    "map": "ascent",
+    "agent": "kayo",
+    "abilityId": "kayo:Grenade",
+    "ability": "FRAG/ment",
+    "side": "attack",
+    "site": "B",
+    "purpose": "post-plant-deny",
+    "roundPhase": "post-plant",
+    "stand": {
+     "zone": "b-lobby",
+     "position": {
+      "x": -1460,
+      "y": -1370,
+      "z": 200
+     }
+    },
+    "target": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "b-site"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from B Lobby",
+     "target": "lands on default B plant",
+     "timing": null
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=B%20Lobby"
+    ]
+   },
+   {
+    "id": "ascent-kayo-knife-a-lobby-site",
+    "map": "ascent",
+    "agent": "kayo",
+    "abilityId": "kayo:Ability2",
+    "ability": "ZERO/point",
+    "side": "attack",
+    "site": "A",
+    "purpose": "entry-info",
+    "roundPhase": "execute",
+    "stand": {
+     "zone": "a-lobby",
+     "position": {
+      "x": 4490,
+      "y": -3020,
+      "z": 392
+     }
+    },
+    "target": {
+     "zone": "a-site",
+     "position": {
+      "x": 6140,
+      "y": -6620,
+      "z": 500
+     }
+    },
+    "difficulty": "medium",
+    "covers": [
+     "a-rafters",
+     "a-site",
+     "a-tree"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "inside A Lobby before A Main",
+     "target": "lands centrally so the pulse covers almost all of A",
+     "timing": "knife before the A execute to suppress site utility"
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=A%20Lobby"
+    ]
+   },
+   {
+    "id": "ascent-kayo-knife-b-lobby-site",
+    "map": "ascent",
+    "agent": "kayo",
+    "abilityId": "kayo:Ability2",
+    "ability": "ZERO/point",
+    "side": "attack",
+    "site": "B",
+    "purpose": "entry-info",
+    "roundPhase": "execute",
+    "stand": {
+     "zone": "b-lobby",
+     "position": {
+      "x": -1460,
+      "y": -1370,
+      "z": 200
+     }
+    },
+    "target": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "difficulty": "medium",
+    "covers": [
+     "b-site"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from B Lobby",
+     "target": "lands on B to suppress sentinel utility and reveal site holders",
+     "timing": "knife thrown right before the B execute"
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=B%20Lobby"
+    ]
+   },
+   {
+    "id": "ascent-kayo-knife-def-a-retake",
+    "map": "ascent",
+    "agent": "kayo",
+    "abilityId": "kayo:Ability2",
+    "ability": "ZERO/point",
+    "side": "defense",
+    "site": "A",
+    "purpose": "retake-info",
+    "roundPhase": "retake",
+    "stand": {
+     "zone": "a-site",
+     "position": {
+      "x": 6140,
+      "y": -6620,
+      "z": 500
+     }
+    },
+    "target": {
+     "zone": "a-site",
+     "position": {
+      "x": 6140,
+      "y": -6620,
+      "z": 500
+     }
+    },
+    "difficulty": "medium",
+    "covers": [
+     "a-site"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from the A site side",
+     "target": "clears almost the whole of A except behind the door",
+     "timing": null
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=A%20Site"
+    ]
+   },
+   {
+    "id": "ascent-kayo-knife-def-b-main",
+    "map": "ascent",
+    "agent": "kayo",
+    "abilityId": "kayo:Ability2",
+    "ability": "ZERO/point",
+    "side": "defense",
+    "site": "B",
+    "purpose": "entry-info",
+    "roundPhase": "early",
+    "stand": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "target": {
+     "zone": "b-main",
+     "position": {
+      "x": -1960,
+      "y": -5820,
+      "z": 96
+     }
+    },
+    "difficulty": "medium",
+    "covers": [
+     "b-main"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from B site",
+     "target": "lands in B Main; reveals stacked attackers",
+     "timing": "early-round (and a late variant) knife into B Main"
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=B%20Site"
+    ]
+   },
+   {
+    "id": "ascent-kayo-knife-mid-top-wine",
+    "map": "ascent",
+    "agent": "kayo",
+    "abilityId": "kayo:Ability2",
+    "ability": "ZERO/point",
+    "side": "attack",
+    "site": "A",
+    "purpose": "entry-info",
+    "roundPhase": "mid-round",
+    "stand": {
+     "zone": "mid-top",
+     "position": {
+      "x": 2740,
+      "y": -2120,
+      "z": 400
+     }
+    },
+    "target": {
+     "zone": "a-wine",
+     "position": {
+      "x": 7340,
+      "y": -4670,
+      "z": 296
+     }
+    },
+    "difficulty": "medium",
+    "covers": [
+     "a-site",
+     "a-wine"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from top mid",
+     "target": "lands near Wine/front of A; scans Wine and front of site",
+     "timing": "tagged as a pro-play scan"
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=Mid%20Top"
+    ]
+   },
+   {
+    "id": "ascent-killjoy-def-a-default-setup",
+    "map": "ascent",
+    "agent": "killjoy",
+    "abilityId": "killjoy:Ability2",
+    "ability": "TURRET",
+    "side": "defense",
+    "site": "A",
+    "purpose": "setup-trap",
+    "roundPhase": "setup",
+    "stand": {
+     "zone": "a-rafters",
+     "position": {
+      "x": 6140,
+      "y": -8220,
+      "z": 789
+     }
+    },
+    "target": {
+     "zone": "a-site",
+     "position": {
+      "x": 6140,
+      "y": -6620,
+      "z": 500
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "a-main",
+     "a-site",
+     "a-tree"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "KJ plays under Heaven/Rafters",
+     "target": "turret tucked out of sight on site; alarmbot covering the open entry; nanos on common entry spots",
+     "timing": "placed in buy phase"
+    },
+    "sources": [
+     "https://theglobalgaming.com/valorant/best-killjoy-lineups-ascent"
+    ]
+   },
+   {
+    "id": "ascent-killjoy-def-b-anti-jett",
+    "map": "ascent",
+    "agent": "killjoy",
+    "abilityId": "killjoy:Ability1",
+    "ability": "ALARMBOT",
+    "side": "defense",
+    "site": "B",
+    "purpose": "setup-trap",
+    "roundPhase": "setup",
+    "stand": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "target": {
+     "zone": "b-main",
+     "position": {
+      "x": -1960,
+      "y": -5820,
+      "z": 96
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "b-main",
+     "b-site"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "anchoring B",
+     "target": "alarmbot at the end of the B Main lane; two nanos around the switch; turret in the corner by Logs",
+     "timing": "placed in buy phase"
+    },
+    "sources": [
+     "https://theglobalgaming.com/valorant/best-killjoy-lineups-ascent"
+    ]
+   },
+   {
+    "id": "ascent-killjoy-def-b-back-setup",
+    "map": "ascent",
+    "agent": "killjoy",
+    "abilityId": "killjoy:Grenade",
+    "ability": "Nanoswarm",
+    "side": "defense",
+    "site": "B",
+    "purpose": "setup-trap",
+    "roundPhase": "setup",
+    "stand": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "target": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "b-main",
+     "b-site"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "anchoring B, playing back",
+     "target": "one nano hidden from B Main clearing utility, one under the top brick edge; turret on a raised box; alarmbot deep in site",
+     "timing": "placed in buy phase"
+    },
+    "sources": [
+     "https://theglobalgaming.com/valorant/best-killjoy-lineups-ascent"
+    ]
+   },
+   {
+    "id": "ascent-killjoy-lockdown-b-retake",
+    "map": "ascent",
+    "agent": "killjoy",
+    "abilityId": "killjoy:Ultimate",
+    "ability": "Lockdown",
+    "side": "defense",
+    "site": "B",
+    "purpose": "retake-info",
+    "roundPhase": "retake",
+    "stand": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "target": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "difficulty": "medium",
+    "covers": [
+     "b-boathouse",
+     "b-site"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "slightly left of the switch, stepping back",
+     "target": "radius covers the site; denies the B Back hiding spots",
+     "timing": "after B Main, CT and Market are controlled"
+    },
+    "sources": [
+     "https://theglobalgaming.com/valorant/best-killjoy-lineups-ascent"
+    ]
+   },
+   {
+    "id": "ascent-killjoy-nano-a-postplant",
+    "map": "ascent",
+    "agent": "killjoy",
+    "abilityId": "killjoy:Grenade",
+    "ability": "Nanoswarm",
+    "side": "attack",
+    "site": "A",
+    "purpose": "post-plant-deny",
+    "roundPhase": "post-plant",
+    "stand": {
+     "zone": "a-lobby",
+     "position": {
+      "x": 4490,
+      "y": -3020,
+      "z": 392
+     }
+    },
+    "target": {
+     "zone": "a-site",
+     "position": {
+      "x": 6140,
+      "y": -6620,
+      "z": 500
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "a-site"
+    ],
+    "confidence": "high",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "corner next to the green box in A Lobby",
+     "target": "thrown over the glass onto the default plant by Generator",
+     "timing": null
+    },
+    "sources": [
+     "https://theglobalgaming.com/valorant/best-killjoy-lineups-ascent",
+     "https://lineupsvalorant.com/?map=Ascent&start=A%20Lobby"
+    ]
+   },
+   {
+    "id": "ascent-killjoy-nano-b-main-to-ct",
+    "map": "ascent",
+    "agent": "killjoy",
+    "abilityId": "killjoy:Grenade",
+    "ability": "Nanoswarm",
+    "side": "attack",
+    "site": "B",
+    "purpose": "clear-angle",
+    "roundPhase": "execute",
+    "stand": {
+     "zone": "b-main",
+     "position": {
+      "x": -1960,
+      "y": -5820,
+      "z": 96
+     }
+    },
+    "target": {
+     "zone": "defender-spawn",
+     "position": {
+      "x": 1990,
+      "y": -9720,
+      "z": 302
+     }
+    },
+    "difficulty": "medium",
+    "covers": [
+     "defender-spawn"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "against the B Main wall",
+     "target": "lands behind the CT corner to flush it",
+     "timing": "thrown with the B execute smokes"
+    },
+    "sources": [
+     "https://theglobalgaming.com/valorant/best-killjoy-lineups-ascent"
+    ]
+   },
+   {
+    "id": "ascent-killjoy-nano-b-postplant",
+    "map": "ascent",
+    "agent": "killjoy",
+    "abilityId": "killjoy:Grenade",
+    "ability": "Nanoswarm",
+    "side": "attack",
+    "site": "B",
+    "purpose": "post-plant-deny",
+    "roundPhase": "post-plant",
+    "stand": {
+     "zone": "b-lobby",
+     "position": {
+      "x": -1460,
+      "y": -1370,
+      "z": 200
+     }
+    },
+    "target": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "b-site"
+    ],
+    "confidence": "high",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "corner of B Lobby",
+     "target": "lands on default B",
+     "timing": null
+    },
+    "sources": [
+     "https://theglobalgaming.com/valorant/best-killjoy-lineups-ascent",
+     "https://lineupsvalorant.com/?map=Ascent&start=B%20Lobby"
+    ]
+   },
+   {
+    "id": "ascent-omen-smoke-a-heaven",
+    "map": "ascent",
+    "agent": "omen",
+    "abilityId": "omen:Ability2",
+    "ability": "Dark Cover",
+    "side": "attack",
+    "site": "A",
+    "purpose": "execute-smoke",
+    "roundPhase": "execute",
+    "stand": {
+     "zone": "a-main",
+     "position": {
+      "x": 5340,
+      "y": -4720,
+      "z": 390
+     }
+    },
+    "target": {
+     "zone": "a-rafters",
+     "position": {
+      "x": 6140,
+      "y": -8220,
+      "z": 789
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "a-rafters"
+    ],
+    "confidence": "high",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "smoke placed from A Main/Lobby",
+     "target": "wide smoke at the Heaven doorway",
+     "timing": "first smoke of the A execute"
+    },
+    "sources": [
+     "https://www.oneesports.gg/valorant/best-ascent-smokes-valorant-map/",
+     "https://www.oneesports.gg/valorant/ascent-smokes-valorant-map/",
+     "https://www.switchbladegaming.com/valorant/smoke-guide/"
+    ]
+   },
+   {
+    "id": "ascent-omen-smoke-a-tree",
+    "map": "ascent",
+    "agent": "omen",
+    "abilityId": "omen:Ability2",
+    "ability": "Dark Cover",
+    "side": "attack",
+    "site": "A",
+    "purpose": "execute-smoke",
+    "roundPhase": "execute",
+    "stand": {
+     "zone": "a-main",
+     "position": {
+      "x": 5340,
+      "y": -4720,
+      "z": 390
+     }
+    },
+    "target": {
+     "zone": "a-tree",
+     "position": {
+      "x": 3990,
+      "y": -5920,
+      "z": 395
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "a-tree"
+    ],
+    "confidence": "high",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "smoke placed from A Main/Lobby",
+     "target": "on the switch doorway (Tree/short) leading to CT",
+     "timing": "paired with the Heaven smoke"
+    },
+    "sources": [
+     "https://www.oneesports.gg/valorant/best-ascent-smokes-valorant-map/",
+     "https://www.oneesports.gg/valorant/ascent-smokes-valorant-map/",
+     "https://www.switchbladegaming.com/valorant/smoke-guide/"
+    ]
+   },
+   {
+    "id": "ascent-omen-smoke-b-ct",
+    "map": "ascent",
+    "agent": "omen",
+    "abilityId": "omen:Ability2",
+    "ability": "Dark Cover",
+    "side": "attack",
+    "site": "B",
+    "purpose": "execute-smoke",
+    "roundPhase": "execute",
+    "stand": {
+     "zone": "b-main",
+     "position": {
+      "x": -1960,
+      "y": -5820,
+      "z": 96
+     }
+    },
+    "target": {
+     "zone": "defender-spawn",
+     "position": {
+      "x": 1990,
+      "y": -9720,
+      "z": 302
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "defender-spawn"
+    ],
+    "confidence": "high",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from B Main",
+     "target": "at the CT entrance into B",
+     "timing": "paired with Market smoke"
+    },
+    "sources": [
+     "https://www.oneesports.gg/valorant/best-ascent-smokes-valorant-map/",
+     "https://www.esportstales.com/valorant/best-brimstone-smokes-for-ascent-on-attack",
+     "https://www.switchbladegaming.com/valorant/smoke-guide/"
+    ]
+   },
+   {
+    "id": "ascent-omen-smoke-b-market",
+    "map": "ascent",
+    "agent": "omen",
+    "abilityId": "omen:Ability2",
+    "ability": "Dark Cover",
+    "side": "attack",
+    "site": "B",
+    "purpose": "execute-smoke",
+    "roundPhase": "execute",
+    "stand": {
+     "zone": "b-main",
+     "position": {
+      "x": -1960,
+      "y": -5820,
+      "z": 96
+     }
+    },
+    "target": {
+     "zone": "mid-market",
+     "position": {
+      "x": 1090,
+      "y": -7370,
+      "z": 300
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "mid-market"
+    ],
+    "confidence": "high",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from B Main",
+     "target": "on the Market door onto B",
+     "timing": "core B execute smoke"
+    },
+    "sources": [
+     "https://www.oneesports.gg/valorant/best-ascent-smokes-valorant-map/",
+     "https://www.esportstales.com/valorant/best-brimstone-smokes-for-ascent-on-attack",
+     "https://www.switchbladegaming.com/valorant/smoke-guide/"
+    ]
+   },
+   {
+    "id": "ascent-omen-smoke-def-a-main",
+    "map": "ascent",
+    "agent": "omen",
+    "abilityId": "omen:Ability2",
+    "ability": "Dark Cover",
+    "side": "defense",
+    "site": "A",
+    "purpose": "delay",
+    "roundPhase": "early",
+    "stand": {
+     "zone": "a-site",
+     "position": {
+      "x": 6140,
+      "y": -6620,
+      "z": 500
+     }
+    },
+    "target": {
+     "zone": "a-main",
+     "position": {
+      "x": 5340,
+      "y": -4720,
+      "z": 390
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "a-main"
+    ],
+    "confidence": "high",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from A site",
+     "target": "at the A Main choke",
+     "timing": "early-round one-way or retake block"
+    },
+    "sources": [
+     "https://www.oneesports.gg/valorant/best-ascent-smokes-valorant-map/",
+     "https://lineupsvalorant.com/?map=Ascent&start=A%20Site"
+    ]
+   },
+   {
+    "id": "ascent-omen-smoke-def-b-main",
+    "map": "ascent",
+    "agent": "omen",
+    "abilityId": "omen:Ability2",
+    "ability": "Dark Cover",
+    "side": "defense",
+    "site": "B",
+    "purpose": "delay",
+    "roundPhase": "early",
+    "stand": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "target": {
+     "zone": "b-main",
+     "position": {
+      "x": -1960,
+      "y": -5820,
+      "z": 96
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "b-lobby",
+     "b-main"
+    ],
+    "confidence": "high",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from B site",
+     "target": "at the B Main choke / one-way in B Lobby",
+     "timing": "early one-way or retake block"
+    },
+    "sources": [
+     "https://www.oneesports.gg/valorant/best-ascent-smokes-valorant-map/",
+     "https://www.switchbladegaming.com/valorant/smoke-guide/"
+    ]
+   },
+   {
+    "id": "ascent-omen-smoke-mid-market-link",
+    "map": "ascent",
+    "agent": "omen",
+    "abilityId": "omen:Ability2",
+    "ability": "Dark Cover",
+    "side": "attack",
+    "site": "mid",
+    "purpose": "execute-smoke",
+    "roundPhase": "mid-round",
+    "stand": {
+     "zone": "mid-top",
+     "position": {
+      "x": 2740,
+      "y": -2120,
+      "z": 400
+     }
+    },
+    "target": {
+     "zone": "mid-market",
+     "position": {
+      "x": 1090,
+      "y": -7370,
+      "z": 300
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "mid-catwalk",
+     "mid-market"
+    ],
+    "confidence": "high",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from top mid",
+     "target": "smokes Market plus the A link side so attackers cross mid",
+     "timing": "for a mid-to-B split"
+    },
+    "sources": [
+     "https://www.oneesports.gg/valorant/best-ascent-smokes-valorant-map/",
+     "https://www.oneesports.gg/valorant/ascent-smokes-valorant-map/"
+    ]
+   },
+   {
+    "id": "ascent-sova-recon-a-lobby-site",
+    "map": "ascent",
+    "agent": "sova",
+    "abilityId": "sova:Ability2",
+    "ability": "Recon Bolt",
+    "side": "attack",
+    "site": "A",
+    "purpose": "entry-info",
+    "roundPhase": "execute",
+    "stand": {
+     "zone": "a-lobby",
+     "position": {
+      "x": 4490,
+      "y": -3020,
+      "z": 392
+     }
+    },
+    "target": {
+     "zone": "a-site",
+     "position": {
+      "x": 6140,
+      "y": -6620,
+      "z": 500
+     }
+    },
+    "difficulty": "medium",
+    "covers": [
+     "a-rafters",
+     "a-site",
+     "a-tree"
+    ],
+    "confidence": "high",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "tucked in the corner made by the crates in A Lobby",
+     "target": "sticks high on the back wall above the Generator/Heaven side; reveals most of the site and default plant",
+     "timing": "fired from A Lobby just before the team commits through A Main"
+    },
+    "sources": [
+     "https://theglobalgaming.com/valorant/best-sova-lineups-ascent",
+     "https://dignitas.gg/articles/easy-ascent-recon-bolt-lineups-valorant",
+     "https://lineupsvalorant.com/?map=Ascent&start=A%20Lobby"
+    ]
+   },
+   {
+    "id": "ascent-sova-recon-a-main-close",
+    "map": "ascent",
+    "agent": "sova",
+    "abilityId": "sova:Ability2",
+    "ability": "Recon Bolt",
+    "side": "attack",
+    "site": "A",
+    "purpose": "clear-angle",
+    "roundPhase": "execute",
+    "stand": {
+     "zone": "a-main",
+     "position": {
+      "x": 5340,
+      "y": -4720,
+      "z": 390
+     }
+    },
+    "target": {
+     "zone": "a-site",
+     "position": {
+      "x": 6140,
+      "y": -6620,
+      "z": 500
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "a-site",
+     "a-wine"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "just behind the green box at the A Main entrance",
+     "target": "lands near the site entrance to tag defenders holding close corners",
+     "timing": "used as the team reaches the end of A Main"
+    },
+    "sources": [
+     "https://www.oneesports.gg/valorant/best-valorant-sova-lineups-ascent/"
+    ]
+   },
+   {
+    "id": "ascent-sova-recon-b-lobby-front",
+    "map": "ascent",
+    "agent": "sova",
+    "abilityId": "sova:Ability2",
+    "ability": "Recon Bolt",
+    "side": "attack",
+    "site": "B",
+    "purpose": "entry-info",
+    "roundPhase": "early",
+    "stand": {
+     "zone": "b-lobby",
+     "position": {
+      "x": -1460,
+      "y": -1370,
+      "z": 200
+     }
+    },
+    "target": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "b-main",
+     "b-site"
+    ],
+    "confidence": "high",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "inside B Lobby before entering B Main",
+     "target": "lands at the front of B; reveals front of site and the cubby at the end of B Main",
+     "timing": "early-round info before contesting B Main"
+    },
+    "sources": [
+     "https://dignitas.gg/articles/easy-ascent-recon-bolt-lineups-valorant",
+     "https://lineupsvalorant.com/?map=Ascent&start=B%20Lobby"
+    ]
+   },
+   {
+    "id": "ascent-sova-recon-b-main-giraffe",
+    "map": "ascent",
+    "agent": "sova",
+    "abilityId": "sova:Ability2",
+    "ability": "Recon Bolt",
+    "side": "attack",
+    "site": "B",
+    "purpose": "entry-info",
+    "roundPhase": "execute",
+    "stand": {
+     "zone": "b-main",
+     "position": {
+      "x": -1960,
+      "y": -5820,
+      "z": 96
+     }
+    },
+    "target": {
+     "zone": "mid-market",
+     "position": {
+      "x": 1090,
+      "y": -7370,
+      "z": 300
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "b-main",
+     "b-site",
+     "mid-market"
+    ],
+    "confidence": "high",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "left side of the B Main entrance, early part of the corridor",
+     "target": "flies over the site and sticks on the building with the giraffe banner above Market; scans Market door, B front and both site lanes",
+     "timing": "classic first B-hit arrow, thrown from B Main/Lobby as the push starts"
+    },
+    "sources": [
+     "https://www.oneesports.gg/valorant/best-valorant-sova-lineups-ascent/",
+     "https://dignitas.gg/articles/easy-ascent-recon-bolt-lineups-valorant",
+     "https://theglobalgaming.com/valorant/best-sova-lineups-ascent"
+    ]
+   },
+   {
+    "id": "ascent-sova-recon-b-main-tree",
+    "map": "ascent",
+    "agent": "sova",
+    "abilityId": "sova:Ability2",
+    "ability": "Recon Bolt",
+    "side": "attack",
+    "site": "B",
+    "purpose": "entry-info",
+    "roundPhase": "execute",
+    "stand": {
+     "zone": "b-main",
+     "position": {
+      "x": -1960,
+      "y": -5820,
+      "z": 96
+     }
+    },
+    "target": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "b-boathouse",
+     "b-site",
+     "defender-spawn"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "looking out through the B Main window",
+     "target": "lands on the tree at the back of B; reveals site and part of the stairs toward CT",
+     "timing": null
+    },
+    "sources": [
+     "https://theglobalgaming.com/valorant/best-sova-lineups-ascent"
+    ]
+   },
+   {
+    "id": "ascent-sova-recon-def-a-rafters-to-lobby",
+    "map": "ascent",
+    "agent": "sova",
+    "abilityId": "sova:Ability2",
+    "ability": "Recon Bolt",
+    "side": "defense",
+    "site": "A",
+    "purpose": "entry-info",
+    "roundPhase": "early",
+    "stand": {
+     "zone": "a-rafters",
+     "position": {
+      "x": 6140,
+      "y": -8220,
+      "z": 789
+     }
+    },
+    "target": {
+     "zone": "a-lobby",
+     "position": {
+      "x": 4490,
+      "y": -3020,
+      "z": 392
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "a-lobby",
+     "a-main"
+    ],
+    "confidence": "high",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "in the corner behind the large box up in Heaven/Rafters",
+     "target": "sticks on the building/AC unit outside A Main; scans A Main and A Lobby",
+     "timing": "anti-rush arrow fired in the first seconds of the round"
+    },
+    "sources": [
+     "https://www.oneesports.gg/valorant/best-valorant-sova-lineups-ascent/",
+     "https://theglobalgaming.com/valorant/best-sova-lineups-ascent",
+     "https://lineupsvalorant.com/?map=Ascent&start=A%20Site"
+    ]
+   },
+   {
+    "id": "ascent-sova-recon-def-a-site-to-mid",
+    "map": "ascent",
+    "agent": "sova",
+    "abilityId": "sova:Ability2",
+    "ability": "Recon Bolt",
+    "side": "defense",
+    "site": "mid",
+    "purpose": "entry-info",
+    "roundPhase": "early",
+    "stand": {
+     "zone": "a-site",
+     "position": {
+      "x": 6140,
+      "y": -6620,
+      "z": 500
+     }
+    },
+    "target": {
+     "zone": "mid-catwalk",
+     "position": {
+      "x": 2340,
+      "y": -4120,
+      "z": 400
+     }
+    },
+    "difficulty": "medium",
+    "covers": [
+     "a-tree",
+     "mid-catwalk",
+     "mid-top"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "next to the green box on A site",
+     "target": "one bounce out toward mid; scans mid and the A short/catwalk approach",
+     "timing": null
+    },
+    "sources": [
+     "https://www.oneesports.gg/valorant/best-valorant-sova-lineups-ascent/"
+    ]
+   },
+   {
+    "id": "ascent-sova-recon-def-b-ct-to-b-lobby",
+    "map": "ascent",
+    "agent": "sova",
+    "abilityId": "sova:Ability2",
+    "ability": "Recon Bolt",
+    "side": "defense",
+    "site": "B",
+    "purpose": "entry-info",
+    "roundPhase": "early",
+    "stand": {
+     "zone": "defender-spawn",
+     "position": {
+      "x": 1990,
+      "y": -9720,
+      "z": 302
+     }
+    },
+    "target": {
+     "zone": "b-lobby",
+     "position": {
+      "x": -1460,
+      "y": -1370,
+      "z": 200
+     }
+    },
+    "difficulty": "medium",
+    "covers": [
+     "b-lobby",
+     "b-main"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "far left corner of the B CT area",
+     "target": "lands out past B Main to catch rushers in B Lobby",
+     "timing": null
+    },
+    "sources": [
+     "https://www.oneesports.gg/valorant/best-valorant-sova-lineups-ascent/"
+    ]
+   },
+   {
+    "id": "ascent-sova-recon-def-b-site-to-b-main",
+    "map": "ascent",
+    "agent": "sova",
+    "abilityId": "sova:Ability2",
+    "ability": "Recon Bolt",
+    "side": "defense",
+    "site": "B",
+    "purpose": "entry-info",
+    "roundPhase": "early",
+    "stand": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "target": {
+     "zone": "b-main",
+     "position": {
+      "x": -1960,
+      "y": -5820,
+      "z": 96
+     }
+    },
+    "difficulty": "medium",
+    "covers": [
+     "b-lobby",
+     "b-main",
+     "mid-link"
+    ],
+    "confidence": "high",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "corner next to the box on B site",
+     "target": "through the B Main window area; scans most of B Main toward Mid Link",
+     "timing": "early-round info arrow from site"
+    },
+    "sources": [
+     "https://theglobalgaming.com/valorant/best-sova-lineups-ascent",
+     "https://lineupsvalorant.com/?map=Ascent&start=B%20Site"
+    ]
+   },
+   {
+    "id": "ascent-sova-recon-def-b-to-a-main",
+    "map": "ascent",
+    "agent": "sova",
+    "abilityId": "sova:Ability2",
+    "ability": "Recon Bolt",
+    "side": "defense",
+    "site": "A",
+    "purpose": "entry-info",
+    "roundPhase": "early",
+    "stand": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "target": {
+     "zone": "a-main",
+     "position": {
+      "x": 5340,
+      "y": -4720,
+      "z": 390
+     }
+    },
+    "difficulty": "hard",
+    "covers": [
+     "a-main"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from B site, long cross-map shot",
+     "target": "lands in A Main to warn of an A rush",
+     "timing": "support arrow for the A players from the B anchor"
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=B%20Site"
+    ]
+   },
+   {
+    "id": "ascent-sova-recon-def-b-to-mid",
+    "map": "ascent",
+    "agent": "sova",
+    "abilityId": "sova:Ability2",
+    "ability": "Recon Bolt",
+    "side": "defense",
+    "site": "mid",
+    "purpose": "entry-info",
+    "roundPhase": "mid-round",
+    "stand": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "target": {
+     "zone": "mid-courtyard",
+     "position": {
+      "x": 1240,
+      "y": -4570,
+      "z": 200
+     }
+    },
+    "difficulty": "medium",
+    "covers": [
+     "mid-courtyard",
+     "mid-link"
+    ],
+    "confidence": "high",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "on the B site stairs",
+     "target": "lands in mid; scans Mid Link and courtyard",
+     "timing": null
+    },
+    "sources": [
+     "https://theglobalgaming.com/valorant/best-sova-lineups-ascent",
+     "https://lineupsvalorant.com/?map=Ascent&start=B%20Site"
+    ]
+   },
+   {
+    "id": "ascent-sova-recon-def-ct-to-mid",
+    "map": "ascent",
+    "agent": "sova",
+    "abilityId": "sova:Ability2",
+    "ability": "Recon Bolt",
+    "side": "defense",
+    "site": "mid",
+    "purpose": "flank-watch",
+    "roundPhase": "mid-round",
+    "stand": {
+     "zone": "defender-spawn",
+     "position": {
+      "x": 1990,
+      "y": -9720,
+      "z": 302
+     }
+    },
+    "target": {
+     "zone": "mid-market",
+     "position": {
+      "x": 1090,
+      "y": -7370,
+      "z": 300
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "mid-courtyard",
+     "mid-market"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "left corner of the CT area",
+     "target": "no-bounce arrow toward the clock tower; reveals mid via the Market door",
+     "timing": "mid-round, watching for A-to-mid rotations through Market door"
+    },
+    "sources": [
+     "https://www.oneesports.gg/valorant/best-valorant-sova-lineups-ascent/"
+    ]
+   },
+   {
+    "id": "ascent-sova-recon-fake-a-from-b-lobby",
+    "map": "ascent",
+    "agent": "sova",
+    "abilityId": "sova:Ability2",
+    "ability": "Recon Bolt",
+    "side": "attack",
+    "site": "A",
+    "purpose": "entry-info",
+    "roundPhase": "mid-round",
+    "stand": {
+     "zone": "b-lobby",
+     "position": {
+      "x": -1460,
+      "y": -1370,
+      "z": 200
+     }
+    },
+    "target": {
+     "zone": "a-site",
+     "position": {
+      "x": 6140,
+      "y": -6620,
+      "z": 500
+     }
+    },
+    "difficulty": "hard",
+    "covers": [
+     "a-site"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from B Lobby, long cross-map shot",
+     "target": "lands on A site to draw rotations and give info",
+     "timing": "used as a fake/support arrow while the team actually stacks B"
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=B%20Lobby"
+    ]
+   },
+   {
+    "id": "ascent-sova-recon-mid-top",
+    "map": "ascent",
+    "agent": "sova",
+    "abilityId": "sova:Ability2",
+    "ability": "Recon Bolt",
+    "side": "attack",
+    "site": "mid",
+    "purpose": "entry-info",
+    "roundPhase": "early",
+    "stand": {
+     "zone": "mid-top",
+     "position": {
+      "x": 2740,
+      "y": -2120,
+      "z": 400
+     }
+    },
+    "target": {
+     "zone": "mid-bottom",
+     "position": {
+      "x": 1140,
+      "y": -5970,
+      "z": 200
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "mid-bottom",
+     "mid-cubby",
+     "mid-market",
+     "mid-pizza"
+    ],
+    "confidence": "high",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "roughly behind the box at top mid",
+     "target": "sticks deep in mid; scans most of mid both sides of the mid wall, Cubby and short angles, often reaching Pizza/Market",
+     "timing": "early-round mid control arrow"
+    },
+    "sources": [
+     "https://dignitas.gg/articles/easy-ascent-recon-bolt-lineups-valorant",
+     "https://lineupsvalorant.com/?map=Ascent&start=Mid%20Top"
+    ]
+   },
+   {
+    "id": "ascent-sova-shock-a-postplant-default",
+    "map": "ascent",
+    "agent": "sova",
+    "abilityId": "sova:Ability1",
+    "ability": "Shock Bolt",
+    "side": "attack",
+    "site": "A",
+    "purpose": "post-plant-deny",
+    "roundPhase": "post-plant",
+    "stand": {
+     "zone": "a-lobby",
+     "position": {
+      "x": 4490,
+      "y": -3020,
+      "z": 392
+     }
+    },
+    "target": {
+     "zone": "a-site",
+     "position": {
+      "x": 6140,
+      "y": -6620,
+      "z": 500
+     }
+    },
+    "difficulty": "medium",
+    "covers": [
+     "a-site"
+    ],
+    "confidence": "high",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "next to the green box in A Lobby (also a variant from A Main)",
+     "target": "drops on the default plant beside Generator, hits the defuser",
+     "timing": "after planting default, fired at the defuse sound"
+    },
+    "sources": [
+     "https://www.oneesports.gg/valorant/best-valorant-sova-lineups-ascent/",
+     "https://theglobalgaming.com/valorant/best-sova-lineups-ascent",
+     "https://lineupsvalorant.com/?map=Ascent&start=A%20Main"
+    ]
+   },
+   {
+    "id": "ascent-sova-shock-b-postplant-default",
+    "map": "ascent",
+    "agent": "sova",
+    "abilityId": "sova:Ability1",
+    "ability": "Shock Bolt",
+    "side": "attack",
+    "site": "B",
+    "purpose": "post-plant-deny",
+    "roundPhase": "post-plant",
+    "stand": {
+     "zone": "b-main",
+     "position": {
+      "x": -1960,
+      "y": -5820,
+      "z": 96
+     }
+    },
+    "target": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "difficulty": "medium",
+    "covers": [
+     "b-site"
+    ],
+    "confidence": "high",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "by the small hut at the B Main entrance",
+     "target": "lands on the default B plant",
+     "timing": "post-plant from B Main/Lobby, timed on defuse"
+    },
+    "sources": [
+     "https://www.oneesports.gg/valorant/best-valorant-sova-lineups-ascent/",
+     "https://lineupsvalorant.com/?map=Ascent&start=B%20Main",
+     "https://lineupsvalorant.com/?map=Ascent&start=B%20Lobby"
+    ]
+   },
+   {
+    "id": "ascent-sova-shock-def-a-main-double",
+    "map": "ascent",
+    "agent": "sova",
+    "abilityId": "sova:Ability1",
+    "ability": "Shock Bolt",
+    "side": "defense",
+    "site": "A",
+    "purpose": "delay",
+    "roundPhase": "early",
+    "stand": {
+     "zone": "a-rafters",
+     "position": {
+      "x": 6140,
+      "y": -8220,
+      "z": 789
+     }
+    },
+    "target": {
+     "zone": "a-main",
+     "position": {
+      "x": 5340,
+      "y": -4720,
+      "z": 390
+     }
+    },
+    "difficulty": "hard",
+    "covers": [
+     "a-main"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from Heaven/Rafters",
+     "target": "two darts landing in A Main",
+     "timing": "double shock to punish an A Main stack"
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent"
+    ]
+   },
+   {
+    "id": "ascent-viper-snakebite-a-postplant",
+    "map": "ascent",
+    "agent": "viper",
+    "abilityId": "viper:Grenade",
+    "ability": "Snake Bite",
+    "side": "attack",
+    "site": "A",
+    "purpose": "post-plant-deny",
+    "roundPhase": "post-plant",
+    "stand": {
+     "zone": "a-lobby",
+     "position": {
+      "x": 4490,
+      "y": -3020,
+      "z": 392
+     }
+    },
+    "target": {
+     "zone": "a-site",
+     "position": {
+      "x": 6140,
+      "y": -6620,
+      "z": 500
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "a-site"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from A Lobby",
+     "target": "onto the Generator default plant",
+     "timing": null
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=A%20Lobby"
+    ]
+   },
+   {
+    "id": "ascent-viper-snakebite-b-postplant",
+    "map": "ascent",
+    "agent": "viper",
+    "abilityId": "viper:Grenade",
+    "ability": "Snake Bite",
+    "side": "attack",
+    "site": "B",
+    "purpose": "post-plant-deny",
+    "roundPhase": "post-plant",
+    "stand": {
+     "zone": "b-lobby",
+     "position": {
+      "x": -1460,
+      "y": -1370,
+      "z": 200
+     }
+    },
+    "target": {
+     "zone": "b-site",
+     "position": {
+      "x": -2210,
+      "y": -7570,
+      "z": 100
+     }
+    },
+    "difficulty": "easy",
+    "covers": [
+     "b-site"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from B Lobby (variant from Mid Top)",
+     "target": "onto default B",
+     "timing": null
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=B%20Lobby",
+     "https://lineupsvalorant.com/?map=Ascent&start=Mid%20Top"
+    ]
+   },
+   {
+    "id": "ascent-viper-wall-a-main-attack",
+    "map": "ascent",
+    "agent": "viper",
+    "abilityId": "viper:Ability2",
+    "ability": "Toxic Screen",
+    "side": "attack",
+    "site": "A",
+    "purpose": "wall-cut",
+    "roundPhase": "execute",
+    "stand": {
+     "zone": "a-lobby",
+     "position": {
+      "x": 4490,
+      "y": -3020,
+      "z": 392
+     }
+    },
+    "target": {
+     "zone": "a-rafters",
+     "position": {
+      "x": 6140,
+      "y": -8220,
+      "z": 789
+     }
+    },
+    "difficulty": "medium",
+    "covers": [
+     "a-rafters"
+    ],
+    "confidence": "med",
+    "coordinatePrecision": "region",
+    "describe": {
+     "stand": "from A Lobby",
+     "target": "wall from A Main cutting Heaven/Rafters sightline onto site",
+     "timing": null
+    },
+    "sources": [
+     "https://lineupsvalorant.com/?map=Ascent&start=A%20Lobby"
+    ]
+   }
+  ]
+ }
+}
