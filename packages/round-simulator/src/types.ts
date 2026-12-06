@@ -11,6 +11,7 @@ import type { PlantPreferences, PlantSpotKind } from "./plant-spot.js";
 
 import type { CombatSkills, CombatCalibration } from "@pv/combat-engine";
 import type { Vector3 } from "@pv/perception-engine";
+import type { PlayerHumanity } from "@pv/player-humanity";
 import type { MoveMode } from "./policy-contract.js";
 
 export type PlayerId = string;
@@ -62,6 +63,11 @@ export interface SimPlayer {
   readonly skills: CombatSkills;
   /** Tactical (non-mechanical) ratings that decide the situational duel cases (default AVERAGE_TRAITS). */
   readonly traits?: TacticalTraits;
+  /**
+   * Per-player human tendencies for THIS agent (agent mastery / shot reliance / composure). Present
+   * only when MatchConfig.playerHumanity is on; absent → the simulator runs exactly as before.
+   */
+  readonly humanity?: PlayerHumanity;
   readonly abilities: AbilityLoadoutSlot[];
   ultimatePoints: number;
   ultimateCost: number;
@@ -132,6 +138,7 @@ export type SimEventKind =
   | "traversal"
   | "disengage"
   | "rePeek"
+  | "humanity"
   | "roundEnd";
 
 export interface SimEvent {
@@ -201,6 +208,8 @@ export interface TrackFrame {
     readonly sees?: readonly PlayerId[];
     /** True while the player is blinded by a flash (it then sees nobody). Absent otherwise. */
     readonly blind?: true;
+    /** True while the knife is out (config.drawnWeapon). Absent otherwise. */
+    readonly knife?: true;
     /** Gaze (unit vector, horizontal): where the player's crosshair points this tick. Living players. */
     readonly facing?: { readonly x: number; readonly y: number };
     /** What it is looking at: an enemy it sees, a believed threat, its held angle, or the way ahead. */
@@ -502,6 +511,8 @@ export interface RoundResult {
   readonly roster: Readonly<Record<PlayerId, Side>>;
   /** Per-tick position frames, present only when config.recordTracks is true. */
   readonly tracks?: readonly TrackFrame[];
+  /** Drawn-weapon tally (config.drawnWeapon): ticks knife-out, draws, contacts that owed equip time and the time owed. */
+  readonly drawnWeapon?: { readonly knifeTicks: number; readonly draws: number; readonly caught: number; readonly debtMs: number; readonly caughtAttack: number; readonly caughtDefense: number; readonly caughtKnifeOut: number };
   /** Navigation events (routes planned / re-planned, goals blocked or unreachable); with traceCommands or recordTracks. */
   readonly navTrace?: readonly NavTraceEvent[];
   /** Per-team observation/belief series, present only when config.recordPerception is true. */
@@ -609,6 +620,20 @@ export interface SimConfig {
    */
   readonly wallSight?: boolean;
   /**
+   * Map-sense pre-aim (docs/handoff/pv7-wall-sight.md §6): a wallSight-ON compensator. An attacker
+   * entering blind onto a stationary holder pre-places its crosshair on the commonly-held angle from
+   * map knowledge, discounting its surprise delay — the role the removed false through-wall sight used
+   * to play, earned from map sense instead. Default OFF; only meaningful with wallSight ON.
+   */
+  readonly attackPreaim?: boolean;
+  /**
+   * Entry trade (docs/handoff/pv7-wall-sight.md §9): a wallSight-ON compensator. A teammate's death
+   * writes a high-confidence call on the killer into the team's duel intel, so the next teammate to
+   * fight that killer swings pre-aimed (a trade) instead of entering blind. Grounded in open-aim's
+   * trade model (ally death → a swing within ~1 s, once per kill). Default OFF.
+   */
+  readonly entryTrade?: boolean;
+  /**
    * Sound detail (docs/ENGINE_TRUTH.md §9): a landing off a drop is a sound whose reach grows with
    * the fall (perception-engine landingSound), and gunfire masks quieter cues (footsteps, landings)
    * for listeners it is much louder for (isMasked). OFF by default until measured into calibration.
@@ -647,6 +672,14 @@ export interface SimConfig {
    * the physical derivation.
    */
   readonly mapAwareRetake?: boolean;
+  /**
+   * Drawn weapon (drawn-weapon.ts, docs/ENGINE_TRUTH.md §13): a runner holds the knife while no enemy
+   * can reach it sooner than its gun takes to raise, and runs faster for it; with the gun up it runs at
+   * the gun class's share of that speed; meeting an enemy mid-draw owes the rest of the equip time.
+   * `true` uses DEFAULT_DRAWN_WEAPON; an object overrides parts of it. OFF (undefined) by default —
+   * without it every body runs at one speed and the default game is byte-identical.
+   */
+  readonly drawnWeapon?: boolean | Partial<import("./drawn-weapon.js").DrawnWeaponParams>;
   /** Sampling interval for recordPerception, in ticks. Defaults to decisionIntervalTicks. */
   readonly perceptionIntervalTicks?: number;
   /** HP lost per tick while a body is inside a molly / area-denial patch (manual-approx). */
@@ -698,6 +731,13 @@ export interface SimConfig {
    * The match runner turns it on.
    */
   readonly movementStyle?: boolean | import("./movement-style.js").MovementStyleParts;
+  /**
+   * Player humanity (player-humanity.ts): agent mastery degrades ability-cast quality (misplaced /
+   * late / forgotten casts, teammate flashes, missed lineups), shot reliance drives dry peeks, low
+   * composure adds pressure noise. Each perturbation is gated on the player's own `humanity`, so
+   * with this off (or no humanity on a player) the round is byte-identical. OFF by default.
+   */
+  readonly playerHumanity?: boolean;
 }
 
 export const DEFAULT_CONFIG: SimConfig = {
@@ -712,6 +752,8 @@ export const DEFAULT_CONFIG: SimConfig = {
   recordTracks: false,
   recordPerception: false,
   traceCommands: false,
+  attackPreaim: false, // map-sense pre-aim (wallSight-ON compensator); default OFF
+  entryTrade: false, // entry trade: a kill seeds a trade call to the loser's team; default OFF
   wallSight: false, // wall-aware LoS behind a flag (default OFF): ON passes the wall check but shifts
   //                   the engagement mix defense-ward on the current (pre-fix-calibrated) constants,
   //                   so it does not meet the Ascent gate. docs/handoff/pv7-wall-sight.md.

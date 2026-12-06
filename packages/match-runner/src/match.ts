@@ -40,7 +40,8 @@ import {
   NO_ABILITIES,
   loadUltOrbs,
 } from "./setup.js";
-import { loadAbilityCatalog, agentAbilityLoadout, agentRoleOf, ASCENT_COMP } from "./abilities.js";
+import { loadAbilityCatalog, agentAbilityLoadout, effectFamiliesOf, agentRoleOf, ASCENT_COMP } from "./abilities.js";
+import { mapSiteBias, compUtilityBudget, attackPlanWeights } from "./comp-tactics.js";
 import {
   newTeamEconomy,
   decideTeamBuy,
@@ -59,7 +60,8 @@ import {
   type PlayerContext,
   type TeamDecisionTraits,
 } from "./economy.js";
-import { applyRoundForm, rosterConsistency, rosterInfoProfiles, rosterPlayerIds, rosterProfiles, rosterSkills, rosterTraits, type RosterPlayer, type RosterProfile } from "./teams.js";
+import { applyRoundForm, rosterConsistency, rosterHumanity, rosterInfoProfiles, rosterPlayerIds, rosterProfiles, rosterSkills, rosterTraits, type RosterPlayer, type RosterProfile } from "./teams.js";
+import { shotProfileShift, pressureClutchPenalty, type PlayerHumanity } from "@pv/player-humanity";
 import { CommsLedger, type InfoProfile } from "@pv/decision-engine";
 import { resolveMidPlan, type PlayerProfile, type ResolvedMidSidePlan } from "@pv/shared-types";
 import { MidControlTracker, OpponentModel, decideMidCall, defenderStartsFor, forwardHoldStarts, type MidControlRecord, type OpponentRead, type PlanSummary, type PolicyTuning, type RoundObservation, type SiteKey } from "@pv/team-engine";
@@ -82,8 +84,12 @@ export function geometryOf(config: Pick<MatchConfig, "map" | "geometry">): strin
 const DEFENDER_SPAWNS = ["a-site", "a-site", "b-site", "b-site", "mid-courtyard"] as const;
 /** Points cost a held ultimate is shown to the simulator with, so it is not cast this round. */
 const HELD_ULT_COST = 99;
-/** Precomputed per-slot agent + ability loadout for the fixed comp (both teams use it). */
-const COMP_LOADOUTS = ASCENT_COMP.map((agent) => ({ agent, abilities: agentAbilityLoadout(agent) }));
+/** Per-slot agent + ability loadout for one comp (agent slugs → the five roster slots). */
+function loadoutsForComp(agents: readonly string[]): Array<{ agent: string; abilities: ReturnType<typeof agentAbilityLoadout> }> {
+  return agents.map((agent) => ({ agent, abilities: agentAbilityLoadout(agent) }));
+}
+/** Precomputed per-slot loadout for the fixed comp (the default both teams use). */
+const COMP_LOADOUTS = loadoutsForComp(ASCENT_COMP);
 
 export type TeamSlot = "A" | "B";
 export type Side = "attack" | "defense";
@@ -193,6 +199,25 @@ export interface MatchConfig {
    * ships behind this flag pending a recalibration pass. docs/handoff/pv7-wall-sight.md.
    */
   readonly wallSight?: boolean;
+  /**
+   * Drawn weapon (round-simulator SimConfig.drawnWeapon; docs/ENGINE_TRUTH.md §13): a runner holds the
+   * knife while no enemy can reach it sooner than its gun takes to raise, and runs faster for it; a gun
+   * up runs at its class's share of that speed; contact mid-draw owes the rest of the equip time.
+   * `true` uses the default parameters, an object overrides them. Default off (one run speed for all).
+   */
+  readonly drawnWeapon?: boolean | Partial<import("@pv/round-simulator").DrawnWeaponParams>;
+  /**
+   * Map-sense pre-aim (round-simulator SimConfig.attackPreaim): a wallSight-ON compensator that gives a
+   * blind-entering attacker a map-knowledge crosshair pre-placement discount on its surprise delay.
+   * Default OFF; only meaningful with wallSight. docs/handoff/pv7-wall-sight.md §6.
+   */
+  readonly attackPreaim?: boolean;
+  /**
+   * Entry trade (round-simulator SimConfig.entryTrade): a wallSight-ON compensator — a teammate's death
+   * seeds a high-confidence trade call on the killer so the next teammate swings pre-aimed. Default OFF.
+   * docs/handoff/pv7-wall-sight.md §9.
+   */
+  readonly entryTrade?: boolean;
   /** Sound detail: landings off drops, gunfire masking (SimConfig.soundDetail; ENGINE_TRUTH §9). Default off. */
   readonly soundDetail?: boolean;
   /**
@@ -280,6 +305,34 @@ export interface MatchConfig {
    */
   readonly saverHunt?: boolean;
   /**
+   * Comp-/map-aware tactics (comp-tactics.ts; default false until gated). When on, the attack IGL's
+   * full-buy site choice is tilted by the map's cited plant-site preference (`MapTactics.siteBias`),
+   * so the simulated plant-site distribution matches real pro play per map instead of the flat
+   * ~50/50 the default path gives. Only maps with a cited prior are affected; the rest are
+   * unchanged. Off → byte-identical to before (no siteBias is attached to the tactics).
+   *
+   * compTactics also turns on the comp utility budget → attack plan weights: the attacking team's
+   * `comps` utility inventory tilts its midControl / split and fake weights (comp-tactics.ts
+   * attackPlanWeights). With the default ASCENT_COMP on both teams this is ≈ a no-op (that comp
+   * scores ≈ league average); it bites once the comps differ.
+   */
+  readonly compTactics?: boolean;
+  /**
+   * The five agents each team fields (agent slugs), per team slot. Omitted / per-slot omitted → the
+   * fixed ASCENT_COMP, exactly as before (byte-identical). Lets a batch vary the comp to measure comp
+   * sensitivity; with compTactics on, the comp's utility budget shapes the attack plan.
+   */
+  readonly comps?: Readonly<Partial<Record<TeamSlot, readonly string[]>>>;
+  /**
+   * Player humanity (docs/handoff/player-humanity.md): per-player, per-agent human tendencies —
+   * agent mastery degrades ability-cast quality (misplaced / late / forgotten casts, teammate
+   * flashes, missed lineups), shot reliance drives dry peeks, low composure adds pressure noise.
+   * Derived from committed data (agent pool, role, experience, attributes). Default false; with it
+   * off the match is byte-identical. Mastery effects need abilities on; dry-peek / pressure apply
+   * on the default path too.
+   */
+  readonly playerHumanity?: boolean;
+  /**
    * Utility-intel (docs/handoff/utility-intel.md): the IGL forms an explicit hypothesis from heard
    * skill sounds (identity-tiered), footsteps and sight, then steers the pre-plant attack call
    * toward the thin site it reads (fake the stacked one, hit the thin one, split on a mid read).
@@ -358,6 +411,8 @@ export interface RoundRecord {
    * it is what the navigation debug view draws.
    */
   readonly navTrace?: readonly NavTraceEvent[];
+  /** Drawn-weapon tally of the round (config.drawnWeapon): knife time, draws, contacts that owed equip time. */
+  readonly drawnWeapon?: NonNullable<import("@pv/round-simulator").RoundResult["drawnWeapon"]>;
   /** Report-only movement / crowd measurements of the round; present only when `collectStats` is on. */
   readonly stats?: RoundStats;
   /** Per-player gunfire tally (damage / headshots / shots) of the round; present only when `boxScore` is on. */
@@ -447,16 +502,17 @@ function toEconomyState(eco: TeamEconomy, side: Side, buy: BuyDecision): TeamEco
  * Defenders spawn on their anchors (a/b/mid); attackers use the default attacker spawn. Per-player
  * skills come from the team's real ratings. Abilities/ults are the next layer (Stage 2).
  */
-function makeRoster(side: Side, buy: BuyDecision, eco: TeamEconomy, skills: readonly ReturnType<typeof rosterSkills>[number][], withAbilities: boolean, defenderSpawns: readonly string[] = DEFENDER_SPAWNS, traits: readonly TacticalTraits[] = []): MatchRoundPlayer[] {
+function makeRoster(side: Side, buy: BuyDecision, eco: TeamEconomy, skills: readonly ReturnType<typeof rosterSkills>[number][], withAbilities: boolean, defenderSpawns: readonly string[] = DEFENDER_SPAWNS, traits: readonly TacticalTraits[] = [], compLoadouts: ReturnType<typeof loadoutsForComp> = COMP_LOADOUTS, humanity: readonly PlayerHumanity[] = []): MatchRoundPlayer[] {
   const prefix = side === "attack" ? "atk" : "def";
   return Array.from({ length: 5 }, (_, i): MatchRoundPlayer => {
-    const comp = COMP_LOADOUTS[i]!;
+    const comp = compLoadouts[i]!;
     const pb = buy.players[i]!;
     return {
       id: `${prefix}${i + 1}`,
       agentId: comp.agent,
       skills: skills[i],
       ...(traits[i] ? { traits: traits[i] } : {}),
+      ...(humanity[i] ? { humanity: humanity[i] } : {}),
       ...(side === "defense" ? { spawnZoneId: defenderSpawns[i] ?? DEFENDER_SPAWNS[i] } : {}),
       loadout: {
         weaponId: pb.weapon,
@@ -533,6 +589,8 @@ export class MatchEngine {
   private readonly maxRounds: number;
   private readonly skillsBySlot: Record<TeamSlot, ReturnType<typeof rosterSkills>>;
   private readonly traitsBySlot: Record<TeamSlot, TacticalTraits[]>;
+  /** Per-player humanity (empty unless config.playerHumanity). Assigned agents are the comp slots. */
+  private readonly humanityBySlot: Record<TeamSlot, PlayerHumanity[]>;
   private readonly profilesBySlot: Record<TeamSlot, RosterProfile[]>;
   /** Per-player information attributes (comms / awareness / composure / call quality). */
   private readonly infoBySlot: Record<TeamSlot, ReturnType<typeof rosterInfoProfiles>>;
@@ -549,6 +607,10 @@ export class MatchEngine {
   private readonly abilities: ReturnType<typeof loadAbilityCatalog>;
   private readonly policies: ReturnType<typeof makeSimPolicies>;
   private readonly matchId: string;
+  /** Per-slot comp loadout (agents + abilities): the team's `comps` entry, else the fixed comp. */
+  private readonly compLoadoutsBySlot: Record<TeamSlot, ReturnType<typeof loadoutsForComp>>;
+  /** Per-slot attack comp utility → plan weights (compTactics only; null = off, no tilt). */
+  private readonly utilityWeightsBySlot: Record<TeamSlot, { readonly mid: number; readonly fake: number }> | null;
 
   private readonly economy: Record<TeamSlot, TeamEconomy> = { A: newTeamEconomy(), B: newTeamEconomy() };
   private readonly score: Record<TeamSlot, number> = { A: 0, B: 0 };
@@ -567,11 +629,31 @@ export class MatchEngine {
     this.spatial = loadSpatial(geometryOf(config));
     this.sq = makeSpatialQuery(this.spatial);
     this.tactics = loadTactics(geometryOf(config), this.spatial);
+    // compTactics (default off): tilt the attack's full-buy site choice by the map's cited plant-site
+    // prior. Off → no siteBias on the tactics, so the IGL keeps its flat per-site choice (unchanged).
+    if (config.compTactics === true) {
+      const siteBias = mapSiteBias(config.map, this.tactics.sites.map((s) => s.site));
+      if (siteBias) this.tactics = { ...this.tactics, siteBias };
+    }
+    // Per-team comp (default ASCENT_COMP → byte-identical). compTactics also derives each team's
+    // attack plan weights from its comp utility budget (ability-effects); off → no weights, no tilt.
+    this.compLoadoutsBySlot = {
+      A: config.comps?.A ? loadoutsForComp(config.comps.A) : COMP_LOADOUTS,
+      B: config.comps?.B ? loadoutsForComp(config.comps.B) : COMP_LOADOUTS,
+    };
+    this.utilityWeightsBySlot = config.compTactics === true
+      ? { A: attackPlanWeights(compUtilityBudget(this.compLoadoutsBySlot.A.map((c) => c.agent), effectFamiliesOf)),
+          B: attackPlanWeights(compUtilityBudget(this.compLoadoutsBySlot.B.map((c) => c.agent), effectFamiliesOf)) }
+      : null;
     this.orbs = loadUltOrbs(geometryOf(config));
     this.maxRounds = config.maxRounds ?? 60;
     const ro = config.rosters ?? {};
     this.skillsBySlot = { A: rosterSkills(config.teamA.id, 5, ro.A), B: rosterSkills(config.teamB.id, 5, ro.B) };
     this.traitsBySlot = { A: rosterTraits(config.teamA.id, 5, ro.A), B: rosterTraits(config.teamB.id, 5, ro.B) };
+    const compAgents = COMP_LOADOUTS.map((c) => c.agent);
+    this.humanityBySlot = config.playerHumanity === true
+      ? { A: rosterHumanity(config.teamA.id, 5, compAgents, ro.A), B: rosterHumanity(config.teamB.id, 5, compAgents, ro.B) }
+      : { A: [], B: [] };
     this.profilesBySlot = { A: rosterProfiles(config.teamA.id, 5, ro.A), B: rosterProfiles(config.teamB.id, 5, ro.B) };
     this.infoBySlot = { A: rosterInfoProfiles(config.teamA.id, 5, ro.A), B: rosterInfoProfiles(config.teamB.id, 5, ro.B) };
     this.consistencyBySlot = { A: rosterConsistency(config.teamA.id, 5, ro.A), B: rosterConsistency(config.teamB.id, 5, ro.B) };
@@ -607,7 +689,7 @@ export class MatchEngine {
     this.opponentModels = { A: new OpponentModel(recognition("A")), B: new OpponentModel(recognition("B")) };
     this.throwFloorsBySlot = { A: this.throwFloors(config.teamA.id, ro.A), B: this.throwFloors(config.teamB.id, ro.B) };
     const econPlayers = (slot: TeamSlot): PlayerContext[] => this.skillsBySlot[slot].map((sk, i) => ({
-      agent: COMP_LOADOUTS[i]!.agent,
+      agent: this.compLoadoutsBySlot[slot][i]!.agent,
       priority: (sk.aim + sk.reaction + sk.firstBulletAccuracy + sk.crosshairPlacement) / 4,
     }));
     const econTraits = (slot: TeamSlot): TeamDecisionTraits => {
@@ -748,12 +830,18 @@ export class MatchEngine {
   private formSkills(slot: TeamSlot, roundSeed: number, pressure: boolean): ReturnType<typeof rosterSkills> {
     return this.skillsBySlot[slot].map((sk, i) => {
       const rng = mulberry32(deriveSeed(roundSeed, `form:${slot}:${i}`));
+      // [humanity] "압박 속 실수": only on PRESSURE rounds, a low-composure player's effective clutch
+      // is pulled down so the existing form nerve hits them harder. Normal rounds are untouched
+      // (no broad variance change). No-op unless humanity is on.
+      const h = this.humanityBySlot[slot][i];
+      const baseClutch = this.traitsFor(slot)[i]?.clutch ?? 0.6; // [manager] round traits
+      const clutch = h ? Math.max(0, baseClutch - pressureClutchPenalty(h)) : baseClutch;
       return applyRoundForm(
         sk,
         this.consistencyBySlot[slot][i] ?? 0.6,
         rng(),
         rng(),
-        pressure ? { clutch: this.traitsFor(slot)[i]?.clutch ?? 0.6 } : undefined, // [manager] round traits
+        pressure ? { clutch } : undefined,
         this.formSigmaFor(slot), // [series] was this.formSigmaMax — identical when no teamInputs
       );
     });
@@ -775,9 +863,18 @@ export class MatchEngine {
   }
 
   private profileMap(slot: TeamSlot, prefix: "atk" | "def"): ReadonlyMap<string, PlayerProfile> {
+    const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
     return new Map(this.profilesBySlot[slot].map((pr, i) => {
       const id = `${prefix}${i + 1}`;
-      return [id, { playerId: id as PlayerProfile["playerId"], ...pr }];
+      // [humanity] Shot reliance is a personality shift (more aggression, less discipline) applied
+      // to the profile the policy already reads, so dry peeks / broken setups emerge wherever the
+      // engine weighs aggression (throws, peek-vs-hold, IGL order). ONLY with abilities on: "유틸 대신
+      // 총" needs utility to exist, and measurement showed the always-on shift slightly degraded
+      // big-map attack with no measurable dry-peek benefit on shrunk pro data (docs §5). No-op unless
+      // humanity is on.
+      const h = this.abilitiesOn ? this.humanityBySlot[slot][i] : undefined;
+      const shifted = h ? (() => { const s = shotProfileShift(h); return { ...pr, aggression: clamp01(pr.aggression + s.aggression), discipline: clamp01(pr.discipline + s.discipline) }; })() : pr;
+      return [id, { playerId: id as PlayerProfile["playerId"], ...shifted }];
     }));
   }
 
@@ -885,7 +982,7 @@ export class MatchEngine {
       teamId: this.teamRef(attacker).id,
       // Pre-buy bank (what the team could field this round), not the leftover after buying.
       economy: toEconomyState(preBuy[attacker], "attack", buys[attacker]),
-      players: makeRoster("attack", buys[attacker], preBuy[attacker], this.formSkills(attacker, seed, pressure), this.abilitiesOn, undefined, this.traitsFor(attacker)), // [manager] round traits
+      players: makeRoster("attack", buys[attacker], preBuy[attacker], this.formSkills(attacker, seed, pressure), this.abilitiesOn, undefined, this.traitsFor(attacker), this.compLoadoutsBySlot[attacker], this.humanityBySlot[attacker]), // [manager] round traits
     };
     // Where the five defenders start: the map's derived starts (on Ascent: its two sites twice and
     // mid courtyard), with abilities on or off — abilities change what players can do, not where the
@@ -894,6 +991,9 @@ export class MatchEngine {
     const midPlans = { attack: this.midPlanFor(attacker, "attack"), defense: this.midPlanFor(defender, "defense") };
     this.policies.attack.setMidPlan(midPlans.attack);
     this.policies.defense.setMidPlan(midPlans.defense);
+    // compTactics: the attacking team's comp utility budget tilts its mid/split and fake weights.
+    // Off → utilityWeightsBySlot is null and the attack policy is never given weights (no tilt).
+    if (this.utilityWeightsBySlot) this.policies.attack.setUtilityWeights(this.utilityWeightsBySlot[attacker]);
     const defenseEco = !pistol && buys[defender].tier === "eco";
     let defSpawns = this.defenderStarts(defender, midPlans.defense, defenseEco);
     // Forward holds: swap a principled subset of the site-stacked starts for forward angles
@@ -909,7 +1009,7 @@ export class MatchEngine {
     const defenders: MatchRoundTeam = {
       teamId: this.teamRef(defender).id,
       economy: toEconomyState(preBuy[defender], "defense", buys[defender]),
-      players: makeRoster("defense", buys[defender], preBuy[defender], this.formSkills(defender, seed, pressure), this.abilitiesOn, defSpawns, this.traitsFor(defender)), // [manager] round traits
+      players: makeRoster("defense", buys[defender], preBuy[defender], this.formSkills(defender, seed, pressure), this.abilitiesOn, defSpawns, this.traitsFor(defender), this.compLoadoutsBySlot[defender], this.humanityBySlot[defender]), // [manager] round traits
     };
     const out = runMatchRound({
       spatial: this.spatial,
@@ -925,7 +1025,7 @@ export class MatchEngine {
       mapId: config.map,
       matchId: this.matchId,
       roundId: `r${roundNumber}`,
-      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.utilityIntel ? { utilityIntel: true } : {}), ...(config.collectStats ? { collectStats: true } : {}), ...(config.boxScore ? { collectBoxScore: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.wallSight ? { wallSight: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), ...(config.mapAwareRetake ? { mapAwareRetake: true } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...this.simTuning },
+      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.utilityIntel ? { utilityIntel: true } : {}), ...(config.collectStats ? { collectStats: true } : {}), ...(config.boxScore ? { collectBoxScore: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.wallSight ? { wallSight: true } : {}), ...(config.attackPreaim ? { attackPreaim: true } : {}), ...(config.entryTrade ? { entryTrade: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), ...(config.mapAwareRetake ? { mapAwareRetake: true } : {}), ...(config.drawnWeapon ? { drawnWeapon: config.drawnWeapon } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...(config.playerHumanity ? { playerHumanity: true } : {}), ...this.simTuning },
     });
     // Clear orders so they do not leak into the next round (the session re-sets them each round).
     this.policies.attack.setOrder(null);
@@ -972,7 +1072,7 @@ export class MatchEngine {
         won: winner === slot,
         planted,
         attacking: slot === attacker,
-        ultCosts: COMP_LOADOUTS.map((c) => ultCost(c.agent)),
+        ultCosts: this.compLoadoutsBySlot[slot].map((c) => ultCost(c.agent)),
         players: buys[slot].players.map((_, i) => {
           const id = simId(slot, i);
           const o = outcomeById.get(id);
@@ -1027,6 +1127,7 @@ export class MatchEngine {
       }),
       ...(result.navTrace ? { navTrace: result.navTrace } : {}),
       ...(result.stats ? { stats: result.stats } : {}),
+      ...(result.drawnWeapon ? { drawnWeapon: result.drawnWeapon } : {}),
       ...(result.combat ? { combat: result.combat } : {}),
       ...(config.traceEngagements && result.engagementTrace ? { engagements: result.engagementTrace } : {}),
       ...(result.plant ? { plant: result.plant } : {}),

@@ -51,6 +51,10 @@ export interface CamStageOptions {
 
 /** Upper bound on 3D wall renders per second: the display's own rate up to a 144 Hz panel. */
 export const CAMS_FPS = 144;
+/** Hard ceiling on wall redraws per second (the display may refresh faster). */
+const CAMS_MAX_FPS = 60;
+/** Small monitors redrawn per frame besides the biggest one (they take turns). */
+const SMALL_PER_FRAME = 2;
 
 /** The slice of the graphics-quality config the 3D wall reads. */
 export interface CamRenderConfig {
@@ -94,6 +98,15 @@ export interface CamPerf {
 }
 
 const BG = 0x0b131b;
+
+/** Beyond this the in-game map's small props are not drawn (ingame-map3d.ts tags them userData.detail). */
+const DETAIL_DRAW_M = 28;
+const _cullV = new THREE.Vector3();
+/** Hide the in-game map's small props far from `eye` — kept here so the 3D chunk need not pull in the
+ *  in-game loader (and its texture transcoder) just to cull. */
+function cullDetail(root: THREE.Object3D, eye: THREE.Vector3): void {
+  for (const d of root.userData.details as { mesh: THREE.Mesh; sphere: THREE.Sphere }[]) d.mesh.visible = _cullV.copy(d.sphere.center).distanceTo(eye) - d.sphere.radius < DETAIL_DRAW_M;
+}
 
 function textSprite(text: string, color: string, px = 44): THREE.Sprite {
   const canvas = document.createElement('canvas');
@@ -228,7 +241,8 @@ class Figure {
     if (text === this.labelText) return;
     if (this.label) { this.group.remove(this.label); (this.label.material.map as THREE.Texture).dispose(); this.label.material.dispose(); }
     this.label = textSprite(text.toUpperCase(), `#${this.color.toString(16).padStart(6, '0')}`);
-    this.label.position.y = this.enemy ? 2.75 : 2.1;
+    this.label.scale.multiplyScalar(0.42); // a small name line over the head, as in game — not a billboard
+    this.label.position.y = this.enemy ? 2.25 : 2.05;
     if (this.enemy) { this.label.material.depthTest = false; this.label.renderOrder = 11; }
     this.group.add(this.label);
     this.labelText = text;
@@ -329,6 +343,8 @@ export class CamStage3D {
   /** Pre-loaded pack ability/skill props by slot key ("smoke" or "jett:smoke"); cloned per use in-match. */
   private readonly packProps = new Map<string, PackProp>();
   private packToken = 0; // bumped on each setModelPack so stale async loads are ignored
+  private lastLayout = '';
+  private rr = 0;
   readonly perf: CamPerf = { lastMs: 0, avgMs: 0, maxMs: 0, renders: 0, triangles: 0, calls: 0, map: 'blockout', views: 0 };
 
   constructor(private readonly nav: NavModel, blockout: Blockout, private readonly cfg: CamRenderConfig = DEFAULT_CAM_CONFIG, opts: CamStageOptions = {}) {
@@ -359,7 +375,8 @@ export class CamStage3D {
 
   init(mount: HTMLElement): void {
     this.host = mount;
-    const renderer = new THREE.WebGLRenderer({ antialias: this.cfg.antialias ?? this.cfg.shadows, alpha: true, powerPreference: 'high-performance' });
+    // preserveDrawingBuffer: a monitor that is not redrawn this frame keeps its last picture (see render)
+    const renderer = new THREE.WebGLRenderer({ antialias: this.cfg.antialias ?? this.cfg.shadows, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(this.cfg.dprMax, globalThis.devicePixelRatio || 1));
     renderer.setSize(Math.max(1, mount.clientWidth), Math.max(1, mount.clientHeight));
     renderer.autoClear = false;
@@ -807,6 +824,7 @@ export class CamStage3D {
       root.visible = true;
       if (this.renderer) await this.renderer.compileAsync(this.scene, this.camera).catch(() => { /* compile on first draw */ });
       this.mapGroup.visible = false;
+      this.labelGroup.visible = false;
       this.glb = root;
       this.groundCache.clear();
       this.perf.map = 'glb';
@@ -823,9 +841,20 @@ export class CamStage3D {
   setMapScene(root: THREE.Object3D): void {
     if (this.glb === root) return;
     if (this.glb) this.scene.remove(this.glb);
-    root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
-    this.lightForMap(root);
+    if (root.userData.ingame) {
+      // the in-game map carries the game's own baked light (ingame-map3d.ts): no tint, and it neither
+      // casts into nor receives the sun's shadow map — the scene lights still light the bodies
+      root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; } });
+      this.lightScene(root);
+      // the bake already holds the air and the distance: only a faint far haze, and open-aim's exposure
+      if (this.scene.fog instanceof THREE.Fog) { this.scene.fog.near = 110; this.scene.fog.far = 520; }
+      if (this.renderer) this.renderer.toneMappingExposure = 1.0;
+    } else {
+      root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+      this.lightForMap(root);
+    }
     this.mapGroup.visible = false;
+    this.labelGroup.visible = false; // callouts float over the blockout only; on a real map the OSD names the zone
     this.glb = root;
     this.scene.add(root);
     this.groundCache.clear();
@@ -901,7 +930,9 @@ export class CamStage3D {
     this.ray.set(new THREE.Vector3(s.x, s.y + 2.2, s.z), new THREE.Vector3(0, -1, 0));
     this.ray.far = 9;
     (this.ray as THREE.Raycaster & { firstHitOnly?: boolean }).firstHitOnly = true;
-    const y = this.ray.intersectObject(this.glb, true)[0]?.point.y ?? s.y;
+    // the in-game map is ray-cast through its walk mesh, never its two-million-triangle render mesh
+    const target = (this.glb.userData.collider as THREE.Object3D | null | undefined) ?? this.glb;
+    const y = this.ray.intersectObject(target, true)[0]?.point.y ?? s.y;
     this.groundCache.set(key, y);
     return y;
   }
@@ -925,14 +956,33 @@ export class CamStage3D {
     const now = performance.now();
     const sig = `${frame?.tMs ?? -1}|${views.map((v) => `${v.key}:${Math.round(v.x)},${Math.round(v.y)},${Math.round(v.w)},${Math.round(v.h)}:${v.followId}`).join('|')}|${this.perf.map}`;
     if (sig === this.lastSig) return true;
-    if (now - this.lastRender < 1000 / Math.max(1, this.cfg.fpsCap) - 1) return false;
+    // a broadcast wall: never more than 60 redraws a second, whatever the display's refresh
+    if (now - this.lastRender < 1000 / Math.min(CAMS_MAX_FPS, Math.max(1, this.cfg.fpsCap)) - 1) return false;
     this.lastRender = now; this.lastSig = sig;
 
     const hostH = host.clientHeight;
     renderer.info.reset();
-    renderer.setScissorTest(false);
-    renderer.setClearColor(0x000000, 0);
-    renderer.clear();
+    // Which monitors to draw this frame. The biggest (the focused one, or the first on an even wall)
+    // every frame; the small ones take turns, SMALL_PER_FRAME at a time, so each still moves at a
+    // fraction of the rate a viewer cannot tell apart on a thumbnail. The canvas keeps the others'
+    // last picture (preserveDrawingBuffer). A new layout or follow target redraws everything.
+    const layout = views.map((v) => `${v.key}:${Math.round(v.x)},${Math.round(v.y)},${Math.round(v.w)},${Math.round(v.h)}:${v.followId}`).join('|') + `|${this.perf.map}`;
+    const fullRedraw = layout !== this.lastLayout;
+    this.lastLayout = layout;
+    let drawSet: ReadonlySet<CamView>;
+    if (fullRedraw || views.length <= 1 + SMALL_PER_FRAME) {
+      renderer.setScissorTest(false);
+      renderer.setClearColor(0x000000, 0);
+      renderer.clear();
+      drawSet = new Set(views);
+    } else {
+      const big = views.reduce((a, b) => (b.w * b.h > a.w * a.h ? b : a));
+      const small = views.filter((v) => v !== big);
+      const pick = new Set<CamView>([big]);
+      for (let k = 0; k < SMALL_PER_FRAME; k++) pick.add(small[(this.rr + k) % small.length]!);
+      this.rr = (this.rr + SMALL_PER_FRAME) % small.length;
+      drawSet = pick;
+    }
     this.perf.views = 0;
     if (!frame) { this.sample(performance.now() - now, renderer); return true; }
 
@@ -1019,8 +1069,15 @@ export class CamStage3D {
 
     renderer.setScissorTest(true);
     for (const view of views) {
+      if (!drawSet.has(view)) continue;
       const me = frame.units.find((u) => u.id === view.followId);
-      if (!me || !me.pose.alive) continue; // dead: the monitor shows "signal lost" (DOM), nothing is rendered
+      if (!me || !me.pose.alive) { // dead: the monitor shows "signal lost" (DOM) — wipe its kept picture
+        const yy = hostH - (view.y + view.h);
+        renderer.setScissorTest(true);
+        renderer.setViewport(view.x, yy, view.w, view.h); renderer.setScissor(view.x, yy, view.w, view.h);
+        renderer.setClearColor(0x000000, 0); renderer.clear();
+        continue;
+      }
       const eye = firstPersonPose(me.pose.pos, this.heading.get(me.id, me.facingRad, t), this.groundY(me.pose.pos));
       for (const [id, fig] of allyBy) {
         const u = frame.units.find((x) => x.id === id)!;
@@ -1061,6 +1118,7 @@ export class CamStage3D {
       renderer.setScissor(view.x, y, view.w, view.h);
       renderer.setClearColor(this.clear, 1);
       renderer.clear();
+      if (this.glb?.userData.details) cullDetail(this.glb, this.camera.position);
       renderer.render(this.scene, this.camera);
       // first-person view model on top (own depth range) — the followed player's agent's pack arms
       // when the pack has them for that agent, else our procedural arms.

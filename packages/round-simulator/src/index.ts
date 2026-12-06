@@ -21,6 +21,8 @@ export type {
   LoadoutAbilitySlot,
   PlayerRoundOutcome,
 } from "./match-round.js";
+export { DrawnWeapons, DEFAULT_DRAWN_WEAPON, firstSightMs, perceivedContactMs, knifeWorthIt, hashUnit } from "./drawn-weapon.js";
+export type { DrawnWeaponParams, DrawnDecisionInput } from "./drawn-weapon.js";
 export { ScriptedPolicy } from "./policy.js";
 export type { ScriptedPolicyOptions } from "./policy.js";
 export { buildPolicyView, SpatialQueryAdapter, SeededRandomSource, toPerceptionSnapshot } from "./view.js";

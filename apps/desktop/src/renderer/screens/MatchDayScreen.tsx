@@ -115,11 +115,16 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
     // per-agent smokes/walls/mollies. Off by default, so a normal match keeps the engine's default config.
     let demoAbilities = false;
     try { demoAbilities = localStorage.getItem('pv-demo-abilities') === '1'; } catch { /* no storage */ }
+    // engine flag toggle (localStorage 'pv-drawn-weapon'): knife / gun in hand decides run speed. Off by
+    // default until it clears the balance gate, so a normal match keeps the engine's default config.
+    let drawnWeapon = false;
+    try { drawnWeapon = localStorage.getItem('pv-drawn-weapon') === '1'; } catch { /* no storage */ }
     const o: MatchOptions = {
       ...(opponentMemory ? {} : { opponentMemory: false }),
       ...(mgrExperimental ? { moodEffects: true, aiManager: true, timeoutsPerHalf: 1 } : {}),
       ...(Object.keys(teams).length > 0 ? { minThrowRates: { teams } } : {}),
       ...(demoAbilities ? { enableAbilities: true } : {}),
+      ...(drawnWeapon ? { drawnWeapon: true } : {}),
     };
     return Object.keys(o).length > 0 ? o : undefined;
   };
