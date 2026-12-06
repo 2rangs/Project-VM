@@ -99,7 +99,7 @@ export function generatePlayer(req: PlayerGenRequest): WorldPlayer {
   // recipe (weaponPreference: a choice, not a rating) stays null.
   for (const [k, reason] of Object.entries(UNRATED_KEYS)) {
     const e = cal.estimateScale ? estimateAttribute({ playerId: req.id, role, attributes, hasRatings: true }, k, cal.estimateScale) : null;
-    attributes[k] = e ? { value: e.value, uncertainty: Math.max(u0, e.uncertainty), nMaps: 0 } : { value: null, reason };
+    attributes[k] = e ? { value: e.value, uncertainty: Math.max(u0, e.uncertainty), nMaps: 0, estimated: true, raw: null } : { value: null, reason };
   }
 
   const poolSize = 1 + Math.floor(rng() * m.prospectPoolMax);

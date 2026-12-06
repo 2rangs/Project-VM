@@ -8,7 +8,7 @@
  *   round-simulator's per-side skill, so stronger rosters shoot better — a real-data signal
  *   without touching PV-4's SimState (per-player skills are a later, finer pass).
  */
-import { getTeam, getPlayer, listSimulatableTeams, type Player } from "@pv/game-data";
+import { getTeam, getPlayer, listSimulatableTeams, engineAttrValue, type Player } from "@pv/game-data";
 import { AVERAGE_SKILLS, type CombatSkills } from "@pv/combat-engine";
 import { AVERAGE_TRAITS, type TacticalTraits } from "@pv/round-simulator";
 import { NEUTRAL_PROFILE, type PlayerProfile } from "@pv/shared-types";
@@ -52,9 +52,8 @@ export function isKnownTeam(id: string): boolean {
 }
 
 function attrValue(attrs: unknown, key: string): number | null {
-  const a = attrs as Record<string, unknown> | null;
-  const slot = a?.[key] as { value?: number } | undefined;
-  return typeof slot?.value === "number" ? slot.value : null;
+  // Estimated slots are read only with the engine-estimates flag on (game-data estimates.ts).
+  return engineAttrValue((attrs as Record<string, unknown> | null)?.[key]);
 }
 
 function skillsFromAttributes(attrs: unknown, hasRatings: boolean): CombatSkills {

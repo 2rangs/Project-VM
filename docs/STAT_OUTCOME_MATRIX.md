@@ -617,3 +617,15 @@ gameSense = mean(impact, mapAwareness); discipline = teamworkDiscipline; awarene
 communication = communication; clutch everywhere it was read (decisionMaking, callQuality, composure, pressure form,
 clutch reaction). Still to wire (ENG-3 part 2): positioning → cover term, lurking → lurker choice/timing,
 anchoring → hold persistence, utilityUsage → utility timing/effect, agentMastery → ability efficiency.
+
+**Engine flag (2026-12-04).** The match engine reads estimated values only with `PV_ENGINE_ESTIMATES=1`
+(`setEngineEstimates(true)`); default OFF, where each estimated slot's `raw` (null / old flat 0.6) is read and sims are
+byte-identical to the raw dataset. The UI and career always show the full estimated set. Gate, 160 matches:
+
+| seeds | engine estimates OFF | ON |
+|---|---|---|
+| 1–160 | 14/15 (semi-vs-eco 0.981; defuse 0.196) | 14/15 (defuse 0.208) |
+| 161–320 | 13/15 (eco-vs-full 0.098, semi-vs-eco 0.990) | 13/15 (defuse 0.200, semi-vs-eco 0.980) |
+
+ON trades the semi-vs-eco/eco-vs-full failures for a defuse-share failure (+0.012), so it stays off until
+the defuse-share recalibration.
