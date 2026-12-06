@@ -379,7 +379,7 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
       }
       const rects = lc.rects;
       const sig = `${tMs}|${L.version}|${mapOk}|${layoutNonce.current}`;
-      if (sig === lastSig && lastDone) return; // paused and nothing moved: keep the last picture
+      if (sig === lastSig && lastDone && !camStageRef.current?.animating) return; // (dev overlays animate while paused) // paused and nothing moved: keep the last picture
       // 2. the frame (team knowledge at this instant), computed once for both stages
       const frameNow = L.replay && L.tl.rounds.length > 0 ? computeFrame(L.replay, L.tl, nav, L.viewTeam, tMs) : null;
       const views: StageView[] = [];

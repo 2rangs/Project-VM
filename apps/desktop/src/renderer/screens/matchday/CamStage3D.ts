@@ -972,7 +972,7 @@ export class CamStage3D {
     }
     this.blank = false;
     const now = performance.now();
-    const sig = `${frame?.tMs ?? -1}|${this.debugBlind || this.debugRevealUntil > now ? Math.round(now / 16) : ''}|${views.map((v) => `${v.key}:${Math.round(v.x)},${Math.round(v.y)},${Math.round(v.w)},${Math.round(v.h)}:${v.followId}`).join('|')}|${this.perf.map}`;
+    const sig = `${frame?.tMs ?? -1}|${this.animating ? Math.round(now / 16) : ''}|${views.map((v) => `${v.key}:${Math.round(v.x)},${Math.round(v.y)},${Math.round(v.w)},${Math.round(v.h)}:${v.followId}`).join('|')}|${this.perf.map}`;
     if (sig === this.lastSig) return true;
     // a broadcast wall: never more than 60 redraws a second, whatever the display's refresh
     if (now - this.lastRender < 1000 / Math.min(CAMS_MAX_FPS, Math.max(1, this.cfg.fpsCap)) - 1) return false;
@@ -1384,6 +1384,8 @@ export class CamStage3D {
    * Sage / Phoenix wall, mollies, a recon bolt, a flash) in front of the focused monitor's player, so
    * the look can be checked without waiting for a match to throw them. Cleared by `debugShowcase(0)`.
    */
+  /** True while a dev overlay (flash, reveal, showcase) animates on its own clock: redraw even when paused. */
+  get animating(): boolean { return !!this.debugBlind || this.debugRevealUntil > performance.now() || this.showcaseReq; }
   debugShowcase(on = true): void { this.showcaseReq = on; this.lastSig = ''; }
   private showcaseReq = false;
   private showcase: { fx: AbilityFx[]; start: number } | null = null;

@@ -56,7 +56,7 @@ async function main() {
     await enter();
     await page.selectOption('[data-testid="map-select"]', 'ascent').catch(() => {});
     await page.getByTestId('run-match').click();
-    await page.waitForSelector('.rv-src-simulated', { timeout: 240000 });
+    await page.waitForSelector('.rv-src-simulated', { timeout: 900000 });
     await page.waitForSelector('[data-testid="tactical-map"]', { timeout: 20000 });
     await page.getByTestId('round-chip-5').click().catch(() => {});
     await page.waitForTimeout(500);
