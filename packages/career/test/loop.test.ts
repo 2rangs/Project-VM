@@ -158,7 +158,10 @@ describe("off-season chapter", () => {
     expect(c.season.fixtures.some((f) => f.result && (f.home === c.userTeamId || f.away === c.userTeamId))).toBe(false);
     const sharp = Object.values(c.stats).filter((l) => (l.sharpness ?? 0) > 0.6);
     expect(sharp.length, JSON.stringify(c.stats)).toBeGreaterThanOrEqual(5);
-    expect(Object.values(c.stats).every((l) => l.maps === 0)).toBe(true);
+    // Our players have no maps on their lines (the AI's kickoff matches before ours do count for theirs).
+    const ours = [...c.world.teams[c.userTeamId]!.roster, ...c.world.teams[c.userTeamId]!.academy];
+    expect(ours.every((id) => (c.stats[id]?.maps ?? 0) === 0)).toBe(true);
+    expect(c.inbox.filter((m) => m.key === "loop.scrim")).toHaveLength(3);
   });
 });
 
