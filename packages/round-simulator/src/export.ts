@@ -43,7 +43,7 @@ export function toSimGameEvents(result: RoundResult, opts: { includeMoves?: bool
         out.push({ ...base(e.tick, e.elapsedMs), kind: "kill", victim: e.target, killer: e.actor ?? null, assists: [], cause: "weapon", weaponId: null });
         break;
       case "abilityUsed":
-        out.push({ ...base(e.tick, e.elapsedMs), kind: "abilityUse", playerId: e.actor, abilityId: e.detail ?? null, at: null });
+        out.push({ ...base(e.tick, e.elapsedMs), kind: "abilityUse", playerId: e.actor, abilityId: e.detail ?? null, at: e.position ?? null, ...(e.blinded ? { blinded: [...e.blinded], blindMs: e.blindMs } : {}), ...(e.revealed ? { revealed: [...e.revealed], ...(e.revealMs ? { revealMs: e.revealMs } : {}) } : {}) });
         break;
       case "planted":
         // where the spike went down and which candidate spot it is (plant-spot.ts; RoundResult.plant)

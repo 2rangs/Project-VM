@@ -748,7 +748,7 @@ export class RoundSimulator {
         // Cast occupation: weapon-unready for the ability's windup (equip/throw), catalog or default.
         // Humanity: a fumbled cast adds to the windup (longer weapon-down, more exposed mid-cast).
         castBusyUntil.set(p.id, state.elapsedMs + (spec.windupMs ?? DEFAULT_CAST_WINDUP_MS) + (hum ? castWindupPenaltyMs(hum) : 0));
-        push({ kind: "abilityUsed", tick: state.tick, elapsedMs: state.elapsedMs, actor: p.id, detail: abilityId });
+        push({ kind: "abilityUsed", tick: state.tick, elapsedMs: state.elapsedMs, actor: p.id, detail: abilityId, ...(this.cfg.abilityLanding ? { position: { ...origin }, ...(isFlash && (spec.flashDurationMs ?? 0) > 0 && affectedPlayerIds?.length ? { blinded: [...affectedPlayerIds].sort(), blindMs: spec.flashDurationMs! } : {}), ...(snapshotEnemies?.length ? { revealed: snapshotEnemies.map((e) => e.enemyId).sort(), ...(spec.revealDurationMs ? { revealMs: spec.revealDurationMs } : {}) } : {}) } : {}) });
         trace({ playerId: p.id, phase: "ability", abilityId, result: "used" });
         // movement effect (Jett dash, Omen Shrouded Step): instantly displace the caster to the
         // commanded target zone when it is within the ability's range. Cancels any current path.
