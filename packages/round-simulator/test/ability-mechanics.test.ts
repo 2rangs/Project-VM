@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { AbilityEngine, abilitySpecFromCatalog, type AbilityMechanicsTable, type Lineup } from "@pv/ability-engine";
 import { AbilityMechanicsRuntime, RoundSimulator, type MechanicsHooks } from "../src/index.js";
 import type { SimPlayer, SimState, UtilityAttributes } from "../src/types.js";
+import { toSimGameEvents } from "../src/export.js";
 import { catalog, player, scene, scripted, spatial, weapons, RECON, charges } from "./fixtures/ability-scenes.js";
 
 // ── a flat test world: zones are x-bands 1000 uu wide, sight is a predicate the test sets ──
@@ -185,13 +186,23 @@ describe("in the round simulator", () => {
       config: { seed: 5, roundTimeMs: 6000, ...(mech ? { abilityMechanics: { destroyRatePerSec: 0 } } : {}) },
     }).runRound(st);
   }
-  it("mechanics off: one cast event, no device events; on: pulses and a reveal summary", () => {
+  it("mechanics off: no ability events at all (result unchanged); on: cast with landing, pulses, a reveal summary", () => {
     const off = round(false);
-    expect(off.abilityEvents?.map((e) => e.kind)).toEqual(["cast"]);
-    expect(off.abilityEvents?.[0]?.landing).toBeDefined();
+    expect(off.abilityEvents).toBeUndefined();
     expect(off.abilityMechanics).toBeUndefined();
     const on = round(true);
+    expect(on.abilityEvents?.[0]?.kind).toBe("cast");
+    expect(on.abilityEvents?.[0]?.landing).toBeDefined();
     expect(on.abilityEvents?.filter((e) => e.kind === "pulse").length).toBeGreaterThanOrEqual(1);
     expect(on.abilityMechanics).toBeDefined();
+  });
+  it("export: the replay abilityUse carries the landing and the device timeline (visuals' field names); off → unchanged", () => {
+    const use = (mech: boolean) => toSimGameEvents(round(mech)).find((e) => e.kind === "abilityUse")!;
+    expect(use(false).at).toBeNull();
+    expect(use(false).abilityTimeline).toBeUndefined();
+    const on = use(true);
+    expect(on.at).not.toBeNull();
+    expect(Array.isArray(on.abilityTimeline)).toBe(true);
+    if (on.revealed) expect(on.revealMs).toBe(750);
   });
 });

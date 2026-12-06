@@ -13,6 +13,8 @@ import type {
   PlayerTrack, Replay, ReplayEvent, ReplayPlayer, TrackKeyframe, Vec3, PerceptionTrack,
 } from './types.ts';
 
+/** abilityUse fields passed through to abilitySpawn.data (ability mechanics; absent by default). */
+const ABILITY_DETAIL_KEYS = ['instanceId', 'wall', 'wallHeightUnits', 'wallThicknessUnits', 'durationMs', 'radiusUnits', 'revealed', 'revealMs', 'blinded', 'blindMs', 'lineup', 'abilityTimeline'] as const;
 export interface SimEventBase { seq: number; tick: number; timeMs: number; kind: string }
 export interface SimMoveEvent extends SimEventBase { kind: 'move'; playerId: string; from: Vec3; to: Vec3 }
 export interface SimKillEvent extends SimEventBase { kind: 'kill'; victim: string; killer: string | null; cause?: string; weaponId?: string | null }
@@ -98,6 +100,12 @@ export function fromSimEventLog(events: readonly SimEvent[], meta: ConvertSimMet
         const a = e as unknown as SimAbilityEvent;
         if (a.playerId) seenPlayers.add(a.playerId);
         outEvents.push({ tMs: e.timeMs, roundNum: curRound, kind: 'abilitySpawn', actorId: a.playerId, pos: a.at, data: { abilityId: a.abilityId } });
+        // ability mechanics detail (round-simulator export enrichAbilityUses; docs/handoff/ability-mechanics.md §3)
+        {
+          const x = e as unknown as Record<string, unknown>;
+          const d = outEvents[outEvents.length - 1]!.data as Record<string, unknown>;
+          for (const k of ABILITY_DETAIL_KEYS) if (x[k] !== undefined) d[k] = x[k];
+        }
         break;
       }
       default: {

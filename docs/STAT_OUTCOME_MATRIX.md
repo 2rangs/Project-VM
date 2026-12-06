@@ -608,3 +608,30 @@ B(수비 2) 1v2 0.05 · 2v2 0.46 · 3v2 0.74 · 4v2 0.90 · 5v2 1.00. 페이크�
 - **연막은 벽이 아니다** — 통과할 수 있어야 하고, 플래시류 없이 뚫으면 도박(정보 없는 진입과 같은
   불리함)이어야 한다. 현재는 시야 차단만 모델링되어 있다.
 - 20경기 표본에서는 피스톨 라운드가 40개뿐이라 피스톨 지표가 흔들린다(0.425). 판정은 160경기 기준.
+
+## 8. 스킬 메커닉 (ability mechanics — `MatchConfig.abilityMechanics`, 기본 OFF)
+
+입력 속성(선수별, `match-runner/teams.ts rosterUtility`): `agentMastery`(배정 요원 숙련 — player-humanity 사전값), `utilityUsage`(없으면 `impact`), `communication`(없으면 `trading`), `awareness`(`mapAwareness`, 없으면 `impact`). 미평가 0.6. 공식: `packages/ability-engine/src/mechanics.ts`, 런타임: `packages/round-simulator/src/ability-mechanics.ts`. 튜너블은 모두 `MatchConfig.tuning.abilityMechanics`(= `AbilityMechanicsTuning`, 기본값 괄호).
+
+| 이름 | 공식 | 속성 → 결과 | 튜너블 |
+|---|---|---|---|
+| `utilitySkill` | s = w·agentMastery + (1−w)·utilityUsage | 이 요원으로 유틸을 얼마나 잘 쓰나 | `masteryWeight` (0.5) |
+| `lineupKnownProbability` (Rasch 1PL) | P = 1 / (1 + exp(−(s − b)/τ)) | 라이브러리 라인업을 아는가 (해시 추첨) | `lineupDifficulty` {easy .30, medium .45, hard .60}, `lineupRaschScale` τ (0.08) |
+| `throwDispersionUnits` (Fitts 형태) | 알면 σ = σK(1−s); 즉흥 σ = (σ0 + σ1·d/1000)(1.5−s); 맵 지정형 × k | 착지 오차 σ (2-D 정규, 오차 거리는 Rayleigh, 평균 σ√(π/2)) | `knownSigmaUnits` σK (60), `improvSigmaBaseUnits` σ0 (90), `improvSigmaPerKUnits` σ1 (50), `mapPlacedSigmaScale` k (0.35) |
+| 라인업 선택 `pickLineup` | 같은 스킬·사이드·목표 존(또는 covers); 순위: 목적 → 정확한 존 → 서는 존 안 → 거리; 서는 곳까지 ≤ reach 이면 사용; post-plant-deny 는 설치 후·스파이크 ≤ match 일 때만 | 강한 선수 = 알려진 라인업으로 정확, 약한 선수 = 즉흥 + 큰 오차 | `lineupStandReachUnits` (900), `lineupSpikeMatchUnits` (350) |
+| `deviceDestroyChance` (상수 위험률) | λ = rate·(0.5+gameSense)/1.1 /s × 강도, P = 1 − e^(−λΔt); 강도 = min(1.5, √(20/hp)) | 시야가 있는 적이 장치를 쏴서 부숨(리콘 다트·드론·개·칼) | `destroyRatePerSec` (0.5), `destroyRangeUnits` (3000) |
+| 정보 전달 (개인 → 팀) | 공개자: 즉시. 팀: t = callReactionMs + speechMs("sighting") (decision-engine 정보 레이어, `communication`). 외곽선(리콘·하운트) 은 min(콜, `outlineNoticeMs`·(1.6 − 최고 아군 awareness)) | 소통이 좋을수록 장치 정보가 팀에 빨리 감 | `outlineNoticeMs` (900) |
+| 잘못된 콜 | P(wrong) = `callErrorChance(prof).wrong` → 인접 존으로 전달 (외곽선은 오류 없음) | 소통이 나쁘면 위치가 틀림 | (정보 레이어 튜닝) |
+| 클리어 콜 | 아무도 안 잡힌 펄스 → "clear" (speechMs("clear") 후), 그 존의 오래된 팀 정보 삭제 | 다트 시야 밖에 숨은 적이 있으면 **거짓 정보** | — |
+| 부분 정보 (KAY/O 칼) | 반경 안 적 전원 억제(벽 무시), 팀에는 "칼 위치에 있음" (`feedback` 채널, 신뢰도 0.5) | 누가 있는지는 알지만 정확한 위치는 모름 | — |
+| 신뢰도 | outline 1.0 · deviceSight 0.85 · feedback 0.5, 기억 15 s | 의사결정 `infoWeight`가 개인/팀 중 최신 사용 | — |
+
+장치 모델 (`packages/game-data/data/ability-mechanics.json`, 출처 `datasets/community/ability-constants.json`):
+- **pulse**: Sova Recon(무장 500 ms, 2 펄스 × 1600 ms, 공개 750 ms, 30 m, 다트 시야 필요, HP 20), Fade Haunt(3 × 500 ms, 무장 1500 ms), KAY/O 칼(1 펄스, 15 m, 시야 무관, 억제 8 s).
+- **scout**: Sova Owl Drone(조종, 7 s, 시야 30 m, 태그 → +1.6 s·+2.8 s 핑), Skye Trailblazer(조종, 접촉 시 기절), Fade Prowler(자동, 접촉 시 근시 — 엔진에선 실명으로 근사), Gekko Wingman(자동, 접촉 기절).
+- **hitFeedback**: Skye Guiding Light — 플래시가 적을 맞히면 시전자에게 "맞았다" 피드백, 팀에는 "플래시 터진 곳에 적" (`feedback` 채널, 정확한 위치 아님). 로드맵 경로로 이동, 이동 경로를 이벤트에 기록.
+- **line**: Breach Fault Line(길이 56 m × 폭 8 m, 지연 1 s, 기절 2.5 s, 벽 관통).
+- **wallLine**: Viper Toxic Screen·Harbor High Tide — 시전자→착지 방향 선분, 1.6r 간격 구 체인으로 시야 차단(`wallOccluderCenters`, r = 150).
+- 맵 지정형(Omen·Brimstone·Astra·Harbor Cove·Clove 연막)은 오차 × 0.35.
+
+결정성: 모든 추첨은 `deriveSeed(seed, "mech:…")` 해시, RNG 스트림 불변. OFF면 런타임이 생성되지 않아 결과 바이트 동일.

@@ -77,7 +77,7 @@ import { offsetDeg, rotateToward, turnRateRadPerMs, type GazeSource } from "./ga
 import { CHECKED_SPOT_DEG, choosePeek, jiggleExposureMs, lateralSpeed, type PeekKind } from "./peek.js";
 import { FloorItems } from "./floor-items.js";
 import { AbilityMechanicsRuntime, type AbilityMechanicsData } from "./ability-mechanics.js";
-import type { AbilityVisualEvent, AbilityVisualTarget } from "./types.js";
+import type { AbilityVisualTarget } from "./types.js";
 import { choosePlantSpot, plantSpotAt, plantSpotsOf, type PlantDecision } from "./plant-spot.js";
 
 export interface RoundSimulatorDeps {
@@ -394,7 +394,6 @@ export class RoundSimulator {
     // Ability mechanics (config.abilityMechanics): lineups, devices, reveals routed through the revealer.
     const mech = this.cfg.abilityMechanics && this.mechData ? new AbilityMechanicsRuntime(this.mechData, this.mechanicsHooks(state), typeof this.cfg.abilityMechanics === "object" ? this.cfg.abilityMechanics : null) : null;
     this.mech = mech;
-    const visualEvents: AbilityVisualEvent[] = []; // casts recorded without mechanics (for the visuals)
     const cues: ShotCue[] = []; // every shot cue observed this round (feeds views; traced on request)
     const abilityCues: AbilityCue[] = []; // every ability cue observed this round (same role as `cues`)
     const seenEffects = new Set<string>(); // `${effect}|${side}` — deployed effects a side has already noticed
@@ -755,7 +754,7 @@ export class RoundSimulator {
           ...(effectZone ? { zoneId: effectZone } : {}),
           ...(wallSeg ? { segment: wallSeg } : {}),
         }, { affectedPlayerIds, snapshotEnemies });
-        {
+        if (mech) {
           const instanceId = `${p.id}:${abilityId}:${state.tick}`;
           const flashKind = isFlash ? (spec.effectTypes.includes("flash") ? "flashed" : "concussed") : "suppressed";
           const targets: AbilityVisualTarget[] = (affectedPlayerIds ?? []).map((id) => {
@@ -763,18 +762,8 @@ export class RoundSimulator {
             return { playerId: id, position: { ...t.position }, effect: flashKind, durationMs: isFlash ? spec.flashDurationMs ?? 0 : spec.suppressDurationMs ?? 0 };
           });
           const landZone = effectZone ?? p.zoneId;
-          if (mech) {
-            mech.onCast(state, p, spec, instanceId, origin, landZone, { lineup: throwDecision, targets, wall: wallSeg, ...(cmd.targetZone ? { targetZone: cmd.targetZone } : {}) }, intel);
-            if (reconSnap) mech.snapshotReveal(state, p, abilityId, reconSnap, spec.revealDurationMs ?? 1000);
-          } else {
-            visualEvents.push({
-              kind: "cast", tMs: state.elapsedMs, instanceId, abilityId, agentId: p.agentId ?? null, casterId: p.id, side: p.side, effectType: spec.effectType,
-              from: { ...p.position }, landing: { ...origin }, zoneId: landZone,
-              ...(spec.radiusUnits != null ? { radiusUnits: spec.radiusUnits } : {}),
-              ...(spec.durationMs != null ? { durationMs: spec.durationMs } : {}),
-              ...(targets.length ? { targets } : {}),
-            });
-          }
+          mech.onCast(state, p, spec, instanceId, origin, landZone, { lineup: throwDecision, targets, wall: wallSeg, ...(cmd.targetZone ? { targetZone: cmd.targetZone } : {}) }, intel);
+          if (reconSnap) mech.snapshotReveal(state, p, abilityId, reconSnap, spec.revealDurationMs ?? 1000);
         }
         if (snapshotEnemies && snapshotEnemies.length > 0) {
           let m = intel.get(p.side);
@@ -976,7 +965,7 @@ export class RoundSimulator {
       ...(this.plantRecord ? { plant: this.plantRecord } : {}),
       cueTrace: this.cfg.traceCommands ? cues : undefined,
       abilityCueTrace: this.cfg.traceCommands ? abilityCues : undefined,
-      ...(mech && mech.events.length ? { abilityEvents: mech.events, abilityMechanics: mech.summary() } : visualEvents.length ? { abilityEvents: visualEvents } : {}),
+      ...(mech ? { abilityEvents: mech.events, abilityMechanics: mech.summary() } : {}),
       // information-layer trace: present only when a side runs the layer (it is off by default)
       ...((this.cfg.traceCommands || this.cfg.recordPerception) && (this.policies.attack.informationTrace?.() || this.policies.defense.informationTrace?.())
         ? { information: { attack: this.policies.attack.informationTrace?.() ?? null, defense: this.policies.defense.informationTrace?.() ?? null } }
