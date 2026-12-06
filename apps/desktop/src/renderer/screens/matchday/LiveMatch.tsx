@@ -68,6 +68,8 @@ export interface LiveMatchProps {
   replay: Replay | null;
   match: MatchSummary | null;
   teams: MatchSummary['teams'];
+  /** [career] Both fives' handles in engine slot order (else the dataset roster's first five). */
+  names?: { A: string[]; B: string[] };
   sourceLabel: string;
   /** Present in interactive (round-by-round) mode. */
   session: LiveSession | null;
@@ -82,7 +84,7 @@ export interface LiveMatchProps {
 /** A rectangle of the stage: `map2d` views are drawn by PixiJS, `cam3d` views by three.js. */
 interface ViewSpec { key: string; slot: number | null; detail: 'full' | 'compact'; kind: 'map2d' | 'cam3d' }
 
-export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel, session, autoPlay, onAutoPlay, onExit, onReview, managerOverlay }: LiveMatchProps) {
+export function LiveMatch({ mapId: mapIdProp, replay, match, teams, names, sourceLabel, session, autoPlay, onAutoPlay, onExit, onReview, managerOverlay }: LiveMatchProps) {
   const t = useT();
   const { config: gfx } = useGraphics();
   // The map's own geometry (zone graph, plant zones, roadmap). The loading screen preloaded it, so
@@ -152,7 +154,7 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
   // Moments that swung the round (for the scrubber marks and the round summary). Independent of time.
   const swings = useMemo(() => (round ? swingMoments(round, viewTeam) : []), [round, viewTeam]);
 
-  const handles = useMemo(() => ({ A: rosterHandles(teams.A.id), B: rosterHandles(teams.B.id) }), [teams.A.id, teams.B.id]);
+  const handles = useMemo(() => ({ A: names?.A?.length === 5 ? names.A : rosterHandles(teams.A.id), B: names?.B?.length === 5 ? names.B : rosterHandles(teams.B.id) }), [teams.A.id, teams.B.id, names]);
   const attacker = round?.attacker ?? 'A';
   const nameOf = useCallback((id: string) => handles[teamOfId(id, attacker)][slotOfId(id) - 1] ?? id, [handles, attacker]);
   const zoneName = useCallback((id: string | null | undefined) => (id ? (nav.zone(id)?.name ?? id).toUpperCase() : '—'), []);
@@ -590,7 +592,7 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
           <div className="mdx-modal" role="dialog" aria-modal="true" aria-label={t('orders.title')}>
             <div className="mdx-modal-card">
               <div className="mdx-modal-kicker">{t('mdx.timeout.kicker', { n: session.state.roundNumber })}</div>
-              <OrdersPanel state={session.state} match={match} team="A" onConfirm={session.onConfirmOrders} onCancel={session.onCancelOrders} />
+              <OrdersPanel state={session.state} match={match} team="A" names={handles.A} onConfirm={session.onConfirmOrders} onCancel={session.onCancelOrders} />
             </div>
           </div>
         )}

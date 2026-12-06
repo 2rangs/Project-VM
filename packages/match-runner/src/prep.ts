@@ -66,6 +66,40 @@ export interface MatchPlan {
   /** Seed the opponent model with the report's prior (needs report logs). */
   readonly useScouting?: boolean;
   readonly pending?: PendingPlanOptions;
+  /**
+   * [tactics] The manager's strategy book per side: relative weights (0–10) of the opening calls on
+   * a gun round (≥ BOOK_MIN_CREDITS per player, not a pistol). Each such round one call is drawn
+   * from the weights (seeded by match seed, round and team) and given to the IGL as the round's
+   * opening call — the same lever as a strategy change (asOpening). All weights 0 / absent → the
+   * IGL's own selection, unchanged. Explicit orders, strategy changes and pistol calls win.
+   */
+  readonly strategyBook?: {
+    readonly attack?: Readonly<Partial<Record<AttackStrategyOrder, number>>>;
+    readonly defense?: Readonly<Partial<Record<DefenseStrategyOrder, number>>>;
+  };
+  /**
+   * [tactics] Eco policy on non-pistol rounds the team cannot full-buy (< BOOK_MIN_CREDITS per
+   * player): "save" or "force" as the round's economy call (EconomyCall). Absent → the economy
+   * engine decides. Explicit orders and afterPistolLoss win.
+   */
+  readonly ecoPolicy?: Extract<EconomyCall, "save" | "force">;
+  /** [tactics] Standing role pins (real player ids): the entry and the lurker on attack. */
+  readonly roles?: { readonly entry?: string; readonly lurker?: string };
+}
+
+/** Credits per player from which a round counts as a gun round for the strategy book / eco policy (rifle 2900 + heavy shield 1000). */
+export const BOOK_MIN_CREDITS = 3900;
+
+/** Draw a call from a strategy book side (weights ≤ 0 ignored); undefined when the side is empty. */
+export function bookPick<K extends string>(weights: Readonly<Partial<Record<K, number>>> | undefined, u: number): K | undefined {
+  if (!weights) return undefined;
+  const entries = (Object.entries(weights) as Array<[K, number | undefined]>).filter(([, w]) => typeof w === "number" && w > 0) as Array<[K, number]>;
+  entries.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  const total = entries.reduce((s, [, w]) => s + w, 0);
+  if (total <= 0) return undefined;
+  let r = u * total;
+  for (const [k, w] of entries) { r -= w; if (r < 0) return k; }
+  return entries[entries.length - 1]![0];
 }
 
 /** The standing shouts a plan starts the match with. */

@@ -22,7 +22,7 @@ import {
 } from '../../../../packages/match-runner/src/index.ts';
 import type { StrategyOrder, TeamOrder } from '../../../../packages/match-runner/src/orders.ts';
 // [manager] every map is played with the manager layer; the session commands gain shouts / strategy / talk
-import type { ManagedSession, Shouts, TeamTalk } from '../../../../packages/match-runner/src/index.ts';
+import type { ManagedSession, MatchPlan, Shouts, TeamTalk } from '../../../../packages/match-runner/src/index.ts';
 import { managerResultView, managerView, type SeatMap } from './manager-view.ts';
 import type { RosterPlayer } from '../../../../packages/match-runner/src/teams.ts';
 import { getTeamMapRecords } from '../../../../packages/game-data/src/index.ts';
@@ -40,6 +40,8 @@ export interface SeriesCfg {
   rosters?: { A?: RosterPlayer[]; B?: RosterPlayer[] };
   /** [career] Training map practice per team → added to its map records (mastery continuity). */
   practice?: { A?: Record<string, Record<string, number>>; B?: Record<string, Record<string, number>> };
+  /** [tactics] Our team's game plan per map ("*" = every other map); applied to every map. */
+  plans?: Record<string, unknown>;
 }
 
 export function createSeriesHost(cfg: SeriesCfg): CommandHost {
@@ -72,7 +74,7 @@ export function createSeriesHost(cfg: SeriesCfg): CommandHost {
       ownGeometry: true, // each game on its own map geometry (Ascent unchanged; dataset-less pool maps fall back)
       match: { recordPerception: true, recordTracks: true, boxScore: true }, // positions + navigation trace for the live view; boxScore → per-player VLR-style line (passive, outcome byte-identical)
     },
-    { aiTeams: ['B'], managed: true }, // [manager]
+    { aiTeams: ["B"], managed: true, ...(cfg.plans && Object.keys(cfg.plans).length ? { plansByMap: { A: cfg.plans as Record<string, MatchPlan> } } : {}) }, // [manager] [tactics] our per-map game plan
   );
   const prep = series.preparation();
 
