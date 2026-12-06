@@ -412,6 +412,77 @@ P(show(s)) ∝ ½φ · Σ_{t≠s} π_t/(K−1)          P(hit(t)+show(s)) ∝ ½
 코드: `packages/team-engine/src/hit-belief.ts`, `policy.ts`(`gatherEvidence`, `readNoise`, `decideDefenseRotation`), `opponent-model.ts`.
 우도의 숫자(p, q, v)와 P(none)의 가중치 1은 측정값이 아니라 위 표의 "뜻"을 옮긴 모델 가정이다.
 
+### 3.9 IGL의 오프닝 콜 — 효용 + 소프트맥스 (플래그 `iglUtility`, 기본 꺼짐)
+
+꺼져 있으면 기존 고정 가중 추첨(`igl.ts selectStrategy`, 에코·포스 공격은 항상 `default`)이 그대로 돈다(바이트 동일).
+켜면 후보 전략마다 효용을 계산하고 소프트맥스로 뽑는다(`packages/team-engine/src/igl-utility.ts`).
+
+```
+U(s) = ln π(s)                                    감독 플레이북 사전값(팀의 습관)
+     + ρ·[ W·(P(s) − P̄) − A·lean_own(s) − R·risk(s) ]   믿음 기반 기대 승리 · 자기 예측 가능성 · 위험
+     + K_m·d·(f(s) − f̄)                            맵 숙련 × 전략 숙련
+     + ln boost(s)                                  utility-intel 힌트(그 플래그가 켜졌을 때)
+p(s) = softmax(U/T)
+ρ = clamp(0.40·dm + 0.30·cq + 0.15·aw + 0.15·tac, 0, 1)      IGL의 읽기
+T = T₀·(1.5 − ρ)
+```
+
+| 기호 | 출처 |
+|---|---|
+| IGL | 살아 있는 팀원 중 callQuality 최고(정보 계층의 콜러 규칙과 같음) |
+| dm, cq, aw | 그 선수의 decisionMaking, callQuality, awareness(= mapAwareness) |
+| tac | 감독 tactical(`teamInputs[슬롯].managerTactical`, 기본 0.6) |
+| π(s) | 기본 습관 × 플레이북 가중치/5 (`teamInputs.playbook`, 0–10, 5 = 기본, 0 = 금지) |
+| d | 맵 숙련 M − 0.612(리그 중앙값, §5.1) ∈ [−0.5, 0.5]. 기본 0 → 항 없음 |
+| f(s) | 숙련도 = π(s) / max π |
+| lean_own(s) | 이 팀이 같은 상황(공격/수비 × 풀바이/에코·포스)에서 최근 부른 콜의 디리클레 편향 (감쇠 0.85) |
+
+약한 IGL(ρ→0)은 U ≈ ln π, T ≈ 1.5·T₀ → 플레이북 습관대로 섞는다. 날카로운 IGL은 근거로 움직이고, 반복을 피하고(lean_own),
+더 결단 있게 고른다(T 낮음).
+
+**기대 승리 P(s)** — 접촉 지점의 란체스터 제곱 법칙(§3.1과 같은 법칙):
+
+```
+P = e·Nₐ² / (e·Nₐ² + κ·N_d²),   κ = 1.3 (사이트 홀더 우위)
+N_d(X) = 5·(s_X + r·(1 − s_X))                 사이트 X에서 만나는 수비 = 거기 선 수비 + 제시간에 오는 로테이터
+e = g·(1 + 1.5·(1 − g)·closeness(s))           g = 내 장비(풀 1, 하프 0.7, 포스 0.6, 에코 0.3), 근접전은 싼 총을 평준화
+```
+
+| 전략 | 공격 N_d와 보정 |
+|---|---|
+| a/b/cExecute (에코·포스에선 스택 러시) | r = 0.4, closeness 1 |
+| fakeXtoY | Y의 수비가 쇼에 끌려감: N_d = 5·(s_Y·(1 − δ) + 0.4·(1 − s_Y)), δ = 0.15·(0.5 + 상대 스택률)·(1 − 2·우리 페이크 편향)⁺, Nₐ = 4.7 |
+| default(픽 플레이) | 느린 힛: r = 0.5, 정보로 가장 얇은 사이트를 고를 확률 = ρ, 그 전에 픽 0.8·(상대 전진 수비율)명 |
+| midControl | default와 같되 사이트 선택 확률 ρ + 0.3, Nₐ = 4.8 |
+
+수비: a_X = 상대가 X로 올 확률, 스택은 s_X = 0.7, 기본 홀드는 균등. P_def = Σ a_X · (1 − P_att(X)), 공격 장비는 풀바이로 가정.
+aggroPush는 + 0.12·2·(상대 느린 공격률 − 0.5) (느린 공격에 전진 수비가 픽을 딴다, 러시에는 진다).
+
+**믿음 s_X / a_X** — 경기 간 상대 리딩(`opponent-model.ts`의 defenseSite / attackSite 사후 평균, 3사이트 맵의 C는 균등)에
+이번 라운드 증거를 로그오즈로 기울임: s_X ∝ P_X · e^(1.0·bias_X).
+
+**위험 risk(s)** — 공격: 믿음대로의 배치(신뢰도 c)와 균등 배치(1 − c) 사이 P의 표준편차 + 포스 라운드면 0.5·(1 − P)·투입도(실행 1, 기본 0.5).
+수비: 공격 사이트별 결과의 표준편차(스택은 맞히면 크게, 틀리면 크게 진다).
+
+**상대 스타일(안티 전략) — 우리 선수가 본 것만** — 라운드마다 팀 관측(`view.observation.visibleEnemies`, 지금 보이는 적만;
+믿음의 가설은 관측이 아니다)으로 기록: 적 id별 처음 본 지역·시각, 설치 전 사이트별로 본 적 수, 한 사이트에 두 명 이상이 처음 보인 시각.
+다음 라운드에 그 진영을 다시 할 때 접는다(디리클레, 사전 의사카운트 1, 감쇠 0.85).
+
+| 성향 | 관측 |
+|---|---|
+| 상대 공격 러시/느림 | 두 명 이상이 한 사이트에 보인 시각 ≤ 30 s → 러시, 그 후 → 느림(아무도 안 보이고 30 s 넘김 → 느림 0.5) |
+| 상대 수비 스택/분산 | 설치 전 한 사이트에서 서로 다른 수비 3명 이상을 봤으면 스택 |
+| 상대 수비 전진/수동 | 30 s 안에 사이트 밖에서 처음 본 수비가 2명 이상이면 전진 |
+
+**에코·포스** — 공격 후보: default(픽 플레이) 2, 각 사이트 실행(스택 러시) 0.5. 수비 에코: defaultHold 2, 스택 0.4, aggroPush 0.4.
+"세이브" 오프닝은 후보가 아니다 — 에코 자체가 크레딧 세이브이고, 총을 지키는 세이브는 라운드 중 §3.6이 결정한다.
+
+튜닝(`MatchConfig.tuning`): `iglWinWeight` W = 6, `iglTemperature` T₀ = 1, `iglRiskWeight` R = 1, `iglPredictWeight` A = 1,
+`iglMasteryWeight` K_m = 2. 나머지 상수(κ, r, δ, CLOSE_BONUS, 창 30 s 등)는 `igl-utility.ts`의 이름 붙은 상수 — 측정값이 아닌 모델 가정.
+
+기록: `RoundRecord.decisions.plans[슬롯].choice` — 고른 콜, 상황, IGL id, ρ, T, 후보 전부(확률 순, 효용·항별 기여·P), 한 줄 이유,
+믿음(사이트 비율·스타일 비율). 리뷰 화면의 "왜"가 읽을 자리다.
+
 ## 4. 라운드 폼 (match-runner)
 
 ```

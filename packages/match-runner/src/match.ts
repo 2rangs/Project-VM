@@ -65,7 +65,7 @@ import { applyRoundForm, rosterConsistency, rosterHumanity, rosterInfoProfiles, 
 import { shotProfileShift, pressureClutchPenalty, type PlayerHumanity } from "@pv/player-humanity";
 import { CommsLedger, type InfoProfile } from "@pv/decision-engine";
 import { resolveMidPlan, type PlayerProfile, type ResolvedMidSidePlan } from "@pv/shared-types";
-import { MidControlTracker, OpponentModel, decideMidCall, defenderStartsFor, forwardHoldStarts, type MidControlRecord, type OpponentRead, type PlanSummary, type PolicyTuning, type RoundObservation, type SiteKey } from "@pv/team-engine";
+import { MidControlTracker, OpponentModel, decideMidCall, defenderStartsFor, forwardHoldStarts, type MidControlRecord, type OpponentRead, type PlanSummary, type PolicyTuning, type RoundObservation, type SiteKey, type StrategyInputs } from "@pv/team-engine";
 import { MAP_IDS, isMapId } from "@pv/spatial-engine";
 import { toPolicyOrder, type TeamOrder } from "./orders.js";
 // [series] per-team inputs + series metadata (additive; see ./team-inputs.ts)
@@ -360,6 +360,17 @@ export interface MatchConfig {
    */
   readonly forwardHolds?: boolean;
   /**
+   * IGL utility (team-engine igl-utility.ts, docs/DECISION_MODEL.md §8): the opening call is chosen
+   * by utility — playbook prior + belief-based expected win + map mastery × familiarity − risk −
+   * own predictability — through softmax(U/T), with the read and temperature from the IGL's
+   * decisionMaking / callQuality / awareness and the manager's tactical; eco and force rounds choose
+   * between the pick play and a stack-rush. Teams learn the opponent's style (rush / stack / forward)
+   * from what their own players saw. Each round's choice and alternatives are recorded on
+   * decisions.plans[slot].choice. Per-team inputs: teamInputs[slot].managerTactical / playbook /
+   * mapMastery. Default false — off, the legacy weighted draw runs, byte-identical.
+   */
+  readonly iglUtility?: boolean;
+  /**
    * Minimum throw rates (throws per second of holding a post-plant posture). A player's floor is
    * the larger of their team's and their own entry; nobody throws less often than their floor,
    * however disciplined their ratings. Keys are game-data team ids / player ids.
@@ -558,6 +569,15 @@ function siteOf(zoneId: string | undefined): SiteKey | null {
  *  - defendersMet: how many defenders the attackers killed on each site (the attackers' evidence
  *    of where the defense was set up).
  */
+/** IGL utility inputs from a team's match inputs (all optional). */
+function strategyInputsOf(inp: TeamMatchInputs | undefined): StrategyInputs {
+  return {
+    ...(inp?.managerTactical !== undefined ? { managerTactical: inp.managerTactical } : {}),
+    ...(inp?.playbook ? { playbook: inp.playbook } : {}),
+    ...(inp?.mapMastery !== undefined ? { mapMastery: inp.mapMastery } : {}),
+  };
+}
+
 export function observedTendencies(events: readonly SimEvent[]): Required<Pick<RoundObservation, "plantSite" | "firstContactSite" | "defendersMet">> {
   let plantSite: SiteKey | null = null;
   let firstContactSite: SiteKey | null = null;
@@ -973,6 +993,10 @@ export class MatchEngine {
     readBefore[defender] = useMemory ? this.opponentModels[defender].read() : null;
     this.policies.attack.setOpponentRead(readBefore[attacker]);
     this.policies.defense.setOpponentRead(readBefore[defender]);
+    if (config.iglUtility === true) { // IGL utility: each side's team inputs (manager tactical, playbook, map mastery)
+      this.policies.attack.setStrategyInputs(strategyInputsOf(config.teamInputs?.[attacker]));
+      this.policies.defense.setStrategyInputs(strategyInputsOf(config.teamInputs?.[defender]));
+    }
     // [series] The side policies are shared, so per-team tunables are re-bound to whoever plays the side.
     if (config.teamInputs || this.perTeamTuning) { // [manager] or round inputs were ever set
       this.policies.attack.setTuning(this.policyTuningFor(attacker));
