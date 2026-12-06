@@ -76,6 +76,8 @@ import { runBuyPhase, type BuyPhaseResult } from "./buy-phase.js";
 import { offsetDeg, rotateToward, turnRateRadPerMs, type GazeSource } from "./gaze.js";
 import { CHECKED_SPOT_DEG, choosePeek, jiggleExposureMs, lateralSpeed, type PeekKind } from "./peek.js";
 import { FloorItems } from "./floor-items.js";
+import { AbilityMechanicsRuntime, type AbilityMechanicsData } from "./ability-mechanics.js";
+import type { AbilityVisualEvent, AbilityVisualTarget } from "./types.js";
 import { choosePlantSpot, plantSpotAt, plantSpotsOf, type PlantDecision } from "./plant-spot.js";
 
 export interface RoundSimulatorDeps {
@@ -86,6 +88,8 @@ export interface RoundSimulatorDeps {
   /** Agent-slug → tactical role, for the identity a heard ability cast carries (utility-intel). */
   readonly roleOf?: (agentId: string) => string | null | undefined;
   readonly config?: Partial<SimConfig>;
+  /** Ability-mechanics data (mechanics table + the geometry map's lineups); used with config.abilityMechanics. */
+  readonly abilityMechanics?: AbilityMechanicsData;
 }
 
 const RUN_UNITS_PER_SEC = 675;
@@ -308,6 +312,9 @@ export class RoundSimulator {
   private readonly weapons: Readonly<Record<string, WeaponSpec>>;
   private readonly abilitiesCatalog: AbilityCatalog;
   private readonly roleOf?: (agentId: string) => string | null | undefined;
+  private readonly mechData?: AbilityMechanicsData;
+  /** This round's ability mechanics (config.abilityMechanics), else null. */
+  private mech: AbilityMechanicsRuntime | null = null;
   private readonly cfg: SimConfig;
   // Round-scoped posture sets (reset in runRound; always empty when no ground patch exists).
   /** Players currently leaving / crossing a fire patch: on the move, and unable to plant or defuse. */
@@ -341,6 +348,7 @@ export class RoundSimulator {
     this.weapons = deps.weapons;
     this.abilitiesCatalog = deps.abilities;
     this.roleOf = deps.roleOf;
+    this.mechData = deps.abilityMechanics;
     this.cfg = { ...DEFAULT_CONFIG, ...deps.config };
   }
 
@@ -383,6 +391,10 @@ export class RoundSimulator {
     };
     const commands = new Map<string, ActionCommand>();
     const intel: TeamIntel = new Map(); // per side: enemy id → last seen (time, zone)
+    // Ability mechanics (config.abilityMechanics): lineups, devices, reveals routed through the revealer.
+    const mech = this.cfg.abilityMechanics && this.mechData ? new AbilityMechanicsRuntime(this.mechData, this.mechanicsHooks(state), typeof this.cfg.abilityMechanics === "object" ? this.cfg.abilityMechanics : null) : null;
+    this.mech = mech;
+    const visualEvents: AbilityVisualEvent[] = []; // casts recorded without mechanics (for the visuals)
     const cues: ShotCue[] = []; // every shot cue observed this round (feeds views; traced on request)
     const abilityCues: AbilityCue[] = []; // every ability cue observed this round (same role as `cues`)
     const seenEffects = new Set<string>(); // `${effect}|${side}` — deployed effects a side has already noticed
@@ -490,6 +502,7 @@ export class RoundSimulator {
             ...(sound ? { extraSounds: sound.extraSounds, maskers: sound.maskers } : {}),
             activeAbilities, abilityEngine, cues, elapsedMs: state.elapsedMs,
             abilityCues, abilityCatalog: this.abilitiesCatalog, roleOf: this.roleOf, transitOf: (p) => this.transitOf(p), stationaryIds: this.edgeWaiting,
+            ...(mech ? { revealFeed: mech } : {}),
           });
           prevBelief[side] = view.belief;
           // PV-6 fog-of-war / belief heatmap: sample per-team observation+belief (opt-in).
@@ -637,7 +650,7 @@ export class RoundSimulator {
         if (!avail.usable) { trace({ playerId: p.id, phase: "ability", abilityId, result: "unavailable" }, `ability:${p.id}:${abilityId}:unavailable`); continue; }
         const catalogSpec = this.abilitiesCatalog[abilityId];
         if (!catalogSpec) { trace({ playerId: p.id, phase: "ability", abilityId, result: "noSpec" }, `ability:${p.id}:${abilityId}:noSpec`); continue; }
-        const spec = this.runtimeSpec(catalogSpec);
+        const spec = this.runtimeSpec(mech ? mech.runtimeSpec(catalogSpec) : catalogSpec);
         // Player humanity: low agent-mastery degrades the cast. `hum` is set only when the match
         // turned humanity on AND this player carries it; otherwise every branch below is skipped and
         // the cast is exactly as before (byte-identical default path).
@@ -660,6 +673,8 @@ export class RoundSimulator {
         const isMovement = spec.effectTypes.includes("movement");
         let origin = p.position;
         let effectZone: string | undefined;
+        let throwDecision: ReturnType<AbilityMechanicsRuntime["landing"]> | null = null;
+        let wallSeg: { a: { x: number; y: number; z: number }; b: { x: number; y: number; z: number } } | null = null;
         if (!isMovement && cmd.targetZone) {
           const tz = this.spatial.getZone(cmd.targetZone);
           if (tz) {
@@ -679,7 +694,14 @@ export class RoundSimulator {
             // has its own (smaller) miss. The error shifts WHERE it lands, not the target zone — so a
             // smoke covers less of the intended sightline, a molly lands off the choke, etc. NOTE:
             // `landing` may be the screenPoint cache's object, so we build a FRESH point, never mutate.
-            if (hum) {
+            // Ability mechanics: a known lineup lands where the lineup lands; anything else is improvised
+            // with a skill × distance scatter (it supersedes the humanity cast error, which models the same miss).
+            if (mech) {
+              throwDecision = mech.landing(p, spec, tz.id, landing, { tick: state.tick, mapId: state.mapId, planted: sk.phase === "planted" || sk.phase === "defusing", spike: sk.position ?? null });
+              landing = throwDecision.landing;
+              wallSeg = mech.wallSegment(p, spec, landing, throwDecision.lineup, throwDecision.known);
+            }
+            if (hum && !mech) {
               const errU = this.humUniform(`casterr:${abilityId}`, p.id, state.tick);
               const err = onSpike ? lineupErrorUnits(hum, errU) : castPositionErrorUnits(hum, errU);
               if (err > 1) {
@@ -694,13 +716,13 @@ export class RoundSimulator {
                 }
               }
             }
-            const inReach = spec.rangeUnits != null ? dist3(p.position, landing) <= spec.rangeUnits : this.withinThrowReach(p.zoneId, tz.id);
+            const inReach = throwDecision?.reachOverride || (spec.rangeUnits != null ? dist3(p.position, landing) <= spec.rangeUnits : this.withinThrowReach(p.zoneId, tz.id));
             if (!inReach) {
               trace({ playerId: p.id, phase: "ability", abilityId, targetZone: cmd.targetZone, result: "outOfRange" }, `ability:${p.id}:${abilityId}:outOfRange`);
               continue;
             }
             origin = landing;
-            effectZone = tz.id;
+            effectZone = throwDecision ? throwDecision.zoneId : tz.id;
           }
         }
         // flash/concuss (blind) and suppress (ability-silence) hit enemies in range + LoS of the
@@ -718,7 +740,11 @@ export class RoundSimulator {
         }
         // recon: a frozen snapshot of the enemies the device can see when it lands — it becomes the
         // team's call on them (intel), usable for a pre-aimed swing while it is fresh.
-        const snapshotEnemies = spec.effectTypes.includes("recon") ? this.reconTargets(state, p, spec.radiusUnits, origin) : undefined;
+        // With ability mechanics the reveal is the device's (pulses / camera / hit notice, routed through the
+        // revealer); a recon with no mechanic of its own (a turret, a camera) still snapshots once, through the revealer.
+        const mechReveal = mech?.ownsReveal(abilityId) ?? false;
+        const reconSnap = spec.effectTypes.includes("recon") && !mechReveal ? this.reconTargets(state, p, spec.radiusUnits, origin) : undefined;
+        const snapshotEnemies = mech ? undefined : reconSnap;
         // Every effect sits where it landed: a fire / slow patch is a disc around the landing point
         // (thrown from the neighbouring zone that is the doorway — the entry it denies), a smoke a
         // sphere around it. No zone-centre placement and no doorway special case.
@@ -727,7 +753,29 @@ export class RoundSimulator {
           abilityId, ownerId: p.id, teamId: p.teamId,
           origin, startedAtMs: state.elapsedMs,
           ...(effectZone ? { zoneId: effectZone } : {}),
+          ...(wallSeg ? { segment: wallSeg } : {}),
         }, { affectedPlayerIds, snapshotEnemies });
+        {
+          const instanceId = `${p.id}:${abilityId}:${state.tick}`;
+          const flashKind = isFlash ? (spec.effectTypes.includes("flash") ? "flashed" : "concussed") : "suppressed";
+          const targets: AbilityVisualTarget[] = (affectedPlayerIds ?? []).map((id) => {
+            const t = state.players.find((q) => q.id === id)!;
+            return { playerId: id, position: { ...t.position }, effect: flashKind, durationMs: isFlash ? spec.flashDurationMs ?? 0 : spec.suppressDurationMs ?? 0 };
+          });
+          const landZone = effectZone ?? p.zoneId;
+          if (mech) {
+            mech.onCast(state, p, spec, instanceId, origin, landZone, { lineup: throwDecision, targets, wall: wallSeg, ...(cmd.targetZone ? { targetZone: cmd.targetZone } : {}) }, intel);
+            if (reconSnap) mech.snapshotReveal(state, p, abilityId, reconSnap, spec.revealDurationMs ?? 1000);
+          } else {
+            visualEvents.push({
+              kind: "cast", tMs: state.elapsedMs, instanceId, abilityId, agentId: p.agentId ?? null, casterId: p.id, side: p.side, effectType: spec.effectType,
+              from: { ...p.position }, landing: { ...origin }, zoneId: landZone,
+              ...(spec.radiusUnits != null ? { radiusUnits: spec.radiusUnits } : {}),
+              ...(spec.durationMs != null ? { durationMs: spec.durationMs } : {}),
+              ...(targets.length ? { targets } : {}),
+            });
+          }
+        }
         if (snapshotEnemies && snapshotEnemies.length > 0) {
           let m = intel.get(p.side);
           if (!m) intel.set(p.side, (m = new Map()));
@@ -739,7 +787,7 @@ export class RoundSimulator {
         slot.lastUsedAtMs = state.elapsedMs;
         // Cast occupation: weapon-unready for the ability's windup (equip/throw), catalog or default.
         // Humanity: a fumbled cast adds to the windup (longer weapon-down, more exposed mid-cast).
-        castBusyUntil.set(p.id, state.elapsedMs + (spec.windupMs ?? DEFAULT_CAST_WINDUP_MS) + (hum ? castWindupPenaltyMs(hum) : 0));
+        castBusyUntil.set(p.id, Math.max(state.elapsedMs + (spec.windupMs ?? DEFAULT_CAST_WINDUP_MS) + (hum ? castWindupPenaltyMs(hum) : 0), mech?.busyUntil.get(p.id) ?? 0));
         push({ kind: "abilityUsed", tick: state.tick, elapsedMs: state.elapsedMs, actor: p.id, detail: abilityId });
         trace({ playerId: p.id, phase: "ability", abilityId, result: "used" });
         // movement effect (Jett dash, Omen Shrouded Step): instantly displace the caster to the
@@ -755,6 +803,11 @@ export class RoundSimulator {
             trace({ playerId: p.id, phase: "ability", abilityId, targetZone: cmd.targetZone, result: "outOfRange" }, `ability:${p.id}:${abilityId}:outOfRange`);
           }
         }
+      }
+      if (mech) {
+        mech.tick(state, abilityEngine, intel, dt);
+        // a pilot whose drone / dog is down has the gun back
+        for (const [id, until] of mech.busyUntil) if ((castBusyUntil.get(id) ?? 0) > until && until <= state.elapsedMs) castBusyUntil.set(id, until);
       }
       abilityEngine.advance(state.elapsedMs);
       this.refreshSightBlockers(abilityEngine);
@@ -923,6 +976,7 @@ export class RoundSimulator {
       ...(this.plantRecord ? { plant: this.plantRecord } : {}),
       cueTrace: this.cfg.traceCommands ? cues : undefined,
       abilityCueTrace: this.cfg.traceCommands ? abilityCues : undefined,
+      ...(mech && mech.events.length ? { abilityEvents: mech.events, abilityMechanics: mech.summary() } : visualEvents.length ? { abilityEvents: visualEvents } : {}),
       // information-layer trace: present only when a side runs the layer (it is off by default)
       ...((this.cfg.traceCommands || this.cfg.recordPerception) && (this.policies.attack.informationTrace?.() || this.policies.defense.informationTrace?.())
         ? { information: { attack: this.policies.attack.informationTrace?.() ?? null, defense: this.policies.defense.informationTrace?.() ?? null } }
@@ -1130,6 +1184,30 @@ export class RoundSimulator {
       if (this.lineOf({ position: nav.nodePosition(n), zoneId: nav.nodeZone(n) }, e)) return true;
     }
     return false;
+  }
+
+  /** Geometry and seeded draws the ability mechanics run on (ability-mechanics.ts MechanicsHooks). */
+  private mechanicsHooks(state: SimState): import("./ability-mechanics.js").MechanicsHooks {
+    const nav = this.spatial.nav;
+    return {
+      lineOf: (a, b) => this.lineOf(a, b),
+      nearestZone: (p) => this.spatial.nearestZone(p).id,
+      neighbours: (zone) => this.spatial.zones.filter((z) => z.id !== zone && this.adjacent(zone, z.id)).map((z) => z.id),
+      floorNear: (p, zone) => {
+        if (!nav) return { ...p };
+        const n = nav.locateInZone(p, null, 2000) ?? (zone ? nav.locateInZone(p, zone, Number.POSITIVE_INFINITY) : null);
+        if (n === null) return { ...p };
+        const q = nav.nodePosition(n);
+        return { x: q.x, y: q.y, z: q.z };
+      },
+      route: (from, _fromZone, toZone) => {
+        if (!nav) return [];
+        const r = nav.findPath({ actorId: "device", start: from, destination: this.spatial.standPosition(toZone), movementMode: "run", routePreference: "FASTEST" });
+        return r.status === "SUCCESS" ? r.waypoints.map((w) => ({ x: w.position.x, y: w.position.y, z: w.position.z + 100 })) : [];
+      },
+      uniform: (label, playerId, tick) => (deriveSeed(this.cfg.seed, `mech:${label}:${tick}:${playerId}`) % 1_000_000) / 1_000_000,
+    };
+    void state;
   }
 
   private refreshSightBlockers(abilityEngine: AbilityEngine): void {
@@ -2139,7 +2217,10 @@ export class RoundSimulator {
     // its zone is worth w = 2^(−Δt / halfLife) ∈ (0,1]. Trading stat stretches the half-life
     // (×0.4 … ×1.6): a good trader converts a teammate's call into a refrag for longer.
     const infoWeight = (viewer: SimPlayer, enemy: SimPlayer): number => {
-      const seen = intel.get(viewer.side)?.get(enemy.id);
+      const team = intel.get(viewer.side)?.get(enemy.id);
+      // ability mechanics: the revealer knows what its own utility showed before the team does
+      const own = this.mech?.personalIntel(viewer.id, enemy.id);
+      const seen = own && (!team || own.atMs > team.atMs) ? own : team;
       if (!seen || seen.zoneId !== enemy.zoneId) return 0;
       return infoFreshness(state.elapsedMs - seen.atMs, this.cfg.infoWindowMs, (viewer.traits ?? AVERAGE_TRAITS).trading, seen.confidence);
     };

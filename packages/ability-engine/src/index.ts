@@ -5,7 +5,7 @@
 // omniscient leak). Includes availability checks for PV-3's Constraint Validation.
 
 export * from "./types.js";
-export { AbilityEngine } from "./engine.js";
+export { AbilityEngine, WALL_SEGMENT_RADIUS_UNITS } from "./engine.js";
 export type { SnapshotEnemy, UseOptions } from "./engine.js";
 export { buildAbilityCatalog, requireAbility } from "./catalog.js";
 export type { AbilityCatalog } from "./catalog.js";
@@ -25,3 +25,5 @@ export {
   combatFlashBlindMs,
 } from "./adapters.js";
 export type { GroundPatch, DeployedEffect } from "./adapters.js";
+export * from "./mechanics.js";
+export * from "./lineups.js";
