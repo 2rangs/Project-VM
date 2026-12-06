@@ -9,7 +9,7 @@ import { geometryForMap } from '../shared/maps.ts';
 export interface RunMatchCfg {
   teamA?: { id: string; name: string }; teamB?: { id: string; name: string }; map?: string; seed?: number; recordPerception?: boolean;
   /** Pre-match options chosen in the Match Day setup (see src/shared/ipc.ts MatchOptions). */
-  options?: { opponentMemory?: boolean; minThrowRates?: { teams?: Record<string, number>; players?: Record<string, number> }; enableAbilities?: boolean };
+  options?: { opponentMemory?: boolean; minThrowRates?: { teams?: Record<string, number>; players?: Record<string, number> }; enableAbilities?: boolean; drawnWeapon?: boolean };
 }
 export interface RoundProgress { round: number; score: { A: number; B: number } }
 
@@ -36,6 +36,7 @@ export function runMatchCompact(cfg: RunMatchCfg, onRound?: (p: RoundProgress) =
     // with abilities on, also record where each one landed (output only) so the cams and the tactical
     // map draw the smoke / wall / molly where it sits rather than on the caster
     ...(cfg.options?.enableAbilities ? { enableAbilities: true, abilityLanding: true } : {}),
+    ...(cfg.options?.drawnWeapon ? { drawnWeapon: true } : {}),
   }, {
     // one progress report per round; the caller turns it into the loading screen's counter
     onRound: (r, score) => { onRound?.({ round: r.roundNumber, score: { A: score.A, B: score.B } }); },

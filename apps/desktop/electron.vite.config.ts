@@ -16,6 +16,8 @@ const enginePackages = Object.fromEntries(
     .map((d) => [`@pv/${d}`, pkg(d)]),
 );
 const alias = {
+  // browser-safe subpath first: '@pv/game-data' would otherwise swallow it as a prefix
+  '@pv/game-data/estimates': path.resolve(here, '../../packages/game-data/src/estimates.ts'),
   ...enginePackages,
   '@pv/replay-engine': pkg('replay-engine'),
   '@pv/replay-viewer': path.resolve(here, '../replay-viewer/src/lib/index.ts'),

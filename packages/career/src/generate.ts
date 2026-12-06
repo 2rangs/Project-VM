@@ -10,6 +10,7 @@
 //   CA         = mean_k x_k ≤ PA                                             (x_k ≤ peak_k for every k)
 import { CAREER_MODEL, maturity } from "./ability.ts";
 import { compositeOf, type Calibration } from "./calibration.ts";
+import { estimateAttribute } from "@pv/game-data/estimates";
 import {
   ABILITY_KEYS, RATED_KEYS, ROLES, STAFF_ATTRS, UNRATED_KEYS,
   type AbilityKey, type AttrSlot, type Role, type StaffRole, type WorldPlayer, type WorldStaff,
@@ -93,7 +94,13 @@ export function generatePlayer(req: PlayerGenRequest): WorldPlayer {
     const v = clamp(cal.roleMean[role][k] + cal.roleSd[role][k] * normal(rng), cal.min[k], cal.max[k]);
     attributes[k] = { value: r4(v), uncertainty: u0, nMaps: 0 };
   }
-  for (const [k, reason] of Object.entries(UNRATED_KEYS)) attributes[k] = { value: null, reason };
+  // FM rule (game-data estimates.ts): no holes — the unmeasured attributes are estimated from what the
+  // player is, with the same recipe and population scale as the real players; anything without a
+  // recipe (weaponPreference: a choice, not a rating) stays null.
+  for (const [k, reason] of Object.entries(UNRATED_KEYS)) {
+    const e = cal.estimateScale ? estimateAttribute({ playerId: req.id, role, attributes, hasRatings: true }, k, cal.estimateScale) : null;
+    attributes[k] = e ? { value: e.value, uncertainty: Math.max(u0, e.uncertainty), nMaps: 0, estimated: true, raw: null } : { value: null, reason };
+  }
 
   const poolSize = 1 + Math.floor(rng() * m.prospectPoolMax);
   const agentPool = drawAgentPool(rng, cal, role, poolSize);

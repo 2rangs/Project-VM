@@ -193,6 +193,13 @@ export class MovementExecutor {
    */
   readonly crowd = { queueTicks: 0, queuePushes: 0, yieldTicks: 0, yieldPushes: 0 };
 
+  /**
+   * Optional per-player share of the run speed (drawn-weapon.ts: a gun up is slower than the knife).
+   * Null keeps every body at the executor's speeds, bit for bit.
+   */
+  runScale: ((p: SimPlayer) => number) | null = null;
+  private runSpeedOf(p: SimPlayer): number { return this.runScale ? this.speeds.run * this.runScale(p) : this.speeds.run; }
+
   constructor(private readonly spatial: SpatialEngine, speeds: { runUnitsPerSec: number; walkUnitsPerSec: number }) {
     if (!spatial.nav) throw new Error(`MovementExecutor: map "${spatial.mapId}" has no navigation roadmap (<map>.nav.json) loaded`);
     this.nav = spatial.nav;
@@ -430,7 +437,7 @@ export class MovementExecutor {
   msToNextZone(p: SimPlayer): number | null {
     const m = this.movers.get(p.id);
     if (!m || m.index >= m.waypoints.length) return null;
-    const speed = p.moveMode === "run" ? this.speeds.run : this.speeds.walk;
+    const speed = p.moveMode === "run" ? this.runSpeedOf(p) : this.speeds.walk;
     let ms = 0, prev = p.position;
     for (let i = m.index; i < m.waypoints.length; i++) {
       const w = m.waypoints[i]!;
@@ -770,7 +777,7 @@ export class MovementExecutor {
       return 0;
     }
     let budget = dtMs, moved = 0;
-    const speed = p.moveMode === "run" ? this.speeds.run : this.speeds.walk;
+    const speed = p.moveMode === "run" ? this.runSpeedOf(p) : this.speeds.walk;
     while (budget > 1e-9 && m.index < m.waypoints.length) {
       const w = m.waypoints[m.index]!;
       const prev = m.waypoints[m.index - 1]!;
