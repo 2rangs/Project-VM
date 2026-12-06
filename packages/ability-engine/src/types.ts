@@ -127,6 +127,11 @@ export interface AbilityUsage {
   readonly doorToZoneId?: string;
   /** Targets caught by flash/concuss/reveal, if the caller resolved them (see adapters). */
   readonly affectedPlayerIds?: readonly string[];
+  /**
+   * A wall laid along a line (ability mechanics: Viper Toxic Screen, Harbor High Tide): it occludes
+   * sight along the whole segment a→b, not just a sphere at `origin`. Absent → the legacy sphere.
+   */
+  readonly segment?: { readonly a: Vec3; readonly b: Vec3 };
 }
 
 /** A snapshot of an enemy revealed by recon/trap — frozen at reveal time (no live updates). */
@@ -162,6 +167,9 @@ export interface ActiveEffect {
   readonly blocksVision: boolean;
   /** Enemies revealed by this effect (recon/trap), captured at trigger. */
   readonly reveals: readonly RevealSnapshot[];
+  /** A wall laid along a line: its end points and the occluder spheres standing in for it. */
+  readonly segment?: { readonly a: Vec3; readonly b: Vec3 };
+  readonly occluderCenters?: readonly Vec3[];
 }
 
 export type AbilityEventKind =

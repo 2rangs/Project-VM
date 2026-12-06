@@ -1,4 +1,5 @@
 import type { SpatialEngine } from "@pv/spatial-engine";
+import { wallOccluderCenters } from "./mechanics.js";
 import type {
   AbilityEvent,
   AbilitySpec,
@@ -7,6 +8,9 @@ import type {
   RevealSnapshot,
   Vec3,
 } from "./types.js";
+
+/** Radius (uu) of each occluder sphere standing in for a segment wall when the spec carries none. */
+export const WALL_SEGMENT_RADIUS_UNITS = 150;
 
 /** Enemy position snapshot the caller resolves (in-radius enemies) for recon/trap reveals. */
 export interface SnapshotEnemy {
@@ -78,6 +82,9 @@ export class AbilityEngine {
       flashDurationMs,
       blocksVision: spec.blocksVision ?? (spec.effectType === "smoke" || spec.effectType === "wall"),
       reveals,
+      ...(usage.segment
+        ? { segment: { a: { ...usage.segment.a }, b: { ...usage.segment.b } }, occluderCenters: wallOccluderCenters(usage.segment.a, usage.segment.b, spec.radiusUnits ?? WALL_SEGMENT_RADIUS_UNITS) }
+        : {}),
     };
     this.effects.set(effect.instanceId, effect);
     this.emit({ kind: "effectStart", timeMs: usage.startedAtMs, instanceId: effect.instanceId, abilityId: spec.abilityId, effectType: spec.effectType });
@@ -96,6 +103,33 @@ export class AbilityEngine {
       this.emit({ kind: "reveal", timeMs: usage.startedAtMs, instanceId: effect.instanceId, abilityId: spec.abilityId, effectType: spec.effectType, targetId: r.enemyId });
     }
     return effect;
+  }
+
+  /**
+   * Blind (flash / concuss / nearsight) a player from `atMs` for `durationMs` — for effects that go
+   * off AFTER their cast (a Fault Line after its charge, a scout's bite). Emits flashApplied.
+   */
+  applyBlind(playerId: string, atMs: number, durationMs: number, source: { instanceId: string; abilityId: string; effectType: ActiveEffect["effectType"] }): void {
+    if (durationMs <= 0) return;
+    this.blinds.set(playerId, Math.max(this.blinds.get(playerId) ?? 0, atMs + durationMs));
+    this.emit({ kind: "flashApplied", timeMs: atMs, instanceId: source.instanceId, abilityId: source.abilityId, effectType: source.effectType, targetId: playerId });
+  }
+
+  /** Suppress (ability-silence) a player from `atMs` for `durationMs` — a delayed pulse (KAY/O knife). */
+  applySuppress(playerId: string, atMs: number, durationMs: number, source: { instanceId: string; abilityId: string; effectType: ActiveEffect["effectType"] }): void {
+    if (durationMs <= 0) return;
+    this.suppressions.set(playerId, Math.max(this.suppressions.get(playerId) ?? 0, atMs + durationMs));
+    this.emit({ kind: "suppressApplied", timeMs: atMs, instanceId: source.instanceId, abilityId: source.abilityId, effectType: source.effectType, targetId: playerId });
+  }
+
+  /** Remove an effect before its time (a device shot off). Emits effectDestroyed. */
+  destroy(instanceId: string, nowMs: number): boolean {
+    const e = this.effects.get(instanceId);
+    if (!e || e.destroyed) return false;
+    e.destroyed = true;
+    this.effects.delete(instanceId);
+    this.emit({ kind: "effectDestroyed", timeMs: nowMs, instanceId, abilityId: e.abilityId, effectType: e.effectType });
+    return true;
   }
 
   /** Advance the clock: expire timed effects and clear elapsed blinds. */
