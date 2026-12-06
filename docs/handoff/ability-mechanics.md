@@ -77,3 +77,16 @@
 - 라인업 좌표는 영역 수준. 6맵 라인업 다수가 출처 1개(med), Viper 벽 일부 low. Split "B Main" → B Garage, Icebox "A Main" → A Pipes 로 매핑. Sunset B는 2024년 10월 리워크 이전일 수 있음.
 - 6맵 라인업은 자체 지오메트리 맵에서만 쓰임(Ascent 지오메트리 위의 다른 맵 이름은 Ascent 라인업 사용).
 - 크로스 파일 수정(최소): `decision-engine/information.ts`(유틸 공개는 `fight`/`seenByAnyone` 아님), `perception-engine/shared-mirror.ts`(`revealedBy?`), `match-runner/match.ts`·`teams.ts`(플래그·속성 배선), `replay-engine/convert-sim.ts`(통과).
+
+## 6. 게이트 결과 (2026-12-07, 160경기, Ascent, 실제 로스터, abilities on)
+
+| 시드 | abilities on (기준) | abilities on + mechanics |
+|---|---|---|
+| 1–160 | 11/15 (3,433 라운드) | **14/15** (3,407) |
+| 161–320 | 7/15 (3,331) | **14/15** (3,421) |
+
+- 두 구간 모두 남은 실패는 eco-vs-full(0.115 / 0.094, 실제 0.04) — 기준선에서도 실패, OFF 메인에서도 알려진 실패.
+- 라운드 종료: 폭파 0.133→0.119 / 0.131→0.105 (실제 0.082), 해체 0.125→0.172 / 0.134→0.176 (실제 0.160) — 포스트플랜트 부정 라인업·리테이크 정보로 리테이크가 현실 쪽으로 이동.
+- 2경기 스모크(`ability-mechanics-report`): 라운드당 시전 공격 3.5 · 수비 2.4, 공개 3.75/라운드(deviceSight 107 · outline 26 · feedback 17), 장치 파괴 14, 클리어 콜 10, 라인업 사용 시 아는 비율 17 %(라이브러리 없는 시전 포함).
+- 판단: 게이트는 두 구간 모두 통과(기준 대비 개선)지만 abilities 자체가 기본 OFF이고 abilities-on 배선은 agent-comps 소유 → 플래그는 **기본 OFF 유지**, abilities를 켤 때 함께 켜는 것을 권장(메인 세션 결정).
+- OFF 동일성: 런타임·`abilityEvents`·export 보강 모두 `abilityMechanics`일 때만 생성. 단위 테스트(off → `abilityEvents` 없음, export `at:null`) + round-simulator 195/196·match-runner 158 통과.
