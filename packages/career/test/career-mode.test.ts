@@ -75,7 +75,9 @@ describe("continue loop", () => {
     expect(first.items!.some((m) => m.key === "board.objective")).toBe(true);
     for (const m of first.items!) answerInbox(c, m.id, "playoffs");
     expect(c.objective).toBe("playoffs");
-    const md = await continueCareer(c, sim);
+    // The weekly cycle may stop on a report first (career/loop.ts); then the first match day.
+    let md = await continueCareer(c, sim);
+    for (let i = 0; i < 5 && md.stop === "event"; i++) md = await continueCareer(c, sim);
     expect(md.stop).toBe("matchDay");
     expect(md.fixture!.home === c.userTeamId || md.fixture!.away === c.userTeamId).toBe(true);
     // Leaving the match day without playing is refused: Continue stays on it.

@@ -46,11 +46,11 @@ export const MSG = {
     body: T(`지역 리그 ${place}위로 상금 ${money(amount)}을 받았습니다.`, `Finishing ${place} in the region earned ${money(amount)}.`),
   }),
   windowOpen: (to: string) => ({
-    kind: "transfer" as InboxKind, route: "transfers",
+    kind: "transfer" as InboxKind, route: "transfers", pause: "transfers" as const,
     title: T("이적 시장 개장", "Transfer window open"), body: T(`${to}까지 이적 시장이 열립니다.`, `The transfer window is open until ${to}.`),
   }),
   windowClosed: () => ({
-    kind: "transfer" as InboxKind, route: "transfers",
+    kind: "transfer" as InboxKind, route: "transfers", pause: "transfers" as const,
     title: T("이적 시장 마감", "Transfer window closed"), body: T("이적 시장이 닫혔습니다. 자유계약 선수는 계속 영입할 수 있습니다.", "The transfer window has closed. Free agents can still be signed."),
   }),
   incoming: (handle: string, team: string, fee: number) => ({
@@ -69,7 +69,7 @@ export const MSG = {
     body: T(`이적료 ${money(fee)}, 연봉 ${money(wage)}, ${years}시즌 계약으로 ${handle}이(가) 합류했습니다.`, `${handle} joined for a ${money(fee)} fee on ${money(wage)} a year for ${years} season(s).`),
   }),
   expiring: (handles: string[]) => ({
-    kind: "contract" as InboxKind, route: "transfers",
+    kind: "contract" as InboxKind, route: "transfers", pause: "contracts" as const,
     title: T("계약 만료 예정", "Contracts expiring"),
     body: T(`이번 시즌이 끝나면 계약이 끝나는 선수: ${handles.join(", ")}. 재계약하지 않으면 자유계약으로 떠납니다.`, `Contracts ending this season: ${handles.join(", ")}. Players not renewed leave as free agents.`),
   }),
@@ -89,13 +89,14 @@ const FROM: Record<InboxKind, string> = { finance: "board", board: "board", tran
  */
 export function pushMessage(
   club: ClubState, _date: string,
-  m: { kind: InboxKind; title: Text; body: Text; route?: string; options?: InboxDraft["options"]; offerId?: string; playerId?: string },
+  m: { kind: InboxKind; title: Text; body: Text; route?: string; options?: InboxDraft["options"]; offerId?: string; playerId?: string; pause?: InboxDraft["pause"] },
 ): InboxDraft {
   const draft: InboxDraft = {
     category: CATEGORY[m.kind], key: `club.${m.kind}`, from: FROM[m.kind],
     text: { en: { title: m.title.en, body: m.body.en }, ko: { title: m.title.ko, body: m.body.ko } },
     ...(m.route || m.offerId || m.playerId ? { ref: { ...(m.route ? { route: m.route } : {}), ...(m.offerId ? { offerId: m.offerId } : {}), ...(m.playerId ? { playerId: m.playerId } : {}) } } : {}),
     ...(m.options ? { options: m.options } : {}),
+    ...(m.pause ? { pause: m.pause } : {}),
   };
   club.outbox.push(draft);
   return draft;

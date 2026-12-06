@@ -17,9 +17,22 @@ start menu ──New career──▶ profile ─▶ region + team ─▶ save sl
     │  Quick Match: the sandbox — Match Day, Series, Squad, Dev tools, as before
     └  Quit
 
-Home ─Continue─▶ day by day … stops at:  match day │ a message that needs an answer │ season end
+Home ─Continue─▶ day by day … stops at:  match day │ a message that needs an answer │ a report set
+       to "stop" (weekly cycle, below) │ the roster lock with fewer than five │ season end
        match day ─▶ series screen (veto, maps one-shot or round by round) ─▶ record ─▶ Home
 ```
+
+- **Weekly cycle and off-season chapter** (`packages/career/src/career/loop.ts`,
+  docs/handoff/career-loop.md). Between matches Continue stops on the touch points FM has: the
+  analyst's opponent report two days before our match, Monday's training week, scout reports,
+  the renewal round 30 days before the season ends (one decision per expiring player), the
+  transfer window opening/closing, deadline D-3 and deadline day, board messages and press
+  conferences. Home's **Staff responsibilities** card sets each kind to *stop*, *notify* or
+  *delegate* (the staff handle it: measured press answers, bids rejected, starters renewed,
+  rest weeks, a short roster filled); saved with the career (`ext.loop`). After the season's
+  last day the **off-season** is its own chapter: overview, Monday market digests, three
+  preseason scrims (quick estimate, sharpness only, nothing recorded), the roster lock a week
+  before our first match (fewer than five blocks Continue until filled), then the season.
 
 - **No engine at launch.** The start menu shows nothing behind it; the old default (Match Day)
   is under Quick Match.

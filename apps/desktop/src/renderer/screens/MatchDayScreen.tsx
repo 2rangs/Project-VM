@@ -24,6 +24,7 @@ import { MatchLoadScreen } from '../loading/MatchLoadScreen.tsx';
 import { preloadMatchAssets } from './matchday/assets.ts';
 import { MAP_IDS, mapDisplayName, toMapId, type MapId } from '../../shared/maps.ts';
 import { useGraphics } from '../settings/graphics.tsx';
+import { loadPrefs, savePrefs } from '../matchday/prefs.ts';
 // [manager] in-match management, half-time talk, pre-match report + plan, post-match summary
 import { ManagerPanel } from './matchday/ManagerPanel.tsx';
 import { PrematchPanel } from './matchday/PrematchPanel.tsx';
@@ -80,7 +81,11 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
   // to the shell (MatchHub) without stopping the session.
   const [immersive, setImmersive] = useState(false);
   const [tab, setTab] = useState<'match' | 'review'>('match');
-  const [autoPlay, setAutoPlay] = useState(false);
+  // Auto-advance between rounds is a saved viewing preference (on by default, FM style); a manager
+  // alert or the timeout window still stops it.
+  const [autoPlay, setAutoPlayState] = useState(() => loadPrefs().auto);
+  const setAutoPlay = (v: boolean) => setAutoPlayState(v);
+  const chooseAutoPlay = (v: boolean) => { setAutoPlayState(v); savePrefs({ ...loadPrefs(), auto: v }); };
   const [ordersOpen, setOrdersOpen] = useState(false);
   // Pre-match options (a team's / organiser's choice). Engine physics tunables are not exposed.
   const [optsOpen, setOptsOpen] = useState(false);
@@ -170,7 +175,7 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
   }
 
   async function startInteractive() {
-    setTab('match'); setAutoPlay(false); setOrdersOpen(false); setSource('match-runner'); setImmersive(true);
+    setTab('match'); setAutoPlay(loadPrefs().auto); setOrdersOpen(false); setSource('match-runner'); setImmersive(true);
     setSessPreparing(true); setLoadPhase('work');
     const assets = preloadMatchAssets(mapId, 20000, gfx.cams3d, gfx.quality);
     try {
@@ -215,7 +220,7 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
           onConfirmOrders: (o) => { void confirmOrders(o); },
           onCancelOrders: () => setOrdersOpen(false),
         } : null}
-        autoPlay={autoPlay} onAutoPlay={setAutoPlay}
+        autoPlay={autoPlay} onAutoPlay={chooseAutoPlay}
         onExit={() => setImmersive(false)}
         onReview={matchForView ? () => { setImmersive(false); setTab('review'); } : null}
         managerOverlay={interactive && st?.manager ? (
