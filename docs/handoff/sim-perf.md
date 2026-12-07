@@ -90,6 +90,13 @@ match.ts(agent-comps)·oracle.ts(ability-mechanics) 변경은 몇 줄로 한정�
 | 160매치 1–160: base / head | `239b4af7…fd9d` = `239b4af7…fd9d` |
 | 160매치 161–320: base / head | `94245113…367a` = `94245113…367a` |
 
+**두 번째 main 병합(`61d03fe`: ability-mechanics·attr-hooks·IGL·fm-ui, 병합 커밋 `e3ab362`) 후 재확인**(잠금 안):
+
+| 실행 | base(origin/main 61d03fe) | head | 해시 |
+|---|---:|---:|---|
+| 시드 1–40 기본, 직렬 / 워커 1 / 워커 2 | 74.2 s | 60.1 s / 45.5 s | 셋 다 `d22dd7b1…068c` |
+| 시드 1–20, `--abilities --ability-mechanics`, Bind 자기 지형 | 47.8 s(직렬) | 24.3 s(워커 2) | `24647014…c93d` = `24647014…c93d` |
+
 게이트 리포트 `.md`/`.json`/`.engine.json`: base와 head의 diff는 `generatedAt` 두 줄뿐. 판정 1–160 **14/15**, 161–320 **13/15**로 base와 같다
 (실패 항목도 동일: semi-vs-eco, 161–320은 full-vs-eco 추가 — main 그대로).
 단위 테스트: spatial-engine 468, perception-engine 34, match-runner 161, round-simulator 182(perf 제외) 전부 통과, 데스크톱 `tsc` 통과.
