@@ -10,7 +10,7 @@
 세 지표 중 둘(semi vs eco, eco vs full)은 **하네스가 VCT 기준값과 다른 정의(공격 관점)로 재고 있던 것**이었고,
 하나(해체 비율)는 **기본 경로의 설치 후 가드가 피커스 어드밴티지를 전부 내던 것**이었다. 판정 정의를 맞추고, 에코의
 남길 돈을 3,900 규칙으로, 설치 후 가드의 크로스헤어 항(F 0.55)을 넣은 뒤 **drawnWeapon · iglUtility · playerHumanity ·
-가드 크로스헤어**를 기본 ON으로 했다 — 두 구간 모두 15/15. compTactics · attrHooks · PV_ENGINE_ESTIMATES는 이 묶음 위에서
+가드 크로스헤어**를 기본 ON으로 했다 — 두 구간 모두 15/15. compTactics · attrHooks · PV_ENGINE_ESTIMATES · compSelection은 이 묶음 위에서
 제거율(elimination)을 상한(0.754) 밖으로 밀어 옵트인으로 남는다.
 
 ## 1. 원인 진단
@@ -103,6 +103,10 @@ vct.duckdb(국제 경기, Ascent)로 진영을 나눈 실제 값:
 | 새 기본값 + attrHooks | 14/15 · 13/15(161) | elim 0.755 / 0.758, 공격 0.552(161) |
 | 새 기본값 + attrHooks + ESTIMATES | 14/15 | elim 0.764 |
 | 이번 주 묶음 전부(est+attr+igl+hum+comp+drawn+intel) | 14/15 | elim 0.761, 설치율 0.515 |
+| 새 기본값 + compSelection (main 병합 후) | 14/15 · 14/15(161) | elim 0.758 / 0.757 |
+
+origin/main(agent-comps · sim-perf · career-depth · match-insight) 병합 후 같은 기본값을 다시 돌려 두 구간 모두
+**바이트 단위로 같은** 결과(15/15)를 확인했다.
 
 ## 4. 기본 ON이 된 플래그
 
@@ -114,7 +118,7 @@ vct.duckdb(국제 경기, Ascent)로 진영을 나눈 실제 값:
 | `tuning.guardCrosshairPost` (설치 후 가드 크로스헤어) | **0.55** | `tuning: {guardCrosshairPost: 1}` |
 | compTactics · attrHooks · PV_ENGINE_ESTIMATES · utilityIntel · wallSight 변형 · abilities+abilityMechanics · compSelection | 옵트인 그대로 | — |
 
-compSelection은 agent-comps가 아직 main에 없어(이 브랜치 merge 시점 origin/main 기준) 게이트하지 못했다.
+compSelection(agent-comps, main 병합)은 새 기본값 위에서 두 구간 모두 elim 0.758 / 0.757로 걸려 옵트인으로 남는다.
 abilities+abilityMechanics는 agent-comps 보고(11/15, 공격 0.461)대로 지원 안 되는 효과 유형 문제라 이번 범위 밖.
 
 ## 5. 남은 문제
@@ -128,5 +132,7 @@ abilities+abilityMechanics는 agent-comps 보고(11/15, 공격 0.461)대로 지�
    위치, 근접 각) 쪽이 다음 후보.
 3. **3라운드 구매 비율**: 피스톨·2라운드를 진 팀의 3라운드가 semi 46% (실제 29%, full 71%). 3,900 규칙 이후 은행이
    조금 적다 — 실제 3라운드 로드아웃 중앙값 20,850.
-4. 데스크톱 `tsc -p apps/desktop`의 replay-viewer JSX 오류(TS7026)는 이 브랜치 변경과 무관(기존).
+4. 테스트: round-simulator vitest 205 통과, match-runner vitest 181 통과, data-validator pytest 11 통과, desktop test:unit 88 통과.
+   desktop test:matchday 12개 · `tsc -p apps/desktop`의 일부 오류는 이 워크트리에 `three`가 설치되지 않아서(ERR_MODULE_NOT_FOUND)이고,
+   test:engine은 번들 빌드가 필요하다 — 이 브랜치 변경과 무관. replay-viewer JSX 오류(TS7026)도 기존.
 5. 설치 후 가드 진입로 분할(`guardEntryFor`)은 시도 후 버렸다(§2).

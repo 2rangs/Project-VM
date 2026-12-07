@@ -888,5 +888,5 @@ F ≥ 1 = 끔 (설치 전, 수비 쪽 홀더는 이 항 없음 — 180 ms 그대
 
 `drawnWeapon` · `iglUtility` · `playerHumanity` 기본 ON, `tuning.guardCrosshairPost` 기본 0.55
 (`GUARD_CROSSHAIR_POST`, match-runner). 각각 `false` / 1로 끈다. 게이트: 160경기 × 시드 1–160 · 161–320 모두 15/15
-(표: `docs/handoff/recalibrate.md` §3). compTactics · attrHooks · PV_ENGINE_ESTIMATES는 이 위에서 제거율이 상한(0.754)을
+(표: `docs/handoff/recalibrate.md` §3). compTactics · attrHooks · PV_ENGINE_ESTIMATES · compSelection은 이 위에서 제거율이 상한(0.754)을
 넘어 옵트인으로 남는다.
