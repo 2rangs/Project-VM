@@ -111,18 +111,29 @@ export class SpatialPerceptionOracle implements VisibilityOracle {
     return c;
   }
 
+  /** sim-perf: one vision context per world (it only bundles per-world caches), not one per canSee pair. */
+  private readonly contextCache = new WeakMap<object, VisionContext>();
   private visionContext(world: WorldState): VisionContext {
+    const cached = this.contextCache.get(world);
+    if (cached) return cached;
     const nodeCache = this.nodeCacheFor(world);
-    if (this.smokeVolumes) return { spatial: this.spatial, params: this.params, smokedPairs: [], occluders: this.occluders(world), nodeCache };
-    return { spatial: this.spatial, params: this.params, smokedPairs: this.smokedPairs(world), nodeCache };
+    const ctx: VisionContext = this.smokeVolumes
+      ? { spatial: this.spatial, params: this.params, smokedPairs: [], occluders: this.occluders(world), nodeCache }
+      : { spatial: this.spatial, params: this.params, smokedPairs: this.smokedPairs(world), nodeCache };
+    this.contextCache.set(world, ctx);
+    return ctx;
   }
 
   canSee(observer: PlayerState, target: PlayerState, world: WorldState): boolean {
     return canSee(observer, target, this.visionContext(world));
   }
 
+  /** sim-perf: per-world sound sources — the same list for every observer of one tick, built once. */
+  private readonly soundCache = new WeakMap<object, ReturnType<typeof collectSoundSources>>();
+
   hearableSounds(observer: PlayerState, world: WorldState): readonly SoundObservation[] {
-    const sources = collectSoundSources(world, this.params);
+    let sources = this.soundCache.get(world);
+    if (!sources) { sources = collectSoundSources(world, this.params); this.soundCache.set(world, sources); }
     return hearSounds(observer.position, sources, this.spatial, this.params, world.timeRemainingMs, observer.teamId, world.maskers);
   }
 }
