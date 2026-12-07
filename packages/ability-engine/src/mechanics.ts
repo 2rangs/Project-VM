@@ -239,7 +239,7 @@ export const DEFAULT_MECHANICS_TUNING: AbilityMechanicsTuning = {
   flashTelegraphMs: 400,
   concussReactionMs: 400,
   concussSpeedScale: 0.5,
-  displaceResetMs: 600,
+  displaceResetMs: 300,
   dashEvadeMs: 250,
   smokeWatchConeDeg: 12,
   disabled: [],

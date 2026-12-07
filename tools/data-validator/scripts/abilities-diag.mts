@@ -21,6 +21,7 @@ type Side = "attack" | "defense";
 const sideOf = (id: string | undefined): Side => (String(id).startsWith("atk") ? "attack" : "defense");
 const casts = new Map<string, { attack: number; defense: number; post: number; firstKillAfter: number }>();
 const duel = { atkBlind: { n: 0, atkWin: 0 }, defBlind: { n: 0, atkWin: 0 }, none: { n: 0, atkWin: 0 } };
+const ecoRounds = new Map<string, { n: number; ecoWin: number; reasons: Record<string, number>; ecoCasts: Record<string, number> }>();
 const openTags = new Map<string, { n: number; atkWin: number }>();
 const prePost = { pre: { n: 0, atkWin: 0 }, post: { n: 0, atkWin: 0 } };
 const opening = { n: 0, atkWin: 0, defBlinded: { n: 0, atkWin: 0 }, atkBlinded: { n: 0, atkWin: 0 } };
@@ -43,6 +44,17 @@ for (let i = 0; i < matches; i++) {
   }
   for (const r of m.rounds) {
     tot.rounds++;
+    const defSlot = r.attacker === "A" ? "B" : "A";
+    const ta = r.buys[r.attacker].tier, td = r.buys[defSlot].tier;
+    const ecoSide = ta === "eco" && td === "full" ? "attack" : td === "eco" && ta === "full" ? "defense" : null;
+    if (ecoSide && r.phase !== "pistol") {
+      const k = `ecoVsFull:${ecoSide}`;
+      const o = ecoRounds.get(k) ?? { n: 0, ecoWin: 0, reasons: {} as Record<string, number>, ecoCasts: {} as Record<string, number> };
+      o.n++;
+      if (r.winnerSide === ecoSide) { o.ecoWin++; o.reasons[r.reason] = (o.reasons[r.reason] ?? 0) + 1; }
+      for (const e of r.events) if (e.kind === "abilityUsed" && sideOf(e.actor) === ecoSide) o.ecoCasts[String(e.detail)] = (o.ecoCasts[String(e.detail)] ?? 0) + 1;
+      ecoRounds.set(k, o);
+    }
     if (r.winnerSide === "attack") tot.attackWins++;
     if (r.planted) tot.planted++;
     tot.reasons.set(r.reason, (tot.reasons.get(r.reason) ?? 0) + 1);
@@ -98,5 +110,6 @@ console.log(JSON.stringify({
   duels: { atkBlind: rate(duel.atkBlind), defBlind: rate(duel.defBlind), none: rate(duel.none), prePlant: rate(prePost.pre), postPlant: rate(prePost.post) },
   killDetail: Object.fromEntries(killDetail), humanity: Object.fromEntries(util),
   castsPerRound: Object.fromEntries([...casts].sort((x, y) => (y[1].attack + y[1].defense) - (x[1].attack + x[1].defense)).map(([k, v]) => [k, { atk: per(v.attack), def: per(v.defense), post: per(v.post), fk3s: v.firstKillAfter }])),
+  ecoVsFull: Object.fromEntries(ecoRounds),
   comps: Object.fromEntries([...comps].sort((x, y) => y[1] - x[1]).slice(0, 12)),
 }, null, 1));
