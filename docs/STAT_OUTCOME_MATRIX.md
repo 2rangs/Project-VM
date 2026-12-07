@@ -511,6 +511,7 @@ aggroPush는 + 0.12·2·(상대 느린 공격률 − 0.5) (느린 공격에 전�
 | `movingStopScale` | 1 | 이동 사격자가 멈추는 데 걸리는 시간의 배율 (§2.7). `Infinity` = 끝까지 이동 사격 |
 | `heroMinWinChance` | 0.08 | 영웅 플레이 최소 승산 |
 | `saveMinWeaponValue` | 1900 | 공격이 라운드를 포기하고 지킬 최소 무기 가격(크레딧) |
+| `guardCrosshairPost` | 0.55 | 설치 후 정지한 공격(가드)이 내는 피커스 어드밴티지 비율 F_post (§9.3). 1 = 끔 |
 | `minThrowRates.teams[팀ID]` | 0 | 팀 최소 쓰로잉률(/초) |
 | `minThrowRates.players[선수ID]` | 0 | 선수 최소 쓰로잉률(/초) |
 
@@ -850,3 +851,10 @@ F ≥ 1 = 끔 (설치 전, 수비 쪽 홀더는 이 항 없음 — 180 ms 그대
 공격 승 0.516 → 0.445로 무너졌다. 180 ms는 설치 전 오프닝 듀얼에 맞춘 집계값이라 설치 전에는 건드리지 않는다.
 ② 가드가 진입로를 나눠 보게(`guardEntryFor`, 시선 모델의 규칙) — 해체 0.195 → 0.215, 설치 후 공격 승
 0.697 → 0.667로 **악화**(리테이크가 가장 많이 오는 수비 스폰 쪽 진입로의 양각이 풀린다). 코드에서 뺐다.
+
+### 9.4 기본 ON이 된 것 (2026-12-07)
+
+`drawnWeapon` · `iglUtility` · `playerHumanity` 기본 ON, `tuning.guardCrosshairPost` 기본 0.55
+(`GUARD_CROSSHAIR_POST`, match-runner). 각각 `false` / 1로 끈다. 게이트: 160경기 × 시드 1–160 · 161–320 모두 15/15
+(표: `docs/handoff/recalibrate.md` §3). compTactics · attrHooks · PV_ENGINE_ESTIMATES는 이 위에서 제거율이 상한(0.754)을
+넘어 옵트인으로 남는다.
