@@ -156,3 +156,37 @@ the fixtures yet), so the suite stays green.
 4. **Tests (TODO):** tactic excluded when a required util type is unavailable; post-pistol-
    loss choice differs by team profile; different-aggression players → different action
    distributions (fixed seed); determinism.
+
+## 8. IGL opening call by utility (flag `iglUtility`, default off) — ENG-5
+
+`packages/team-engine/src/igl-utility.ts`; formulas and constants in
+`docs/STAT_OUTCOME_MATRIX.md` §3.9. Off: the legacy weighted draw (`igl.ts selectStrategy`),
+byte-identical. On (`MatchConfig.iglUtility`, sim-batch `--igl-utility`):
+
+```
+U(s) = ln π(s) + ρ·[W·(P(s) − P̄) − A·lean_own(s) − R·risk(s)] + K_m·d·(f(s) − f̄) + ln boost(s)
+p(s) = softmax(U / T),   ρ = clamp(.40·dm + .30·cq + .15·aw + .15·tac),   T = T₀·(1.5 − ρ)
+```
+
+- **Prior π** — the manager's playbook (`teamInputs.playbook`, 0–10 per strategy and side,
+  5 = the engine's habit) × the engine's habit weights per situation (attack/defence ×
+  buy/eco-force). A weak IGL (ρ → 0) plays this mix.
+- **P(s)** — Lanchester's square law at the point of contact: defenders met on the hit site
+  from the belief over the defence (or attack) by site, rotation in time, picks, fake pull,
+  and an equipment ratio where close fights level cheap guns (why an eco may stack-rush).
+- **Belief** — the cross-round opponent read (plants, defenders met — public kill feed /
+  plant) and this round's evidence (enemySiteBias), plus the opponent's **style** learned
+  only from what the team's own players saw (currently visible enemies: first-seen region and
+  time, distinct enemies per site before the plant). Belief hypotheses are not sightings.
+- **Own predictability** — the team's own recent calls per situation (it knows what it
+  called); a sharp IGL mixes away from them.
+- **Risk** — outcome spread under the belief (+ gear at stake on a force buy).
+- **Mastery × familiarity** — `teamInputs.mapMastery` relative to the league median times
+  how habitual the call is.
+- **Eco/force** — candidates are the pick play (`default`) and a stack-rush (site execute);
+  eco defence holds, stacks or pushes for picks. A "save" opening is not a candidate (the
+  in-round save, STAT_OUTCOME_MATRIX §3.6, keeps guns).
+
+Exposed: `PlanSummary.choice` → `RoundRecord.decisions.plans[slot].choice` (chosen call,
+situation, IGL id, ρ, T, every candidate with probability, utility, per-term contribution,
+P, a one-line reason, and the belief it rested on).

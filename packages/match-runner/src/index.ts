@@ -103,6 +103,6 @@ export {
   alertsAfterRound, teamPersonalities, summarizeMind, withMood,
 } from "./manager.js";
 export type { ManagerProfile, Shouts, TempoShout, RiskShout, DefenseShout, TeamTalk, TalkSituation, Personality, PlayerMind, TeamMind, Alert, AlertKind } from "./manager.js";
-export { buildOpponentReport, scoutingFilm, planTeamInputs, planShouts, planPending } from "./prep.js";
+export { buildOpponentReport, scoutingFilm, planTeamInputs, planShouts, planPending, bookPick, BOOK_MIN_CREDITS } from "./prep.js";
 export type { MatchPlan, OpponentReport, PendingPlanOptions, Rate } from "./prep.js";
 export type { RoundTeamInputs } from "./team-inputs.js";

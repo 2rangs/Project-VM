@@ -1,5 +1,5 @@
 import { DEFAULT_SMOKE_RADIUS_UNITS, type AbilityState } from "@pv/perception-engine";
-import type { AbilityEngine } from "./engine.js";
+import { WALL_SEGMENT_RADIUS_UNITS, type AbilityEngine } from "./engine.js";
 import type { RevealSnapshot, Vec3 } from "./types.js";
 
 /**
@@ -22,6 +22,14 @@ export function toPerceptionAbilityStates(engine: AbilityEngine): AbilityState[]
   const out: AbilityState[] = [];
   for (const e of engine.activeEffects()) {
     if (!e.blocksVision) continue;
+    if (e.occluderCenters) {
+      // a wall along a line: one occluder per sphere standing in for it
+      e.occluderCenters.forEach((c, i) => out.push({
+        instanceId: `${e.instanceId}#${i}`, ownerId: e.ownerId, abilityId: "wall", origin: c, expiresAtMs: e.expiresAtMs,
+        radiusUnits: e.radiusUnits > 0 ? e.radiusUnits : WALL_SEGMENT_RADIUS_UNITS,
+      }));
+      continue;
+    }
     out.push({
       instanceId: e.instanceId,
       ownerId: e.ownerId,
@@ -137,10 +145,17 @@ export const DEFAULT_OCCLUDER_RADIUS_UNITS = DEFAULT_SMOKE_RADIUS_UNITS;
  * their own geometry.)
  */
 export function visionOccluders(engine: AbilityEngine): Array<{ center: Vec3; radius: number }> {
-  return engine.activeEffects().filter((e) => e.blocksVision).map((e) => ({
-    center: e.origin,
-    radius: e.radiusUnits > 0 ? e.radiusUnits : DEFAULT_OCCLUDER_RADIUS_UNITS,
-  }));
+  const out: Array<{ center: Vec3; radius: number }> = [];
+  for (const e of engine.activeEffects()) {
+    if (!e.blocksVision) continue;
+    if (e.occluderCenters) {
+      const radius = e.radiusUnits > 0 ? e.radiusUnits : WALL_SEGMENT_RADIUS_UNITS;
+      for (const c of e.occluderCenters) out.push({ center: c, radius });
+      continue;
+    }
+    out.push({ center: e.origin, radius: e.radiusUnits > 0 ? e.radiusUnits : DEFAULT_OCCLUDER_RADIUS_UNITS });
+  }
+  return out;
 }
 
 /** Zones whose incident (smokeable) sightlines are currently cut by a vision blocker (legacy zone rule). */

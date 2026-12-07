@@ -1,6 +1,7 @@
 // Korean UI strings (default language). Game proper nouns (agent names, maps,
 // weapons, player handles, team names) stay in their original/standard form by
 // design — see docs/GLOSSARY_KO.md. Keys are grouped by screen.
+import { fmKo } from './fm-ko.ts';
 export const ko: Record<string, string> = {
   // common
   'common.rows': '{n} 행',
@@ -1670,4 +1671,6 @@ export const ko: Record<string, string> = {
   "tutorial.board.body": "이사회는 시즌 목표와 신뢰도를 관리합니다. 결과가 나쁘면 신뢰도가 떨어져 경질될 수 있습니다. 난이도에 따라 이사회의 인내심이 다릅니다.",
   "tutorial.done.title": "준비 완료",
   "tutorial.done.body": "이제 직접 팀을 이끌어 보세요. 각 화면의 ? 버튼으로 언제든 설명을 볼 수 있습니다.",
+  // FM-grade management UI (fm-*.ts; overrides earlier keys such as nav.squad)
+  ...fmKo,
 };

@@ -2,42 +2,46 @@
 // the Match Day "리뷰" tab. Everything here is from the REAL match-runner summary +
 // the simulated replay. The match is over, so the ground-truth replay is allowed here
 // (labelled "경기 후 전체 시점") — unlike the live Match Day fog view.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ReplayViewer } from '@pv/replay-viewer';
 import type { Replay } from '@pv/replay-engine';
 import type { MatchSummary, TeamOrder, TimeoutLogEntry } from '../../shared/ipc.ts';
-import { bridge } from '../platform.ts';
-import { parseTrace, type DecisionTrace } from '../../shared/trace.ts';
 import { computeMvp, economySeries } from '../review.ts';
 import { DecisionsPanel } from './DecisionsPanel.tsx';
 import { useT, strategyLabel, type TFn } from '../i18n/index.tsx';
 
 /** Render a coach order compactly: "A 실행 · 포스 · 패스트". */
-function orderText(t: TFn, order: TeamOrder | null): string {
+function orderText(t: TFn, order: TeamOrder | null, names?: string[]): string {
+  const who = (id: string) => { const i = Number(id.slice(3)) - 1; return names?.[i] ?? id; };
   if (!order) return '—';
   const parts: string[] = [];
   if (order.strategy) parts.push(t(`ostrat.${order.strategy}`));
   if (order.economy) parts.push(t(`oecon.${order.economy}`));
   if (order.tempo) parts.push(t(`otempo.${order.tempo}`));
-  if (order.roles?.entry) parts.push(`${t('orders.entry')} ${order.roles.entry}`);
-  if (order.roles?.lurker) parts.push(`${t('orders.lurker')} ${order.roles.lurker}`);
+  if (order.roles?.entry) parts.push(`${t('orders.entry')} ${who(order.roles.entry)}`);
+  if (order.roles?.lurker) parts.push(`${t('orders.lurker')} ${who(order.roles.lurker)}`);
   return parts.join(' · ') || '—';
 }
 
-export function ReviewPanel({ match, replay, timeoutLog = [] }: { match: MatchSummary; replay: Replay | null; timeoutLog?: TimeoutLogEntry[] }) {
+/** [UX-2] Our opening calls in THIS match: rounds and wins per call, per side (RoundRecord.decisions). */
+export function callRecord(match: MatchSummary): Array<{ side: 'attack' | 'defense'; call: string; rounds: number; won: number; lastRound: number }> {
+  const by = new Map<string, { side: 'attack' | 'defense'; call: string; rounds: number; won: number; lastRound: number }>();
+  for (const r of match.rounds) {
+    const call = r.decisions?.plans?.A?.opening;
+    if (!call) continue;
+    const side = r.attacker === 'A' ? 'attack' : 'defense';
+    const k = `${side}:${call}`;
+    const e = by.get(k) ?? { side, call, rounds: 0, won: 0, lastRound: 0 };
+    e.rounds++; if (r.winner === 'A') e.won++; e.lastRound = r.roundNumber;
+    by.set(k, e);
+  }
+  return [...by.values()].sort((a, b) => (a.side === b.side ? b.rounds - a.rounds : a.side === 'attack' ? -1 : 1));
+}
+
+export function ReviewPanel({ match, replay, timeoutLog = [], names }: { match: MatchSummary; replay: Replay | null; timeoutLog?: TimeoutLogEntry[]; names?: string[] }) {
   const t = useT();
   const reasonShort = (r: string) => t(`reason.${r}`);
-  const [traces, setTraces] = useState<DecisionTrace[]>([]);
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      const ids = await bridge.listTraces().catch(() => [] as string[]);
-      const loaded = await Promise.all(ids.map((id) =>
-        bridge.loadTrace(id).then((j) => { try { return parseTrace(j); } catch { return null; } }).catch(() => null)));
-      if (alive) setTraces(loaded.filter((t): t is DecisionTrace => !!t));
-    })();
-    return () => { alive = false; };
-  }, []);
+  const calls = useMemo(() => callRecord(match), [match]);
 
   const econ = useMemo(() => economySeries(match), [match]);
   const { mvp, lines } = useMemo(() => (replay ? computeMvp(match, replay) : { mvp: null, lines: [] }), [match, replay]);
@@ -95,25 +99,23 @@ export function ReviewPanel({ match, replay, timeoutLog = [] }: { match: MatchSu
         </svg>
       </section>
 
-      {/* key decision cards (IGL decision traces) */}
-      <section className="rev-card">
-        <div className="attr-grouplabel">{t('rev.decisions')} <span className="muted small">{t('rev.decisions.sub')}</span></div>
-        {traces.length === 0 ? <div className="row small muted">{t('rev.decisions.loading')}</div> : (
+      {/* our calls in this match (no fixture traces: only this match's RoundRecord.decisions); hidden without data */}
+      {calls.length > 0 && (
+        <section className="rev-card" data-testid="rev-calls">
+          <div className="attr-grouplabel">{t('rev.calls')} <span className="muted small">{t('rev.calls.sub', { team: match.teams.A.name })}</span></div>
           <div className="rev-decisions">
-            {traces.map((tr, i) => (
-              <div key={i} className="rev-dcard" data-testid="rev-decision">
+            {calls.map((c) => (
+              <div key={`${c.side}:${c.call}`} className="rev-dcard" data-testid="rev-decision">
                 <div className="rev-dhead">
-                  <span className="pill">{tr.world.decidingSide}</span>
-                  <b>{strategyLabel(t, tr.selected?.id)}</b>
-                  <span className="muted small">{t('rev.dcard.left', { n: (tr.timeRemainingMs / 1000).toFixed(0) })}</span>
+                  <span className="pill">{t(c.side === 'attack' ? 'tac.attack' : 'tac.defense')}</span>
+                  <b>{strategyLabel(t, c.call)}</b>
                 </div>
-                <p className="rev-drationale small">{tr.selected?.rationale ?? t('rev.dcard.noAction')}</p>
-                <div className="muted small">{t('rev.dcard.ruledOut', { n: tr.excluded.length })}</div>
+                <p className="rev-drationale small">{t('rev.calls.line', { won: c.won, n: c.rounds, pct: Math.round((100 * c.won) / Math.max(1, c.rounds)) })}</p>
               </div>
             ))}
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
       {/* tactical timeout log (interactive matches) */}
       {timeoutLog.length > 0 && (
@@ -126,7 +128,7 @@ export function ReviewPanel({ match, replay, timeoutLog = [] }: { match: MatchSu
                   <td className="muted">{t('rev.to.round', { n: e.round })}</td>
                   <td><b>{match.teams[e.team].name}</b></td>
                   <td><span className={`tag ${e.team === 'A' ? 'rv-a' : 'rv-b'}`}>{t(`rev.to.by.${e.by}`)}</span></td>
-                  <td className="small">{orderText(t, e.order)}</td>
+                  <td className="small">{orderText(t, e.order, e.team === 'A' ? names : undefined)}</td>
                 </tr>
               ))}
             </tbody>

@@ -68,6 +68,8 @@ export interface LiveMatchProps {
   replay: Replay | null;
   match: MatchSummary | null;
   teams: MatchSummary['teams'];
+  /** [career] Both fives' handles in engine slot order (else the dataset roster's first five). */
+  names?: { A: string[]; B: string[] };
   sourceLabel: string;
   /** Present in interactive (round-by-round) mode. */
   session: LiveSession | null;
@@ -82,7 +84,7 @@ export interface LiveMatchProps {
 /** A rectangle of the stage: `map2d` views are drawn by PixiJS, `cam3d` views by three.js. */
 interface ViewSpec { key: string; slot: number | null; detail: 'full' | 'compact'; kind: 'map2d' | 'cam3d' }
 
-export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel, session, autoPlay, onAutoPlay, onExit, onReview, managerOverlay }: LiveMatchProps) {
+export function LiveMatch({ mapId: mapIdProp, replay, match, teams, names, sourceLabel, session, autoPlay, onAutoPlay, onExit, onReview, managerOverlay }: LiveMatchProps) {
   const t = useT();
   const { config: gfx } = useGraphics();
   // The map's own geometry (zone graph, plant zones, roadmap). The loading screen preloaded it, so
@@ -152,7 +154,7 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
   // Moments that swung the round (for the scrubber marks and the round summary). Independent of time.
   const swings = useMemo(() => (round ? swingMoments(round, viewTeam) : []), [round, viewTeam]);
 
-  const handles = useMemo(() => ({ A: rosterHandles(teams.A.id), B: rosterHandles(teams.B.id) }), [teams.A.id, teams.B.id]);
+  const handles = useMemo(() => ({ A: names?.A?.length === 5 ? names.A : rosterHandles(teams.A.id), B: names?.B?.length === 5 ? names.B : rosterHandles(teams.B.id) }), [teams.A.id, teams.B.id, names]);
   const attacker = round?.attacker ?? 'A';
   const nameOf = useCallback((id: string) => handles[teamOfId(id, attacker)][slotOfId(id) - 1] ?? id, [handles, attacker]);
   const zoneName = useCallback((id: string | null | undefined) => (id ? (nav.zone(id)?.name ?? id).toUpperCase() : '—'), []);
@@ -333,6 +335,10 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
       (window as unknown as { __mdxAnim?: () => unknown }).__mdxAnim = () => stage.animLibDebug();
       (window as unknown as { __mdxAbilities?: () => number }).__mdxAbilities = () => stage.abilityCount;
       (window as unknown as { __mdxPerfProbe?: (n: number) => unknown }).__mdxPerfProbe = (n: number) => stage.perfProbeUtility(n);
+      // screenshot / dev hooks: blind the focused monitor now; lay out a looping set of real abilities in front of it
+      (window as unknown as { __mdxFlash?: (ms?: number, agent?: string) => void }).__mdxFlash = (ms?: number, agent?: string) => stage.debugFlash(ms, agent);
+      (window as unknown as { __mdxShowcase?: (on?: boolean) => void }).__mdxShowcase = (on?: boolean) => stage.debugShowcase(on);
+      (window as unknown as { __mdxReveal?: (ms?: number) => void }).__mdxReveal = (ms?: number) => stage.debugReveal(ms);
       void preloadMatchAssets(mapId, 20000, true, gfx.quality); // covers re-opening the view
       ro = new ResizeObserver(() => stage.resize(host.clientWidth, host.clientHeight));
       ro.observe(host);
@@ -375,7 +381,7 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
       }
       const rects = lc.rects;
       const sig = `${tMs}|${L.version}|${mapOk}|${layoutNonce.current}`;
-      if (sig === lastSig && lastDone) return; // paused and nothing moved: keep the last picture
+      if (sig === lastSig && lastDone && !camStageRef.current?.animating) return; // (dev overlays animate while paused) // paused and nothing moved: keep the last picture
       // 2. the frame (team knowledge at this instant), computed once for both stages
       const frameNow = L.replay && L.tl.rounds.length > 0 ? computeFrame(L.replay, L.tl, nav, L.viewTeam, tMs) : null;
       const views: StageView[] = [];
@@ -586,7 +592,7 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, sourceLabel,
           <div className="mdx-modal" role="dialog" aria-modal="true" aria-label={t('orders.title')}>
             <div className="mdx-modal-card">
               <div className="mdx-modal-kicker">{t('mdx.timeout.kicker', { n: session.state.roundNumber })}</div>
-              <OrdersPanel state={session.state} match={match} team="A" onConfirm={session.onConfirmOrders} onCancel={session.onCancelOrders} />
+              <OrdersPanel state={session.state} match={match} team="A" names={handles.A} onConfirm={session.onConfirmOrders} onCancel={session.onCancelOrders} />
             </div>
           </div>
         )}

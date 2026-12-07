@@ -303,6 +303,9 @@ export function reconsider(
   return { strategy: prev, changed: false, reason: "committing to plan" };
 }
 
+/** Default lurking weight in the lurker designation (aggression units per lurking point). */
+export const LURK_SELECT_WEIGHT = 1.5;
+
 /**
  * Deterministically assign roles to alive teammates (README §23 role understanding).
  *
@@ -311,18 +314,27 @@ export function reconsider(
  * most passive player would peel off the team in turn, and a five-man attack would trickle away
  * one lurker at a time. A dead lurker is not replaced, and a team that is down to three does not
  * keep one (the designated player rejoins as support).
+ *
+ * With `lurking` ratings on the profiles (attrHooks) the designation reads them: the lurker is the
+ * lowest of  aggression − lurkSelectWeight · (lurking − 0.6)  — a born lurker is picked over a merely
+ * passive player. Without them (the default) it is the least aggressive, as before.
  */
 export function assignRoles(
   view: PolicyView,
   strategy: TeamStrategy,
   profiles: ReadonlyMap<string, PlayerProfile> | undefined,
   _rng: RandomSource,
+  lurkSelectWeight = LURK_SELECT_WEIGHT,
 ): RoleAssignment[] {
   const byAggression = (a: { id: PlayerId; profile: PlayerProfile }, b: { id: PlayerId; profile: PlayerProfile }) =>
     b.profile.aggression - a.profile.aggression || (a.id < b.id ? -1 : 1);
   const roster = view.teammates.map((p) => ({ id: p.id, alive: p.alive, profile: profileFor(p.id, profiles) })).sort(byAggression);
   const alive = roster.filter((p) => p.alive);
-  const designatedLurker = roster.length > 0 ? roster[roster.length - 1]!.id : null;
+  let designatedLurker = roster.length > 0 ? roster[roster.length - 1]!.id : null;
+  if (roster.some((p) => p.profile.lurking !== undefined)) {
+    const lurkScore = (p: (typeof roster)[number]) => p.profile.aggression - lurkSelectWeight * ((p.profile.lurking ?? 0.6) - 0.6);
+    designatedLurker = roster.reduce((best, p) => (lurkScore(p) < lurkScore(best) ? p : best), roster[roster.length - 1]!).id;
+  }
 
   const roles: RoleAssignment[] = [];
   const attack = view.side === "attack";

@@ -148,3 +148,18 @@
 | 사용자 제공 Blender 맵 11종 (`.blend`, Blender 4.2) | 보행 격자·이동 거리·시야 측정 | 로컬 파일(저장소 외부) | **미커밋** — 수치 JSON과 도식 PNG만 커밋 |
 
 방법·근거·한계: `docs/research/MAPS_DATA.md`.
+
+## 9. 스킬 메커닉·라인업 (2026-12-03 ~ 12-07, branch `claude/pv7-ability-mechanics`)
+
+| 소스 | 용도 | 라이선스·조건 | 커밋 형태 | 신뢰도 |
+|---|---|---|---|---|
+| **VALORANT Fandom wiki** (MediaWiki API, 39 페이지) | 스킬 상수: 펄스 수·간격·공개 시간·반경·HP·지속·지연(37 스킬, 330 필드) | CC BY-SA 3.0 — 출처 표기, 값(사실)만 | `datasets/community/ability-constants.json` (필드별 `confidence`, `sources`) | high 140 · med 157 · low 25 · 없음 8 |
+| **Riot 패치노트** (playvalorant.com, 15 페이지) | 위키 값의 패치 확인(기준 13.11) | 사실만 인용 | 같은 파일 | high |
+| arXiv 2510.17199 (HTML판) | 프로 라운드 길이 분포(유틸 사용 시점 대리) | arXiv 비독점 라이선스, 수치만 | `datasets/community/ability-usage-rates.json` | high |
+| Riot VCT 2023 데이터 공개(포스트플랜트 74.8 %, 리테이크 해체 39.1 %, 궁 측정 범위) | 포스트플랜트 부정 유틸 검증 기준 | 공식 발표, 수치만 | 같은 파일 | high / 일부 med·low(검색 스니펫) |
+| lineupsvalorant.com (18) · theglobalgaming.com (11) · oneesports.gg (6) · dignitas.gg · esportstales · switchbladegaming · esports.net | Ascent 라인업 52개: 서는 곳·떨어지는 곳·목적·타이밍 | 약관 없음/재배포 불명 → **사실만, 우리 말로**. 크로스헤어 지시·문장·이미지 복사 없음 | 원천 서술 `datasets/community/lineups.json`; 좌표는 우리가 유도(`tools/lineups/resolve_lineups.py` → `packages/game-data/data/lineups.json`, valorant-api 콜아웃 점 → 우리 로드맵 노드, 정밀도 "region") | high 18 · med 34 |
+
+- **제외**: vlr.gg·Reddit·Liquipedia(정책), Kaggle vlr 스크랩 논문(arXiv 2502.01250), 출처 없는 Abyss 포스트플랜트 수치. 막힌 소스(451/403/JS 렌더)는 `ability-usage-rates.json`의 `blocked`에 기록.
+- **빈칸(공개 소스 없음)**: 라운드당 스킬 시전 수(요원·역할·사이드·바이·페이즈별), 정보 유틸의 적 발견률, 궁 사용률, 실행 시각. Riot API `AbilityCastsDto`가 경로지만 스키마 미확인. 로컬 `vct.duckdb`는 이 세션에서 찾지 못함 → 엔진 값은 "가정"으로 표기하고 `--ability-mechanics` 리포트(`tools/data-validator/scripts/ability-mechanics-report.mts`)로 모니터링.
+- 드론·Trailblazer 이동 속도, Recon 무장 지연 등 위키에 수치가 없는 몇 개는 수동 근사(`manual-approx`, `tools/ability-mechanics/build_mechanics.py`에 행마다 표시).
+- open-aim(MIT 코드)은 참고만, 게임 유래 데이터는 커밋하지 않음.

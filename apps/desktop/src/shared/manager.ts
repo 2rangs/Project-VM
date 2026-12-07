@@ -67,6 +67,12 @@ export interface MatchPlan {
   afterPistolLoss?: 'save' | 'force';
   useScouting?: boolean;
   pending?: PendingPlanOptions;
+  /** [tactics] Strategy book per side: opening-call weights 0–10 on gun rounds (match-runner prep.ts). */
+  strategyBook?: { attack?: Partial<Record<AttackStrategy, number>>; defense?: Partial<Record<DefenseStrategy, number>> };
+  /** [tactics] Economy call on non-pistol rounds the team cannot full-buy. */
+  ecoPolicy?: 'save' | 'force';
+  /** [tactics] Standing role pins on attack (real player ids). */
+  roles?: { entry?: string; lurker?: string };
 }
 
 // ── pre-match opponent report (mirrors match-runner OpponentReport) ──

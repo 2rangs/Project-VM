@@ -39,6 +39,8 @@ import { Tutorial, tutorialSeen } from './help/Tutorial.tsx'; // [tutorial] #9
 import { ScheduleScreen } from './screens/career/ScheduleScreen.tsx';
 import { StandingsScreen } from './screens/career/StandingsScreen.tsx';
 import { CareerMatch } from './screens/career/CareerMatch.tsx';
+import { MySquadScreen } from './screens/career/MySquadScreen.tsx'; // [UX-5]
+import { CareerTacticsScreen } from './screens/career/CareerTacticsScreen.tsx'; // [tactics] the manager's per-map game plan
 import './screens/career/career.css';
 import { FinanceScreen } from './screens/club/FinanceScreen.tsx'; // [club-ops]
 import { TransfersScreen } from './screens/club/TransfersScreen.tsx'; // [club-ops]
@@ -73,7 +75,7 @@ export default function App() {
 
   const c = cs.career;
   const next = c ? nextUserFixture(c) : null;
-  const nav = NAV.map((g) => ({ ...g, items: g.items.filter((it) => inCareer || !it.career) })).filter((g) => g.items.length > 0);
+  const nav = NAV.map((g) => ({ ...g, items: g.items.filter((it) => (inCareer ? !it.sandbox : !it.career)) })).filter((g) => g.items.length > 0);
   const unread = c ? unreadCount(c) : 0;
 
   return (
@@ -131,6 +133,7 @@ export default function App() {
           {route === 'career-match' && c && <CareerMatch ctx={ctx} onDone={() => go('home')} />}
           {route === 'match-day' && <MatchDayScreen ctx={ctx} />}
           {route === 'veto' && <SeriesScreen ctx={ctx} />}
+          {route === 'my-squad' && c && <MySquadScreen />}
           {route === 'squad' && <SquadScreen setDetail={setDetail} />}
           {route === 'scouting' && <ScoutingScreen setDetail={setDetail} />}
           {route === 'finance' && c && <FinanceScreen setDetail={setDetail} />}
@@ -139,7 +142,7 @@ export default function App() {
           {route === 'board' && c && <BoardScreen />}
           {route === 'staff' && c && <StaffScreen setDetail={setDetail} />}
           {route === 'opponent' && <OpponentScreen setDetail={setDetail} />}
-          {route === 'tactics' && <TacticsScreen setDetail={setDetail} />}
+          {route === 'tactics' && (c ? <CareerTacticsScreen /> : <TacticsScreen setDetail={setDetail} />)}
           {route === 'agents' && <AgentSelectScreen setDetail={setDetail} />}
           {route === 'dev-debugger' && <DevScreen ctx={ctx} />}
           {route === 'about' && <AboutScreen />}

@@ -1,0 +1,603 @@
+{
+ "schemaVersion": "1.0.0",
+ "generatedBy": "tools/ability-mechanics/build_mechanics.py",
+ "sourceTable": "datasets/community/ability-constants.json",
+ "units": "uu (1 m = 100), ms",
+ "attribution": "Values from the VALORANT Wiki (valorant.fandom.com, CC BY-SA 3.0) and Riot patch notes (facts); see docs/SOURCES.md §9.",
+ "abilities": {
+  "astra:Ability2": {
+   "mapPlaced": true,
+   "abilityId": "astra:Ability2"
+  },
+  "breach:Ability2": {
+   "mechanic": {
+    "kind": "line",
+    "lengthUnits": 5600.0,
+    "widthUnits": 800.0,
+    "delayMs": 1000.0,
+    "effect": "concuss",
+    "durationMs": 2500.0
+   },
+   "abilityId": "breach:Ability2",
+   "provenance": {
+    "rangeMax": {
+     "from": "rangeMax",
+     "value": 56,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Fault_Line",
+     "confidence": "low",
+     "patch": null
+    },
+    "width": {
+     "from": "width",
+     "value": 8,
+     "unit": "m",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-12-00/",
+     "confidence": "high",
+     "patch": "12.00"
+    },
+    "chargeUpTime": {
+     "from": "chargeUpTime",
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Fault_Line",
+     "confidence": "high",
+     "patch": "3.0"
+    },
+    "concussDuration": {
+     "from": "concussDuration",
+     "value": 2.5,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "confidence": "high",
+     "patch": "11.08"
+    }
+   }
+  },
+  "brimstone:Ability2": {
+   "mapPlaced": true,
+   "abilityId": "brimstone:Ability2"
+  },
+  "clove:Ability2": {
+   "mapPlaced": true,
+   "abilityId": "clove:Ability2"
+  },
+  "fade:Ability2": {
+   "mechanic": {
+    "kind": "pulse",
+    "armMs": 1500.0,
+    "pulses": 3,
+    "pulseIntervalMs": 500,
+    "revealMs": 1500.0,
+    "radiusUnits": 3000.0,
+    "needsSight": true,
+    "destroyable": true,
+    "hp": 1.0
+   },
+   "abilityId": "fade:Ability2",
+   "provenance": {
+    "armMs": {
+     "from": "maxAirTime",
+     "value": 1.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Haunt",
+     "confidence": "med",
+     "patch": null
+    },
+    "pulses": {
+     "value": 3,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "continuous 1.5 s watch sampled every 0.5 s"
+    },
+    "revealMs": {
+     "from": "activeDuration",
+     "value": 1.5,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "confidence": "high",
+     "patch": "11.08"
+    },
+    "radius": {
+     "from": "radius",
+     "value": 30,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Haunt",
+     "confidence": "med",
+     "patch": null
+    },
+    "hp": {
+     "from": "hp",
+     "value": 1,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Haunt",
+     "confidence": "med",
+     "patch": null
+    }
+   }
+  },
+  "fade:Grenade": {
+   "mechanic": {
+    "kind": "scout",
+    "speedUnitsPerSec": 1000.0,
+    "lifeMs": 2500.0,
+    "sightUnits": 1500.0,
+    "destroyable": true,
+    "hp": 60.0,
+    "controlled": false,
+    "contact": {
+     "effect": "flash",
+     "radiusUnits": 250.0,
+     "durationMs": 2750.0
+    }
+   },
+   "abilityId": "fade:Grenade",
+   "provenance": {
+    "speedInitial": {
+     "from": "speedInitial",
+     "value": 10,
+     "unit": "m/s",
+     "source": "https://valorant.fandom.com/wiki/Prowler",
+     "confidence": "med",
+     "patch": null
+    },
+    "duration": {
+     "from": "duration",
+     "value": 2.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Prowler",
+     "confidence": "high",
+     "patch": "5.10"
+    },
+    "detectionRange": {
+     "from": "detectionRange",
+     "value": 15,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Prowler",
+     "confidence": "med",
+     "patch": null
+    },
+    "hp": {
+     "from": "hp",
+     "value": 60,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Prowler",
+     "confidence": "high",
+     "patch": "5.12"
+    },
+    "biteRange": {
+     "from": "biteRange",
+     "value": 2.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Prowler",
+     "confidence": "med",
+     "patch": null
+    },
+    "nearsightDuration": {
+     "from": "nearsightDuration",
+     "value": 2.75,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Prowler",
+     "confidence": "high",
+     "patch": "5.10"
+    }
+   }
+  },
+  "gekko:Ability1": {
+   "mechanic": {
+    "kind": "scout",
+    "speedUnitsPerSec": 630.0,
+    "lifeMs": 5000.0,
+    "sightUnits": 1500.0,
+    "destroyable": true,
+    "hp": 60.0,
+    "controlled": false,
+    "contact": {
+     "effect": "concuss",
+     "radiusUnits": 600.0,
+     "durationMs": 2500.0
+    }
+   },
+   "abilityId": "gekko:Ability1",
+   "provenance": {
+    "runSpeed": {
+     "from": "runSpeed",
+     "value": 6.3,
+     "unit": "m/s",
+     "source": "https://valorant.fandom.com/wiki/Wingman",
+     "confidence": "med",
+     "patch": null
+    },
+    "searchDuration": {
+     "from": "searchDuration",
+     "value": 5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Wingman",
+     "confidence": "med",
+     "patch": null
+    },
+    "detectionRange": {
+     "from": "detectionRange",
+     "value": 15,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Wingman",
+     "confidence": "med",
+     "patch": null
+    },
+    "hp": {
+     "from": "hp",
+     "value": 60,
+     "unit": "HP",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "confidence": "high",
+     "patch": "11.08"
+    },
+    "blastTriggerRange": {
+     "from": "blastTriggerRange",
+     "value": 6,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Wingman",
+     "confidence": "med",
+     "patch": null
+    },
+    "concussDuration": {
+     "from": "concussDuration",
+     "value": 2.5,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "confidence": "high",
+     "patch": "11.08"
+    }
+   }
+  },
+  "harbor:Ability1": {
+   "mechanic": {
+    "kind": "wallLine",
+    "lengthUnits": 6000.0,
+    "thicknessUnits": 150,
+    "durationMs": 15000.0
+   },
+   "abilityId": "harbor:Ability1",
+   "provenance": {
+    "length": {
+     "from": "length",
+     "value": 60,
+     "unit": "m",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-12-02/",
+     "confidence": "high",
+     "patch": "12.02"
+    },
+    "thicknessUnits": {
+     "value": 150,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "wall body"
+    },
+    "duration": {
+     "from": "duration",
+     "value": 15,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/High_Tide",
+     "confidence": "high",
+     "patch": "5.12"
+    }
+   }
+  },
+  "harbor:Ability2": {
+   "mapPlaced": true,
+   "abilityId": "harbor:Ability2"
+  },
+  "kay-o:Ability2": {
+   "mechanic": {
+    "kind": "pulse",
+    "armMs": 1000.0,
+    "pulses": 1,
+    "pulseIntervalMs": 0,
+    "revealMs": 1000,
+    "radiusUnits": 1500.0,
+    "needsSight": false,
+    "destroyable": true,
+    "hp": 20.0,
+    "suppressMs": 8000.0
+   },
+   "abilityId": "kay-o:Ability2",
+   "provenance": {
+    "armTime": {
+     "from": "armTime",
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/ZERO/POINT",
+     "confidence": "med",
+     "patch": null
+    },
+    "radius": {
+     "from": "radius",
+     "value": 15,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/ZERO/POINT",
+     "confidence": "med",
+     "patch": null
+    },
+    "hp": {
+     "from": "hp",
+     "value": 20,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/ZERO/POINT",
+     "confidence": "high",
+     "patch": "5.12"
+    },
+    "suppressDuration": {
+     "from": "suppressDuration",
+     "value": 8,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/ZERO/POINT",
+     "confidence": "med",
+     "patch": null
+    }
+   }
+  },
+  "kay-o:Grenade": {
+   "fill": {
+    "radiusUnits": 400.0
+   },
+   "abilityId": "kay-o:Grenade",
+   "provenance": {
+    "fill.radiusUnits": {
+     "from": "outerRadius",
+     "value": 4,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/FRAG/MENT",
+     "confidence": "high",
+     "patch": "5.01"
+    }
+   }
+  },
+  "omen:Ability2": {
+   "mapPlaced": true,
+   "abilityId": "omen:Ability2"
+  },
+  "skye:Ability1": {
+   "mechanic": {
+    "kind": "scout",
+    "speedUnitsPerSec": 650,
+    "lifeMs": 6000.0,
+    "sightUnits": 2250.0,
+    "destroyable": true,
+    "hp": 80.0,
+    "controlled": true,
+    "contact": {
+     "effect": "concuss",
+     "radiusUnits": 350.0,
+     "durationMs": 4000.0
+    }
+   },
+   "abilityId": "skye:Ability1",
+   "provenance": {
+    "speedUnitsPerSec": {
+     "value": 650,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "no published speed"
+    },
+    "controlDuration": {
+     "from": "controlDuration",
+     "value": 6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Trailblazer",
+     "confidence": "med",
+     "patch": null
+    },
+    "visionRadius": {
+     "from": "visionRadius",
+     "value": 22.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Trailblazer",
+     "confidence": "high",
+     "patch": "3.0"
+    },
+    "hp": {
+     "from": "hp",
+     "value": 80,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Trailblazer",
+     "confidence": "high",
+     "patch": "7.04"
+    },
+    "concussRadius": {
+     "from": "concussRadius",
+     "value": 3.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Trailblazer",
+     "confidence": "med",
+     "patch": null
+    },
+    "concussDurationMax": {
+     "from": "concussDurationMax",
+     "value": 4,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Trailblazer",
+     "confidence": "high",
+     "patch": "3.0"
+    }
+   }
+  },
+  "skye:Ability2": {
+   "mechanic": {
+    "kind": "hitFeedback"
+   },
+   "abilityId": "skye:Ability2",
+   "provenance": {
+    "flashHitCallout": {
+     "from": "flashHitCallout",
+     "value": true,
+     "unit": "bool",
+     "source": "https://valorant.fandom.com/wiki/Guiding_Light",
+     "confidence": "med",
+     "patch": null
+    }
+   }
+  },
+  "sova:Ability1": {
+   "fill": {
+    "radiusUnits": 400.0
+   },
+   "abilityId": "sova:Ability1",
+   "provenance": {
+    "fill.radiusUnits": {
+     "from": "outerRadius",
+     "value": 4,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Shock_Bolt",
+     "confidence": "med",
+     "patch": null
+    }
+   }
+  },
+  "sova:Ability2": {
+   "mechanic": {
+    "kind": "pulse",
+    "armMs": 500,
+    "pulses": 2,
+    "pulseIntervalMs": 1600.0,
+    "revealMs": 750.0,
+    "radiusUnits": 3000.0,
+    "needsSight": true,
+    "destroyable": true,
+    "hp": 20.0
+   },
+   "abilityId": "sova:Ability2",
+   "provenance": {
+    "armMs": {
+     "value": 500,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "bolt flight + stick before the first scan (the 0.667 s windup is the caster's)"
+    },
+    "scanPulses": {
+     "from": "scanPulses",
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Recon_Bolt",
+     "confidence": "high",
+     "patch": "7.04"
+    },
+    "pulseInterval": {
+     "from": "pulseInterval",
+     "value": 1.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Recon_Bolt",
+     "confidence": "med",
+     "patch": null
+    },
+    "revealDurationPerPulse": {
+     "from": "revealDurationPerPulse",
+     "value": 0.75,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Recon_Bolt",
+     "confidence": "high",
+     "patch": null
+    },
+    "scanRadius": {
+     "from": "scanRadius",
+     "value": 30,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Recon_Bolt",
+     "confidence": "med",
+     "patch": null
+    },
+    "hp": {
+     "from": "hp",
+     "value": 20,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Recon_Bolt",
+     "confidence": "high",
+     "patch": "5.12"
+    }
+   }
+  },
+  "sova:Grenade": {
+   "mechanic": {
+    "kind": "scout",
+    "speedUnitsPerSec": 700,
+    "lifeMs": 7000.0,
+    "sightUnits": 3000,
+    "destroyable": true,
+    "hp": 100.0,
+    "controlled": true,
+    "tagRevealMs": 600.0
+   },
+   "abilityId": "sova:Grenade",
+   "provenance": {
+    "speedUnitsPerSec": {
+     "value": 700,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "no published speed"
+    },
+    "duration": {
+     "from": "duration",
+     "value": 7,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Owl_Drone",
+     "confidence": "high",
+     "patch": "4.08"
+    },
+    "sightUnits": {
+     "value": 3000,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "camera range; no published value"
+    },
+    "hp": {
+     "from": "hp",
+     "value": 100,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Owl_Drone",
+     "confidence": "high",
+     "patch": "4.08"
+    },
+    "tagRevealMs": {
+     "from": "markerRevealPerPing",
+     "value": 0.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Owl_Drone",
+     "confidence": "low",
+     "patch": null
+    }
+   }
+  },
+  "viper:Ability2": {
+   "mechanic": {
+    "kind": "wallLine",
+    "lengthUnits": 6000.0,
+    "thicknessUnits": 150,
+    "durationMs": 12000.0
+   },
+   "abilityId": "viper:Ability2",
+   "provenance": {
+    "wallLength": {
+     "from": "wallLength",
+     "value": 60,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Toxic_Screen",
+     "confidence": "low",
+     "patch": null
+    },
+    "thicknessUnits": {
+     "value": 150,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "wall body"
+    },
+    "maxUptimeSingle": {
+     "from": "maxUptimeSingle",
+     "value": 12,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Passive_Effects",
+     "confidence": "high",
+     "patch": "8.08"
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,2009 @@
+{
+ "collectedAt": "2026-12-07",
+ "note": "Facts-only lineup library for non-Ascent maps, written in our own words. No prose, images or crosshair/aim-point instructions copied. Callouts mapped to the superRegion+region names in the brief; source-site names (Hookah, Heaven, Showers, U-Hall, etc.) kept in placement text. Confidence: 'high' = two independent sources agree; 'med' = one lineup source read; 'low' = endpoints/positions inferred from general execute descriptions or search snippets. Charge/bounce values as reported and may be patch-dependent. Records without a readable source were dropped on import: haven-omen-smoke-a-tower-a-link, lotus-viper-wall-c-main-b-main, sunset-viper-wall-a-elbow-attack, sunset-viper-wall-b-market-attack",
+ "lineups": [
+  {
+   "id": "bind-sova-recon-a-lobby-a-bath",
+   "map": "bind",
+   "agent": "sova",
+   "ability": "Recon Bolt",
+   "abilityId": "sova:Ability2",
+   "side": "attack",
+   "site": "A",
+   "purpose": "entry-info",
+   "roundPhase": "mid-round",
+   "timingNote": "fired before the team pushes Showers so lurkers in the bathroom are tagged",
+   "stand": {
+    "callout": "A Lobby",
+    "placement": "corner beside the box in A Lobby"
+   },
+   "target": {
+    "callout": "A Bath",
+    "placement": "drops into Showers through the hole in the roof after one bounce"
+   },
+   "covers": [
+    "A Bath"
+   ],
+   "difficulty": "medium",
+   "bounces": 1,
+   "charge": "just over 1 bar",
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-sova-lineups-bind"
+   ],
+   "confidence": "med",
+   "notes": "Reveals essentially all of Showers."
+  },
+  {
+   "id": "bind-sova-recon-b-short-b-site",
+   "map": "bind",
+   "agent": "sova",
+   "ability": "Recon Bolt",
+   "abilityId": "sova:Ability2",
+   "side": "attack",
+   "site": "B",
+   "purpose": "entry-info",
+   "roundPhase": "execute",
+   "timingNote": "fired from Hookah side just before the B hit",
+   "stand": {
+    "callout": "B Short",
+    "placement": "corner inside B Short (Hookah approach)"
+   },
+   "target": {
+    "callout": "B Site",
+    "placement": "lands high on the building over the site, scanning down onto it"
+   },
+   "covers": [
+    "B Site",
+    "B Elbow",
+    "B Window"
+   ],
+   "difficulty": "easy",
+   "bounces": 0,
+   "charge": "2 bars",
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-sova-lineups-bind",
+    "https://lineupsvalorant.com/?map=Bind"
+   ],
+   "confidence": "high",
+   "notes": "Source claims it shows nearly every common defender angle on B; lineupsvalorant lists a B Short -> B Site 'god' recon as a popular lineup."
+  },
+  {
+   "id": "bind-sova-recon-b-fountain-b-long",
+   "map": "bind",
+   "agent": "sova",
+   "ability": "Recon Bolt",
+   "abilityId": "sova:Ability2",
+   "side": "attack",
+   "site": "B",
+   "purpose": "entry-info",
+   "roundPhase": "early",
+   "timingNote": "right as spawn barriers drop, to see who holds B Long / Garden",
+   "stand": {
+    "callout": "B Fountain",
+    "placement": "corner by the fountain in the attacker approach to B Long"
+   },
+   "target": {
+    "callout": "B Long",
+    "placement": "bounces once into B Long"
+   },
+   "covers": [
+    "B Long",
+    "B Garden"
+   ],
+   "difficulty": "medium",
+   "bounces": 1,
+   "charge": "full",
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-sova-lineups-bind"
+   ],
+   "confidence": "med",
+   "notes": "Shows both sides of the ult orb and the short Garden corner."
+  },
+  {
+   "id": "bind-sova-shock-b-teleporter-b-default",
+   "map": "bind",
+   "agent": "sova",
+   "ability": "Shock Bolt",
+   "abilityId": "sova:Ability1",
+   "side": "attack",
+   "site": "B",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "two darts in succession when the defuse starts",
+   "stand": {
+    "callout": "B Teleporter",
+    "placement": "corner next to the teleporter at the end of B Long"
+   },
+   "target": {
+    "callout": "B Site",
+    "placement": "default plant spot on B"
+   },
+   "covers": [
+    "B Site"
+   ],
+   "difficulty": "hard",
+   "bounces": null,
+   "charge": "2 bars then 1 bar (double dart)",
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-sova-lineups-bind"
+   ],
+   "confidence": "med",
+   "notes": "Double shock: both darts thrown from the same corner with different charges."
+  },
+  {
+   "id": "bind-viper-snakebite-b-teleporter-b-default",
+   "map": "bind",
+   "agent": "viper",
+   "ability": "Snake Bite",
+   "abilityId": "viper:Grenade",
+   "side": "attack",
+   "site": "B",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "thrown on defuse tap",
+   "stand": {
+    "callout": "B Teleporter",
+    "placement": "against the left wall by the teleporter at the end of B Long"
+   },
+   "target": {
+    "callout": "B Site",
+    "placement": "default plant spot"
+   },
+   "covers": [
+    "B Site"
+   ],
+   "difficulty": "easy",
+   "bounces": 0,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-viper-lineups-bind",
+    "https://lineupsvalorant.com/?map=Bind"
+   ],
+   "confidence": "high",
+   "notes": "Thrower can reposition afterwards and still see the spike."
+  },
+  {
+   "id": "bind-viper-snakebite-a-short-a-default",
+   "map": "bind",
+   "agent": "viper",
+   "ability": "Snake Bite",
+   "abilityId": "viper:Grenade",
+   "side": "attack",
+   "site": "A",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "thrown on defuse tap",
+   "stand": {
+    "callout": "A Short",
+    "placement": "standing on the stacked box near A Short, against the Garden-side wall"
+   },
+   "target": {
+    "callout": "A Site",
+    "placement": "default plant by Truck"
+   },
+   "covers": [
+    "A Site"
+   ],
+   "difficulty": "medium",
+   "bounces": 0,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-viper-lineups-bind",
+    "https://lineupsvalorant.com/?map=Bind"
+   ],
+   "confidence": "high",
+   "notes": "lineupsvalorant lists a Viper A Short -> Truck stall lineup among Bind's popular entries."
+  },
+  {
+   "id": "bind-viper-wall-a-site-attack",
+   "map": "bind",
+   "agent": "viper",
+   "ability": "Toxic Screen",
+   "abilityId": "viper:Ability2",
+   "side": "attack",
+   "site": "A",
+   "purpose": "wall-cut",
+   "roundPhase": "execute",
+   "timingNote": "raised as the team enters from Showers and A Short",
+   "stand": {
+    "callout": "A Short",
+    "placement": "thrown from the A Short side of the site"
+   },
+   "target": {
+    "callout": "A Site",
+    "placement": "wall runs across the site"
+   },
+   "wallEnd": {
+    "callout": "A Bath",
+    "placement": "ends near the Showers exit, screening the CT/Heaven side"
+   },
+   "covers": [
+    "A Tower",
+    "Defender Side Spawn"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-viper-lineups-bind",
+    "https://dignitas.gg/articles/executing-on-bind-valorant-map-guide"
+   ],
+   "confidence": "low",
+   "notes": "Sources only say the attack wall blocks the left side of A from the entry; exact endpoints inferred from the standard execute (Heaven and CT cut)."
+  },
+  {
+   "id": "bind-viper-wall-b-site-attack",
+   "map": "bind",
+   "agent": "viper",
+   "ability": "Toxic Screen",
+   "abilityId": "viper:Ability2",
+   "side": "attack",
+   "site": "B",
+   "purpose": "wall-cut",
+   "roundPhase": "execute",
+   "timingNote": "raised for a B Long / Hookah split hit",
+   "stand": {
+    "callout": "B Long",
+    "placement": "from the B Long side of site"
+   },
+   "target": {
+    "callout": "B Site",
+    "placement": "wall crosses the site toward Elbow"
+   },
+   "wallEnd": {
+    "callout": "B Elbow",
+    "placement": "ends at Elbow, cutting the CT entrance"
+   },
+   "covers": [
+    "B Elbow",
+    "B Hall"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-viper-lineups-bind",
+    "https://dignitas.gg/articles/executing-on-bind-valorant-map-guide"
+   ],
+   "confidence": "low",
+   "notes": "TGG: B attack wall denies Elbow vision; Dignitas: B executes smoke Elbow. Endpoints are the standard reading, not quoted."
+  },
+  {
+   "id": "bind-brimstone-molly-b-long-b-default",
+   "map": "bind",
+   "agent": "brimstone",
+   "ability": "Incendiary",
+   "abilityId": "brimstone:Ability1",
+   "side": "attack",
+   "site": "B",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "on defuse sound",
+   "stand": {
+    "callout": "B Long",
+    "placement": "from B Long"
+   },
+   "target": {
+    "callout": "B Site",
+    "placement": "default plant"
+   },
+   "covers": [
+    "B Site"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Bind"
+   ],
+   "confidence": "med",
+   "notes": "Listed as a popular lineup (B Long -> B Site default stall). Placement detail not captured."
+  },
+  {
+   "id": "bind-brimstone-smoke-a-tower-a-lamps",
+   "map": "bind",
+   "agent": "brimstone",
+   "ability": "Sky Smoke",
+   "abilityId": "brimstone:Ability2",
+   "side": "attack",
+   "site": "A",
+   "purpose": "execute-smoke",
+   "roundPhase": "execute",
+   "timingNote": "called in together before entering from Showers / A Short",
+   "stand": {
+    "callout": "A Lobby",
+    "placement": "from the attacker side via map"
+   },
+   "target": {
+    "callout": "A Tower",
+    "placement": "one smoke on Heaven (above Truck), one on U-Hall"
+   },
+   "covers": [
+    "A Tower",
+    "A Lamps"
+   ],
+   "difficulty": "easy",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://dignitas.gg/articles/executing-on-bind-valorant-map-guide"
+   ],
+   "confidence": "med",
+   "notes": "Dignitas: A execute smokes U-Hall and near Truck; a smoke on top of Truck covers Heaven. U-Hall mapped to A Lamps."
+  },
+  {
+   "id": "bind-fade-haunt-b-short-b-site",
+   "map": "bind",
+   "agent": "fade",
+   "ability": "Haunt",
+   "abilityId": "fade:Ability2",
+   "side": "attack",
+   "site": "B",
+   "purpose": "entry-info",
+   "roundPhase": "execute",
+   "timingNote": "thrown before Hookah entry",
+   "stand": {
+    "callout": "B Short",
+    "placement": "from Hookah/B Short"
+   },
+   "target": {
+    "callout": "B Site",
+    "placement": "drops over the middle of B"
+   },
+   "covers": [
+    "B Site",
+    "B Elbow"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": null,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Bind"
+   ],
+   "confidence": "med",
+   "notes": "Popular lineup listing only; landing detail not captured."
+  },
+  {
+   "id": "haven-sova-recon-a-long-a-site",
+   "map": "haven",
+   "agent": "sova",
+   "ability": "Recon Bolt",
+   "abilityId": "sova:Ability2",
+   "side": "attack",
+   "site": "A",
+   "purpose": "entry-info",
+   "roundPhase": "execute",
+   "timingNote": "fired from Long just before the A Long push",
+   "stand": {
+    "callout": "A Long",
+    "placement": "corner at the attacker end of A Long"
+   },
+   "target": {
+    "callout": "A Site",
+    "placement": "sticks under the roof logs over the site"
+   },
+   "covers": [
+    "A Site",
+    "A Link",
+    "A Tower"
+   ],
+   "difficulty": "medium",
+   "bounces": 0,
+   "charge": "2 bars",
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-sova-lineups-haven",
+    "https://lineupsvalorant.com/?map=Haven"
+   ],
+   "confidence": "high",
+   "notes": "Also catches players rotating through A Link. lineupsvalorant lists an A Long -> A Site 'god arrow'."
+  },
+  {
+   "id": "haven-sova-recon-c-long-c-site",
+   "map": "haven",
+   "agent": "sova",
+   "ability": "Recon Bolt",
+   "abilityId": "sova:Ability2",
+   "side": "attack",
+   "site": "C",
+   "purpose": "entry-info",
+   "roundPhase": "execute",
+   "timingNote": "before the C Long hit",
+   "stand": {
+    "callout": "C Long",
+    "placement": "near the back wall of C Long"
+   },
+   "target": {
+    "callout": "C Site",
+    "placement": "lands on top of the wooden roof over C"
+   },
+   "covers": [
+    "C Site",
+    "C Cubby"
+   ],
+   "difficulty": "medium",
+   "bounces": 1,
+   "charge": "full",
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-sova-lineups-haven"
+   ],
+   "confidence": "med",
+   "notes": "Source says it reveals the whole of C."
+  },
+  {
+   "id": "haven-sova-shock-c-long-c-default",
+   "map": "haven",
+   "agent": "sova",
+   "ability": "Shock Bolt",
+   "abilityId": "sova:Ability1",
+   "side": "attack",
+   "site": "C",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "two darts when the defuse begins",
+   "stand": {
+    "callout": "C Long",
+    "placement": "corner in C Long"
+   },
+   "target": {
+    "callout": "C Site",
+    "placement": "default C plant"
+   },
+   "covers": [
+    "C Site"
+   ],
+   "difficulty": "hard",
+   "bounces": null,
+   "charge": "3 bars (not full) then 2 bars",
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-sova-lineups-haven"
+   ],
+   "confidence": "med",
+   "notes": "Double shock dart lineup."
+  },
+  {
+   "id": "haven-brimstone-molly-a-long-a-default",
+   "map": "haven",
+   "agent": "brimstone",
+   "ability": "Incendiary",
+   "abilityId": "brimstone:Ability1",
+   "side": "attack",
+   "site": "A",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "on defuse tap",
+   "stand": {
+    "callout": "A Long",
+    "placement": "from A Long"
+   },
+   "target": {
+    "callout": "A Site",
+    "placement": "default A plant"
+   },
+   "covers": [
+    "A Site"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Haven"
+   ],
+   "confidence": "med",
+   "notes": "Three separate A Long -> A default molly entries appear among Haven's popular lineups."
+  },
+  {
+   "id": "haven-brimstone-molly-c-long-c-default",
+   "map": "haven",
+   "agent": "brimstone",
+   "ability": "Incendiary",
+   "abilityId": "brimstone:Ability1",
+   "side": "attack",
+   "site": "C",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "on defuse tap",
+   "stand": {
+    "callout": "C Long",
+    "placement": "from C Long (variants also listed from C Cubby, C Lobby and Mid Courtyard)"
+   },
+   "target": {
+    "callout": "C Site",
+    "placement": "default C plant"
+   },
+   "covers": [
+    "C Site"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Haven"
+   ],
+   "confidence": "med",
+   "notes": "Several C default molly variants listed."
+  },
+  {
+   "id": "haven-killjoy-nanoswarm-c-long-c-default",
+   "map": "haven",
+   "agent": "killjoy",
+   "ability": "Nanoswarm",
+   "abilityId": "killjoy:Grenade",
+   "side": "attack",
+   "site": "C",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "placed after plant, activated on defuse",
+   "stand": {
+    "callout": "C Long",
+    "placement": "corner on C Long"
+   },
+   "target": {
+    "callout": "C Site",
+    "placement": "default C plant"
+   },
+   "covers": [
+    "C Site"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-killjoy-lineups-haven"
+   ],
+   "confidence": "med",
+   "notes": "Same corner also has a jump-throw variant into the back of C / Plat."
+  },
+  {
+   "id": "haven-killjoy-setup-c-garage",
+   "map": "haven",
+   "agent": "killjoy",
+   "ability": "Alarmbot",
+   "abilityId": "killjoy:Ability1",
+   "side": "defense",
+   "site": "C",
+   "purpose": "setup-trap",
+   "roundPhase": "setup",
+   "timingNote": "placed in buy phase",
+   "stand": {
+    "callout": "C Site",
+    "placement": "Killjoy holds C; someone else must watch C Link"
+   },
+   "target": {
+    "callout": "C Garage",
+    "placement": "Alarmbot on the left of the Garage-to-C entrance, one Nanoswarm on the right, one closer to site; Turret watching the entrance"
+   },
+   "covers": [
+    "C Garage",
+    "C Site"
+   ],
+   "difficulty": "easy",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-killjoy-lineups-haven"
+   ],
+   "confidence": "med",
+   "notes": "Full kit setup (Alarmbot, Turret, 2x Nanoswarm). abilityId points at the trigger piece (Alarmbot)."
+  },
+  {
+   "id": "haven-killjoy-setup-a-long-a-sewer",
+   "map": "haven",
+   "agent": "killjoy",
+   "ability": "Nanoswarm",
+   "abilityId": "killjoy:Grenade",
+   "side": "defense",
+   "site": "A",
+   "purpose": "setup-trap",
+   "roundPhase": "setup",
+   "timingNote": "placed in buy phase",
+   "stand": {
+    "callout": "A Site",
+    "placement": "Killjoy plays from the small cubby on the Sewer side of A"
+   },
+   "target": {
+    "callout": "A Long",
+    "placement": "Alarmbot and Nanoswarm on A Long entry; Turret on a box aimed at Sewer"
+   },
+   "covers": [
+    "A Long",
+    "A Sewer"
+   ],
+   "difficulty": "easy",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-killjoy-lineups-haven"
+   ],
+   "confidence": "med",
+   "notes": "Source calls the Sewer-side approach 'A Short'; mapped to A Sewer."
+  },
+  {
+   "id": "haven-fade-haunt-a-long-a-site",
+   "map": "haven",
+   "agent": "fade",
+   "ability": "Haunt",
+   "abilityId": "fade:Ability2",
+   "side": "attack",
+   "site": "A",
+   "purpose": "entry-info",
+   "roundPhase": "execute",
+   "timingNote": "before A Long push",
+   "stand": {
+    "callout": "A Long",
+    "placement": "from A Long"
+   },
+   "target": {
+    "callout": "A Site",
+    "placement": "over the site"
+   },
+   "covers": [
+    "A Site",
+    "A Tower"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": null,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Haven"
+   ],
+   "confidence": "med",
+   "notes": "Popular lineup listing only."
+  },
+  {
+   "id": "split-viper-snakebite-a-lobby-a-default",
+   "map": "split",
+   "agent": "viper",
+   "ability": "Snake Bite",
+   "abilityId": "viper:Grenade",
+   "side": "attack",
+   "site": "A",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "thrown on defuse tap",
+   "stand": {
+    "callout": "A Lobby",
+    "placement": "next to the vase in A Lobby"
+   },
+   "target": {
+    "callout": "A Site",
+    "placement": "default A plant (a variant from the other side of the vase reaches the left corner plant)"
+   },
+   "covers": [
+    "A Site"
+   ],
+   "difficulty": "easy",
+   "bounces": 0,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-viper-lineups-Split"
+   ],
+   "confidence": "med",
+   "notes": "lineupsvalorant also lists a Brimstone molly from A Lobby onto A default, so the throw distance is reachable from Lobby."
+  },
+  {
+   "id": "split-viper-snakebite-b-link-b-default",
+   "map": "split",
+   "agent": "viper",
+   "ability": "Snake Bite",
+   "abilityId": "viper:Grenade",
+   "side": "attack",
+   "site": "B",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "thrown on defuse tap",
+   "stand": {
+    "callout": "B Link",
+    "placement": "beside the cone at the B Link side"
+   },
+   "target": {
+    "callout": "B Site",
+    "placement": "default B plant"
+   },
+   "covers": [
+    "B Site"
+   ],
+   "difficulty": "easy",
+   "bounces": 0,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-viper-lineups-Split",
+    "https://lineupsvalorant.com/?map=Split"
+   ],
+   "confidence": "med",
+   "notes": "lineupsvalorant's Viper B post-plant is thrown from B Lobby instead; both reach the default plant."
+  },
+  {
+   "id": "split-viper-poison-b-main-b-rafters",
+   "map": "split",
+   "agent": "viper",
+   "ability": "Poison Cloud",
+   "abilityId": "viper:Ability1",
+   "side": "attack",
+   "site": "B",
+   "purpose": "execute-smoke",
+   "roundPhase": "execute",
+   "timingNote": "thrown before B Main entry, activated on the push",
+   "stand": {
+    "callout": "B Garage",
+    "placement": "edge of the box platform at the B Main entrance"
+   },
+   "target": {
+    "callout": "B Rafters",
+    "placement": "lands at the end of the tube under B Heaven"
+   },
+   "covers": [
+    "B Rafters"
+   ],
+   "difficulty": "medium",
+   "bounces": 0,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-viper-lineups-Split",
+    "https://lineupsvalorant.com/?map=Split"
+   ],
+   "confidence": "high",
+   "notes": "B Heaven mapped to B Rafters. lineupsvalorant has an attack orb for B Heaven from B Lobby."
+  },
+  {
+   "id": "split-viper-wall-a-attack",
+   "map": "split",
+   "agent": "viper",
+   "ability": "Toxic Screen",
+   "abilityId": "viper:Ability2",
+   "side": "attack",
+   "site": "A",
+   "purpose": "wall-cut",
+   "roundPhase": "execute",
+   "timingNote": "raised as the team leaves A Main",
+   "stand": {
+    "callout": "A Main",
+    "placement": "from the attacker side of A Main"
+   },
+   "target": {
+    "callout": "A Main",
+    "placement": "wall starts at the A Main exit onto site"
+   },
+   "wallEnd": {
+    "callout": "A Screens",
+    "placement": "runs under Heaven toward Screens"
+   },
+   "covers": [
+    "A Rafters",
+    "A Ramps",
+    "A Tower"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-viper-lineups-Split"
+   ],
+   "confidence": "low",
+   "notes": "TGG says it blocks Heaven and Ramps plus two retake paths; endpoints not given by the source. Search snippets describe Screens-to-Main and Sewer-across-Heaven variants. Heaven mapped to A Rafters."
+  },
+  {
+   "id": "split-viper-wall-b-attack",
+   "map": "split",
+   "agent": "viper",
+   "ability": "Toxic Screen",
+   "abilityId": "viper:Ability2",
+   "side": "attack",
+   "site": "B",
+   "purpose": "wall-cut",
+   "roundPhase": "execute",
+   "timingNote": "raised before the B Main push",
+   "stand": {
+    "callout": "B Garage",
+    "placement": "from B Main"
+   },
+   "target": {
+    "callout": "B Garage",
+    "placement": "wall starts at the B Main entrance"
+   },
+   "wallEnd": {
+    "callout": "B Back",
+    "placement": "runs through site to the back of B"
+   },
+   "covers": [
+    "B Back",
+    "B Link"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-viper-lineups-Split"
+   ],
+   "confidence": "low",
+   "notes": "TGG: hides the back of B but not Heaven, so pair with the B Heaven orb. Endpoints inferred. Source name B Main mapped to B Garage (attacker B entry)."
+  },
+  {
+   "id": "split-viper-poison-a-tower-oneway",
+   "map": "split",
+   "agent": "viper",
+   "ability": "Poison Cloud",
+   "abilityId": "viper:Ability1",
+   "side": "defense",
+   "site": "A",
+   "purpose": "delay",
+   "roundPhase": "setup",
+   "timingNote": "pre-placed, activated when A is hit",
+   "stand": {
+    "callout": "A Site",
+    "placement": "on top of the wooden plank on A"
+   },
+   "target": {
+    "callout": "A Tower",
+    "placement": "on the A tower; attackers' legs stay visible underneath (one-way)"
+   },
+   "covers": [
+    "A Tower"
+   ],
+   "difficulty": "hard",
+   "bounces": 0,
+   "charge": null,
+   "jumpThrow": true,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-viper-lineups-Split"
+   ],
+   "confidence": "med",
+   "notes": "Released while falling from a jump."
+  },
+  {
+   "id": "split-sova-recon-b-lobby-b-site",
+   "map": "split",
+   "agent": "sova",
+   "ability": "Recon Bolt",
+   "abilityId": "sova:Ability2",
+   "side": "attack",
+   "site": "B",
+   "purpose": "entry-info",
+   "roundPhase": "execute",
+   "timingNote": "before the B Main push",
+   "stand": {
+    "callout": "B Lobby",
+    "placement": "from B Lobby"
+   },
+   "target": {
+    "callout": "B Site",
+    "placement": "scans the site and B Heaven"
+   },
+   "covers": [
+    "B Site",
+    "B Rafters"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": null,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Split"
+   ],
+   "confidence": "med",
+   "notes": "Popular listing; a B Main -> back-site info dart is also listed."
+  },
+  {
+   "id": "split-brimstone-molly-a-lobby-a-default",
+   "map": "split",
+   "agent": "brimstone",
+   "ability": "Incendiary",
+   "abilityId": "brimstone:Ability1",
+   "side": "attack",
+   "site": "A",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "on defuse tap",
+   "stand": {
+    "callout": "A Lobby",
+    "placement": "from A Lobby"
+   },
+   "target": {
+    "callout": "A Site",
+    "placement": "default A plant"
+   },
+   "covers": [
+    "A Site"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Split"
+   ],
+   "confidence": "med",
+   "notes": "A corner-plant variant is listed from A Ramps."
+  },
+  {
+   "id": "split-brimstone-molly-b-alley-b-default",
+   "map": "split",
+   "agent": "brimstone",
+   "ability": "Incendiary",
+   "abilityId": "brimstone:Ability1",
+   "side": "attack",
+   "site": "B",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "on defuse tap",
+   "stand": {
+    "callout": "B Alley",
+    "placement": "from B Alley (variants from B Lobby also listed)"
+   },
+   "target": {
+    "callout": "B Site",
+    "placement": "default B plant"
+   },
+   "covers": [
+    "B Site"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Split"
+   ],
+   "confidence": "med",
+   "notes": ""
+  },
+  {
+   "id": "split-cypher-trapwire-b-main-anti-jett",
+   "map": "split",
+   "agent": "cypher",
+   "ability": "Trapwire",
+   "abilityId": "cypher:Grenade",
+   "side": "defense",
+   "site": "B",
+   "purpose": "setup-trap",
+   "roundPhase": "setup",
+   "timingNote": "placed in buy phase",
+   "stand": {
+    "callout": "B Rafters",
+    "placement": "Cypher plays from B Heaven"
+   },
+   "target": {
+    "callout": "B Garage",
+    "placement": "tripwire across the B Main entry, cage and camera supporting"
+   },
+   "covers": [
+    "B Garage"
+   ],
+   "difficulty": "easy",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Split"
+   ],
+   "confidence": "med",
+   "notes": "Listed as an anti-Jett B setup (Trapwire + Cyber Cage + Spycam). Exact wire anchor points not captured."
+  },
+  {
+   "id": "lotus-viper-snakebite-a-root-a-default",
+   "map": "lotus",
+   "agent": "viper",
+   "ability": "Snake Bite",
+   "abilityId": "viper:Grenade",
+   "side": "attack",
+   "site": "A",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "thrown on defuse tap",
+   "stand": {
+    "callout": "A Root",
+    "placement": "corner at A Root"
+   },
+   "target": {
+    "callout": "A Site",
+    "placement": "default A plant"
+   },
+   "covers": [
+    "A Site"
+   ],
+   "difficulty": "easy",
+   "bounces": 0,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://playerassist.com/valorant-viper-snake-bite-lineups-lotus-post-plant/",
+    "https://lineupsvalorant.com/?map=Lotus"
+   ],
+   "confidence": "high",
+   "notes": "Both sources list a Viper A Root -> A default post-plant snake bite."
+  },
+  {
+   "id": "lotus-viper-snakebite-a-top-a-hut",
+   "map": "lotus",
+   "agent": "viper",
+   "ability": "Snake Bite",
+   "abilityId": "viper:Grenade",
+   "side": "attack",
+   "site": "A",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "for spikes planted inside Hut",
+   "stand": {
+    "callout": "A Top",
+    "placement": "from A Top"
+   },
+   "target": {
+    "callout": "A Hut",
+    "placement": "plant spot inside Hut"
+   },
+   "covers": [
+    "A Hut"
+   ],
+   "difficulty": "medium",
+   "bounces": 0,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://playerassist.com/valorant-viper-snake-bite-lineups-lotus-post-plant/"
+   ],
+   "confidence": "med",
+   "notes": "Same stand also has a one-bounce lineup off a wall onto A default."
+  },
+  {
+   "id": "lotus-viper-snakebite-b-upper-b-default",
+   "map": "lotus",
+   "agent": "viper",
+   "ability": "Snake Bite",
+   "abilityId": "viper:Grenade",
+   "side": "attack",
+   "site": "B",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "thrown on defuse tap",
+   "stand": {
+    "callout": "B Upper",
+    "placement": "from B Upper"
+   },
+   "target": {
+    "callout": "B Site",
+    "placement": "default B plant"
+   },
+   "covers": [
+    "B Site"
+   ],
+   "difficulty": "easy",
+   "bounces": 0,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://playerassist.com/valorant-viper-snake-bite-lineups-lotus-post-plant/"
+   ],
+   "confidence": "med",
+   "notes": "A second B lineup reaches default from Attacker Side Spawn."
+  },
+  {
+   "id": "lotus-viper-snakebite-c-lobby-c-default",
+   "map": "lotus",
+   "agent": "viper",
+   "ability": "Snake Bite",
+   "abilityId": "viper:Grenade",
+   "side": "attack",
+   "site": "C",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "thrown from safety in C Lobby on defuse tap",
+   "stand": {
+    "callout": "C Lobby",
+    "placement": "from C Lobby"
+   },
+   "target": {
+    "callout": "C Site",
+    "placement": "default C plant"
+   },
+   "covers": [
+    "C Site"
+   ],
+   "difficulty": "medium",
+   "bounces": 0,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://playerassist.com/valorant-viper-snake-bite-lineups-lotus-post-plant/",
+    "https://lineupsvalorant.com/?map=Lotus"
+   ],
+   "confidence": "high",
+   "notes": "lineupsvalorant lists Brimstone mollies from C Lobby onto C plants, confirming range from Lobby."
+  },
+  {
+   "id": "lotus-viper-wall-a-root-a-top",
+   "map": "lotus",
+   "agent": "viper",
+   "ability": "Toxic Screen",
+   "abilityId": "viper:Ability2",
+   "side": "attack",
+   "site": "A",
+   "purpose": "wall-cut",
+   "roundPhase": "execute",
+   "timingNote": "raised as the team enters A from Root and Main",
+   "stand": {
+    "callout": "A Root",
+    "placement": "thrown from A Root"
+   },
+   "target": {
+    "callout": "A Root",
+    "placement": "wall begins at the Root entry"
+   },
+   "wallEnd": {
+    "callout": "A Top",
+    "placement": "ends at A Top, splitting the site"
+   },
+   "covers": [
+    "A Tree",
+    "A Stairs",
+    "A Hut"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Lotus"
+   ],
+   "confidence": "med",
+   "notes": "Endpoints from the listing's from/to fields; what it hides (Tree/Stairs/Hut side) is inferred."
+  },
+  {
+   "id": "lotus-sova-shock-c-hall-c-default",
+   "map": "lotus",
+   "agent": "sova",
+   "ability": "Shock Bolt",
+   "abilityId": "sova:Ability1",
+   "side": "attack",
+   "site": "C",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "two darts on defuse; source claims it can kill outright",
+   "stand": {
+    "callout": "C Hall",
+    "placement": "top of the ramp onto the ledge in C Hall, against the window into C"
+   },
+   "target": {
+    "callout": "C Site",
+    "placement": "default C plant"
+   },
+   "covers": [
+    "C Site"
+   ],
+   "difficulty": "hard",
+   "bounces": "0 then 1",
+   "charge": "no charge for both darts",
+   "jumpThrow": false,
+   "sources": [
+    "https://www.oneesports.gg/valorant/best-sova-lineups-lotus-three-sites/"
+   ],
+   "confidence": "med",
+   "notes": ""
+  },
+  {
+   "id": "lotus-sova-recon-a-site-a-rubble",
+   "map": "lotus",
+   "agent": "sova",
+   "ability": "Recon Bolt",
+   "abilityId": "sova:Ability2",
+   "side": "defense",
+   "site": "A",
+   "purpose": "entry-info",
+   "roundPhase": "early",
+   "timingNote": "early-round info on attackers gathering for A",
+   "stand": {
+    "callout": "A Site",
+    "placement": "beside the single box on A"
+   },
+   "target": {
+    "callout": "A Rubble",
+    "placement": "bounces off the A Tree side into Rubble"
+   },
+   "covers": [
+    "A Rubble",
+    "A Root"
+   ],
+   "difficulty": "medium",
+   "bounces": 2,
+   "charge": "2 bars",
+   "jumpThrow": false,
+   "sources": [
+    "https://www.oneesports.gg/valorant/best-sova-lineups-lotus-three-sites/"
+   ],
+   "confidence": "med",
+   "notes": "lineupsvalorant lists a separate Defender Side Spawn -> A Rubble recon."
+  },
+  {
+   "id": "lotus-fade-haunt-a-site-a-main",
+   "map": "lotus",
+   "agent": "fade",
+   "ability": "Haunt",
+   "abilityId": "fade:Ability2",
+   "side": "defense",
+   "site": "A",
+   "purpose": "entry-info",
+   "roundPhase": "early",
+   "timingNote": "anti-rush info on A Main",
+   "stand": {
+    "callout": "A Site",
+    "placement": "from A (variants from A Tree)"
+   },
+   "target": {
+    "callout": "A Main",
+    "placement": "over A Main"
+   },
+   "covers": [
+    "A Main",
+    "A Lobby"
+   ],
+   "difficulty": "easy",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": null,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Lotus"
+   ],
+   "confidence": "med",
+   "notes": "Two separate A Main haunts listed (from A Site and from A Tree)."
+  },
+  {
+   "id": "lotus-brimstone-molly-a-rubble-a-site",
+   "map": "lotus",
+   "agent": "brimstone",
+   "ability": "Incendiary",
+   "abilityId": "brimstone:Ability1",
+   "side": "attack",
+   "site": "A",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "on defuse tap",
+   "stand": {
+    "callout": "A Rubble",
+    "placement": "from A Rubble"
+   },
+   "target": {
+    "callout": "A Site",
+    "placement": "single throw that covers several A plant spots"
+   },
+   "covers": [
+    "A Site"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Lotus"
+   ],
+   "confidence": "med",
+   "notes": "Listed as a '3 in 1' molly."
+  },
+  {
+   "id": "sunset-sova-recon-a-lobby-a-main",
+   "map": "sunset",
+   "agent": "sova",
+   "ability": "Recon Bolt",
+   "abilityId": "sova:Ability2",
+   "side": "attack",
+   "site": "A",
+   "purpose": "entry-info",
+   "roundPhase": "early",
+   "timingNote": "to check who holds A Main before contesting it",
+   "stand": {
+    "callout": "A Lobby",
+    "placement": "in A Lobby, aiming through one of the two small windows"
+   },
+   "target": {
+    "callout": "A Main",
+    "placement": "one bounce into A Main"
+   },
+   "covers": [
+    "A Main"
+   ],
+   "difficulty": "medium",
+   "bounces": 1,
+   "charge": "1 bar or full",
+   "jumpThrow": false,
+   "sources": [
+    "https://www.oneesports.gg/valorant/sunset-sova-lineups/",
+    "https://lineupsvalorant.com/?map=Sunset"
+   ],
+   "confidence": "med",
+   "notes": "Same path also works as a shock dart. lineupsvalorant lists a separate A Lobby -> A Site recon for the hit itself."
+  },
+  {
+   "id": "sunset-sova-shock-a-elbow-a-box",
+   "map": "sunset",
+   "agent": "sova",
+   "ability": "Shock Bolt",
+   "abilityId": "sova:Ability1",
+   "side": "attack",
+   "site": "A",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "two darts on defuse",
+   "stand": {
+    "callout": "A Elbow",
+    "placement": "on the A Elbow platform"
+   },
+   "target": {
+    "callout": "A Site",
+    "placement": "spike planted behind the large box on the A Alley side"
+   },
+   "covers": [
+    "A Site"
+   ],
+   "difficulty": "hard",
+   "bounces": null,
+   "charge": "1 bar + 1 bar",
+   "jumpThrow": false,
+   "sources": [
+    "https://www.oneesports.gg/valorant/sunset-sova-lineups/"
+   ],
+   "confidence": "med",
+   "notes": "Short arc; second dart aimed slightly lower."
+  },
+  {
+   "id": "sunset-sova-shock-b-lobby-b-front",
+   "map": "sunset",
+   "agent": "sova",
+   "ability": "Shock Bolt",
+   "abilityId": "sova:Ability1",
+   "side": "attack",
+   "site": "B",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "two darts on defuse",
+   "stand": {
+    "callout": "B Lobby",
+    "placement": "from B Lobby"
+   },
+   "target": {
+    "callout": "B Site",
+    "placement": "spike planted at the front of B, toward B Main"
+   },
+   "covers": [
+    "B Site"
+   ],
+   "difficulty": "hard",
+   "bounces": null,
+   "charge": "2 bars + 1 bar",
+   "jumpThrow": false,
+   "sources": [
+    "https://www.oneesports.gg/valorant/sunset-sova-lineups/"
+   ],
+   "confidence": "med",
+   "notes": "B was reworked in Oct 2024 (per Sportskeeda snippet); lineup may predate it."
+  },
+  {
+   "id": "sunset-sova-recon-a-link-a-site-retake",
+   "map": "sunset",
+   "agent": "sova",
+   "ability": "Recon Bolt",
+   "abilityId": "sova:Ability2",
+   "side": "defense",
+   "site": "A",
+   "purpose": "retake-info",
+   "roundPhase": "retake",
+   "timingNote": "fired before the A retake",
+   "stand": {
+    "callout": "A Link",
+    "placement": "from A Link"
+   },
+   "target": {
+    "callout": "A Site",
+    "placement": "corner of the overpass above A"
+   },
+   "covers": [
+    "A Site",
+    "A Elbow"
+   ],
+   "difficulty": "medium",
+   "bounces": 0,
+   "charge": "2 bars",
+   "jumpThrow": false,
+   "sources": [
+    "https://www.oneesports.gg/valorant/sunset-sova-lineups/"
+   ],
+   "confidence": "med",
+   "notes": "Reveals attackers guarding the spike."
+  },
+  {
+   "id": "sunset-sova-recon-mid-top-mid-bottom",
+   "map": "sunset",
+   "agent": "sova",
+   "ability": "Recon Bolt",
+   "abilityId": "sova:Ability2",
+   "side": "defense",
+   "site": "mid",
+   "purpose": "entry-info",
+   "roundPhase": "early",
+   "timingNote": "early round mid control",
+   "stand": {
+    "callout": "Mid Top",
+    "placement": "from Mid Top"
+   },
+   "target": {
+    "callout": "Mid Bottom",
+    "placement": "on the red tile roof by Mid Bottom"
+   },
+   "covers": [
+    "Mid Bottom",
+    "Mid Courtyard"
+   ],
+   "difficulty": "easy",
+   "bounces": null,
+   "charge": "full",
+   "jumpThrow": false,
+   "sources": [
+    "https://www.oneesports.gg/valorant/sunset-sova-lineups/"
+   ],
+   "confidence": "med",
+   "notes": "Catches attackers pushing up from Mid Bottom."
+  },
+  {
+   "id": "sunset-brimstone-molly-b-boba-b-default",
+   "map": "sunset",
+   "agent": "brimstone",
+   "ability": "Incendiary",
+   "abilityId": "brimstone:Ability1",
+   "side": "attack",
+   "site": "B",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "on defuse tap",
+   "stand": {
+    "callout": "B Boba",
+    "placement": "from Boba"
+   },
+   "target": {
+    "callout": "B Site",
+    "placement": "default B plant"
+   },
+   "covers": [
+    "B Site"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Sunset"
+   ],
+   "confidence": "med",
+   "notes": "Variants listed from Mid Bottom and B Lobby."
+  },
+  {
+   "id": "sunset-brimstone-molly-a-lobby-a-default",
+   "map": "sunset",
+   "agent": "brimstone",
+   "ability": "Incendiary",
+   "abilityId": "brimstone:Ability1",
+   "side": "attack",
+   "site": "A",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "on defuse tap",
+   "stand": {
+    "callout": "A Lobby",
+    "placement": "from A Lobby"
+   },
+   "target": {
+    "callout": "A Site",
+    "placement": "default A plant (a variant targets the plant by the generator)"
+   },
+   "covers": [
+    "A Site"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Sunset"
+   ],
+   "confidence": "med",
+   "notes": "Several A default mollies are listed (from A Lobby, A Main, Mid Top)."
+  },
+  {
+   "id": "sunset-kayo-knife-a-lobby-a-site",
+   "map": "sunset",
+   "agent": "kayo",
+   "ability": "ZERO/point",
+   "abilityId": "kayo:Ability2",
+   "side": "attack",
+   "site": "A",
+   "purpose": "entry-info",
+   "roundPhase": "execute",
+   "timingNote": "thrown to suppress and reveal before the A hit",
+   "stand": {
+    "callout": "A Lobby",
+    "placement": "from A Lobby"
+   },
+   "target": {
+    "callout": "A Site",
+    "placement": "sticks over A site"
+   },
+   "covers": [
+    "A Site",
+    "A Elbow"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": null,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Sunset"
+   ],
+   "confidence": "med",
+   "notes": "Popular listing only; exact stick point not captured."
+  },
+  {
+   "id": "icebox-viper-snakebite-a-belt-a-default",
+   "map": "icebox",
+   "agent": "viper",
+   "ability": "Snake Bite",
+   "abilityId": "viper:Grenade",
+   "side": "attack",
+   "site": "A",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "thrown on defuse tap",
+   "stand": {
+    "callout": "A Belt",
+    "placement": "on the box in A Belt"
+   },
+   "target": {
+    "callout": "A Site",
+    "placement": "default A plant"
+   },
+   "covers": [
+    "A Site"
+   ],
+   "difficulty": "easy",
+   "bounces": 0,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-viper-lineups-icebox",
+    "https://lineupsvalorant.com/?map=Icebox"
+   ],
+   "confidence": "high",
+   "notes": "An open-plant variant is thrown from where the floor cable bends in the A entrance."
+  },
+  {
+   "id": "icebox-viper-snakebite-b-green-b-yellow",
+   "map": "icebox",
+   "agent": "viper",
+   "ability": "Snake Bite",
+   "abilityId": "viper:Grenade",
+   "side": "attack",
+   "site": "B",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "thrown on defuse tap",
+   "stand": {
+    "callout": "B Green",
+    "placement": "on top of the box in B Green by the long grey container"
+   },
+   "target": {
+    "callout": "B Yellow",
+    "placement": "default plant at the corner of Yellow"
+   },
+   "covers": [
+    "B Yellow",
+    "B Site"
+   ],
+   "difficulty": "easy",
+   "bounces": 0,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://theglobalgaming.com/valorant/best-viper-lineups-icebox",
+    "https://lineupsvalorant.com/?map=Icebox"
+   ],
+   "confidence": "high",
+   "notes": "lineupsvalorant also lists Viper B Green -> B default and B Garage -> B Yellow snake bites."
+  },
+  {
+   "id": "icebox-viper-wall-b-green-b-snowman",
+   "map": "icebox",
+   "agent": "viper",
+   "ability": "Toxic Screen",
+   "abilityId": "viper:Ability2",
+   "side": "attack",
+   "site": "B",
+   "purpose": "wall-cut",
+   "roundPhase": "execute",
+   "timingNote": "raised before the team swings out of B Green",
+   "stand": {
+    "callout": "B Green",
+    "placement": "thrown from B Green"
+   },
+   "target": {
+    "callout": "B Green",
+    "placement": "wall starts at the Green exit"
+   },
+   "wallEnd": {
+    "callout": "B Snowman",
+    "placement": "runs across site to the Snowman/tower side"
+   },
+   "covers": [
+    "B Snowman",
+    "B Kitchen",
+    "B Back"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Icebox",
+    "https://theglobalgaming.com/valorant/best-viper-lineups-icebox"
+   ],
+   "confidence": "med",
+   "notes": "Endpoints from the listing (B Green -> 'tower/snowman wall'); TGG says the B wall hides the front part of site. Covered regions partly inferred."
+  },
+  {
+   "id": "icebox-viper-wall-a-screen-attack",
+   "map": "icebox",
+   "agent": "viper",
+   "ability": "Toxic Screen",
+   "abilityId": "viper:Ability2",
+   "side": "attack",
+   "site": "A",
+   "purpose": "wall-cut",
+   "roundPhase": "execute",
+   "timingNote": "thrown from spawn so it is up when the team arrives",
+   "stand": {
+    "callout": "Attacker Side Spawn",
+    "placement": "from attacker spawn"
+   },
+   "target": {
+    "callout": "A Belt",
+    "placement": "wall begins on the Belt side"
+   },
+   "wallEnd": {
+    "callout": "A Screen",
+    "placement": "ends at Screen"
+   },
+   "covers": [
+    "A Rafters",
+    "A Screen",
+    "A Nest"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Icebox",
+    "https://theglobalgaming.com/valorant/best-viper-lineups-icebox"
+   ],
+   "confidence": "med",
+   "notes": "Listing: attackers -> A Screens wall; TGG: A wall blocks Rafters and Screen vision. Belt-side start inferred."
+  },
+  {
+   "id": "icebox-viper-wall-a-defense-screen-belt",
+   "map": "icebox",
+   "agent": "viper",
+   "ability": "Toxic Screen",
+   "abilityId": "viper:Ability2",
+   "side": "defense",
+   "site": "A",
+   "purpose": "delay",
+   "roundPhase": "setup",
+   "timingNote": "pre-placed, raised when A is hit",
+   "stand": {
+    "callout": "A Screen",
+    "placement": "from Screen"
+   },
+   "target": {
+    "callout": "A Screen",
+    "placement": "wall starts at Screen"
+   },
+   "wallEnd": {
+    "callout": "A Belt",
+    "placement": "runs out to Belt"
+   },
+   "covers": [
+    "A Nest",
+    "A Pipes",
+    "A Belt"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Icebox"
+   ],
+   "confidence": "med",
+   "notes": "Listed as a defensive Nest/Pipes/Belt wall. A second defensive wall is listed from Mid Pallet onto A."
+  },
+  {
+   "id": "icebox-sova-recon-a-pipes-a-site",
+   "map": "icebox",
+   "agent": "sova",
+   "ability": "Recon Bolt",
+   "abilityId": "sova:Ability2",
+   "side": "attack",
+   "site": "A",
+   "purpose": "entry-info",
+   "roundPhase": "execute",
+   "timingNote": "before the A hit",
+   "stand": {
+    "callout": "A Pipes",
+    "placement": "from the attacker A entrance (source calls it A Main)"
+   },
+   "target": {
+    "callout": "A Site",
+    "placement": "over A site"
+   },
+   "covers": [
+    "A Site",
+    "A Nest",
+    "A Rafters"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": null,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Icebox"
+   ],
+   "confidence": "med",
+   "notes": "Icebox brief list has no 'A Main'; mapped to A Pipes."
+  },
+  {
+   "id": "icebox-sova-recon-b-hut-b-green",
+   "map": "icebox",
+   "agent": "sova",
+   "ability": "Recon Bolt",
+   "abilityId": "sova:Ability2",
+   "side": "defense",
+   "site": "B",
+   "purpose": "entry-info",
+   "roundPhase": "early",
+   "timingNote": "early info on a B Main/Green push",
+   "stand": {
+    "callout": "B Hut",
+    "placement": "from Hut"
+   },
+   "target": {
+    "callout": "B Green",
+    "placement": "covers B Green / B Main"
+   },
+   "covers": [
+    "B Green"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": null,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Icebox"
+   ],
+   "confidence": "med",
+   "notes": "Listed as a defensive 'god dart' on B Main."
+  },
+  {
+   "id": "icebox-brimstone-molly-b-garage-b-yellow",
+   "map": "icebox",
+   "agent": "brimstone",
+   "ability": "Incendiary",
+   "abilityId": "brimstone:Ability1",
+   "side": "attack",
+   "site": "B",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "on defuse tap",
+   "stand": {
+    "callout": "B Garage",
+    "placement": "from Garage"
+   },
+   "target": {
+    "callout": "B Yellow",
+    "placement": "default plant by Yellow"
+   },
+   "covers": [
+    "B Yellow"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Icebox"
+   ],
+   "confidence": "med",
+   "notes": "Two Garage -> Yellow molly entries listed."
+  },
+  {
+   "id": "icebox-brimstone-molly-a-pipes-a-default",
+   "map": "icebox",
+   "agent": "brimstone",
+   "ability": "Incendiary",
+   "abilityId": "brimstone:Ability1",
+   "side": "attack",
+   "site": "A",
+   "purpose": "post-plant-deny",
+   "roundPhase": "post-plant",
+   "timingNote": "on defuse tap",
+   "stand": {
+    "callout": "A Pipes",
+    "placement": "from the attacker A entrance (source calls it A Main)"
+   },
+   "target": {
+    "callout": "A Site",
+    "placement": "default A plant"
+   },
+   "covers": [
+    "A Site"
+   ],
+   "difficulty": "medium",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": false,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Icebox"
+   ],
+   "confidence": "med",
+   "notes": "Two A Main -> A default molly entries listed."
+  },
+  {
+   "id": "icebox-fade-haunt-a-pipes-a-site",
+   "map": "icebox",
+   "agent": "fade",
+   "ability": "Haunt",
+   "abilityId": "fade:Ability2",
+   "side": "attack",
+   "site": "A",
+   "purpose": "entry-info",
+   "roundPhase": "execute",
+   "timingNote": "before the A hit",
+   "stand": {
+    "callout": "A Pipes",
+    "placement": "from the A entrance (source: A Main)"
+   },
+   "target": {
+    "callout": "A Site",
+    "placement": "over A site"
+   },
+   "covers": [
+    "A Site",
+    "A Nest"
+   ],
+   "difficulty": "easy",
+   "bounces": null,
+   "charge": null,
+   "jumpThrow": null,
+   "sources": [
+    "https://lineupsvalorant.com/?map=Icebox"
+   ],
+   "confidence": "med",
+   "notes": "Popular listing only."
+  }
+ ],
+ "sources": [
+  {
+   "url": "https://dignitas.gg/articles/executing-on-bind-valorant-map-guide",
+   "title": "Executing on Bind - VALORANT Map Guide (Dignitas)",
+   "licence": "Article/database terms not reviewed for reuse; only facts (positions, targets, effects) used, rewritten in our own words.",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://lineupsvalorant.com/?map=Bind",
+   "title": "lineupsvalorant.com - Bind popular lineups",
+   "licence": "Article/database terms not reviewed for reuse; only facts (positions, targets, effects) used, rewritten in our own words.",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://lineupsvalorant.com/?map=Haven",
+   "title": "lineupsvalorant.com - Haven popular lineups",
+   "licence": "Article/database terms not reviewed for reuse; only facts (positions, targets, effects) used, rewritten in our own words.",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://lineupsvalorant.com/?map=Icebox",
+   "title": "lineupsvalorant.com - Icebox popular lineups",
+   "licence": "Article/database terms not reviewed for reuse; only facts (positions, targets, effects) used, rewritten in our own words.",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://lineupsvalorant.com/?map=Lotus",
+   "title": "lineupsvalorant.com - Lotus popular lineups",
+   "licence": "Article/database terms not reviewed for reuse; only facts (positions, targets, effects) used, rewritten in our own words.",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://lineupsvalorant.com/?map=Split",
+   "title": "lineupsvalorant.com - Split popular lineups",
+   "licence": "Article/database terms not reviewed for reuse; only facts (positions, targets, effects) used, rewritten in our own words.",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://lineupsvalorant.com/?map=Sunset",
+   "title": "lineupsvalorant.com - Sunset popular lineups",
+   "licence": "Article/database terms not reviewed for reuse; only facts (positions, targets, effects) used, rewritten in our own words.",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://playerassist.com/valorant-viper-snake-bite-lineups-lotus-post-plant/",
+   "title": "Viper Snake Bite lineups on Lotus, post-plant (PlayerAssist)",
+   "licence": "Article/database terms not reviewed for reuse; only facts (positions, targets, effects) used, rewritten in our own words.",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://theglobalgaming.com/valorant/best-killjoy-lineups-haven",
+   "title": "Best Killjoy lineups on Haven (The Global Gaming)",
+   "licence": "Article/database terms not reviewed for reuse; only facts (positions, targets, effects) used, rewritten in our own words.",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://theglobalgaming.com/valorant/best-sova-lineups-bind",
+   "title": "Best Sova Shock Bolt / Recon Bolt lineups on Bind (The Global Gaming)",
+   "licence": "Article/database terms not reviewed for reuse; only facts (positions, targets, effects) used, rewritten in our own words.",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://theglobalgaming.com/valorant/best-sova-lineups-haven",
+   "title": "Best Sova lineups on Haven (The Global Gaming)",
+   "licence": "Article/database terms not reviewed for reuse; only facts (positions, targets, effects) used, rewritten in our own words.",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://theglobalgaming.com/valorant/best-viper-lineups-Split",
+   "title": "Best Viper lineups on Split (The Global Gaming)",
+   "licence": "Article/database terms not reviewed for reuse; only facts (positions, targets, effects) used, rewritten in our own words.",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://theglobalgaming.com/valorant/best-viper-lineups-bind",
+   "title": "Best Viper lineups on Bind (The Global Gaming)",
+   "licence": "Article/database terms not reviewed for reuse; only facts (positions, targets, effects) used, rewritten in our own words.",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://theglobalgaming.com/valorant/best-viper-lineups-icebox",
+   "title": "Best Viper lineups on Icebox (The Global Gaming)",
+   "licence": "Article/database terms not reviewed for reuse; only facts (positions, targets, effects) used, rewritten in our own words.",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://www.oneesports.gg/valorant/best-sova-lineups-lotus-three-sites/",
+   "title": "Best Sova lineups for Lotus (ONE Esports)",
+   "licence": "Article/database terms not reviewed for reuse; only facts (positions, targets, effects) used, rewritten in our own words.",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://www.oneesports.gg/valorant/sunset-sova-lineups/",
+   "title": "Sunset Sova lineups (ONE Esports)",
+   "licence": "Article/database terms not reviewed for reuse; only facts (positions, targets, effects) used, rewritten in our own words.",
+   "accessed": "2026-12-07"
+  }
+ ]
+}

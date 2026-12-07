@@ -21,7 +21,9 @@ import {
   shoutStrategy, withMood,
   type Alert, type ManagerProfile, type PlayerMind, type Shouts, type TalkSituation, type TeamMind, type TeamTalk,
 } from "./manager.js";
-import { planPending, planShouts, planTeamInputs, type MatchPlan } from "./prep.js";
+import { BOOK_MIN_CREDITS, bookPick, planPending, planShouts, planTeamInputs, type MatchPlan } from "./prep.js";
+import { deriveSeed, mulberry32 } from "@pv/round-simulator";
+import { rosterPlayerIds } from "./teams.js";
 import type { TeamGameLog } from "./scouting.js";
 
 const TIMEOUTS_PER_MAP = ROUND_RULES.tacticalTimeoutsPerTeam.value;
@@ -125,6 +127,12 @@ function withPlanInputs(config: MatchConfig, options: ManagedSessionOptions): Ma
   const merged: Partial<Record<TeamSlot, TeamMatchInputs>> = { ...(config.teamInputs ?? {}) };
   let any = false;
   for (const slot of SLOTS) {
+    // IGL utility: the manager's tactical attribute is part of the IGL's read (only read with the flag on).
+    const tac = options.managers?.[slot]?.tactical;
+    if (config.iglUtility === true && tac !== undefined && merged[slot]?.managerTactical === undefined) {
+      any = true;
+      merged[slot] = { ...(merged[slot] ?? {}), managerTactical: tac };
+    }
     const plan = options.plans?.[slot];
     if (!plan) continue;
     const scout = options.scouting?.[slot];
@@ -297,6 +305,18 @@ export function createManagedSession(config0: MatchConfig, options: ManagedSessi
     }
   };
 
+  /** [tactics] A plan's standing role pins as this round's sim ids (attack only; players not fielded are skipped). */
+  const rosterIds: Record<TeamSlot, Array<string | null>> = { A: rosterPlayerIds(ref.A.id, 5, config.rosters?.A), B: rosterPlayerIds(ref.B.id, 5, config.rosters?.B) };
+  const planRoles = (t: TeamSlot, side: "attack" | "defense", plan: MatchPlan | null): TeamOrder["roles"] | undefined => {
+    if (side !== "attack" || !plan?.roles) return undefined;
+    const sim = (id: string | undefined): string | undefined => {
+      const i = id ? rosterIds[t].indexOf(id) : -1;
+      return i >= 0 ? `atk${i + 1}` : undefined;
+    };
+    const entry = sim(plan.roles.entry), lurker = sim(plan.roles.lurker);
+    return entry || lurker ? { ...(entry ? { entry } : {}), ...(lurker && lurker !== entry ? { lurker } : {}) } : undefined;
+  };
+
   /** The order a team plays the next round with: explicit order > strategy change > plan (pistol / eco) > shouts. */
   const orderFor = (t: TeamSlot, round: number): TeamOrder | undefined => {
     const side = attackerFor(round) === t ? "attack" : "defense";
@@ -304,11 +324,20 @@ export function createManagedSession(config0: MatchConfig, options: ManagedSessi
     const plan = plans[t];
     let strat: StrategyOrder | undefined = explicit?.strategy ?? (side === "attack" ? strategy[t]?.attack : strategy[t]?.defense);
     if (!strat && plan?.pistol && isPistolRound(round)) strat = side === "attack" ? plan.pistol.attack : plan.pistol.defense;
+    // [tactics] the manager's strategy book on a gun round; the eco policy on a round the team cannot full-buy.
+    const gunRound = !isPistolRound(round) && perPlayerCredits(t) >= BOOK_MIN_CREDITS;
+    if (!strat && plan?.strategyBook && gunRound) {
+      const u = mulberry32(deriveSeed(config.seed, `book:${round}:${t}`))();
+      strat = side === "attack" ? bookPick(plan.strategyBook.attack, u) : bookPick(plan.strategyBook.defense, u);
+    }
     if (!strat) strat = shoutStrategy(shouts[t], side, config.opponentMemory === false ? null : engine.opponentRead(t), config.seed, round, t);
     let economy = explicit?.economy;
     const pistolLost = (round === 2 || round === ROUNDS_PER_HALF + 2) && records.at(-1)?.phase === "pistol" && records.at(-1)!.winner !== t;
     if (!economy && pistolLost && plan?.afterPistolLoss) economy = plan.afterPistolLoss;
-    const out: TeamOrder = { ...(explicit ?? {}), ...(strat ? { strategy: strat } : {}), ...(economy ? { economy } : {}) };
+    if (!economy && plan?.ecoPolicy && !isPistolRound(round) && !gunRound) economy = plan.ecoPolicy;
+    // [tactics] standing role pins: real player ids → this round's sim ids (atk1..5 / def1..5).
+    const roles = explicit?.roles ?? planRoles(t, side, plan);
+    const out: TeamOrder = { ...(explicit ?? {}), ...(strat ? { strategy: strat } : {}), ...(economy ? { economy } : {}), ...(roles ? { roles } : {}) };
     // A manager's lever names the round's call (asOpening). The legacy AI's timeout order does not
     // (aiManager off), so its rounds play exactly as under createMatchSession.
     const legacy = aiTeams.has(t) && !aiManager;

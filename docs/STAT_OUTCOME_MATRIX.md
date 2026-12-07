@@ -412,6 +412,77 @@ P(show(s)) ∝ ½φ · Σ_{t≠s} π_t/(K−1)          P(hit(t)+show(s)) ∝ ½
 코드: `packages/team-engine/src/hit-belief.ts`, `policy.ts`(`gatherEvidence`, `readNoise`, `decideDefenseRotation`), `opponent-model.ts`.
 우도의 숫자(p, q, v)와 P(none)의 가중치 1은 측정값이 아니라 위 표의 "뜻"을 옮긴 모델 가정이다.
 
+### 3.9 IGL의 오프닝 콜 — 효용 + 소프트맥스 (플래그 `iglUtility`, 기본 꺼짐)
+
+꺼져 있으면 기존 고정 가중 추첨(`igl.ts selectStrategy`, 에코·포스 공격은 항상 `default`)이 그대로 돈다(바이트 동일).
+켜면 후보 전략마다 효용을 계산하고 소프트맥스로 뽑는다(`packages/team-engine/src/igl-utility.ts`).
+
+```
+U(s) = ln π(s)                                    감독 플레이북 사전값(팀의 습관)
+     + ρ·[ W·(P(s) − P̄) − A·lean_own(s) − R·risk(s) ]   믿음 기반 기대 승리 · 자기 예측 가능성 · 위험
+     + K_m·d·(f(s) − f̄)                            맵 숙련 × 전략 숙련
+     + ln boost(s)                                  utility-intel 힌트(그 플래그가 켜졌을 때)
+p(s) = softmax(U/T)
+ρ = clamp(0.40·dm + 0.30·cq + 0.15·aw + 0.15·tac, 0, 1)      IGL의 읽기
+T = T₀·(1.5 − ρ)
+```
+
+| 기호 | 출처 |
+|---|---|
+| IGL | 살아 있는 팀원 중 callQuality 최고(정보 계층의 콜러 규칙과 같음) |
+| dm, cq, aw | 그 선수의 decisionMaking, callQuality, awareness(= mapAwareness) |
+| tac | 감독 tactical(`teamInputs[슬롯].managerTactical`, 기본 0.6) |
+| π(s) | 기본 습관 × 플레이북 가중치/5 (`teamInputs.playbook`, 0–10, 5 = 기본, 0 = 금지) |
+| d | 맵 숙련 M − 0.612(리그 중앙값, §5.1) ∈ [−0.5, 0.5]. 기본 0 → 항 없음 |
+| f(s) | 숙련도 = π(s) / max π |
+| lean_own(s) | 이 팀이 같은 상황(공격/수비 × 풀바이/에코·포스)에서 최근 부른 콜의 디리클레 편향 (감쇠 0.85) |
+
+약한 IGL(ρ→0)은 U ≈ ln π, T ≈ 1.5·T₀ → 플레이북 습관대로 섞는다. 날카로운 IGL은 근거로 움직이고, 반복을 피하고(lean_own),
+더 결단 있게 고른다(T 낮음).
+
+**기대 승리 P(s)** — 접촉 지점의 란체스터 제곱 법칙(§3.1과 같은 법칙):
+
+```
+P = e·Nₐ² / (e·Nₐ² + κ·N_d²),   κ = 1.3 (사이트 홀더 우위)
+N_d(X) = 5·(s_X + r·(1 − s_X))                 사이트 X에서 만나는 수비 = 거기 선 수비 + 제시간에 오는 로테이터
+e = g·(1 + 1.5·(1 − g)·closeness(s))           g = 내 장비(풀 1, 하프 0.7, 포스 0.6, 에코 0.3), 근접전은 싼 총을 평준화
+```
+
+| 전략 | 공격 N_d와 보정 |
+|---|---|
+| a/b/cExecute (에코·포스에선 스택 러시) | r = 0.4, closeness 1 |
+| fakeXtoY | Y의 수비가 쇼에 끌려감: N_d = 5·(s_Y·(1 − δ) + 0.4·(1 − s_Y)), δ = 0.15·(0.5 + 상대 스택률)·(1 − 2·우리 페이크 편향)⁺, Nₐ = 4.7 |
+| default(픽 플레이) | 느린 힛: r = 0.5, 정보로 가장 얇은 사이트를 고를 확률 = ρ, 그 전에 픽 0.8·(상대 전진 수비율)명 |
+| midControl | default와 같되 사이트 선택 확률 ρ + 0.3, Nₐ = 4.8 |
+
+수비: a_X = 상대가 X로 올 확률, 스택은 s_X = 0.7, 기본 홀드는 균등. P_def = Σ a_X · (1 − P_att(X)), 공격 장비는 풀바이로 가정.
+aggroPush는 + 0.12·2·(상대 느린 공격률 − 0.5) (느린 공격에 전진 수비가 픽을 딴다, 러시에는 진다).
+
+**믿음 s_X / a_X** — 경기 간 상대 리딩(`opponent-model.ts`의 defenseSite / attackSite 사후 평균, 3사이트 맵의 C는 균등)에
+이번 라운드 증거를 로그오즈로 기울임: s_X ∝ P_X · e^(1.0·bias_X).
+
+**위험 risk(s)** — 공격: 믿음대로의 배치(신뢰도 c)와 균등 배치(1 − c) 사이 P의 표준편차 + 포스 라운드면 0.5·(1 − P)·투입도(실행 1, 기본 0.5).
+수비: 공격 사이트별 결과의 표준편차(스택은 맞히면 크게, 틀리면 크게 진다).
+
+**상대 스타일(안티 전략) — 우리 선수가 본 것만** — 라운드마다 팀 관측(`view.observation.visibleEnemies`, 지금 보이는 적만;
+믿음의 가설은 관측이 아니다)으로 기록: 적 id별 처음 본 지역·시각, 설치 전 사이트별로 본 적 수, 한 사이트에 두 명 이상이 처음 보인 시각.
+다음 라운드에 그 진영을 다시 할 때 접는다(디리클레, 사전 의사카운트 1, 감쇠 0.85).
+
+| 성향 | 관측 |
+|---|---|
+| 상대 공격 러시/느림 | 두 명 이상이 한 사이트에 보인 시각 ≤ 30 s → 러시, 그 후 → 느림(아무도 안 보이고 30 s 넘김 → 느림 0.5) |
+| 상대 수비 스택/분산 | 설치 전 한 사이트에서 서로 다른 수비 3명 이상을 봤으면 스택 |
+| 상대 수비 전진/수동 | 30 s 안에 사이트 밖에서 처음 본 수비가 2명 이상이면 전진 |
+
+**에코·포스** — 공격 후보: default(픽 플레이) 2, 각 사이트 실행(스택 러시) 0.5. 수비 에코: defaultHold 2, 스택 0.4, aggroPush 0.4.
+"세이브" 오프닝은 후보가 아니다 — 에코 자체가 크레딧 세이브이고, 총을 지키는 세이브는 라운드 중 §3.6이 결정한다.
+
+튜닝(`MatchConfig.tuning`): `iglWinWeight` W = 6, `iglTemperature` T₀ = 1, `iglRiskWeight` R = 1, `iglPredictWeight` A = 1,
+`iglMasteryWeight` K_m = 2. 나머지 상수(κ, r, δ, CLOSE_BONUS, 창 30 s 등)는 `igl-utility.ts`의 이름 붙은 상수 — 측정값이 아닌 모델 가정.
+
+기록: `RoundRecord.decisions.plans[슬롯].choice` — 고른 콜, 상황, IGL id, ρ, T, 후보 전부(확률 순, 효용·항별 기여·P), 한 줄 이유,
+믿음(사이트 비율·스타일 비율). 리뷰 화면의 "왜"가 읽을 자리다.
+
 ## 4. 라운드 폼 (match-runner)
 
 ```
@@ -609,6 +680,32 @@ B(수비 2) 1v2 0.05 · 2v2 0.46 · 3v2 0.74 · 4v2 0.90 · 5v2 1.00. 페이크�
   불리함)이어야 한다. 현재는 시야 차단만 모델링되어 있다.
 - 20경기 표본에서는 피스톨 라운드가 40개뿐이라 피스톨 지표가 흔들린다(0.425). 판정은 160경기 기준.
 
+## 8. 스킬 메커닉 (ability mechanics — `MatchConfig.abilityMechanics`, 기본 OFF)
+
+입력 속성(선수별, `match-runner/teams.ts rosterUtility`): `agentMastery`(배정 요원 숙련 — player-humanity 사전값), `utilityUsage`(없으면 `impact`), `communication`(없으면 `trading`), `awareness`(`mapAwareness`, 없으면 `impact`). 미평가 0.6. 추정 속성(attr-fill, 아래 절)은 `PV_ENGINE_ESTIMATES=1`일 때만 읽힘 — 기본은 대체값. 공식: `packages/ability-engine/src/mechanics.ts`, 런타임: `packages/round-simulator/src/ability-mechanics.ts`. 튜너블은 모두 `MatchConfig.tuning.abilityMechanics`(= `AbilityMechanicsTuning`, 기본값 괄호).
+
+| 이름 | 공식 | 속성 → 결과 | 튜너블 |
+|---|---|---|---|
+| `utilitySkill` | s = w·agentMastery + (1−w)·utilityUsage | 이 요원으로 유틸을 얼마나 잘 쓰나 | `masteryWeight` (0.5) |
+| `lineupKnownProbability` (Rasch 1PL) | P = 1 / (1 + exp(−(s − b)/τ)) | 라이브러리 라인업을 아는가 (해시 추첨) | `lineupDifficulty` {easy .30, medium .45, hard .60}, `lineupRaschScale` τ (0.08) |
+| `throwDispersionUnits` (Fitts 형태) | 알면 σ = σK(1−s); 즉흥 σ = (σ0 + σ1·d/1000)(1.5−s); 맵 지정형 × k | 착지 오차 σ (2-D 정규, 오차 거리는 Rayleigh, 평균 σ√(π/2)) | `knownSigmaUnits` σK (60), `improvSigmaBaseUnits` σ0 (90), `improvSigmaPerKUnits` σ1 (50), `mapPlacedSigmaScale` k (0.35) |
+| 라인업 선택 `pickLineup` | 같은 스킬·사이드·목표 존(또는 covers); 순위: 목적 → 정확한 존 → 서는 존 안 → 거리; 서는 곳까지 ≤ reach 이면 사용; post-plant-deny 는 설치 후·스파이크 ≤ match 일 때만 | 강한 선수 = 알려진 라인업으로 정확, 약한 선수 = 즉흥 + 큰 오차 | `lineupStandReachUnits` (900), `lineupSpikeMatchUnits` (350) |
+| `deviceDestroyChance` (상수 위험률) | λ = rate·(0.5+gameSense)/1.1 /s × 강도, P = 1 − e^(−λΔt); 강도 = min(1.5, √(20/hp)) | 시야가 있는 적이 장치를 쏴서 부숨(리콘 다트·드론·개·칼) | `destroyRatePerSec` (0.5), `destroyRangeUnits` (3000) |
+| 정보 전달 (개인 → 팀) | 공개자: 즉시. 팀: t = callReactionMs + speechMs("sighting") (decision-engine 정보 레이어, `communication`). 외곽선(리콘·하운트) 은 min(콜, `outlineNoticeMs`·(1.6 − 최고 아군 awareness)) | 소통이 좋을수록 장치 정보가 팀에 빨리 감 | `outlineNoticeMs` (900) |
+| 잘못된 콜 | P(wrong) = `callErrorChance(prof).wrong` → 인접 존으로 전달 (외곽선은 오류 없음) | 소통이 나쁘면 위치가 틀림 | (정보 레이어 튜닝) |
+| 클리어 콜 | 아무도 안 잡힌 펄스 → "clear" (speechMs("clear") 후), 그 존의 오래된 팀 정보 삭제 | 다트 시야 밖에 숨은 적이 있으면 **거짓 정보** | — |
+| 부분 정보 (KAY/O 칼) | 반경 안 적 전원 억제(벽 무시), 팀에는 "칼 위치에 있음" (`feedback` 채널, 신뢰도 0.5) | 누가 있는지는 알지만 정확한 위치는 모름 | — |
+| 신뢰도 | outline 1.0 · deviceSight 0.85 · feedback 0.5, 기억 15 s | 의사결정 `infoWeight`가 개인/팀 중 최신 사용 | — |
+
+장치 모델 (`packages/game-data/data/ability-mechanics.json`, 출처 `datasets/community/ability-constants.json`):
+- **pulse**: Sova Recon(무장 500 ms, 2 펄스 × 1600 ms, 공개 750 ms, 30 m, 다트 시야 필요, HP 20), Fade Haunt(3 × 500 ms, 무장 1500 ms), KAY/O 칼(1 펄스, 15 m, 시야 무관, 억제 8 s).
+- **scout**: Sova Owl Drone(조종, 7 s, 시야 30 m, 태그 → +1.6 s·+2.8 s 핑), Skye Trailblazer(조종, 접촉 시 기절), Fade Prowler(자동, 접촉 시 근시 — 엔진에선 실명으로 근사), Gekko Wingman(자동, 접촉 기절). 로드맵 경로로 이동, 이동 경로를 이벤트에 기록.
+- **hitFeedback**: Skye Guiding Light — 플래시가 적을 맞히면 시전자에게 "맞았다" 피드백, 팀에는 "플래시 터진 곳에 적" (`feedback` 채널, 정확한 위치 아님).
+- **line**: Breach Fault Line(길이 56 m × 폭 8 m, 지연 1 s, 기절 2.5 s, 벽 관통).
+- **wallLine**: Viper Toxic Screen·Harbor High Tide — 시전자→착지 방향 선분, 1.6r 간격 구 체인으로 시야 차단(`wallOccluderCenters`, r = 150).
+- 맵 지정형(Omen·Brimstone·Astra·Harbor Cove·Clove 연막)은 오차 × 0.35.
+
+결정성: 모든 추첨은 `deriveSeed(seed, "mech:…")` 해시, RNG 스트림 불변. OFF면 런타임이 생성되지 않아 결과 바이트 동일.
 ## Estimated attributes (FM rule: no holes) — 2026-12-03
 
 The dataset measures ten attributes; twelve more were `null` for every player and clutch was a flat 0.6. Like
@@ -652,3 +749,43 @@ byte-identical to the raw dataset. The UI and career always show the full estima
 
 ON trades the semi-vs-eco/eco-vs-full failures for a defuse-share failure (+0.012), so it stays off until
 the defuse-share recalibration.
+
+## Attribute hooks (ENG-3 part 2, ENG-7) — 2026-12-03
+
+One named engine term per attribute that used to be read nowhere. Flag: `MatchConfig.tuning.attrHooks`
+(`true` = defaults, an object overrides coefficients; round-simulator `SimConfig.attrHooks`). **Default off; off is
+byte-identical** (3-match bundle compared with `cmp` against claude/pv7-attr-fill). Every term is **centred on the
+league-average 0.6**: a 0.6 player plays exactly as before, so the validated means hold and only the spread between
+players moves. Code: `packages/round-simulator/src/attr-hooks.ts` (formulas + `DEFAULT_ATTR_HOOKS`),
+combat-engine `CombatCalibration.attr` (duel terms), team-engine `assignRoles` / `throwChance` (lurker, anchor).
+
+| attribute | term (r = rating, Δ = r − 0.6) | default coefficient | high (0.8) vs low (0.4) |
+|---|---|---|---|
+| positioning | **cover**: a stationary holder's `behindCover = 0.5·Δ` → incoming hit chance × (1 − 0.5Δ) (`skills.ts` cover term, was dead: hardcoded 0) | `coverPerPoint 0.5` | 0.8: −10% hits taken on its post · 0.4: +10% (an open, bad spot) |
+| positioning | **off-angle**: holder vs peeker, `d = 250 ms·Δ`; d > 0 delays the peeker (it clears the common spot first), d < 0 delays the holder (its common angle was pre-aimed). Exactly one side pays | `offAngleMsPerPoint 250` | 0.8: peeker +50 ms · 0.4: holder +50 ms |
+| lurking | **lurker designation**: lowest of `aggression − 1.5·Δ` (was: lowest aggression) | `lurkSelectWeight 1.5` (PolicyTuning) | a born lurker is chosen over a merely passive player |
+| lurking | **pinch approach**: the lurker walks its last `1500·(1 + 2Δ)` uu quietly (LURK_QUIET_UNITS) — arrives later and unheard | `lurkQuietPerPoint 2` | 0.8: 2100 uu walked · 0.4: 900 uu |
+| anchoring | **hold persistence**: throw hazard `z −= 1·Δ` (λ = λ₀·e^{3z}) | `anchorHoldWeight 1` (PolicyTuning) | 0.8: throw rate ×0.55 · 0.4: ×1.82 |
+| utilityUsage | **effect radius** of a thrown/placed ability × `(1 + 0.5Δ)` (smoke / molly / flash reach) | `utilityRadiusPerPoint 0.5` | 0.8: +10% radius · 0.4: −10% |
+| agentMastery | **cast windup** (weapon-down time) × `(1 − 0.75Δ)` | `masteryWindupPerPoint 0.75` | 0.8: −15% windup · 0.4: +15% |
+| weaponControl | **spray decay**: after 3 free bullets (auto fire, ≥ 6 rounds/s) hit chance × `1 + 0.6Δ·min(1, (n−3)/5)`; a reload resets n | `combat.spray` | 0.8: +12% on a long spray · 0.4: −12% |
+| crosshairPlacement (+angle) | **leg share** of a non-head hit `clamp(0.15 + 0.25·(0.6 − cp) + 0.002·|pitch°|, 0.02, 0.4)` (was a flat 0.15; ENG-7) | `combat.legs` | cp 0.8: 0.10 · cp 0.4: 0.20 |
+| movement | **counter-strafe**: stop = `stopMs·0.92 + brake·1.5·(0.6 − m)`, brake = v / 34 m/s² (open-aim: run 5.4 m/s → 159 ms, walk 2.97 → 87 ms) — replaces `× lerp(1.4, 0.6, m)` | `combat.counterStrafe` | 0.8: −48 ms from a run · 0.4: +48 ms (legacy lerp was ±112 ms on 700 ms) |
+
+Plumbing: match-runner `rosterTraits` / `rosterProfiles` fill `positioning, lurking, utilityUsage, agentMastery` /
+`lurking, anchoring` only when the flag is on (`teams.ts`); `match.ts` passes `tuning.attrHooks` to the simulator.
+utilityUsage and agentMastery act only with `enableAbilities` (off in the gate), so the gate cannot see them.
+Abilities-on player humanity (origin/main `playerHumanity`, agent-pool mastery → cast errors) is separate and
+complementary: it reads agent-pool membership, this term reads the agentMastery rating.
+
+### ENG-7 constant ledger (this pass)
+
+| item | before | now |
+|---|---|---|
+| leg 15% | `rng() < 0.15`, no attribute | `legChance` (crosshairPlacement, vertical angle) under the flag; 0.15 exactly when off — `LEG_SHARE` |
+| `armor.shieldAbsorb 0.66` | defined, never read; `applyDamage` absorbs 1:1 (VALORANT shields absorb fully — Operator body 150 kills 100 + 50) | **deleted** (dead) |
+| `behindCover` | hardcoded 0 → `skills.ts` cover term dead | positioning term; range widened to [−0.5, 1] (negative = bad spot) |
+| `ASCENT_OPENING_DUEL_CALIBRATION` | exported, used by no engine path, comment "peeker 210" | **deleted** (+ its test) |
+| `SimConfig.peekerAdvantageMs` comment | "210 is a calibrated aggregate" | 180 (the default) — still a proxy |
+| `MatchTuning.damageCarryover` comment | "Default 0" | "Default 0.4" |
+| spray / recoil | none | weaponControl term (flagged) |

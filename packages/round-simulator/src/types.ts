@@ -41,6 +41,17 @@ export interface TacticalTraits {
   readonly gameSense: number;
   readonly trading: number;
   readonly clutch: number;
+  /**
+   * Attribute-hook ratings (attr-hooks.ts; read only with SimConfig.attrHooks on, absent = 0.6):
+   *  - positioning:  a holder's cover and off-angle choice.
+   *  - lurking:      the lurker's quiet approach.
+   *  - utilityUsage: ability effect radius.
+   *  - agentMastery: ability cast windup.
+   */
+  readonly positioning?: number;
+  readonly lurking?: number;
+  readonly utilityUsage?: number;
+  readonly agentMastery?: number;
 }
 
 export const AVERAGE_TRAITS: TacticalTraits = { gameSense: 0.6, trading: 0.6, clutch: 0.6 };
@@ -68,6 +79,11 @@ export interface SimPlayer {
    * only when MatchConfig.playerHumanity is on; absent → the simulator runs exactly as before.
    */
   readonly humanity?: PlayerHumanity;
+  /**
+   * Utility attributes (ability mechanics: lineup knowledge, throw scatter, how fast a reveal is
+   * called). Present only when SimConfig.abilityMechanics is on; absent → league average.
+   */
+  readonly utility?: UtilityAttributes;
   readonly abilities: AbilityLoadoutSlot[];
   ultimatePoints: number;
   ultimateCost: number;
@@ -149,6 +165,17 @@ export interface SimEvent {
   readonly target?: PlayerId;
   readonly zoneId?: string;
   readonly detail?: string;
+  /** abilityUsed with SimConfig.abilityLanding: where the effect sits (the landing / pop point) — the
+   *  same origin the ability engine deployed it at. Absent otherwise (byte-identical default). */
+  readonly position?: Vector3;
+  /** abilityUsed with SimConfig.abilityLanding: the players a flash / concuss blinded (sorted ids) and
+   *  how long (ms, the spec's flashDurationMs). Absent when nobody was caught or without the flag. */
+  readonly blinded?: readonly PlayerId[];
+  readonly blindMs?: number;
+  /** abilityUsed with SimConfig.abilityLanding: the enemies a recon device revealed (sorted ids) and the
+   *  reveal's length (ms, the spec's revealDurationMs when it has one). Absent otherwise. */
+  readonly revealed?: readonly PlayerId[];
+  readonly revealMs?: number;
 }
 
 export type RoundEndReason = "elimination" | "spikeDetonation" | "spikeDefused" | "timeExpired";
@@ -523,6 +550,14 @@ export interface RoundResult {
   readonly cueTrace?: readonly ShotCue[];
   /** Every ability cue the teams observed, present only when config.traceCommands is true. */
   readonly abilityCueTrace?: readonly AbilityCue[];
+  /**
+   * What every ability did, for the visuals (docs/handoff/ability-mechanics.md §event contract):
+   * casts with landing points, wall end points, device pulses / routes / reveal targets, durations.
+   * Present whenever an ability was cast this round (abilities on); absent otherwise.
+   */
+  readonly abilityEvents?: readonly AbilityVisualEvent[];
+  /** Ability-mechanics counts for reports (config.abilityMechanics on). */
+  readonly abilityMechanics?: { readonly reveals: number; readonly outline: number; readonly deviceSight: number; readonly feedback: number; readonly destroyed: number; readonly lineupsKnown: number; readonly lineupsImprovised: number; readonly clears: number };
   /** First-contact posture of every duel, present only when config.traceCommands is true. */
   readonly engagementTrace?: readonly EngagementRecord[];
   /** Report-only movement / crowd measurements, present only when config.collectStats is true. */
@@ -634,6 +669,14 @@ export interface SimConfig {
    */
   readonly entryTrade?: boolean;
   /**
+   * Attribute hooks (attr-hooks.ts; docs/STAT_OUTCOME_MATRIX.md "Attribute hooks"): positioning →
+   * cover + off-angle, lurking → the lurk's quiet approach, utilityUsage → effect radius,
+   * agentMastery → cast windup, weaponControl → spray decay, crosshairPlacement + angle → leg share,
+   * movement → counter-strafe. `true` = DEFAULT_ATTR_HOOKS; an object overrides coefficients.
+   * Every term is zero for a 0.6 player. Default OFF; off is byte-identical.
+   */
+  readonly attrHooks?: boolean | Partial<import("./attr-hooks.js").AttrHookParams>;
+  /**
    * Sound detail (docs/ENGINE_TRUTH.md §9): a landing off a drop is a sound whose reach grows with
    * the fall (perception-engine landingSound), and gunfire masks quieter cues (footsteps, landings)
    * for listeners it is much louder for (isMasked). OFF by default until measured into calibration.
@@ -656,6 +699,12 @@ export interface SimConfig {
    * either way.
    */
   readonly plantTactics?: boolean;
+  /**
+   * Record where each ability landed (SimEvent.position on abilityUsed → the exported abilityUse `at`),
+   * so a viewer can draw a smoke / wall / molly / flash pop where it sits instead of on the caster.
+   * Output only — no decision reads it. OFF (undefined) by default: the export keeps `at: null`.
+   */
+  readonly abilityLanding?: boolean;
   /**
    * Map-aware retake execution (docs/handoff/map-aware-retake.md). With it, the post-plant guard's
    * crosshair-placement advantage over the swinging retaker (PREAIM_PEEK_FLOOR_POST) is no longer a
@@ -693,7 +742,8 @@ export interface SimConfig {
    * Peeker's advantage (ms): how stale a stationary holder's picture of a MOVING enemy is — the
    * peeker is already further out than the holder sees, so the holder reacts this much later even on
    * mutual sight. It follows from latency, not from a team's choice, so it is not a match option.
-   * NOTE: 210 is a calibrated aggregate (opening-duel rate, README §31), not a measured latency.
+   * NOTE: the default 180 (DEFAULT_CONFIG) is a calibrated aggregate (opening-duel rate, README §31;
+   * 210 before the real-roster refit), not a measured latency — a proxy (ENG-7 ledger).
    * The opposing effect, the angle advantage, is derived from geometry (situational.ts).
    */
   readonly peekerAdvantageMs: number;
@@ -738,6 +788,69 @@ export interface SimConfig {
    * with this off (or no humanity on a player) the round is byte-identical. OFF by default.
    */
   readonly playerHumanity?: boolean;
+  /**
+   * Ability mechanics (ability-mechanics.ts; docs/handoff/ability-mechanics.md): lineups and throw
+   * scatter from utility skill, info devices that pulse / fly / get shot off, reveals that reach the
+   * revealer first and the team by voice, Fault Line strips and Viper walls along a line. Needs
+   * abilities (RoundSimulatorDeps.abilityMechanics data). `true` = default tuning; an object
+   * overrides parts of it. OFF (undefined) by default — byte-identical without it.
+   */
+  readonly abilityMechanics?: boolean | Partial<import("@pv/ability-engine").AbilityMechanicsTuning>;
+}
+
+/** Utility attributes in [0,1] (game-data: agentMastery per assigned agent, utilityUsage, communication, mapAwareness). */
+export interface UtilityAttributes {
+  readonly agentMastery: number;
+  readonly utilityUsage: number;
+  readonly communication: number;
+  readonly awareness: number;
+}
+
+/** Someone an ability did something to (for the visuals). */
+export interface AbilityVisualTarget {
+  readonly playerId: string;
+  /** Where the target stood when it happened. */
+  readonly position: Vector3;
+  readonly effect: "revealed" | "flashed" | "concussed" | "suppressed" | "nearsighted";
+  readonly durationMs: number;
+}
+
+/**
+ * One thing an ability did, in the round's elapsed clock (docs/handoff/ability-mechanics.md §3).
+ * kind:
+ *  - cast       every cast: from (caster), landing, zone, radius, duration, targets (flash/suppress at
+ *               once), wall {a,b} for a line wall, lineup {id, known, errorUnits} when thrown with mechanics
+ *  - pulse      a device scan / a drone-tag ping: landing (device), radius, targets revealed
+ *  - tag        Owl Drone dart: the tagged enemy
+ *  - contact    a scout (dog / prowler / wingman) went off: targets concussed / nearsighted
+ *  - lineFire   Fault Line: line {a,b,widthUnits}, targets concussed
+ *  - feedback   a hit notice (Guiding Light): count flashed at the pop
+ *  - clearCall  an empty scan called clear over zoneId
+ *  - destroyed  a device shot off (destroyedBy)
+ *  - expire     a device finished (scouts carry the path they flew)
+ */
+export interface AbilityVisualEvent {
+  readonly kind: "cast" | "pulse" | "tag" | "contact" | "lineFire" | "feedback" | "clearCall" | "destroyed" | "expire";
+  readonly tMs: number;
+  readonly instanceId: string;
+  readonly abilityId: string;
+  readonly agentId: string | null;
+  readonly casterId: string;
+  readonly side: Side;
+  readonly effectType: string;
+  readonly from?: Vector3;
+  readonly landing?: Vector3;
+  readonly zoneId?: string;
+  readonly radiusUnits?: number;
+  readonly durationMs?: number;
+  readonly wall?: { readonly a: Vector3; readonly b: Vector3; readonly heightUnits: number; readonly thicknessUnits: number };
+  readonly line?: { readonly a: Vector3; readonly b: Vector3; readonly widthUnits: number };
+  readonly path?: readonly Vector3[];
+  readonly targets?: readonly AbilityVisualTarget[];
+  readonly lineup?: { readonly id: string | null; readonly known: boolean; readonly errorUnits: number; readonly standZone: string | null };
+  readonly pulseIndex?: number;
+  readonly count?: number;
+  readonly destroyedBy?: string;
 }
 
 export const DEFAULT_CONFIG: SimConfig = {
