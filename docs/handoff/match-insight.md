@@ -137,3 +137,17 @@
 - **평점 공식**: 가중치는 손으로 정했고 VCT 분포에 맞추지 않았습니다(6.0 = 평균 의도).
 - **시리즈·커리어 경기**: IGL 대안과 스킬 이벤트가 나오지 않습니다(플래그가 시리즈로 전달되지 않음). 커리어에서 이 플래그를 켜려면 `SeriesConfig.match`에 패스스루를 추가해야 합니다.
 - **어시스턴트 규칙의 문턱값**(62 %, 35 s, 20 s 등): 설계값이고 실제 데이터로 보정하지 않았습니다.
+
+## 9. 검증 결과 (Node 24, heavy-run 경유)
+
+| 명령 | 결과 |
+|---|---|
+| `npx tsc --noEmit` (apps/desktop) | exit 0 |
+| `npm run test:unit` | 84/84 통과 (insight.test.ts 14개 포함) |
+| `npm run test:matchday` | 222/222 통과 |
+| `npm run build` | exit 0 |
+| `npm run test:e2e` | `E2E OK` |
+| `npm run test:e2e:series` | `SERIES E2E OK` (ko·en Bo3) |
+
+- 스크린샷(앱 `docs/`에 생성 후 복원): `desktop-insight-box/econ/sides/openings/assistant.png`, `desktop-match-report.png`, `desktop-round-why.png`, `desktop-round-why-igl.png`, `desktop-insight-review-utility.png`.
+- 스크린샷 확인 후 고친 점: 리뷰 열이 좁을 때(≈590px) 리포트 사유 칩이 한 글자 폭으로 접히던 문제. 뷰포트 미디어쿼리 대신 `auto-fit` 그리드로 바꾸고 칩은 줄바꿈하지 않게 했습니다.

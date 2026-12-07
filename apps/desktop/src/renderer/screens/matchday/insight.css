@@ -92,22 +92,26 @@
 .why-duels li.w { border-left-color: var(--vl-teal, #4be3c9); }
 .why-duels li.l { border-left-color: var(--vl-red, #ff4655); }
 .why-duelhead { display: block; font-size: 13px; }
+.why-util li { padding: 2px 8px; border-left: 3px solid transparent; }
+.why-duelhead .ins-pick { margin: 0 6px 0 0; }
 .why-util li.us b { color: var(--vl-teal); }
 .why-util li.them b { color: #ff8a94; }
 .why-econs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .why-igl tr.sel td { background: var(--vl-red-wash, #ff465514); }
 
 /* post-match report */
-.rep-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.rep-row { display: grid; grid-template-columns: 48px 150px 1fr; gap: 10px; align-items: center; padding: 5px 0; border-bottom: 1px solid #1e2b37; }
+.rep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+.rep-row { display: grid; grid-template-columns: 48px minmax(96px, 140px) minmax(0, 1fr); gap: 10px; align-items: center; padding: 5px 0; border-bottom: 1px solid #1e2b37; }
 .rep-score { font-family: var(--vl-display); font-size: 22px; text-align: center; padding: 2px 0; clip-path: var(--vl-bevel-sm); background: #22303c; }
 .rep-score.b-top { background: var(--vl-teal, #4be3c9); color: #0f1923; }
 .rep-score.b-good { background: #4be3c955; }
 .rep-score.b-ok { background: #3a4b5a; }
 .rep-score.b-meh { background: #f2d95c33; color: var(--vl-gold); }
 .rep-score.b-bad { background: var(--vl-red, #ff4655); color: #fff; }
-.rep-who { display: flex; flex-direction: column; }
-.rep-split { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; margin-top: 8px; }
+.rep-who { display: flex; flex-direction: column; min-width: 0; }
+.rep-why { display: flex; flex-wrap: wrap; align-items: center; }
+.rep-why .why-term, .why-terms .why-term { white-space: nowrap; }
+.rep-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; margin-top: 8px; }
 .rep-moments, .rep-tips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
 .rep-moments li { display: flex; gap: 8px; align-items: center; border-left: 3px solid #3a4b5a; padding: 3px 8px; font-size: 13px; }
 .rep-moments li.w { border-left-color: var(--vl-teal); }
