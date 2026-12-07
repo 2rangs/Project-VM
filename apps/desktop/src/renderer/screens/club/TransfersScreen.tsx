@@ -6,13 +6,29 @@ import type { DetailPanel } from '../../App.tsx';
 import { DataTable, type Column } from '../../ui.tsx';
 import { useLang, useT } from '../../i18n/index.tsx';
 import { updateWorld, useWorld } from '../../career/store.ts';
-import { answerIncoming, type TransferOffer } from '../../career/world.ts';
+import { answerIncoming, type Negotiation, type TransferOffer } from '../../career/world.ts';
+import { counterBid } from '../../career/depth.ts';
 import { incomingOffers, outgoingOffers, searchRows, usd, userTeamId, windowInfo, type SearchFilters, type SearchRow } from '../../career/club.ts';
 import { ContractPanel, CounterButtons, OfferStatus } from './ContractPanel.tsx';
 import { ClubClock } from './FinanceScreen.tsx';
 import './club.css';
 
-type Tab = 'search' | 'shortlist' | 'offers' | 'incoming';
+type Tab = 'search' | 'shortlist' | 'offers' | 'incoming' | 'talks' | 'listed';
+
+/** One negotiation (FM-style talks) in the list: player, stage, last answer; click for the full panel. */
+function TalksRow({ n, onOpen }: { n: Negotiation; onOpen: () => void }) {
+  const t = useT();
+  const { lang } = useLang();
+  const w = useWorld();
+  const p = w.players[n.playerId];
+  const last = n.rounds.at(-1);
+  return (
+    <div className="offer-row" data-testid="talks-row" onClick={onOpen} style={{ cursor: 'pointer' }}>
+      <div><b>{p?.handle ?? n.playerId}</b> <span className="muted small">{t(`club.kind.${n.kind}`)} · {t(`depth.neg.stage.${n.stage}`)} · {n.updated}</span></div>
+      <div className="small"><b>{t(`depth.neg.status.${n.status}`)}</b>{last?.verdict ? ` · ${t(`depth.neg.by.${last.by}`)} ${t(`depth.neg.verdict.${last.verdict}`)}` : ''}{n.reason ? ` — ${n.reason[lang]}` : ''}</div>
+    </div>
+  );
+}
 const ROLES = ['', 'duelist', 'initiator', 'controller', 'sentinel'];
 
 function OfferRow({ o, incoming }: { o: TransferOffer; incoming?: boolean }) {
@@ -20,6 +36,8 @@ function OfferRow({ o, incoming }: { o: TransferOffer; incoming?: boolean }) {
   const w = useWorld();
   const p = w.players[o.playerId];
   const other = incoming ? w.teams[o.toTeamId]?.name : o.fromTeamId ? w.teams[o.fromTeamId]?.name : t('club.freeAgent');
+  const [ask, setAsk] = useState(Math.round((o.terms.fee * 1.4) / 5000) * 5000);
+  const [haggle, setHaggle] = useState<string | null>(null);
   return (
     <div className="offer-row" data-testid={incoming ? 'incoming-row' : 'offer-row'}>
       <div><b>{p?.handle ?? o.playerId}</b> <span className="muted small">{t(`club.kind.${o.kind}`)} · {other} · {o.created}</span></div>
@@ -30,8 +48,12 @@ function OfferRow({ o, incoming }: { o: TransferOffer; incoming?: boolean }) {
         <div className="club-actions">
           <button className="club-btn primary" onClick={() => updateWorld((x) => answerIncoming(x, o.id, true))} data-testid="incoming-accept">{t('club.accept')}</button>
           <button className="club-btn" onClick={() => updateWorld((x) => answerIncoming(x, o.id, false))} data-testid="incoming-reject">{t('club.reject')}</button>
+          <input type="number" step={5000} value={ask} onChange={(e) => setAsk(Number(e.target.value))} data-testid="incoming-ask" style={{ width: 120 }} />
+          <button className="club-btn" onClick={() => { let r = ''; updateWorld((x) => { const c = counterBid(x, o.id, ask); r = c.result; return c.world; }); setHaggle(r); }} data-testid="incoming-counter">{t('depth.incoming.counter')}</button>
+          {(o.rounds ?? 0) > 0 && <span className="small muted">{t('depth.incoming.rounds', { n: o.rounds ?? 0, asked: usd(o.asked ?? 0) })}</span>}
         </div>
       )}
+      {haggle && <div className="small muted" data-testid="incoming-haggle">{t(`depth.incoming.${haggle}`)}</div>}
     </div>
   );
 }
@@ -49,6 +71,8 @@ export function TransfersScreen({ setDetail }: { setDetail: (d: DetailPanel) => 
   const rows = tab === 'shortlist' ? searchRows(w, { ownRegion: false, shortlistOnly: true }) : searchRows(w, f);
   const out = outgoingOffers(w);
   const inc = incomingOffers(w);
+  const talks = [...(w.club!.depth?.negotiations ?? [])].reverse();
+  const listed = w.club!.depth?.listed ?? [];
   const cols: Column<SearchRow>[] = [
     { key: 'handle', header: t('col.handle'), render: (r) => <><b>{r.handle}</b>{r.shortlisted && <span className="star"> ★</span>}</>, sortValue: (r) => r.handle, width: '16%' },
     { key: 'age', header: t('col.age'), render: (r) => r.age, sortValue: (r) => r.age, width: '6%' },
@@ -75,6 +99,8 @@ export function TransfersScreen({ setDetail }: { setDetail: (d: DetailPanel) => 
         <button className={tab === 'shortlist' ? 'on' : ''} onClick={() => setTab('shortlist')} data-testid="tr-tab-shortlist">{t('club.tab.shortlist', { n: w.club!.shortlist.length })}</button>
         <button className={tab === 'offers' ? 'on' : ''} onClick={() => setTab('offers')} data-testid="tr-tab-offers">{t('club.tab.offers', { n: out.length })}</button>
         <button className={tab === 'incoming' ? 'on' : ''} onClick={() => setTab('incoming')} data-testid="tr-tab-incoming">{t('club.tab.incoming', { n: inc.filter((o) => o.status === 'pending').length })}</button>
+        <button className={tab === 'talks' ? 'on' : ''} onClick={() => setTab('talks')} data-testid="tr-tab-talks">{t('depth.tab.talks', { n: talks.filter((n) => n.status === 'open').length })}</button>
+        <button className={tab === 'listed' ? 'on' : ''} onClick={() => setTab('listed')} data-testid="tr-tab-listed">{t('depth.tab.listed', { n: listed.length })}</button>
       </div>
       {tab === 'search' && (
         <div className="tr-filters">
@@ -95,6 +121,15 @@ export function TransfersScreen({ setDetail }: { setDetail: (d: DetailPanel) => 
       )}
       {tab === 'offers' && (
         <div className="offer-list">{out.length ? out.map((o) => <OfferRow key={o.id} o={o} />) : <p className="muted small">{t('club.noOffers')}</p>}</div>
+      )}
+      {tab === 'talks' && (
+        <div className="offer-list">{talks.length ? talks.map((n) => <TalksRow key={n.id} n={n} onOpen={() => setDetail({ title: w.players[n.playerId]?.handle ?? n.playerId, body: <ContractPanel playerId={n.playerId} /> })} />) : <p className="muted small">{t('depth.noTalks')}</p>}</div>
+      )}
+      {tab === 'listed' && (
+        <div className="offer-list" data-testid="listed-list">{listed.length ? listed.map((id) => (
+          <div key={id} className="offer-row" onClick={() => setDetail({ title: w.players[id]?.handle ?? id, body: <ContractPanel playerId={id} /> })} style={{ cursor: 'pointer' }}>
+            <b>{w.players[id]?.handle ?? id}</b> <span className="muted small">{w.players[id]?.role ?? ''} · {t('depth.listedHint')}</span>
+          </div>)) : <p className="muted small">{t('depth.noListed')}</p>}</div>
       )}
       {tab === 'incoming' && (
         <div className="offer-list">{inc.length ? inc.map((o) => <OfferRow key={o.id} o={o} incoming />) : <p className="muted small">{t('club.noIncoming')}</p>}</div>

@@ -115,3 +115,41 @@ export async function clubStep(page, OUT, { years = null, practiceMap = false } 
   await page.screenshot({ path: path.join(OUT, 'desktop-staff.png') });
   return handle;
 }
+
+/**
+ * Career depth: the Dynamics screen (hierarchy, cliques, cohesion), the Youth screen (intake with
+ * potential ranges, a tryout) and multi-round talks with another club for one of its players.
+ */
+export async function depthStep(page, OUT) {
+  await page.getByTestId('nav-dynamics').click();
+  await page.waitForSelector('[data-testid="dynamics-screen"]', { timeout: 10000 });
+  assert.ok(await page.locator('[data-testid^="dyn-row-"]').count() >= 5, 'the hierarchy lists the squad');
+  assert.equal(await page.getByTestId('dyn-cohesion').count(), 1, 'cohesion shown');
+  await page.screenshot({ path: path.join(OUT, 'desktop-dynamics.png') });
+
+  await page.getByTestId('nav-youth').click();
+  await page.waitForSelector('[data-testid="youth-screen"]', { timeout: 10000 });
+  assert.ok(await page.locator('[data-testid^="intake-row-"]').count() > 0, 'a youth intake at career start');
+  await page.screenshot({ path: path.join(OUT, 'desktop-youth.png') });
+  const tryout = page.locator('button[data-testid^="tryout-"]:not([disabled])').first();
+  if (await tryout.count()) {
+    await tryout.click();
+    await page.waitForSelector('[data-testid="tryouts-now"]', { timeout: 5000 });
+  }
+
+  // Talks with another club: a low bid opens a negotiation with a recorded answer.
+  await page.getByTestId('nav-transfers').click();
+  await page.waitForSelector('[data-testid="transfers-screen"]', { timeout: 10000 });
+  if (await page.getByTestId('flt-free').isChecked()) await page.getByTestId('flt-free').uncheck();
+  await page.waitForSelector('[data-testid="dt-row"]', { timeout: 10000 });
+  await page.getByTestId('dt-row').nth(3).click();
+  await page.waitForSelector('[data-testid="offer-form"]', { timeout: 5000 });
+  if (await page.getByTestId('offer-fee').count()) await page.getByTestId('offer-fee').fill('10000');
+  await page.getByTestId('offer-submit').click();
+  await page.waitForSelector('[data-testid="neg-rounds"], [data-testid="offer-error"]', { timeout: 5000 });
+  if (await page.getByTestId('neg-rounds').count()) {
+    assert.ok(await page.locator('[data-testid="neg-rounds"] li').count() >= 2, 'our bid and the club\'s answer are recorded');
+    assert.equal(await page.getByTestId('neg-personality').count(), 1, 'the player\'s contract personality is shown');
+  }
+  await page.screenshot({ path: path.join(OUT, 'desktop-negotiation.png') });
+}

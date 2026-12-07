@@ -237,8 +237,10 @@ async function main() {
   }
   assert.ok(seasonEnd, 'the season reached its last day');
   mark('season end reached');
-  const endSave = await saveWhen((c) => c.season.fixtures.every((f) => !!f.result));
-  const worldFixtures = [...endSave.season.fixtures, ...endSave.others.flatMap((l) => l.fixtures), ...endSave.circuit.events.flatMap((e) => e.fixtures)];
+  // (wait for the save of the last day itself: an earlier autosave can already have our league done)
+  const allOf = (c) => [...c.season.fixtures, ...c.others.flatMap((l) => l.fixtures), ...c.circuit.events.flatMap((e) => e.fixtures)];
+  const endSave = await saveWhen((c) => c.date === c.season.end && allOf(c).every((f) => !!f.result));
+  const worldFixtures = allOf(endSave);
   assert.ok(worldFixtures.every((f) => !!f.result), 'every fixture of the world was played: four leagues, Masters 1/2 and Champions');
   assert.equal(endSave.others.length, 3, 'the other three regions ran in parallel');
   assert.ok(endSave.circuit.events.every((e) => e.champion && e.teams.length >= 12), 'the three international events were played');

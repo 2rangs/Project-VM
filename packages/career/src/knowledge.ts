@@ -197,6 +197,28 @@ function setKnowledge(sc: ScoutingState, p: WorldPlayer, k: number, date: IsoDat
 }
 
 /** Apply Δκ = gain · (1 − κ) to one player (after fading to `date`). */
+/** Raise the manager's knowledge of a player by `gain` (a tryout, a trial). Returns the new κ. */
+export function learnMut(w: World, p: WorldPlayer, gain: number, date: IsoDate): number {
+  if (!w.scouting) return 1;
+  return learn(w, p, gain, date);
+}
+
+/**
+ * How well the coaching staff knows one of its own players, 0..1: weeks at the club (since the
+ * contract was signed) plus maps played for it this season, over FAMILIARITY_WEEKS. Own players'
+ * ranges narrow with it (viewPlayer; the desktop's estimated-attribute bands too).
+ */
+export const FAMILIARITY_WEEKS = 40;
+export const FAMILIARITY_NARROW = 0.6;
+export function familiarity(w: World, playerId: string, date?: IsoDate): number {
+  const c = w.club?.contracts[playerId];
+  if (!c || c.kind !== "player") return 0;
+  const today = date ?? w.club!.date;
+  const weeks = Math.max(0, daysBetween(c.signedOn, today)) / 7;
+  const maps = w.club?.playTime?.players[playerId] ?? 0;
+  return r4(clamp((weeks + 0.5 * maps) / FAMILIARITY_WEEKS, 0, 1));
+}
+
 function learn(w: World, p: WorldPlayer, gain: number, date: IsoDate): number {
   const sc = w.scouting!;
   const k = knowledgeOf(w, p, date);
@@ -245,7 +267,8 @@ export function viewPlayer(w: World, p: WorldPlayer, date?: IsoDate): PlayerView
   const j = clubJudging(w, sc.teamId);
   const coachId = w.teams[sc.teamId]?.staff.headCoach;
   const coachDev = coachId ? w.staff[coachId]?.attributes.development ?? 0 : 0;
-  const hAttr = own ? K.hOwnMin + K.hOwnSpan * (1 - coachDev) : K.hMin + K.hSpan * (1 - kappa) * (1 - K.accA * j.ability);
+  const fam = own ? familiarity(w, p.playerId, date) : 0;
+  const hAttr = own ? (K.hOwnMin + K.hOwnSpan * (1 - coachDev)) * (1 - FAMILIARITY_NARROW * fam) : K.hMin + K.hSpan * (1 - kappa) * (1 - K.accA * j.ability);
   const rng = streamFor(w.seed, `fog:${sc.teamId}:${p.playerId}`);
   const z = (): number => normal(rng, 2) / 2; // |z/2| ≤ 1 → the range holds the true value
   const cal = w.calibration;
@@ -264,7 +287,7 @@ export function viewPlayer(w: World, p: WorldPlayer, date?: IsoDate): PlayerView
   const hCa = n ? hSum / n : hAttr;
   const ca: Range = { est: r4(caEst), lo: r4(caEst - hCa), hi: r4(caEst + hCa) };
   const hPa = own
-    ? K.hOwnMin + (K.hOwnSpan + K.hPaYouth * YOUTH(p.age)) * (1 - coachDev * K.accP)
+    ? (K.hOwnMin + (K.hOwnSpan + K.hPaYouth * YOUTH(p.age)) * (1 - coachDev * K.accP)) * (1 - 0.5 * FAMILIARITY_NARROW * fam)
     : K.hPaMin + (K.hPaSpan * (1 - kappa) + K.hPaYouth * YOUTH(p.age)) * (1 - K.accP * j.potential);
   const raw = truePa + hPa * z(); // |raw − PA| ≤ hPa
   const paEst = Math.max(ca.est, raw); // PA is never shown below CA

@@ -56,8 +56,10 @@ test('assignments, Monday reports and the academy actions', async () => {
     }
   }
   assert.ok(reportRows(c.world).length > 0, 'reports after a Monday');
-  const free = Object.values(c.world.players).find((p) => p.status === 'free' && p.age <= 21 && p.hasRatings)!;
-  if (c.world.teams[c.userTeamId]!.academy.length < 3) {
+  // (developing AI clubs sign young free agents too: any unsigned prospect will do)
+  const free = Object.values(c.world.players).find((p) => p.status === 'free' && p.age <= 21 && p.hasRatings)
+    ?? Object.values(c.world.players).find((p) => p.status === 'free' && p.age <= 21);
+  if (free && c.world.teams[c.userTeamId]!.academy.length < 3) {
     assert.ok(academyActions(c.world, free).includes('invite'));
     const r = academyAction(c.world, 'invite', free.playerId, c.date);
     assert.equal(r.error, null);

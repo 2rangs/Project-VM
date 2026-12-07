@@ -30,6 +30,22 @@ export interface Contract {
   bonuses?: ContractBonuses;
   /** A share of the next fee goes to this club (sell-on clause). */
   sellOn?: { teamId: string; pct: number };
+  /** Squad status promised in the negotiation (club/negotiation.ts); judged by career-depth dynamics. */
+  promise?: ContractPromise;
+}
+
+/** Squad status a club can promise in contract talks (FM's "squad status"). */
+export type PromiseRole = "star" | "starter" | "rotation" | "prospect";
+
+export interface ContractPromise {
+  readonly role: PromiseRole;
+  /** YYYY-MM-DD the contract with the promise was signed. */
+  readonly made: string;
+  readonly season: number;
+  /** open → kept / broken once judged (dynamics.ts). */
+  status: "open" | "kept" | "broken";
+  /** Times the player has complained about it (one warning before it breaks). */
+  warnings?: number;
 }
 
 export interface ContractBonuses {
@@ -98,6 +114,8 @@ export interface OfferTerms {
   releaseClause?: number;
   /** Sell-on share kept by the selling club (transfers). */
   sellOn?: number;
+  /** Squad status promised to the player (negotiations; club/negotiation.ts). */
+  role?: PromiseRole;
 }
 
 export interface TransferOffer {
@@ -123,6 +141,10 @@ export interface TransferOffer {
   expires?: string;
   /** Utility breakdown of the player's last decision (for the UI and tests). */
   utility?: PlayerUtility;
+  /** Incoming bids: rounds of haggling so far (the manager's fee demands; club/negotiation.ts). */
+  rounds?: number;
+  /** Incoming bids: the fee the manager last asked for. */
+  asked?: number;
 }
 
 export interface PlayerUtility {
@@ -253,4 +275,6 @@ export interface ClubState {
   facilities?: Record<string, number>;
   /** Difficulty knobs resolved at creation (absent = neutral/normal; difficulty.ts). */
   difficulty?: { readonly finance: number; readonly boardTolerance: number; readonly aiStrength: number };
+  /** Career depth: multi-round negotiations, transfer list, squad dynamics, youth (absent on older saves). */
+  depth?: import("./depth-types.ts").DepthState;
 }

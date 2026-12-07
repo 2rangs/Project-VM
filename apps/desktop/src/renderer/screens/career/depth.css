@@ -1,0 +1,36 @@
+/* Career depth screens (Dynamics, Youth) and the negotiation panel — VALORANT tokens only (theme/valorant.css). */
+.dp { display: flex; flex-direction: column; gap: 14px; }
+/* panels keep their height (a shrunk bevelled panel clips its own buttons out of reach) */
+.dp > * { flex-shrink: 0; }
+.dp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.dp-big { font-family: var(--vl-display); font-size: 44px; line-height: 1; color: var(--vl-ink); letter-spacing: .02em; }
+.dp-clique { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; }
+.dp-lang { font-family: var(--vl-display); text-transform: uppercase; letter-spacing: .12em; font-size: 12px; color: var(--vl-teal); min-width: 64px; }
+.dp-chip { padding: 2px 8px; border: 1px solid var(--vl-line2); clip-path: var(--vl-bevel-sm); font-size: 12px; }
+.dp-chip.lead { border-color: var(--vl-red); color: var(--vl-ink); background: var(--vl-red-wash); }
+.dp-scroll { overflow-x: auto; max-width: 100%; }
+.dp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.dp-table th { font-family: var(--vl-display); text-transform: uppercase; letter-spacing: .1em; font-size: 12px; color: var(--vl-muted); text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--vl-line); font-weight: 400; }
+.dp-table td { padding: 6px 8px; border-bottom: 1px solid var(--vl-line); vertical-align: middle; }
+.dp-table tr:hover td { background: var(--vl-red-wash); }
+.dp-tier { white-space: nowrap; font-family: var(--vl-display); text-transform: uppercase; letter-spacing: .08em; font-size: 12px; padding: 1px 6px; border: 1px solid var(--vl-line2); }
+.dp-tier.t-leader { border-color: var(--vl-red); color: var(--vl-red); }
+.dp-tier.t-influential { border-color: var(--vl-gold); color: var(--vl-gold); }
+.dp-tier.t-core { border-color: var(--vl-teal-deep); color: var(--vl-teal); }
+.dp-tier.t-fringe { color: var(--vl-muted); }
+.dp-mood.m-happy { color: var(--vl-teal); }
+.dp-mood.m-unhappy { color: var(--vl-gold); }
+.dp-mood.m-angry { color: var(--vl-red); }
+.dp-request { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--vl-line); }
+.dp-range { position: relative; display: inline-block; width: 120px; height: 16px; background: var(--vl-bg2); border: 1px solid var(--vl-line); vertical-align: middle; }
+.dp-range-bar { position: absolute; top: 0; bottom: 0; background: linear-gradient(90deg, var(--vl-teal-deep), var(--vl-teal)); opacity: .7; }
+.dp-range-txt { position: relative; font-size: 11px; padding-left: 4px; color: var(--vl-ink); }
+.neg-rounds { list-style: none; margin: 8px 0; padding: 0; border-left: 2px solid var(--vl-line2); }
+.neg-r { padding: 3px 8px; font-size: 13px; }
+.neg-r.by-buyer { color: var(--vl-dim); }
+.neg-r.v-accept b { color: var(--vl-teal); }
+.neg-r.v-counter b { color: var(--vl-gold); }
+.neg-r.v-reject b, .neg-r.v-walkout b { color: var(--vl-red); }
+.neg-who { font-family: var(--vl-display); text-transform: uppercase; letter-spacing: .1em; font-size: 11px; color: var(--vl-muted); margin-right: 4px; }
+.neg-patience { display: flex; gap: 14px; margin-top: 4px; align-items: center; }
+.neg-pers { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 4px 0; }

@@ -35,6 +35,8 @@ import { NewCareer } from './screens/career/NewCareer.tsx';
 import { HomeScreen, ContinueButton } from './screens/career/HomeScreen.tsx';
 import { InboxScreen } from './screens/career/InboxScreen.tsx';
 import { MediaScreen } from './screens/career/MediaScreen.tsx'; // [media] #7
+import { DynamicsScreen } from './screens/career/DynamicsScreen.tsx'; // [career-depth]
+import { YouthScreen } from './screens/career/YouthScreen.tsx'; // [career-depth]
 import { Tutorial, tutorialSeen } from './help/Tutorial.tsx'; // [tutorial] #9
 import { ScheduleScreen } from './screens/career/ScheduleScreen.tsx';
 import { StandingsScreen } from './screens/career/StandingsScreen.tsx';
@@ -128,6 +130,8 @@ export default function App() {
           {route === 'home' && c && <HomeScreen go={go} openMatch={() => go('career-match')} onTutorial={() => setTutorial(true)} />}
           {route === 'inbox' && c && <InboxScreen />}
           {route === 'media' && c && <MediaScreen />}
+          {route === 'dynamics' && c && <DynamicsScreen />}
+          {route === 'youth' && c && <YouthScreen />}
           {route === 'schedule' && c && <ScheduleScreen />}
           {route === 'standings' && c && <StandingsScreen />}
           {route === 'career-match' && c && <CareerMatch ctx={ctx} onDone={() => go('home')} />}

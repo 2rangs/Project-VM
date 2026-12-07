@@ -31,6 +31,7 @@ export const NAV: NavGroup[] = [
     items: [
       { id: 'my-squad', icon: '👥', career: true }, // [UX-5] own players + academy, FM profile (screens/career/MySquadScreen.tsx)
       { id: 'squad', icon: '👥' }, // player search: every rated player in the world
+      { id: 'dynamics', icon: '⚑', career: true }, // [career-depth] hierarchy, cliques, requests, promises (screens/career/DynamicsScreen.tsx)
       { id: 'media', icon: '🎙', career: true }, // media & player interaction → morale (screens/career/MediaScreen.tsx)
       { id: 'opponent', icon: '◎' },
     ],
@@ -42,6 +43,7 @@ export const NAV: NavGroup[] = [
       { id: 'transfers', icon: '⇄', career: true }, // club ops: search, offers, window (screens/club/TransfersScreen.tsx)
       { id: 'training', icon: '◳', career: true }, // club ops: weekly + individual focus (screens/club/TrainingScreen.tsx)
       { id: 'board', icon: '♜', career: true }, // club ops: board confidence, objectives, requests (screens/club/BoardScreen.tsx)
+      { id: 'youth', icon: '✧', career: true }, // [career-depth] youth intake, academy, tryouts (screens/career/YouthScreen.tsx)
       { id: 'staff', icon: '☷', career: true }, // club ops: staff market (screens/club/StaffScreen.tsx)
       { id: 'scouting', icon: '🔍' }, // career world: new prospects, free agents, staff (screens/ScoutingScreen.tsx)
     ],

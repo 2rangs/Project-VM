@@ -53,6 +53,11 @@ export const MSG = {
     kind: "transfer" as InboxKind, route: "transfers",
     title: T("이적 시장 마감", "Transfer window closed"), body: T("이적 시장이 닫혔습니다. 자유계약 선수는 계속 영입할 수 있습니다.", "The transfer window has closed. Free agents can still be signed."),
   }),
+  deadlineDay: (to: string) => ({
+    kind: "transfer" as InboxKind, route: "transfers",
+    title: T("이적 시장 마감일 임박", "Deadline day"),
+    body: T(`이적 시장이 ${to}에 닫힙니다. 마감 직전에는 AI 구단이 매일 움직이고, 판매 구단은 주전에 웃돈을, 후보 선수는 할인을 요구합니다.`, `The window shuts on ${to}. AI clubs move every day now; sellers want a premium for starters and will let bench players go cheaper.`),
+  }),
   incoming: (handle: string, team: string, fee: number) => ({
     kind: "transfer" as InboxKind, route: "transfers",
     options: [{ id: "accept", label: { en: "Accept the bid", ko: "제안 수락" } }, { id: "reject", label: { en: "Reject the bid", ko: "제안 거절" } }],

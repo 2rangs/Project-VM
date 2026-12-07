@@ -41,3 +41,8 @@ export { scoutingCareerHook } from "./knowledge-hook.ts";
 // --- Media, press conferences, player interactions and team chemistry (backlog #7) ---
 export * from "./media.ts";
 export { mediaCareerHook } from "./media-hook.ts";
+// --- Career depth: negotiations, personality, squad dynamics, youth, AI intent (docs/handoff/career-depth.md) ---
+export * from "./dynamics.ts";
+export * from "./youth.ts";
+export { depthCareerHook } from "./depth-hook.ts";
+export * from "./world-report.ts";

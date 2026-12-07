@@ -37,6 +37,7 @@ import type { PlayerMatchStats } from "@pv/match-runner";
 import { estimateForTeam } from "../knowledge.ts";
 import { scoutingCareerHook } from "../knowledge-hook.ts";
 import { mediaCareerHook } from "../media-hook.ts";
+import { depthCareerHook } from "../depth-hook.ts";
 import type { DifficultyId } from "../difficulty.ts";
 
 export const CAREER_MODE = {
@@ -87,7 +88,7 @@ function hookCtx(state: CareerState, hook: CareerHook): HookContext {
 }
 
 /** Built-in hooks first (core bookkeeping, then the club layer), then the registered ones. */
-const BUILT_IN = (): CareerHook[] => [coreHook, clubCareerHook, scoutingCareerHook, mediaCareerHook];
+const BUILT_IN = (): CareerHook[] => [coreHook, clubCareerHook, scoutingCareerHook, mediaCareerHook, depthCareerHook];
 const allHooks = (rt: CareerRuntime | undefined): CareerHook[] => {
   const builtIn = BUILT_IN();
   const ids = new Set(builtIn.map((h) => h.id));
@@ -488,7 +489,11 @@ export async function continueCareer(state: CareerState, sim: BatchSimulator, rt
     const ag = dayAgenda(state);
     if (ag.userFixture) return { stop: "matchDay", date: state.date, daysAdvanced: days, fixture: ag.userFixture, simulated };
     if (ag.awaiting.length) return { stop: "message", date: state.date, daysAdvanced: days, items: ag.awaiting, simulated };
-    if (!first && ag.seasonEnd) return { stop: "seasonEnd", date: state.date, daysAdvanced: days, simulated };
+    // The season's last day stops once, even when a message on that day was answered first.
+    if (ag.seasonEnd && (!first || !state.season.endShown)) {
+      state.season.endShown = true;
+      return { stop: "seasonEnd", date: state.date, daysAdvanced: days, simulated };
+    }
     return null;
   };
   // Today: the manager's match and answers block leaving it.
