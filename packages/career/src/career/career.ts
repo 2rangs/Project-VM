@@ -31,6 +31,7 @@ import {
 } from "./schedule.ts";
 import { allFixtures, eventOf, INTL_EVENTS, isIntl, leaguesOf, newCircuit, resolveEvent } from "./circuit.ts";
 import { circuitProgress, upsetNews } from "./progress.ts";
+import { answerRenewal, fillRosterMut, loopOf, loopOnArrive, rosterBlocked, triageArrivals } from "./loop.ts";
 import { REGIONS } from "../regions.ts";
 import type { CareerState, CompetitionId, Fixture, Manager, SeasonSummary, SeriesOutcome, SeriesRequest, SimDepth, SimScope, StageId } from "./types.ts";
 import type { PlayerMatchStats } from "@pv/match-runner";
@@ -46,7 +47,13 @@ export const CAREER_MODE = {
   maxDaysPerContinue: 400,
 } as const;
 
-export type StopReason = "matchDay" | "message" | "seasonEnd" | "limit";
+/**
+ * matchDay / message / seasonEnd as before; `event`: a touch point the manager set to "stop"
+ * arrived (career/loop.ts: opponent report, training week, deadline, off-season chapter ...);
+ * `roster`: the roster lock passed with fewer than five players (sign players or let the
+ * director fill the squad, loop.ts fillRosterMut).
+ */
+export type StopReason = "matchDay" | "message" | "event" | "roster" | "seasonEnd" | "limit";
 
 export interface ContinueResult {
   readonly stop: StopReason;
@@ -461,6 +468,7 @@ export function endDay(state: CareerState, rt?: CareerRuntime): void {
   if (seasonEnd) endSeason(state, rt);
   state.date = addDays(state.date, 1);
   if (state.date === state.season.end) seasonReviewMail(state);
+  loopOnArrive(state);
 }
 
 /** Answer an inbox item (routes the answer to the hook that posted it). */
@@ -470,6 +478,7 @@ export function answerInbox(state: CareerState, itemId: string, answer: string, 
   if (!item.options?.some((o) => o.id === answer)) throw new Error(`"${answer}" is not an option of ${itemId}`);
   item.answer = answer;
   item.read = true;
+  if (item.source === "loop" && item.key === "loop.renewal") answerRenewal(state, item, answer);
   for (const h of allHooks(rt)) {
     if (h.id === item.source) h.onAnswer?.(state.world, item, answer, hookCtx(state, h));
   }
@@ -480,15 +489,34 @@ export function markRead(state: CareerState, itemId: string): void {
   if (item) item.read = true;
 }
 
-/** FM's Continue: leave today, then advance day by day until something needs the manager. */
+/**
+ * FM's Continue: leave today, then advance day by day until something needs the manager. The
+ * touch points between matches (career/loop.ts) stop it according to the manager's delegation
+ * settings; delegated ones are handled by the staff on arrival.
+ */
 export async function continueCareer(state: CareerState, sim: BatchSimulator, rt?: CareerRuntime): Promise<ContinueResult> {
   let simulated = 0;
   let days = 0;
-  const stopIfNeeded = (first: boolean): ContinueResult | null => {
+  const loop = loopOf(state);
+  // Continue pressed again on the roster-lock stop: the director fills the squad (then it never blocks again this season).
+  if (rosterBlocked(state) && loop.rosterAsked === state.season.season) { fillRosterMut(state); drainClubOutbox(state); syncClubInbox(state); }
+  // Items that arrived outside Continue (the manager's match: press conferences, results) get the
+  // delegation settings applied now; they do not stop anything by themselves.
+  const triage = (): InboxItem[] => {
+    const from = Math.min(loop.mark ?? state.inbox.length, state.inbox.length);
+    loop.mark = state.inbox.length;
+    const out = triageArrivals(state, state.inbox.slice(from), (item, option) => answerInbox(state, item.id, option, rt));
+    loop.mark = state.inbox.length;
+    return out;
+  };
+  triage();
+  const stopIfNeeded = (first: boolean, events: readonly InboxItem[] = []): ContinueResult | null => {
     const ag = dayAgenda(state);
     if (ag.userFixture) return { stop: "matchDay", date: state.date, daysAdvanced: days, fixture: ag.userFixture, simulated };
     if (ag.awaiting.length) return { stop: "message", date: state.date, daysAdvanced: days, items: ag.awaiting, simulated };
+    if (rosterBlocked(state)) { loop.rosterAsked = state.season.season; return { stop: "roster", date: state.date, daysAdvanced: days, simulated }; }
     if (!first && ag.seasonEnd) return { stop: "seasonEnd", date: state.date, daysAdvanced: days, simulated };
+    if (events.length) return { stop: "event", date: state.date, daysAdvanced: days, items: events, simulated };
     return null;
   };
   // Today: the manager's match and answers block leaving it.
@@ -498,8 +526,9 @@ export async function continueCareer(state: CareerState, sim: BatchSimulator, rt
     simulated += await simulateToday(state, sim, rt);
     endDay(state, rt);
     days += 1;
+    const events = triage();
     await rt?.onDayEnd?.(state);
-    const stop = stopIfNeeded(false);
+    const stop = stopIfNeeded(false, events);
     if (stop) return stop;
   }
   return { stop: "limit", date: state.date, daysAdvanced: days, simulated };

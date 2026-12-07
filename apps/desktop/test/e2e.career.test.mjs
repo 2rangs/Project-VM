@@ -41,6 +41,8 @@ async function saveWhen(pred, timeoutMs = 15000) {
 }
 
 const T0 = Date.now();
+/** Where a Continue can stop: match day, a question, a report the delegation settings stop on, the roster lock, the season end. */
+const STOPPED = '[data-testid="home-matchday"], [data-testid="home-awaiting"], [data-testid="home-stop"], [data-testid="home-roster"], [data-testid="home-season-end"]';
 const mark = (label) => console.log(`[${Math.round((Date.now() - T0) / 1000)}s] ${label}`);
 
 async function main() {
@@ -129,11 +131,11 @@ async function main() {
   // ── Continue → first match day ──
   // (an AI club may bid for one of our players on the way: that is a question, answered by rejecting)
   const toMatchDay = async () => {
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 40; i++) {
       if (await page.getByTestId('home-matchday').count()) return;
       if (await page.getByTestId('home-awaiting').count()) { await answerInbox(page); continue; }
       await page.getByTestId('home-continue').click();
-      await page.waitForSelector('[data-testid="home-matchday"], [data-testid="home-awaiting"]', { timeout: LONG });
+      await page.waitForSelector(STOPPED, { timeout: LONG });
     }
     throw new Error('no match day reached');
   };
@@ -210,7 +212,7 @@ async function main() {
   // Bounded: this Continue plays one week of our league's AI series through the engine (≈ 5 series,
   // 3–5 s each; the host kills a series stuck for 60 s and the day falls back to the quick estimate).
   // A wait of minutes means something hung — say what the screen was doing.
-  await page.waitForSelector('[data-testid="home-matchday"], [data-testid="home-awaiting"]', { timeout: 240000 }).catch(async (e) => {
+  await page.waitForSelector(STOPPED, { timeout: 240000 }).catch(async (e) => {
     const txt = await page.getByTestId('career-progress').innerText().catch(() => '(no progress box)');
     throw new Error(`the engine Continue did not stop within 4 min — progress box: ${txt.replace(/\s+/g, ' ')} — ${e.message}`);
   });
@@ -222,7 +224,8 @@ async function main() {
   // ── play the season out: instant results for our matches, quick estimate for the AI series ──
   await simMode('quick');
   let seasonEnd = false;
-  for (let i = 0; i < 80 && !seasonEnd; i++) {
+  // The weekly cycle stops Continue between matches too (training week, opponent report, …: home-stop).
+  for (let i = 0; i < 400 && !seasonEnd; i++) {
     if (await page.getByTestId('home-awaiting').count()) { await answerInbox(page); continue; }
     if (await page.getByTestId('home-matchday').count()) {
       await page.getByTestId('home-go-match').click();
@@ -233,7 +236,7 @@ async function main() {
     }
     if (await page.getByTestId('home-season-end').count()) { seasonEnd = true; break; }
     await page.getByTestId('home-continue').click();
-    await page.waitForFunction(() => document.querySelector('[data-testid="home-matchday"], [data-testid="home-awaiting"], [data-testid="home-season-end"]'), null, { timeout: LONG });
+    await page.waitForSelector(STOPPED, { timeout: LONG });
   }
   assert.ok(seasonEnd, 'the season reached its last day');
   mark('season end reached');
@@ -265,7 +268,9 @@ async function main() {
   // ── the season ends: contracts expire, the squad is left alone otherwise, the next season opens ──
   const rosterBefore = new Set([...endSave.world.teams[teamId].roster, ...endSave.world.teams[teamId].academy]);
   await page.getByTestId('home-continue').click();
-  await page.waitForFunction(() => document.querySelector('[data-testid="home-matchday"], [data-testid="home-awaiting"]') || /2027/.test(document.querySelector('[data-testid="home-date"]')?.textContent ?? ''), null, { timeout: LONG });
+  // The off-season is its own chapter now: Continue stops the next day on its overview.
+  await page.waitForSelector(STOPPED, { timeout: LONG });
+  assert.ok(await page.getByTestId('home-offseason').count(), 'the off-season chapter card is on Home');
   const next = await saveWhen((c) => c.world.season === endSave.world.season + 1);
   assert.equal(next.world.season, endSave.world.season + 1, 'the next season opened');
   assert.ok(!next.world.teams[teamId].roster.includes(signedId), 'the one-year signing left when the contract expired');

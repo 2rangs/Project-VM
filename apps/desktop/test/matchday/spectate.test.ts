@@ -13,7 +13,9 @@ import { buildTimeline, type MatchTimeline, type PlayerRound, type RoundTimeline
 import {
   advanceHighlighted, HIGHLIGHT_LEVELS, isHighlightLevel, mergeWindows, nextWindowStart,
   roundPlayWindows, windowAt, type PlayWindow,
+  autoAdvanceDelay, AUTO_ADVANCE_MS, isKeyRound, keyRoundReasons, planWindows, RESULT_CARD_MS,
 } from '../../src/renderer/matchday/highlights.ts';
+import { bo3Minutes, mapWatchMinutes } from '../../src/renderer/matchday/pacing.ts';
 import { attackerWinProb, swingMoments, teamWinProb } from '../../src/renderer/matchday/winprob.ts';
 import { situationAt } from '../../src/renderer/matchday/monitor.ts';
 
@@ -70,8 +72,8 @@ function synthRound(opts: {
 
 // ── highlights: windows ──────────────────────────────────────────────────────────────────
 
-test('highlights: level guard and the four levels exist', () => {
-  assert.deepEqual([...HIGHLIGHT_LEVELS], ['instant', 'key', 'extended', 'full']);
+test('highlights: level guard and the five levels exist', () => {
+  assert.deepEqual([...HIGHLIGHT_LEVELS], ['instant', 'rounds', 'key', 'extended', 'full']);
   assert.ok(isHighlightLevel('key'));
   assert.ok(!isHighlightLevel('nope'));
 });
@@ -201,4 +203,67 @@ test('winprob: swing moments are real events ordered by magnitude', () => {
   const swings = swingMoments(real, 'A');
   for (const s of swings) assert.ok(Math.abs(s.delta) >= 0.08);
   for (let i = 1; i < swings.length; i++) assert.ok(Math.abs(swings[i - 1].delta) >= Math.abs(swings[i].delta));
+});
+
+// ── key rounds only ('rounds' level, FM's key highlights) ───────────────────────────────────
+
+/** A sequence of synthetic rounds with given winners (round numbers 1..n, running score). */
+function seq(winners: TeamSlot[], tweak: (i: number) => Parameters<typeof synthRound>[0] = () => ({})): RoundTimeline[] {
+  const score = { A: 0, B: 0 };
+  return winners.map((w, i) => {
+    score[w] += 1;
+    const r = synthRound({ winner: w, endReason: 'elimination', ...tweak(i) });
+    return { ...r, roundNum: i + 1, summary: { ...r.summary!, roundNumber: i + 1, phase: i === 0 || i === 12 ? 'pistol' : 'regulation', score: { ...score } } } as RoundTimeline;
+  });
+}
+
+test('key rounds: pistols, the half and map point are key; a plain round is not', () => {
+  const rs = seq(Array.from({ length: 24 }, (_, i) => (i % 2 === 0 ? 'A' : 'B') as TeamSlot));
+  assert.deepEqual(keyRoundReasons(rs, 0), ['pistol']);
+  assert.ok(keyRoundReasons(rs, 11).includes('half'), 'round 12 closes the half');
+  assert.ok(keyRoundReasons(rs, 12).includes('pistol'), 'round 13 is the second pistol');
+  assert.deepEqual(keyRoundReasons(rs, 4), [], 'a plain mid-half round');
+  // 12-11 → a team is on map point before round 24
+  assert.ok(keyRoundReasons(rs, 23).includes('mapPoint'));
+});
+
+test('key rounds: an eco break and a streak break are key', () => {
+  const rs = seq(['A', 'B', 'B', 'B', 'B', 'A', 'A'], (i) => (i === 6 ? { equip: { A: 1200, B: 4200 } } : {}));
+  assert.ok(keyRoundReasons(rs, 5).includes('streakBreak'), 'A ended a four-round B streak');
+  assert.ok(keyRoundReasons(rs, 6).includes('ecoBreak'), 'A won on 1200 vs 4200');
+  assert.ok(!keyRoundReasons(rs, 3).includes('streakBreak'));
+});
+
+test('key rounds: a 1vX clutch is key', () => {
+  const base = synthRound({ winner: 'A', endReason: 'elimination' });
+  const k = (tMs: number, victim: string, team: TeamSlot) => ({ tMs, killerId: null, victimId: victim, killerTeam: team === 'A' ? 'B' : 'A', victimTeam: team, pos: null, zone: null });
+  // A loses four, then the last A player kills all five B players
+  const kills = [k(1000, 'atk1', 'A'), k(2000, 'atk2', 'A'), k(3000, 'atk3', 'A'), k(4000, 'atk4', 'A'),
+    ...[1, 2, 3, 4, 5].map((n) => ({ ...k(5000 + n * 500, `def${n}`, 'B'), killerId: 'atk5' }))];
+  const r = { ...base, roundNum: 5, kills } as unknown as RoundTimeline;
+  const why = keyRoundReasons([r], 0);
+  assert.ok(why.includes('clutch'), why.join());
+  assert.ok(why.includes('multiKill'), 'a 5K');
+});
+
+test('key rounds: a plain round plays only its result card, a key round its key moments', () => {
+  const rs = seq(Array.from({ length: 6 }, (_, i) => (i % 2 === 0 ? 'A' : 'B') as TeamSlot));
+  const plain = planWindows(rs, 3, 'rounds');
+  assert.deepEqual(plain, [{ startMs: rs[3].endMs - RESULT_CARD_MS, endMs: rs[3].endMs }]);
+  assert.deepEqual(planWindows(rs, 0, 'rounds'), roundPlayWindows(rs[0], 'key'));
+  assert.ok(isKeyRound(rs, 0) && !isKeyRound(rs, 3));
+  assert.equal(autoAdvanceDelay(rs, 3, 'rounds'), AUTO_ADVANCE_MS.card);
+  assert.equal(autoAdvanceDelay(rs, 0, 'rounds'), AUTO_ADVANCE_MS.key);
+  assert.equal(autoAdvanceDelay(rs, 3, 'extended'), AUTO_ADVANCE_MS.key);
+  // other levels are unchanged by the context
+  assert.deepEqual(planWindows(rs, 3, 'extended'), roundPlayWindows(rs[3], 'extended'));
+});
+
+test('pacing: the FM-style default watches a Bo3 in 15–20 min; the old default took far longer', () => {
+  const now = bo3Minutes({ detail: 'rounds', tempo: 1, auto: true });
+  const before = bo3Minutes({ detail: 'extended', tempo: 1, auto: false });
+  assert.ok(now >= 15 && now <= 20, `default Bo3 ${now.toFixed(1)} min`);
+  assert.ok(before > now + 7, `old default Bo3 ${before.toFixed(1)} min`);
+  assert.ok(mapWatchMinutes({ detail: 'instant', tempo: 1, auto: true }) < mapWatchMinutes({ detail: 'rounds', tempo: 1, auto: true }));
+  assert.ok(mapWatchMinutes({ detail: 'full', tempo: 1, auto: true }) > 30, 'watching everything stays possible');
 });

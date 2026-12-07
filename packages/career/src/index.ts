@@ -31,6 +31,7 @@ export * from "./career/quick-sim.ts";
 export * from "./career/quick-fit.ts";
 export * from "./career/save.ts";
 export * from "./career/readiness.ts";
+export * from "./career/loop.ts";
 // One inbox (career/inbox.ts), one date helper (career/calendar.ts) and one teamStrength
 // (club/market.ts, re-exported by career/schedule.ts) for the whole package.
 // --- Scouting knowledge (attribute fog), development drivers, the manager's academy (docs/GENERATED_PEOPLE.md §9–12) ---
