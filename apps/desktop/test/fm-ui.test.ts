@@ -101,7 +101,7 @@ test('comps: per-map comp is saved with the plans, survives a save, and is sent 
   const f = back.season.fixtures.find((x) => x.home === back.userTeamId || x.away === back.userTeamId)!;
   const setup = seriesSetup(back, f);
   assert.deepEqual(setup.comps, seriesComps(back));
-  assert.equal(setup.options.compSelection, true, 'per-map comp choice on for every career series');
+  assert.equal(setup.options.compSelection, undefined, 'per-map comp choice follows the engine default (opt-in); our own comps still go in');
   assert.deepEqual(planForMap(back, 'Lotus').plan, { tempo: 'fast' });
   setMapCompMut(c, 'Lotus', null);
   assert.equal(mapCompOf(c, 'Lotus'), null);
