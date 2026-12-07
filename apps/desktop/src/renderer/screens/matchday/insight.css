@@ -32,7 +32,7 @@
 .ins-tier i { font-style: normal; color: #ff8a94; }
 
 /* sides / sites */
-.ins-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.ins-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px; }
 .ins-rate { display: grid; grid-template-columns: 92px 1fr 42px 44px; align-items: center; gap: 8px; font-size: 12.5px; margin: 4px 0; }
 .ins-rate .track { height: 8px; background: #22303c; clip-path: var(--vl-bevel-sm); }
 .ins-rate .track i { display: block; height: 100%; background: var(--vl-red, #ff4655); }
@@ -41,7 +41,7 @@
 .ins-sitebadge { font-family: var(--vl-display); font-size: 18px; }
 
 /* opening duels */
-.ins-open { display: grid; grid-template-columns: minmax(240px, 360px) 1fr; gap: 16px; align-items: start; }
+.ins-open { display: grid; grid-template-columns: minmax(min(240px, 100%), 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .ins-openmap svg { width: 100%; height: auto; background: #0b131b; border: 1px solid #2c3a47; display: block; }
 .ins-openmap .nomap { fill: #0b131b; }
 .ins-openmap .dot circle { stroke: #0f1923; stroke-width: 1.5; }
@@ -80,27 +80,40 @@
 .ins-sheet .ins-body { flex: 1; }
 
 /* round review "why" */
-.why { margin-top: 12px; border-top: 1px solid #2c3a47; padding-top: 6px; }
+/* The review column (.maincontent between the left nav and the detail panel) can be ~420 px wide.
+   Nothing in here may force a min-content wider than that: an overflow made .maincontent scroll
+   sideways, and scrollIntoView then left the column's left edge cut off. Every grid track below is
+   min(..., 100%)-bounded and the IGL table scrolls inside its own wrapper. */
+.why { margin-top: 14px; border-top: 1px solid #2c3a47; padding: 8px 2px 0; min-width: 0; }
 .why-head { font-size: 15px; color: var(--vl-ink); }
-.why-term { display: inline-block; margin: 2px 6px 2px 0; padding: 1px 6px; background: #22303c; font-size: 11.5px; }
+.why-term { display: inline-block; margin: 2px 6px 2px 0; padding: 1px 6px; background: #22303c; font-size: 11.5px; max-width: 100%; overflow-wrap: anywhere; }
 .why-term.pos { background: #4be3c91f; color: #8ff2e1; }
 .why-term.neg { background: #ff465524; color: #ff9aa3; }
 .why-term i { font-style: normal; opacity: .75; }
-.ins-pick { margin-left: 6px; font-size: 10px; font-family: var(--vl-display); letter-spacing: .08em; text-transform: uppercase; background: var(--vl-red, #ff4655); color: #fff; padding: 0 5px; }
-.why-duels, .why-util { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
-.why-duels li { border-left: 3px solid #3a4b5a; padding: 3px 8px; background: #ffffff04; }
+.why-tablewrap { max-width: 100%; overflow-x: auto; }
+.why-tablewrap .ins-table td.small { min-width: 150px; }
+.why-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 6px 18px; align-items: start; }
+.why-sec { min-width: 0; }
+.why-duels, .why-util { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.why-duels li { display: flex; flex-direction: column; gap: 4px; min-width: 0; border-left: 3px solid #3a4b5a; padding: 6px 10px 6px 12px; background: #ffffff05; }
 .why-duels li.w { border-left-color: var(--vl-teal, #4be3c9); }
 .why-duels li.l { border-left-color: var(--vl-red, #ff4655); }
-.why-duelhead { display: block; font-size: 13px; }
-.why-util li { padding: 2px 8px; border-left: 3px solid transparent; }
+.why-duelhead { display: block; font-size: 13px; overflow-wrap: anywhere; }
+.why-terms { display: flex; flex-wrap: wrap; gap: 2px 0; }
+.why-util li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; align-items: baseline; padding: 5px 10px 5px 12px; border-left: 3px solid #3a4b5a; background: #ffffff05; }
+.why-util li.us { border-left-color: var(--vl-teal, #4be3c9); }
+.why-util li.them { border-left-color: #ff8a94; }
+.why-ut { font-variant-numeric: tabular-nums; text-align: right; }
+.why-ubody { min-width: 0; overflow-wrap: anywhere; }
 .why-duelhead .ins-pick { margin: 0 6px 0 0; }
 .why-util li.us b { color: var(--vl-teal); }
 .why-util li.them b { color: #ff8a94; }
-.why-econs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.why-econs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; }
+.why-econ { min-width: 0; }
 .why-igl tr.sel td { background: var(--vl-red-wash, #ff465514); }
 
 /* post-match report */
-.rep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+.rep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 16px; }
 .rep-row { display: grid; grid-template-columns: 48px minmax(96px, 140px) minmax(0, 1fr); gap: 10px; align-items: center; padding: 5px 0; border-bottom: 1px solid #1e2b37; }
 .rep-score { font-family: var(--vl-display); font-size: 22px; text-align: center; padding: 2px 0; clip-path: var(--vl-bevel-sm); background: #22303c; }
 .rep-score.b-top { background: var(--vl-teal, #4be3c9); color: #0f1923; }
@@ -111,7 +124,7 @@
 .rep-who { display: flex; flex-direction: column; min-width: 0; }
 .rep-why { display: flex; flex-wrap: wrap; align-items: center; }
 .rep-why .why-term, .why-terms .why-term { white-space: nowrap; }
-.rep-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; margin-top: 8px; }
+.rep-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 16px; margin-top: 8px; }
 .rep-moments, .rep-tips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
 .rep-moments li { display: flex; gap: 8px; align-items: center; border-left: 3px solid #3a4b5a; padding: 3px 8px; font-size: 13px; }
 .rep-moments li.w { border-left-color: var(--vl-teal); }

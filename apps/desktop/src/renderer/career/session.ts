@@ -17,7 +17,8 @@ import {
 } from './world.ts';
 import { FIXTURES } from './fixtures.ts';
 import teamMaps from '../../data/team_maps.json';
-import { setMapPlanMut } from './tactics.ts';
+import { setMapCompMut, setMapPlanMut, seriesComps } from './tactics.ts';
+import { engineFlags } from '../engine-flags.ts';
 import type { MatchPlan } from '../../shared/manager.ts';
 
 // The quick estimate's map pools: real map records since 2025 ([games, wins] per team and map).
@@ -138,8 +139,12 @@ function toSimRequest(career: CareerState, r: SeriesRequest): CareerSimRequest {
     teamId: s.teamId, name: s.name, analyst: s.analyst,
     roster: matchRoster(career, s.lineup),
     practice: career.world.club?.training.mapPractice[s.teamId] ?? {},
+    // [comps] our comps per map from the tactics screen (the manager's own team only)
+    ...(s.teamId === career.userTeamId && Object.keys(seriesComps(career)).length ? { comps: seriesComps(career) } : {}),
   });
-  return { fixtureId: r.fixtureId, seed: r.seed, format: r.format, home: side(r.home), away: side(r.away) };
+  // engine flags (renderer/engine-flags.ts): per-map comp choice and the rest, same as every match path
+  const options = engineFlags();
+  return { fixtureId: r.fixtureId, seed: r.seed, format: r.format, home: side(r.home), away: side(r.away), ...(Object.keys(options).length ? { options } : {}) };
 }
 
 const quickBatch: BatchSimulator = (reqs, career) => reqs.map((r) => quickSeries(r, career));
@@ -201,6 +206,14 @@ export function chooseLineup(ids: string[]): void {
 export function setMapPlan(map: string, plan: MatchPlan | null): void {
   if (!snap.career) return;
   setMapPlanMut(snap.career, map, plan);
+  notify();
+  void writeSlot();
+}
+
+/** [comps] Set (or clear, with null) our agent comp for one map; saved with the career. */
+export function setMapComp(map: string, agents: readonly string[] | null): void {
+  if (!snap.career) return;
+  setMapCompMut(snap.career, map, agents);
   notify();
   void writeSlot();
 }

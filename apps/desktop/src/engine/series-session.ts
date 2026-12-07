@@ -17,7 +17,7 @@
 import { combatOf, compactBuy, compactEconomy, engagementOf, sightOf } from './compact-round.ts';
 import { listSimulatableTeams, getMapComps } from '../../../../packages/game-data/src/index.ts';
 import {
-  createSeriesSession, runMatch, teamGameLog, DEFAULT_MAP_POOL, SIMULATED_GEOMETRY,
+  createSeriesSession, runMatch, teamGameLog, validateComp, DEFAULT_MAP_POOL, SIMULATED_GEOMETRY,
   type MatchSession, type SeriesGameContext, type SeriesGameResult, type SeriesSession, type TeamGameLog,
 } from '../../../../packages/match-runner/src/index.ts';
 import type { StrategyOrder, TeamOrder } from '../../../../packages/match-runner/src/orders.ts';
@@ -40,8 +40,9 @@ export interface SeriesCfg {
   rosters?: { A?: RosterPlayer[]; B?: RosterPlayer[] };
   /** [career] Training map practice per team → added to its map records (mastery continuity). */
   practice?: { A?: Record<string, Record<string, number>>; B?: Record<string, Record<string, number>> };
-  /** Engine flags for every map (abilities, per-map comp choice); default off = byte-identical. */
-  options?: { enableAbilities?: boolean; compSelection?: boolean };
+  /** Engine flags for every map (abilities and their mechanics, per-map comp choice, the IGL's utility
+   *  call, the drawn weapon); omitted = the engine's own defaults (byte-identical). */
+  options?: { enableAbilities?: boolean; compSelection?: boolean; abilityMechanics?: boolean; iglUtility?: boolean; drawnWeapon?: boolean };
   /** The manager's comp per map, per team (map → five agent slugs, lineup order). */
   comps?: { A?: Record<string, string[]>; B?: Record<string, string[]> };
   /** [tactics] Our team's game plan per map ("*" = every other map); applied to every map. */
@@ -69,14 +70,32 @@ export function createSeriesHost(cfg: SeriesCfg): CommandHost {
   function practiceRecords(teamId: string, practice?: Record<string, Record<string, number>>) {
     return practice && Object.keys(practice).length ? { mapRecords: withPractice(getTeamMapRecords(teamId), practice) as ReturnType<typeof getTeamMapRecords> } : {};
   }
+  // The managers' comps per map (validated; an invalid five is dropped → the engine's own choice). The
+  // series reads them when each map starts, so `setComp` can still change a map not yet played.
+  const managerComps = (byMap?: Record<string, string[]>): Record<string, string[]> => {
+    const out: Record<string, string[]> = {};
+    for (const [map, agents] of Object.entries(byMap ?? {})) { try { out[map] = validateComp(agents); } catch { /* not fieldable: leave the map to the engine */ } }
+    return out;
+  };
+  const comps: Record<Team, Record<string, string[]>> = { A: managerComps(cfg.comps?.A), B: managerComps(cfg.comps?.B) };
+  const opt = cfg.options ?? {};
   const series: SeriesSession = createSeriesSession(
     {
-      teamA: { ...cfg.teamA, scouting: cfg.scouting ?? true, staff: { analyst: cfg.analyst ?? 0.5 }, history: film(cfg.teamA, 1, cfg.rosters?.A), ...(cfg.rosters?.A ? { roster: cfg.rosters.A } : {}), ...practiceRecords(cfg.teamA.id, cfg.practice?.A), ...(cfg.comps?.A ? { comps: cfg.comps.A } : {}) },
-      teamB: { ...cfg.teamB, history: film(cfg.teamB, 2, cfg.rosters?.B), ...(cfg.rosters?.B ? { roster: cfg.rosters.B } : {}), ...practiceRecords(cfg.teamB.id, cfg.practice?.B), ...(cfg.comps?.B ? { comps: cfg.comps.B } : {}) },
+      teamA: { ...cfg.teamA, scouting: cfg.scouting ?? true, staff: { analyst: cfg.analyst ?? 0.5 }, history: film(cfg.teamA, 1, cfg.rosters?.A), ...(cfg.rosters?.A ? { roster: cfg.rosters.A } : {}), ...practiceRecords(cfg.teamA.id, cfg.practice?.A), comps: comps.A },
+      teamB: { ...cfg.teamB, history: film(cfg.teamB, 2, cfg.rosters?.B), ...(cfg.rosters?.B ? { roster: cfg.rosters.B } : {}), ...practiceRecords(cfg.teamB.id, cfg.practice?.B), comps: comps.B },
       format: cfg.format ?? 'bo3',
       seed,
       ownGeometry: true, // each game on its own map geometry (Ascent unchanged; dataset-less pool maps fall back)
-      match: { recordPerception: true, recordTracks: true, boxScore: true, traceEngagements: true, ...(cfg.options?.enableAbilities ? { enableAbilities: true } : {}), ...(cfg.options?.compSelection ? { compSelection: true } : {}) }, // positions + navigation trace for the live view; boxScore → per-player VLR-style line (passive, outcome byte-identical)
+      match: {
+        recordPerception: true, recordTracks: true, boxScore: true, traceEngagements: true,
+        // engine flags: only non-defaults are set (abilities + landing spots for the cams, comp choice,
+        // ability mechanics need abilities; the IGL utility call and the drawn weapon are engine-default ON)
+        ...(opt.enableAbilities ? { enableAbilities: true, abilityLanding: true } : {}),
+        ...(opt.enableAbilities && opt.abilityMechanics ? { abilityMechanics: true } : {}),
+        ...(opt.compSelection ? { compSelection: true } : {}),
+        ...(opt.iglUtility === false ? { iglUtility: false } : {}),
+        ...(opt.drawnWeapon === false ? { drawnWeapon: false } : {}),
+      }, // positions + navigation trace for the live view; boxScore → per-player VLR-style line (passive, outcome byte-identical)
     },
     { aiTeams: ["B"], managed: true, ...(cfg.plans && Object.keys(cfg.plans).length ? { plansByMap: { A: cfg.plans as Record<string, MatchPlan> } } : {}) }, // [manager] [tactics] our per-map game plan
   );
@@ -131,6 +150,8 @@ export function createSeriesHost(cfg: SeriesCfg): CommandHost {
     return {
       teams: { A: cfg.teamA, B: cfg.teamB }, map: g.map, seed: g.match.config.seed,
       winner: g.winner, score: g.score, wentToOvertime: g.match.wentToOvertime, options: {},
+      // the five agents each team fielded (our team = A)
+      comps: byUi(g, { A: [...g.match.comps.A.agents], B: [...g.match.comps.B.agents] }),
       rounds: g.match.rounds.map((r) => compactRound(g, r)),
     };
   }
@@ -176,6 +197,7 @@ export function createSeriesHost(cfg: SeriesCfg): CommandHost {
     const games = gamesSoFar.map((g) => ({
       gameNumber: g.gameNumber, map: g.map, pickedBy: g.pickedBy, startingSides: g.startingSides,
       winner: g.winner, score: g.score, overtime: g.match.wentToOvertime,
+      comps: byUi(g, { A: [...g.match.comps.A.agents], B: [...g.match.comps.B.agents] }),
       ...(cfg.rosters?.A && cfg.rosters?.B ? { players: killLines(g, cfg.rosters.A.map((p) => p.playerId), cfg.rosters.B.map((p) => p.playerId)) } : {}),
       // Full post-match box score, keyed by real player id (the engine already handles the side swap).
       ...(g.match.boxScore ? { box: g.match.boxScore.players } : {}),
@@ -208,14 +230,24 @@ export function createSeriesHost(cfg: SeriesCfg): CommandHost {
         players: (report?.players ?? []).map((p) => ({ handle: p.handle, role: p.role, rating: p.rating, threat: p.threat, tag: p.tag })),
       },
       winner: result?.winner ?? null,
+      // our comps per map (manager's picks, validated); maps without one are the engine's choice
+      comps: { A: { ...comps.A } },
     };
   }
 
   return {
     handle(raw) {
-      const msg = raw as { cmd?: string; team?: Team; order?: TeamOrder; choice?: string; shouts?: Partial<Shouts>; strategy?: { attack?: StrategyOrder; defense?: StrategyOrder; rounds?: number } | null; talk?: TeamTalk };
+      const msg = raw as { cmd?: string; map?: string; agents?: string[] | null; team?: Team; order?: TeamOrder; choice?: string; shouts?: Partial<Shouts>; strategy?: { attack?: StrategyOrder; defense?: StrategyOrder; rounds?: number } | null; talk?: TeamTalk };
       switch (msg.cmd) {
         case 'view': return { view: view() };
+        case 'setComp': { // our comp for a map not played yet (null clears it → the engine's choice)
+          const map = msg.map ?? '';
+          if (!map) throw new Error('setComp needs a map');
+          if (gamesSoFar.some((g) => g.map.toLowerCase() === map.toLowerCase()) || open?.context.map.toLowerCase() === map.toLowerCase()) throw new Error(`${map} is already being played`);
+          for (const k of Object.keys(comps.A)) if (k.toLowerCase() === map.toLowerCase()) delete comps.A[k];
+          if (msg.agents) comps.A[map] = validateComp(msg.agents);
+          return { view: view() };
+        }
         case 'chooseVeto': { const a = series.chooseVeto(msg.choice ?? ''); return { action: a, view: view() }; }
         case 'aiStep': {
           if (!series.pendingVeto()?.ai) throw new Error('it is not the AI team\'s veto step');

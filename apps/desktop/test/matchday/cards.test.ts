@@ -60,3 +60,32 @@ test('cards: a living player reads full HP and a dead one empties; shield is 0/2
   }
   void sawDead;
 });
+
+test('cards: a team\'s real comp drives the card (agent, kit, ult) — two teams, two comps', async () => {
+  const { compOf, matchComps, compAgents, FIXED_COMP } = await import('../../src/renderer/matchday/comps.ts');
+  const comps = matchComps({ A: ['viper', 'fade', 'kay-o', 'killjoy', 'raze'], B: ['omen', 'breach', 'sova', 'cypher', 'neon'] })!;
+  assert.deepEqual(compOf(null, 'A'), FIXED_COMP, 'old replays: the fixed comp');
+  assert.deepEqual(compOf({ A: ['x'] }, 'A'), FIXED_COMP, 'a broken comp falls back');
+  assert.equal(compAgents(comps).length, 10, 'ten distinct agents in play');
+  const round = tl.rounds[0];
+  const frame = computeFrame(replay, tl, nav, round.attacker, round.startMs + 5000)!;
+  const u = frame.units[0]!;
+  const card = playerCard(frame, frame.team, u.slot, true, 0, u.id, compOf(comps, frame.team));
+  assert.equal(card.agentSlug, compOf(comps, frame.team)[u.slot - 1]);
+  assert.notEqual(card.agentName, '', 'every agent has a kit');
+  assert.equal(card.skills.length, 3);
+  const other = frame.team === 'A' ? 'B' : 'A';
+  const p = teamPlayers(round, other)[0]!;
+  const enemy = playerCard(frame, other, p.slot, true, 0, p.id, compOf(comps, other));
+  assert.equal(enemy.agentSlug, compOf(comps, other)[p.slot - 1], 'the enemy card reads the other comp');
+});
+
+test('cards: every game-data agent has a kit with three named skills and a 6-9 point ult', async () => {
+  const { AGENT_KITS } = await import('../../src/renderer/matchday/agent-kits.ts');
+  assert.ok(Object.keys(AGENT_KITS).length >= 30);
+  for (const [slug, k] of Object.entries(AGENT_KITS)) {
+    assert.equal(k.abilities.length, 3, slug);
+    assert.ok(k.ult >= 6 && k.ult <= 9, slug);
+    for (const a of agentSkills(slug)) assert.ok(a.name && a.name !== a.slot, `${slug} ${a.slot} named`);
+  }
+});

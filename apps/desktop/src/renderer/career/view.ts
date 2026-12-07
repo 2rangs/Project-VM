@@ -6,7 +6,8 @@ import {
   isUserFixture, lineupFor, matchRoster, teamStaffInputs, seriesRequest,
   type CareerState, type Fixture, type InboxItem, type SeriesOutcome,
 } from './world.ts';
-import { seriesPlans } from './tactics.ts';
+import { seriesComps, seriesPlans } from './tactics.ts';
+import { engineFlags } from '../engine-flags.ts';
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -53,6 +54,10 @@ export function seriesSetup(c: CareerState, f: Fixture) {
     practice: { A: practiceOf(c, c.userTeamId), B: practiceOf(c, opp) },
     /** [tactics] our game plan per map (career tactics screen); empty = the IGL's own play. */
     plans: seriesPlans(c),
+    /** [comps] our agent comp per map (tactics screen); a map without one → the engine picks. */
+    comps: seriesComps(c),
+    /** Engine flags for every map (renderer/engine-flags.ts — the same as Match Day and the background sim). */
+    options: engineFlags(),
     /** Both fives' handles in engine slot order (the live view / orders panel show names, not atk1). */
     names: { A: handlesOf(c, c.userTeamId), B: handlesOf(c, opp) },
   };

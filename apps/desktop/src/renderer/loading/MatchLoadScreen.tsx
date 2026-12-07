@@ -49,7 +49,12 @@ function CardArt({ id, children }: { id: string | null; children: React.ReactNod
 /** Account level shown on the card; derived from the player so it is stable between loads. */
 export function playerLevel(handle: string): number { return 18 + (hashStr(`lv:${handle}`) % 322); }
 
-export interface MatchLoadTeam { id: string; name: string; side: 'attack' | 'defense' }
+export interface MatchLoadTeam {
+  id: string; name: string; side: 'attack' | 'defense';
+  /** The five agents the team fields (lineup order). Omitted → the fixed comp (engines without per-map
+   *  comps); null → not known yet (the engine picks it as the map starts): no agent is shown. */
+  comp?: readonly string[] | null;
+}
 
 function Lineup({ team, tone, art }: { team: MatchLoadTeam; tone: 'ally' | 'enemy'; art: GameArt | null }) {
   const t = useT();
@@ -60,7 +65,7 @@ function Lineup({ team, tone, art }: { team: MatchLoadTeam; tone: 'ally' | 'enem
       <header><span>{t(team.side === 'attack' ? 'load.match.attacking' : 'load.match.defending')}</span><b>{team.name}</b></header>
       <ol>
         {handles.map((handle, i) => {
-          const agent = agentOfSlot(i + 1);
+          const agent = team.comp === null ? null : agentOfSlot(i + 1, team.comp ?? undefined);
           return (
             <li key={i}>
               <span className="pvm-tile">{agent && (art?.agents[agent.name.toLowerCase()]

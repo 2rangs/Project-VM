@@ -7,6 +7,7 @@ import { useState } from 'react';
 import type { MatchSummary, SessionState, TeamOrder } from '../../shared/ipc.ts';
 import { useT } from '../i18n/index.tsx';
 import { agentOfSlot } from '../matchday/roster.ts';
+import { compOf } from '../matchday/comps.ts';
 import { AgentTag } from './matchday/Hud.tsx';
 
 const ATTACK_STRATS = ['aExecute', 'bExecute', 'midControl', 'default', 'split'] as const;
@@ -26,6 +27,7 @@ export function OrdersPanel({
 }) {
   const t = useT();
   const attacking = state.attacker === team;
+  const comp = compOf(state.comps, team);
   const strats = attacking ? ATTACK_STRATS : DEFENSE_STRATS;
   const [strategy, setStrategy] = useState<string>(initial?.strategy && (strats as readonly string[]).includes(initial.strategy) ? initial.strategy : strats[0]);
   const [economy, setEconomy] = useState<string>(initial?.economy ?? '');
@@ -83,8 +85,8 @@ export function OrdersPanel({
                 <button className={`ord-pick ${value === '' ? 'on' : ''}`} onClick={() => setter('')} role="radio" aria-checked={value === ''} data-testid={`ord-${kind}-none`}>{t('orders.none')}</button>
                 {slots.map((s, i) => (
                   <button key={s} className={`ord-pick ${value === s ? 'on' : ''}`} onClick={() => setter(value === s ? '' : s)} role="radio" aria-checked={value === s}
-                    title={agentOfSlot(i + 1)?.name} data-testid={`ord-${kind}-${s}`}>
-                    <b>{slotName(s)}</b><AgentTag slot={i + 1} t={t} />
+                    title={agentOfSlot(i + 1, comp)?.name} data-testid={`ord-${kind}-${s}`}>
+                    <b>{slotName(s)}</b><AgentTag slot={i + 1} t={t} team={team} />
                   </button>
                 ))}
               </div>

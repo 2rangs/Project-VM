@@ -15,6 +15,8 @@ export interface SeriesHook {
   choose: (choice: string) => Promise<void>;
   aiStep: () => Promise<void>;
   refresh: () => Promise<void>;
+  /** [comps] Our comp for a map not played yet (null → the engine's own choice). */
+  setComp: (map: string, agents: string[] | null) => Promise<void>;
   stop: () => Promise<void>;
 }
 
@@ -41,7 +43,12 @@ export function useSeries(): SeriesHook {
     if (r.action) setLastAction(r.action);
   }), [run]);
   const refresh = useCallback(() => run(async () => { const r = await bridge.seriesCmd({ cmd: 'view' }); if (r.view) setView(r.view); }), [run]);
+  /** [comps] Our comp for a map not played yet (null → the engine's own choice). */
+  const setComp = useCallback((map: string, agents: string[] | null) => run(async () => {
+    const r = await bridge.seriesCmd({ cmd: 'setComp', map, agents });
+    if (r.view) setView(r.view);
+  }), [run]);
   const stop = useCallback(async () => { try { await bridge.seriesStop(); } catch { /* */ } setView(null); setLastAction(null); setError(null); }, []);
 
-  return { view, busy, error, lastAction, start, choose, aiStep, refresh, stop };
+  return { view, busy, error, lastAction, start, choose, aiStep, refresh, setComp, stop };
 }

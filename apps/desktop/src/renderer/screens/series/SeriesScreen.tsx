@@ -20,6 +20,11 @@ import './series.css';
 import { LoadingScreen } from '../../loading/Loading.tsx'; // [loading]
 import { loadPrefs } from '../../matchday/prefs.ts';
 import { mapWatchMinutes } from '../../matchday/pacing.ts';
+import { CompPicker } from '../../ui/CompPicker.tsx'; // [comps]
+import { AGENT_KITS } from '../../matchday/agent-kits.ts';
+import { flatAgent } from '../../matchday/comps.ts';
+import { rosterHandles } from '../../matchday/roster.ts';
+import { engineFlags } from '../../engine-flags.ts';
 
 /** [tactics] Which of our plans a map is played with: its own, the all-maps plan, or none (IGL). */
 export function planSourceOf(plans: SeriesStartRequest['plans'] | undefined, map: string): 'map' | 'all' | 'none' {
@@ -127,12 +132,41 @@ export interface CareerSeriesFixture {
   practice?: SeriesStartRequest['practice'];
   /** [tactics] Our game plan per map ("*" = every other map) from the career tactics screen. */
   plans?: SeriesStartRequest['plans'];
+  /** [comps] Our agent comp per map (tactics screen); the pre-match row can still change a map. */
+  comps?: Record<string, string[]>;
+  /** Engine flags for every map (renderer/engine-flags.ts). */
+  options?: SeriesStartRequest['options'];
   /** [tactics] Our five and theirs, in engine slot order (names for the live view and the orders panel). */
   names?: { A: string[]; B: string[] };
   /** e.g. "Stage 1 · Group Alpha · Round 2". */
   label: string;
   onFinished: (view: SeriesView) => void | Promise<void>;
   onBack: () => void;
+}
+
+/** [comps] The next map's comp row: what we field (manager pick or engine), and the picker on demand. */
+function NextComp({ view, seed, fixture, disabled, onChange }: { view: SeriesView; seed: number; fixture: CareerSeriesFixture | null; disabled: boolean; onChange: (agents: string[] | null) => Promise<void> }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const g = view.nextGame!;
+  const mine = Object.entries(view.comps?.A ?? {}).find(([m]) => m.toLowerCase() === g.map.toLowerCase())?.[1] ?? null;
+  const seats = fixture?.names?.A ?? rosterHandles(view.teams.A.id);
+  return (
+    <div className="ser-comp" data-testid="series-comp" data-state={mine ? 'manager' : 'engine'}>
+      <span className="vl-label">{t('ser.comp.title')}</span>
+      <span className="ser-comp-now small">{mine ? `${t('ser.comp.manager')} · ${mine.map((a) => AGENT_KITS[flatAgent(a)]?.name ?? a).join(' / ')}` : t('ser.comp.engine')}</span>
+      <button className="ord-cancel" onClick={() => setOpen((v) => !v)} aria-expanded={open} data-testid="series-comp-toggle">{t('ser.comp.toggle')}</button>
+      {open && (
+        <CompPicker compact testId="series-comp-picker" disabled={disabled}
+          request={{
+            teamId: view.teams.A.id, map: g.map, ...(fixture?.rosters.A ? { roster: fixture.rosters.A } : {}),
+            // the engine's own seed for this map (series.ts) and our slot on it → `pick` is what the AI would field for us
+            seed, seedKey: `game:${g.gameNumber}:${g.map.trim().toLowerCase()}`, salt: g.startingSides.A === 'attack' ? 'A' : 'B',
+          }}
+          seats={seats} value={mine} onChange={onChange} />
+      )}
+    </div>
+  );
 }
 
 export function SeriesScreen({ ctx, fixture }: { ctx: ScreenCtx; fixture?: CareerSeriesFixture }) {
@@ -172,7 +206,13 @@ export function SeriesScreen({ ctx, fixture }: { ctx: ScreenCtx; fixture?: Caree
   }, [aiPending, aiStepNo, ser.busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function start() {
-    await ser.start({ teamA: refOf(teamA), teamB: refOf(teamB), format, seed, analyst, scouting, ...(fixture ? { rosters: fixture.rosters, ...(fixture.practice ? { practice: fixture.practice } : {}), ...(fixture.plans && Object.keys(fixture.plans).length ? { plans: fixture.plans } : {}) } : {}) });
+    // engine flags: the career's (same source), else this machine's toggles (renderer/engine-flags.ts)
+    const options = fixture?.options ?? engineFlags();
+    await ser.start({
+      teamA: refOf(teamA), teamB: refOf(teamB), format, seed, analyst, scouting,
+      ...(Object.keys(options).length ? { options } : {}),
+      ...(fixture ? { rosters: fixture.rosters, ...(fixture.practice ? { practice: fixture.practice } : {}), ...(fixture.plans && Object.keys(fixture.plans).length ? { plans: fixture.plans } : {}), ...(fixture.comps && Object.keys(fixture.comps).length ? { comps: { A: fixture.comps } } : {}) } : {}),
+    });
   }
   /** Back from Match Day: if the map was left unfinished it is played out, then the series view refreshes. */
   async function returnFromGame() {
@@ -320,6 +360,8 @@ export function SeriesScreen({ ctx, fixture }: { ctx: ScreenCtx; fixture?: Caree
               <button className="ord-cancel" onClick={() => void quickGame()} disabled={ser.busy || quickBusy} data-testid="series-quick-game">{quickBusy ? t('ser.next.quickBusy') : t('ser.next.quick')}</button>
               <button className="ord-cancel" onClick={() => void quickRest()} disabled={ser.busy || quickBusy} data-testid="series-quick-rest">{t('ser.next.quickRest')}</button>
               <span className="muted small" data-testid="series-estimate">{t('ser.next.estimate', { min: Math.round(mapWatchMinutes(loadPrefs())) })}</span>
+              {/* [comps] our agents for this map: the tactics screen's pick (or the engine's), changeable until it starts */}
+              <NextComp view={view} seed={seed} fixture={fixture ?? null} disabled={ser.busy || quickBusy} onChange={(agents) => ser.setComp(view.nextGame!.map, agents)} />
             </div>
           )}
           {view.phase === 'finished' && view.winner && (

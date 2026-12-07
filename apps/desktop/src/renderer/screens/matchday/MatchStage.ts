@@ -30,6 +30,8 @@ import { HeadingSmoother } from '../../matchday/heading.ts';
 import type { MapTraversal } from '../../../shared/ipc.ts';
 import { buildWalkIndex, maskFloor, maskFromRgba, sightClip, sightFan, unitsPerPixel, type FloorTest, type WalkIndex } from '../../matchday/sightline.ts';
 import { abilityKindOf, roleForSlot, type Role } from './models.ts';
+import { compOf, flatAgent, type MatchComps } from '../../matchday/comps.ts';
+import { AGENT_KITS } from '../../matchday/agent-kits.ts';
 import { resolveAbility } from './ability-data-bundle.ts';
 import type { AbilityIcons2D } from './ability-icons-2d.ts';
 import { abilityVisual, easeOut, envelope, flashTint, SHAPE_ORDER, type AbilityVisual, type FxLook } from './ability-visual.ts';
@@ -159,6 +161,13 @@ export class MatchStage {
   /** Optional real per-skill ability icons (valorant-api); without it the ability layer uses glyphs only. */
   private abilityIcons: AbilityIcons2D | null = null;
   setAbilityIcons(icons: AbilityIcons2D | null): void { this.abilityIcons = icons; }
+  /** Both teams' agents (matchday/comps.ts): a token's role glyph is its agent's real role. */
+  private comps: MatchComps | null = null;
+  setTeamComps(comps: MatchComps | null): void { this.comps = comps; }
+  private roleOf(team: 'A' | 'B', slot: number): Role {
+    const r = AGENT_KITS[flatAgent(compOf(this.comps, team)[slot - 1] ?? '')]?.role;
+    return r ? (r.toLowerCase() as Role) : roleForSlot(slot);
+  }
 
   /** The engine's navigation roadmap, for the developer overlay. */
   setRoadmap(roadmap: Roadmap | null): void {
@@ -513,7 +522,7 @@ export class MatchStage {
           over.circle(p.x, p.y, r + 5).stroke({ color: C.ink, width: 2, alpha: 0.95 });
         }
         over.circle(p.x, p.y, r).fill(follow && !me ? C.allyDeep : C.ally).stroke({ color: C.bg, width: 2 });
-        this.roleMark(over, roleForSlot(u.slot), p.x, p.y, r * 0.62, C.bg, 0.9); // original role glyph in the token
+        this.roleMark(over, this.roleOf(frame.team, u.slot), p.x, p.y, r * 0.62, C.bg, 0.9); // original role glyph (the agent's real role) in the token
         if (u.pose.hopProgress != null && u.pose.toZone) {
           // On the way to another zone (zone-hop engine): no path is drawn — the destination is
           // ringed, and an arc around the player shows how far along they are.
