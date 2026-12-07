@@ -2,6 +2,7 @@
 // weapons, player handles, team names) stay in their original/standard form by
 // design — see docs/GLOSSARY_KO.md. Keys are grouped by screen.
 import { fmKo } from './fm-ko.ts';
+import { insightKo } from './insight-ko.ts';
 export const ko: Record<string, string> = {
   // common
   'common.rows': '{n} 행',
@@ -1673,4 +1674,5 @@ export const ko: Record<string, string> = {
   "tutorial.done.body": "이제 직접 팀을 이끌어 보세요. 각 화면의 ? 버튼으로 언제든 설명을 볼 수 있습니다.",
   // FM-grade management UI (fm-*.ts; overrides earlier keys such as nav.squad)
   ...fmKo,
+  ...insightKo,
 };

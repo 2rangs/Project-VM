@@ -30,6 +30,13 @@ import { PrematchPanel } from './matchday/PrematchPanel.tsx';
 import { PostMatchSummary } from './matchday/PostMatchSummary.tsx';
 import { EMPTY_PLAN, alertKey, ourAlerts, planForEngine, talkPending } from '../matchday/manager.ts';
 import type { MatchPlan, OpponentReportView } from '../../shared/manager.ts';
+// [insight] stats tab, assistant, round review "why", post-match report
+import { InsightPanel, type InsightActions } from './matchday/InsightPanel.tsx';
+import { MatchReport } from './matchday/MatchReport.tsx';
+import { RoundWhy } from './matchday/RoundWhy.tsx';
+import type { InsightInput, SuggestedAction } from '../matchday/insight.ts';
+import { buildTimeline } from '../matchday/timeline.ts';
+import { preparedMapGeometry } from './matchday/map-geometry.ts';
 
 /**
  * [series] Optional: this Match Day plays the NEXT MAP of a live series (teams, map and seed come
@@ -94,6 +101,9 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
   const [mgrExperimental, setMgrExperimental] = useState(false); // [manager] flags, default off
   const [minThrow, setMinThrow] = useState<{ A: number; B: number }>({ A: 0, B: 0 });
   const sess = useMatchSession();
+  // [insight] the assistant's order preset for the next timeout, and a replay instant to open the live view at
+  const [ordersPreset, setOrdersPreset] = useState<TeamOrder | null>(null);
+  const [seekTo, setSeekTo] = useState<{ tMs: number } | null>(null);
 
   const interactive = mode === 'interactive';
   const matchForView = interactive ? sess.match : match;
@@ -119,12 +129,19 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
     // default until it clears the balance gate, so a normal match keeps the engine's default config.
     let drawnWeapon = false;
     try { drawnWeapon = localStorage.getItem('pv-drawn-weapon') === '1'; } catch { /* no storage */ }
+    // engine flags behind developer toggles (localStorage), off by default: ability mechanics (lineups,
+    // info-device reveals; with the abilities demo) and the IGL utility call (the round review then shows
+    // the call and its alternatives). Off = the engine's default config.
+    let abilityMechanics = false; let iglUtility = false;
+    try { abilityMechanics = localStorage.getItem('pv-ability-mechanics') === '1'; iglUtility = localStorage.getItem('pv-igl-utility') === '1'; } catch { /* no storage */ }
     const o: MatchOptions = {
       ...(opponentMemory ? {} : { opponentMemory: false }),
       ...(mgrExperimental ? { moodEffects: true, aiManager: true, timeoutsPerHalf: 1 } : {}),
       ...(Object.keys(teams).length > 0 ? { minThrowRates: { teams } } : {}),
       ...(demoAbilities ? { enableAbilities: true } : {}),
       ...(drawnWeapon ? { drawnWeapon: true } : {}),
+      ...(demoAbilities && abilityMechanics ? { abilityMechanics: true } : {}),
+      ...(iglUtility ? { iglUtility: true } : {}),
     };
     return Object.keys(o).length > 0 ? o : undefined;
   };
@@ -182,11 +199,36 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
     } finally { setSessPreparing(false); setLoadPhase(null); }
   }
   async function callTimeout() { await sess.callTimeout('A'); setOrdersOpen(true); }
-  async function confirmOrders(order: TeamOrder) { await sess.setOrders('A', order); setOrdersOpen(false); }
+  async function confirmOrders(order: TeamOrder) { await sess.setOrders('A', order); setOrdersOpen(false); setOrdersPreset(null); }
+  // [insight] the assistant's suggestion → the existing lever: a manager shout / strategy, else a timeout with the order preset
+  function insightAction(a: SuggestedAction) {
+    const st0 = sess.state;
+    if (a.kind === 'shout' && st0?.manager) { void sess.setShouts('A', a.shouts); return; }
+    if (a.kind === 'strategy' && st0?.manager) { void sess.setStrategy('A', { ...(a.attack ? { attack: a.attack } : {}), ...(a.defense ? { defense: a.defense } : {}), rounds: a.rounds }); return; }
+    const order: TeamOrder = a.kind === 'timeout' ? a.order : a.kind === 'strategy' ? { strategy: a.attack ?? a.defense } : {};
+    setOrdersPreset(order);
+    void callTimeout();
+  }
 
   const engineLabel = source === 'match-runner' ? t('md.engine.matchRunner')
     : source ? t('md.engine.fallback', { src: source }) : (runtime === 'electron' ? t('md.engine.default') : t('md.engine.stub'));
   const st = sess.state;
+  const insightActions: InsightActions | null = interactive && st ? {
+    onAction: insightAction,
+    busy: sess.busy,
+    can: {
+      strategy: !!st.manager && !st.finished,
+      shout: !!st.manager && !st.finished,
+      timeout: !st.finished && st.timeoutsRemaining.A > 0 && !st.timeoutActive.A && (st.manager ? st.manager.timeoutsLeftThisHalf.A > 0 : true),
+    },
+  } : null;
+  // [insight] post-match: the match timeline (map geometry for the kill zones) and the handles
+  const reviewNames = { A: series?.names?.A ?? rosterHandles(matchForView?.teams.A.id), B: series?.names?.B ?? rosterHandles(matchForView?.teams.B.id) };
+  const reviewInput: InsightInput | null = useMemo(() => {
+    if (tab !== 'review' || !matchForView || !replay) return null;
+    return { match: matchForView, rounds: buildTimeline(replay, matchForView, preparedMapGeometry(mapId).nav).rounds, replay, our: 'A' };
+  }, [tab, matchForView, replay, mapId]);
+  const openAt = (tMs: number) => { setSeekTo({ tMs }); setTab('match'); setImmersive(true); };
 
   // Live view: full-window, replaces the shell while a match is being played or watched.
   const liveAvailable = interactive ? sess.active : !!replay && source !== '';
@@ -211,12 +253,15 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
         session={interactive && st ? {
           state: st, busy: sess.busy, error: sess.error, feed: sess.feed, timeoutLog: sess.timeoutLog, ordersOpen,
           onNext: () => { void sess.playNext(); },
-          onTimeout: () => { void callTimeout(); },
+          onTimeout: () => { setOrdersPreset(null); void callTimeout(); },
           onConfirmOrders: (o) => { void confirmOrders(o); },
-          onCancelOrders: () => setOrdersOpen(false),
+          onCancelOrders: () => { setOrdersOpen(false); setOrdersPreset(null); },
+          ordersPreset,
         } : null}
+        insightActions={insightActions}
+        seekTo={seekTo}
         autoPlay={autoPlay} onAutoPlay={setAutoPlay}
-        onExit={() => setImmersive(false)}
+        onExit={() => { setImmersive(false); setSeekTo(null); }}
         onReview={matchForView ? () => { setImmersive(false); setTab('review'); } : null}
         managerOverlay={interactive && st?.manager ? (
           <ManagerPanel
@@ -347,7 +392,17 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
         {tab === 'review' && matchForView ? (
           <>
             {interactive && sess.managerResult && <PostMatchSummary result={sess.managerResult} teams={matchForView.teams} />}
-            <ReviewPanel match={matchForView} replay={replay} timeoutLog={interactive ? sess.timeoutLog : []} names={series?.names?.A ?? rosterHandles(matchForView.teams.A.id)} />
+            <ReviewPanel match={matchForView} replay={replay} timeoutLog={interactive ? sess.timeoutLog : []} names={reviewNames.A}
+              top={reviewInput ? (
+                <>
+                  <MatchReport input={reviewInput} names={reviewNames} teams={matchForView.teams} onSeek={liveAvailable ? (tMs) => openAt(tMs) : null} />
+                  <section className="rev-card" data-testid="rev-insight">
+                    <div className="attr-grouplabel">{t('ins.sheet.title')}</div>
+                    <InsightPanel input={reviewInput} names={reviewNames} teams={matchForView.teams} mapId={mapId} testId="rev-insight-panel" />
+                  </section>
+                </>
+              ) : null}
+              roundExtra={reviewInput ? (n) => { const r = reviewInput.rounds.find((x) => x.roundNum === n); return r ? <RoundWhy round={r} input={reviewInput} names={reviewNames} teams={matchForView.teams} /> : null; } : undefined} />
           </>
         ) : (
           <MatchHub

@@ -40,6 +40,8 @@ import { loadMapGeometry, preparedMapGeometry } from './map-geometry.ts';
 import { AgentTag, AllyPanel, Banners, BuyReasonPanel, BottomBar, EnemyPanel, HypothesisPanel, IntelPanel, KillFeed, MatchupStrip, OrderChip, RoundResult, TopHud, WinProbBar, statusText } from './Hud.tsx';
 import { Icon, STATE_ICON } from './Icons.tsx';
 import { LoadingInline } from '../../loading/Loading.tsx';
+import { InsightPanel, type InsightActions, type InsightTab } from './InsightPanel.tsx';
+import { assistantInsights, type InsightInput } from '../../matchday/insight.ts';
 import './matchday.css';
 
 const EMPTY: MatchTimeline = { rounds: [], startMs: 0, endMs: 0, hasTracks: false };
@@ -60,6 +62,8 @@ export interface LiveSession {
   onTimeout: () => void;
   onConfirmOrders: (o: TeamOrder) => void;
   onCancelOrders: () => void;
+  /** [insight] The assistant's suggested order the timeout panel starts from (null = a plain timeout). */
+  ordersPreset?: TeamOrder | null;
 }
 
 export interface LiveMatchProps {
@@ -79,12 +83,16 @@ export interface LiveMatchProps {
   onReview: (() => void) | null;
   /** [manager] In-match manager controls drawn over the stage (screens/matchday/ManagerPanel.tsx). */
   managerOverlay?: ReactNode;
+  /** [insight] The levers the assistant's suggestions can pull (interactive matches); null = read-only. */
+  insightActions?: InsightActions | null;
+  /** [insight] Open the view at this replay instant (a post-match key moment); a new object re-seeks. */
+  seekTo?: { tMs: number } | null;
 }
 
 /** A rectangle of the stage: `map2d` views are drawn by PixiJS, `cam3d` views by three.js. */
 interface ViewSpec { key: string; slot: number | null; detail: 'full' | 'compact'; kind: 'map2d' | 'cam3d' }
 
-export function LiveMatch({ mapId: mapIdProp, replay, match, teams, names, sourceLabel, session, autoPlay, onAutoPlay, onExit, onReview, managerOverlay }: LiveMatchProps) {
+export function LiveMatch({ mapId: mapIdProp, replay, match, teams, names, sourceLabel, session, autoPlay, onAutoPlay, onExit, onReview, managerOverlay, insightActions, seekTo }: LiveMatchProps) {
   const t = useT();
   const { config: gfx } = useGraphics();
   // The map's own geometry (zone graph, plant zones, roadmap). The loading screen preloaded it, so
@@ -174,6 +182,13 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, names, sourc
     seenRounds.current = tl.rounds.length;
     seenReplay.current = replay;
   }, [replay, tl, session, seek]);
+  // [insight] a post-match key moment opens the view at that instant (paused)
+  const seekDone = useRef<{ tMs: number } | null>(null);
+  useEffect(() => {
+    if (!seekTo || seekTo === seekDone.current || tl.rounds.length === 0) return;
+    seekDone.current = seekTo;
+    seek(seekTo.tMs, { play: false });
+  }, [seekTo, tl.rounds.length, seek]);
   useEffect(() => () => {
     const r = seenReplay.current;
     if (r) resume = { stamp: `${r.meta.generatedAt}:${seenRounds.current}`, tMs: playback.now() };
@@ -428,6 +443,25 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, names, sourc
     ? session?.timeoutLog.find((e) => e.team === OUR_TEAM && e.by === 'human' && e.round === orderRound)?.order ?? null
     : null;
 
+  // ── [insight] stats tab + assistant: only the rounds watched so far (no spoilers) ─────────
+  const [insOpen, setInsOpen] = useState(false);
+  const [insTab, setInsTab] = useState<InsightTab>('box');
+  const upTo = round ? (over ? round.roundNum : round.roundNum - 1) : 0;
+  const insInput: InsightInput = useMemo(() => ({ match: match!, rounds: tl.rounds, replay, our: OUR_TEAM, upTo }), [match, tl, replay, upTo]);
+  const insCount = useMemo(() => (match ? assistantInsights(insInput).length : 0), [match, insInput]);
+  const seenIns = useRef(0);
+  const insHot = insCount > seenIns.current;
+  if (insOpen && insTab === 'assistant') seenIns.current = insCount;
+  const insActs: InsightActions | null = insightActions ? {
+    ...insightActions,
+    onAction: (a) => {
+      // a timeout is called between rounds: settle on the end of the latest round first
+      if ((a.kind === 'timeout' || (a.kind === 'strategy' && !insightActions.can.strategy)) && latest) seek(latest.endMs, { play: false });
+      insightActions.onAction(a);
+      if (a.kind === 'timeout' || (a.kind === 'strategy' && !insightActions.can.strategy)) setInsOpen(false);
+    },
+  } : null;
+
   const overlays = (
     <>
       <Banners t={t} frame={frame} nameOf={nameOf} viewTeam={viewTeam} />
@@ -449,6 +483,11 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, names, sourc
       {session?.busy && !session.ordersOpen && <div className="mdx-loadchip center"><LoadingInline label={t('load.round', { n: session.state.roundNumber })} testId="loading-round" /></div>}
       {toast && <div className="mdx-toast" role="status">{toast}</div>}
       {managerOverlay /* [manager] */}
+      {match && (
+        <button className={`ins-toggle ${insHot ? 'hot' : ''}`} onClick={() => setInsOpen((v) => !v)} aria-expanded={insOpen} data-testid="ins-toggle">
+          {t('ins.toggle')}{insCount > 0 && <span className="ins-count" data-testid="ins-toggle-count">{insCount}</span>}
+        </button>
+      )}
       {session?.error && <div className="mdx-toast err" role="alert"><Icon name="warn" size={12} /> {session.error}</div>}
       {replay && tl.rounds.length > 0 && !tl.hasTracks && <div className="mdx-toast warn">{t('mdx.noTracks')}</div>}
     </>
@@ -592,11 +631,21 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, names, sourc
           <div className="mdx-modal" role="dialog" aria-modal="true" aria-label={t('orders.title')}>
             <div className="mdx-modal-card">
               <div className="mdx-modal-kicker">{t('mdx.timeout.kicker', { n: session.state.roundNumber })}</div>
-              <OrdersPanel state={session.state} match={match} team="A" names={handles.A} onConfirm={session.onConfirmOrders} onCancel={session.onCancelOrders} />
+              <OrdersPanel state={session.state} match={match} team="A" names={handles.A} onConfirm={session.onConfirmOrders} onCancel={session.onCancelOrders} initial={session.ordersPreset ?? null} />
             </div>
           </div>
         )}
       </div>
+
+      {insOpen && match && (
+        <div className="ins-sheet" role="dialog" aria-label={t('ins.sheet.title')} data-testid="ins-sheet">
+          <div className="ins-sheethead">
+            <h3>{t('ins.sheet.title')}</h3><span className="muted small">{t('ins.sheet.sub')}</span>
+            <button className="mgr-close" onClick={() => setInsOpen(false)} aria-label={t('mgr.close')} data-testid="ins-close">✕</button>
+          </div>
+          <InsightPanel input={insInput} names={handles} teams={teams} mapId={mapId} actions={insActs} tab={insTab} onTab={setInsTab} liveNote />
+        </div>
+      )}
 
       <BottomBar
         t={t} tl={tl} round={round} tMs={playback.tMs} playing={playback.playing} onToggle={togglePlay}

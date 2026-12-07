@@ -7,7 +7,7 @@
 //
 // Revision reasons are engine sentences (English); ../decision-reasons.ts parses the ones the
 // engine writes today so they show in the UI language, and anything else is shown verbatim.
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { MatchSummary, TeamSlot } from '../../shared/ipc.ts';
 import {
   adaptationSummary, matchNotes,
@@ -178,7 +178,8 @@ function observedLine(t: TFn, n: RoundNote): string {
   ].join(' · ');
 }
 
-export function DecisionsPanel({ match }: { match: MatchSummary }) {
+/** `extra` adds a block under the picked round (the round review "why", screens/matchday/RoundWhy.tsx). */
+export function DecisionsPanel({ match, extra }: { match: MatchSummary; extra?: (roundNumber: number) => ReactNode }) {
   const t = useT();
   const notes = useMemo(() => matchNotes(match), [match]);
   const summaries = useMemo(() => ({ A: adaptationSummary(notes, 'A'), B: adaptationSummary(notes, 'B') }), [notes]);
@@ -257,6 +258,7 @@ export function DecisionsPanel({ match }: { match: MatchSummary }) {
         <div className="dec-teams">
           {SLOTS.map((s) => <TeamCard key={s} t={t} note={note.teams[s]} name={match.teams[s].name} />)}
         </div>
+        {extra?.(note.roundNumber)}
       </div>
     </section>
   );

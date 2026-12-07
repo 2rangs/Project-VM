@@ -2,7 +2,7 @@
 // the Match Day "리뷰" tab. Everything here is from the REAL match-runner summary +
 // the simulated replay. The match is over, so the ground-truth replay is allowed here
 // (labelled "경기 후 전체 시점") — unlike the live Match Day fog view.
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { ReplayViewer } from '@pv/replay-viewer';
 import type { Replay } from '@pv/replay-engine';
 import type { MatchSummary, TeamOrder, TimeoutLogEntry } from '../../shared/ipc.ts';
@@ -38,7 +38,13 @@ export function callRecord(match: MatchSummary): Array<{ side: 'attack' | 'defen
   return [...by.values()].sort((a, b) => (a.side === b.side ? b.rounds - a.rounds : a.side === 'attack' ? -1 : 1));
 }
 
-export function ReviewPanel({ match, replay, timeoutLog = [], names }: { match: MatchSummary; replay: Replay | null; timeoutLog?: TimeoutLogEntry[]; names?: string[] }) {
+export function ReviewPanel({ match, replay, timeoutLog = [], names, roundExtra, top }: {
+  match: MatchSummary; replay: Replay | null; timeoutLog?: TimeoutLogEntry[]; names?: string[];
+  /** [insight] The round review "why" under the picked round of the decisions panel. */
+  roundExtra?: (roundNumber: number) => ReactNode;
+  /** [insight] The post-match report + stats, shown right under the score line. */
+  top?: ReactNode;
+}) {
   const t = useT();
   const reasonShort = (r: string) => t(`reason.${r}`);
   const calls = useMemo(() => callRecord(match), [match]);
@@ -65,6 +71,8 @@ export function ReviewPanel({ match, replay, timeoutLog = [], names }: { match: 
         <span className="muted small">{t('rev.meta', { map: match.map, seed: match.seed, ot: match.wentToOvertime ? t('rev.ot') : '', n: match.rounds.length })}</span>
       </div>
 
+      {top}
+
       {/* round result strip */}
       <section className="rev-card">
         <div className="attr-grouplabel">{t('rev.roundResults')} <span className="muted small">{t('rev.roundResults.sub', { team: match.teams.A.name })}</span></div>
@@ -84,7 +92,7 @@ export function ReviewPanel({ match, replay, timeoutLog = [], names }: { match: 
       </section>
 
       {/* round decisions: each team's read, call, plan changes and what the round showed */}
-      <DecisionsPanel match={match} />
+      <DecisionsPanel match={match} extra={roundExtra} />
 
       {/* economy timeline */}
       <section className="rev-card">
