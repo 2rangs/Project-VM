@@ -3,7 +3,7 @@
 // props an ability kind, optionally scoped to one agent ("jett:smoke"). Agent list comes from game-data
 // (read-only), keyed by the lowercased slug the cams resolve with (CamStage3D.agentSlugOfSlot).
 import agents from '../../../../../../packages/game-data/data/agents.json';
-import { COMP_SLUGS } from '../../matchday/roster.ts';
+import { FIXED_COMP } from '../../matchday/comps.ts';
 import { WEAPON_CLASSES } from './models.ts';
 import { PROP_SLOT_KEYS } from './model-packs.ts';
 import { WEAPON_IDS } from './pack-import.ts';
@@ -19,10 +19,12 @@ export const AGENTS: ReadonlyArray<{ slug: string; name: string; role: string }>
     .map((a) => ({ slug: a.slug.toLowerCase(), name: a.name, role: a.role.toLowerCase() }))
     .sort((a, b) => a.name.localeCompare(b.name));
 
-const liveComp = new Set<string>(COMP_SLUGS.map((s) => s.toLowerCase()));
+// ★ = the fixed comp (the fallback every old replay shows). Matches now field per-map comps (any agent;
+// matchday/comps.ts), so every agent's row and per-agent targets are useful — ★ only orders the list.
+const liveComp = new Set<string>(FIXED_COMP.map((s) => s.toLowerCase()));
 
 /** Character / first-person target keys: every agent (per-agent), then the four role fallbacks. The
- *  live demo fields a fixed comp, so those agents are flagged — only they show in the current match. */
+ *  fixed comp's agents are flagged ★ (the fallback comp); per-map comps can field any of them. */
 export function agentTargets(): TargetOption[] {
   const perAgent = AGENTS.map((a) => ({ value: a.slug, label: `${a.name} (${a.slug})`, live: liveComp.has(a.slug) }));
   const roles = ROLE_KEYS.map((r) => ({ value: r, label: `역할: ${ROLE_LABEL[r]}` }));

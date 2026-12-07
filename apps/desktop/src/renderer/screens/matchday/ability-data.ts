@@ -199,6 +199,24 @@ export const AGENT_THEME: Readonly<Record<string, Theme>> = {
   phoenix: { color: 0xff5a2e, edge: 0xffb060, texture: 'fire' },
   deadlock: { color: 0x6fe0d0, edge: 0xb6fff2, texture: 'ice' },
   killjoy: { color: 0x2fd0b0, edge: 0x9affe6, texture: 'plain' },
+  // the rest of the roster, so any comp's utility reads as its agent (per-map comps field them all)
+  sova: { color: 0x3f8fe0, edge: 0xa8d4ff, texture: 'plain' },
+  breach: { color: 0xe07a2a, edge: 0xffc27a, texture: 'fire' },
+  skye: { color: 0x5fbf5a, edge: 0xc4f2a8, texture: 'plain' },
+  fade: { color: 0x3b3550, edge: 0x9a86d0, texture: 'shadow' },
+  gekko: { color: 0x9be04a, edge: 0xe2ffb0, texture: 'toxic' },
+  tejo: { color: 0xd9a441, edge: 0xffe2a0, texture: 'plain' },
+  chamber: { color: 0xc9a85a, edge: 0xfff0c0, texture: 'plain' },
+  vyse: { color: 0x9aa3b8, edge: 0xe6ecff, texture: 'cage' },
+  veto: { color: 0x7f8fa8, edge: 0xd2dcf0, texture: 'plain' },
+  raze: { color: 0xff8a2a, edge: 0xffd080, texture: 'fire' },
+  reyna: { color: 0xa23cc8, edge: 0xe6a0ff, texture: 'shadow' },
+  yoru: { color: 0x3a56d8, edge: 0x9fb4ff, texture: 'nebula' },
+  neon: { color: 0x3fb6ff, edge: 0xb8ecff, texture: 'plain' },
+  iso: { color: 0x8a5cff, edge: 0xd2c0ff, texture: 'nebula' },
+  waylay: { color: 0xf2e6a0, edge: 0xffffff, texture: 'wind' },
+  hush: { color: 0x6c6f8a, edge: 0xc8cae0, texture: 'shadow' },
+  miks: { color: 0x3fd0a8, edge: 0xb0ffe8, texture: 'water' },
 };
 
 const KIND_DEFAULT: Readonly<Record<AbilityKind, Theme>> = {

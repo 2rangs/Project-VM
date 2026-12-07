@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildDesktopWorld, deserializeCareer, newCareer, serializeCareer, type CareerState, type DesktopFixtures } from '../src/renderer/career/world.ts';
-import { ALL_MAPS, cleanPlan, planForMap, seriesPlans, setMapPlanMut } from '../src/renderer/career/tactics.ts';
+import { ALL_MAPS, cleanPlan, mapCompOf, planForMap, seriesComps, seriesPlans, setMapCompMut, setMapPlanMut } from '../src/renderer/career/tactics.ts';
 import { PROFILE_GROUPS, mySquad, profileGroups, roleFits } from '../src/renderer/career/squad.ts';
 import { seriesSetup } from '../src/renderer/career/view.ts';
 import { todos, winChance } from '../src/renderer/career/dashboard.ts';
@@ -85,4 +85,25 @@ test('home dashboard: win chance in 0..1 and deterministic, to-dos point at a sc
   assert.equal(list[0]!.kind, 'answer', 'unanswered messages first');
   assert.ok(list.some((x) => x.kind === 'noPlan') || !f, 'no game plan yet → a to-do');
   for (const x of list) { assert.ok(x.route); assert.ok(ko[`home.todo.${x.kind}`], x.kind); }
+});
+
+test('comps: per-map comp is saved with the plans, survives a save, and is sent with every series', () => {
+  const c = career();
+  assert.deepEqual(seriesComps(c), {}, 'no comp → the engine picks');
+  setMapPlanMut(c, 'Lotus', { tempo: 'fast' });
+  setMapCompMut(c, 'Lotus', ['viper', 'fade', 'kay-o', 'killjoy', 'raze']);
+  setMapCompMut(c, ALL_MAPS, ['omen', 'sova', 'kay-o', 'killjoy', 'jett']);
+  setMapPlanMut(c, 'Split', { risk: 'more' }); // writing a plan keeps the comps
+  assert.deepEqual(mapCompOf(c, 'lotus'), ['viper', 'fade', 'kay-o', 'killjoy', 'raze']);
+  assert.equal(mapCompOf(c, ALL_MAPS), null, 'no "*" comp');
+  const back = deserializeCareer(serializeCareer(c));
+  assert.deepEqual(seriesComps(back), { Lotus: ['viper', 'fade', 'kay-o', 'killjoy', 'raze'] });
+  const f = back.season.fixtures.find((x) => x.home === back.userTeamId || x.away === back.userTeamId)!;
+  const setup = seriesSetup(back, f);
+  assert.deepEqual(setup.comps, seriesComps(back));
+  assert.equal(setup.options.compSelection, true, 'per-map comp choice on for every career series');
+  assert.deepEqual(planForMap(back, 'Lotus').plan, { tempo: 'fast' });
+  setMapCompMut(c, 'Lotus', null);
+  assert.equal(mapCompOf(c, 'Lotus'), null);
+  assert.deepEqual(planForMap(c, 'Lotus').plan, { tempo: 'fast' }, 'clearing the comp keeps the plan');
 });

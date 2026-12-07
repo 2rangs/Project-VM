@@ -15,7 +15,7 @@ import { mapDisplayName, mapTransform } from '../shared/maps.ts';
 import { mergeMatch, type RawMatch } from '../shared/match-merge.ts';
 import {
   IPC, type SessionCommand, type SessionReply, type SessionStartRequest, type SessionState,
-  type SimProgress, type SimRunRequest, type SimResult, type MapGeometryData, type MapTraversal, type InGameMapBytes,
+  type SimProgress, type SimRunRequest, type SimResult, type MapGeometryData, type MapTraversal, type InGameMapBytes, type CompOptionsRequest, type CompOptionsView,
 } from '../shared/ipc.ts';
 // [series]
 import { SeriesHost } from './series-host.ts';
@@ -199,6 +199,9 @@ ipcMain.handle(IPC.seriesStop, async (): Promise<void> => { seriesHost.dispose()
 const prematchWorker = new EngineWorker('prematch');
 ipcMain.handle(IPC.prematchReport, async (_e, req: PrematchRequest): Promise<OpponentReportView> =>
   (await prematchWorker.request<{ report: OpponentReportView }>('prematch.report', req, { timeoutMs: 180000 })).report);
+// [comps] A team's per-map comp candidates (tactics / series pre-match pickers): fast, same worker.
+ipcMain.handle(IPC.compOptions, async (_e, req: CompOptionsRequest): Promise<CompOptionsView> =>
+  prematchWorker.request<CompOptionsView>('comp.options', req, { timeoutMs: 60000 }));
 
 /** [series] One map of the live series in one go: the host returns the same RawMatch as run-match.mts. */
 async function runSeriesGame(req: SimRunRequest, runId: string, sender: Electron.WebContents): Promise<SimResult> {

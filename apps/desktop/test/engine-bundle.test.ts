@@ -247,3 +247,26 @@ test('packaged layout: the bundle runs from the staged engine data alone and mat
   }
   staged.stop();
 });
+
+test('[comps] comp options, validateComp and the fielded comps reach the UI (bundled host)', { skip: missing ?? false, timeout: 300000 }, async () => {
+  const host = new Host(bundle); hosts.push(host);
+  type Opts = { pick: string[] | null; candidates: Array<{ agents: string[]; probability: number; utility: number }>; fieldable: Array<{ slug: string }>; validated?: { ok: boolean; agents?: string[]; error?: string } };
+  const o = JSON.parse(await host.json('comp.options', { teamId: A.id, map: 'Lotus', seed: 5, salt: 'A', validate: ['viper', 'fade', 'kay-o', 'killjoy', 'raze'] })) as Opts;
+  assert.ok(o.candidates.length >= 3, 'proven + built candidates');
+  assert.ok(Math.abs(o.candidates.reduce((s, c) => s + c.probability, 0) - 1) < 1e-6, 'probabilities sum to 1');
+  for (let i = 1; i < o.candidates.length; i++) assert.ok(o.candidates[i - 1]!.utility >= o.candidates[i]!.utility, 'best utility first');
+  assert.ok(o.pick && o.candidates.some((c) => c.agents.join() === o.pick!.join()), 'the pick is one of the candidates');
+  assert.ok(o.fieldable.length >= 20, 'fieldable agents listed');
+  assert.equal(o.validated?.ok, true);
+  const dup = JSON.parse(await host.json('comp.options', { teamId: A.id, map: 'Lotus', seed: 5, salt: 'A', validate: ['jett', 'jett', 'sova', 'omen', 'sage'] })) as Opts;
+  assert.equal(dup.validated?.ok, false, 'a duplicate agent is refused');
+  // a manager comp for A + the engine's choice for B: the one-shot result and the session state carry both
+  const mine = ['viper', 'fade', 'kay-o', 'killjoy', 'raze'];
+  const raw = JSON.parse(await host.json('match.run', { teamA: A, teamB: B, map: 'Lotus', seed: 3, options: { compSelection: true, comps: { A: mine } } })) as { comps: { A: string[]; B: string[] } };
+  const flat = (x: string) => x.replace(/[^a-z]/g, '');
+  assert.deepEqual(raw.comps.A.map(flat), mine.map(flat), 'the manager comp is fielded as given');
+  assert.equal(raw.comps.B.length, 5);
+  const st = JSON.parse(await host.json('session.start', { teamA: A, teamB: B, map: 'Lotus', seed: 3, options: { compSelection: true, comps: { A: mine } } })) as { state: { comps: { A: string[]; B: string[] }; roundNumber: number } };
+  assert.deepEqual(st.state.comps, raw.comps, 'the session reports the same comps before round 1');
+  host.stop();
+});

@@ -24,6 +24,8 @@ import { MatchLoadScreen } from '../loading/MatchLoadScreen.tsx';
 import { preloadMatchAssets } from './matchday/assets.ts';
 import { MAP_IDS, mapDisplayName, toMapId, type MapId } from '../../shared/maps.ts';
 import { useGraphics } from '../settings/graphics.tsx';
+import { engineFlagPrefs, engineFlags } from '../engine-flags.ts';
+import { compAgents } from '../matchday/comps.ts';
 import { loadPrefs, savePrefs } from '../matchday/prefs.ts';
 // [manager] in-match management, half-time talk, pre-match report + plan, post-match summary
 import { ManagerPanel } from './matchday/ManagerPanel.tsx';
@@ -126,27 +128,14 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
     const teams: Record<string, number> = {};
     if (minThrow.A > 0) teams[refOf(teamA).id] = minThrow.A;
     if (minThrow.B > 0) teams[refOf(teamB).id] = minThrow.B;
-    // demo toggle (localStorage 'pv-demo-abilities'): simulate utility so the match screen shows the
-    // per-agent smokes/walls/mollies. Off by default, so a normal match keeps the engine's default config.
-    let demoAbilities = false;
-    try { demoAbilities = localStorage.getItem('pv-demo-abilities') === '1'; } catch { /* no storage */ }
-    // engine flag toggle (localStorage 'pv-drawn-weapon'): knife / gun in hand decides run speed. ON by
-    // default since the recalibration (engine default); '0' turns it off for this machine.
-    let drawnWeapon = true;
-    try { drawnWeapon = localStorage.getItem('pv-drawn-weapon') !== '0'; } catch { /* no storage */ }
-    // engine flags behind developer toggles (localStorage): ability mechanics (lineups, info-device
-    // reveals; with the abilities demo) off by default ('1' turns it on); the IGL utility call ON by
-    // default since the recalibration ('0' turns it off; the round review shows the call and its alternatives).
-    let abilityMechanics = false; let iglUtility = true;
-    try { abilityMechanics = localStorage.getItem('pv-ability-mechanics') === '1'; iglUtility = localStorage.getItem('pv-igl-utility') !== '0'; } catch { /* no storage */ }
+    // engine flags behind this machine's developer toggles (renderer/engine-flags.ts — the same flags the
+    // series and the career send): per-map comp choice ON, abilities (+ mechanics) off, the IGL utility
+    // call and the drawn weapon ON. Only non-default values are sent.
     const o: MatchOptions = {
       ...(opponentMemory ? {} : { opponentMemory: false }),
       ...(mgrExperimental ? { moodEffects: true, aiManager: true, timeoutsPerHalf: 1 } : {}),
       ...(Object.keys(teams).length > 0 ? { minThrowRates: { teams } } : {}),
-      ...(demoAbilities ? { enableAbilities: true } : {}),
-      ...(drawnWeapon ? {} : { drawnWeapon: false }),
-      ...(demoAbilities && abilityMechanics ? { abilityMechanics: true } : {}),
-      ...(iglUtility ? {} : { iglUtility: false }),
+      ...engineFlags(),
     };
     return Object.keys(o).length > 0 ? o : undefined;
   };
@@ -169,6 +158,14 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
     setMgrOpen(true);
   }, [alertsKey, pausedFor]);
 
+  /** The model pack's bodies / arms / skill props for the agents this map actually fields (both comps);
+   *  the base preload covered the fixed comp. Bounded wait: the cams load the rest lazily. */
+  function preloadCompModels(comps: { A: string[]; B: string[] } | undefined): Promise<void> {
+    if (!comps || !gfx.cams3d) return Promise.resolve();
+    const job = import('./matchday/pack-preload.ts').then((m) => m.preloadPackForMatch(gfx.quality, compAgents(comps))).catch(() => undefined);
+    return Promise.race([job, new Promise<void>((res) => setTimeout(res, 15000))]);
+  }
+
   async function runMatch() {
     setRunning(true); setPct(0); setLog([]); setMatch(null); setSimStep(null); setRunError(null); setLoadPhase('work');
     // the live view's assets (3D map for the team cams, minimap) load alongside the simulation
@@ -183,7 +180,7 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
         },
       );
       setLoadPhase('assets');
-      await assets;
+      await Promise.all([assets, preloadCompModels(res.match?.comps)]);
       ctx.setReplay(res.replay as Replay);
       setMatch(res.match ?? null);
       setSource(res.source);
@@ -198,9 +195,9 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
     try {
       const enginePlan = series ? undefined : planForEngine(plan); // [manager] a series map uses the series' own setup
       const scouting = !series && plan.useScouting && report && report.them.id === refOf(teamB).id ? { logs: report.logs } : undefined;
-      await sess.start({ mapId, seed, teamA: refOf(teamA), teamB: refOf(teamB), aiTeams: ['B'], options: matchOptions(), ...(series ? { seriesGame: true } : {}), ...(enginePlan ? { plan: enginePlan } : {}), ...(scouting ? { scouting } : {}) });
+      const s0 = await sess.start({ mapId, seed, teamA: refOf(teamA), teamB: refOf(teamB), aiTeams: ['B'], options: matchOptions(), ...(series ? { seriesGame: true } : {}), ...(enginePlan ? { plan: enginePlan } : {}), ...(scouting ? { scouting } : {}) });
       setLoadPhase('assets');
-      await assets;
+      await Promise.all([assets, preloadCompModels(s0?.comps)]);
     } finally { setSessPreparing(false); setLoadPhase(null); }
   }
   async function callTimeout() { await sess.callTimeout('A'); setOrdersOpen(true); }
@@ -286,11 +283,15 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
   const sessStarting = interactive && (sessPreparing || (sess.busy && !sess.active));
   const sessStartError = interactive && !sess.active && sess.error && sess.error !== dismissedSessError ? sess.error : null;
   const versus = `${teamA} vs ${teamB}`;
+  // The line-ups on the loading screen: the session's real comps once it has started; before that the
+  // engine has not picked yet (per-map comp choice) → no agents, or the fixed comp when the choice is off.
+  const loadComp = (team: 'A' | 'B'): readonly string[] | null | undefined =>
+    (interactive ? sess.state?.comps?.[team] : undefined) ?? (engineFlagPrefs().compSelection ? null : undefined);
 
   return (
     <div className="matchday">
       {running && (
-        <MatchLoadScreen map={mapDisplayName(mapId)} mode={t('load.sim.title')} ally={{ ...refOf(teamA), side: 'attack' }} enemy={{ ...refOf(teamB), side: 'defense' }}
+        <MatchLoadScreen map={mapDisplayName(mapId)} mode={t('load.sim.title')} ally={{ ...refOf(teamA), side: 'attack', comp: loadComp('A') }} enemy={{ ...refOf(teamB), side: 'defense', comp: loadComp('B') }}
           progress={loadPhase === 'assets' ? 1 : simStep ? pct : null}
           steps={loadPhase === 'assets' ? t('load.assets.preparing') : simStep ? t('load.sim.steps', { n: simStep.round, a: simStep.a, b: simStep.b }) : t('load.sim.starting')} />
       )}
@@ -298,7 +299,7 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
         <LoadingScreen cover="window" title={t('load.sim.failed')} error={runError} onRetry={() => { void runMatch(); }} onDismiss={() => setRunError(null)} />
       )}
       {sessStarting && (
-        <MatchLoadScreen map={mapDisplayName(mapId)} mode={t('load.session.title')} ally={{ ...refOf(teamA), side: 'attack' }} enemy={{ ...refOf(teamB), side: 'defense' }}
+        <MatchLoadScreen map={mapDisplayName(mapId)} mode={t('load.session.title')} ally={{ ...refOf(teamA), side: 'attack', comp: loadComp('A') }} enemy={{ ...refOf(teamB), side: 'defense', comp: loadComp('B') }}
           progress={null} steps={loadPhase === 'assets' ? t('load.assets.preparing') : t('load.session.steps')} />
       )}
       {!sessStarting && sessStartError && (

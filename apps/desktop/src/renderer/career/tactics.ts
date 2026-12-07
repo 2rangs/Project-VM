@@ -10,6 +10,10 @@
 //   eco policy                                    → the economy call on rounds we cannot full-buy
 //   entry / lurker                                → role pins (TeamOrder.roles) on attack
 // A map without its own plan uses the "*" (all maps) plan; nothing set = the IGL's own play.
+//
+// [comps] The manager's agent comp per map (`comps`, five slugs in lineup order) rides alongside:
+// SeriesStartRequest.comps / CareerSimSide.comps → match-runner MatchConfig.comps for our slot (the
+// engine validates it, validateComp). A map without one → the engine picks (compSelection, comp-select.ts).
 // Pure (no React) so node:test can load it.
 import type { AttackStrategy, DefenseStrategy, MatchPlan } from '../../shared/manager.ts';
 import type { CareerState } from './world.ts';
@@ -21,12 +25,16 @@ export const ALL_MAPS = '*';
 export const BOOK_ATTACK: readonly AttackStrategy[] = ['aExecute', 'bExecute', 'midControl', 'split', 'default'];
 export const BOOK_DEFENSE: readonly DefenseStrategy[] = ['defaultHold', 'stackA', 'stackB', 'aggroPush'];
 
-export interface CareerTactics { plans: Record<string, MatchPlan> }
+export interface CareerTactics {
+  plans: Record<string, MatchPlan>;
+  /** [comps] Our agent comp per map (map name → five slugs, lineup order). */
+  comps?: Record<string, string[]>;
+}
 const EXT_KEY = 'fmTactics';
 
 export function tacticsOf(c: CareerState): CareerTactics {
   const x = c.ext[EXT_KEY] as CareerTactics | undefined;
-  return x && typeof x === 'object' && x.plans ? x : { plans: {} };
+  return x && typeof x === 'object' && x.plans ? x : { plans: {}, ...(x && typeof x === 'object' && x.comps ? { comps: x.comps } : {}) };
 }
 
 /** The plan a map is played with: its own, else the all-maps plan, else empty (IGL). */
@@ -44,7 +52,28 @@ export function setMapPlanMut(c: CareerState, map: string, plan: MatchPlan | nul
   const plans = { ...t.plans };
   if (!plan || !Object.keys(cleanPlan(plan, null)).length) delete plans[map];
   else plans[map] = plan;
-  c.ext[EXT_KEY] = { plans };
+  c.ext[EXT_KEY] = { ...t, plans };
+}
+
+/** [comps] Our comp for a map (five slugs), or null → the engine picks. Per real map only (no "*"). */
+export function mapCompOf(c: CareerState, map: string): string[] | null {
+  const comps = tacticsOf(c).comps ?? {};
+  return Object.entries(comps).find(([k]) => k.toLowerCase() === map.toLowerCase())?.[1] ?? null;
+}
+
+/** [comps] Set (five slugs, already validated) or clear (null) our comp for a map. Mutates the career. */
+export function setMapCompMut(c: CareerState, map: string, agents: readonly string[] | null): void {
+  if (map === ALL_MAPS) return;
+  const t = tacticsOf(c);
+  const comps = Object.fromEntries(Object.entries(t.comps ?? {}).filter(([k]) => k.toLowerCase() !== map.toLowerCase()));
+  if (agents && agents.length === 5) comps[map] = [...agents];
+  const { comps: _drop, ...rest } = t;
+  c.ext[EXT_KEY] = Object.keys(comps).length ? { ...rest, comps } : rest;
+}
+
+/** [comps] What every series of ours is sent: map → five slugs (only maps with a comp). */
+export function seriesComps(c: CareerState): Record<string, string[]> {
+  return Object.fromEntries(Object.entries(tacticsOf(c).comps ?? {}).filter(([, a]) => Array.isArray(a) && a.length === 5).map(([m, a]) => [m, [...a]]));
 }
 
 const sumBook = (b: Partial<Record<string, number>> | undefined): number => Object.values(b ?? {}).reduce<number>((s, v) => s + Math.max(0, v ?? 0), 0);

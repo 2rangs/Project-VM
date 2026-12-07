@@ -13,6 +13,8 @@ import { createMatchSessionHost, type CommandHost, type MatchSessionCfg } from '
 import { createSeriesHost, type SeriesCfg } from './series-session.ts';
 import { playCareerSeries } from './career-sim.ts';
 import { prematchReport, type PrematchReq } from './prematch.ts';
+import { compOptions } from './comp-options.ts';
+import type { CompOptionsRequest } from '../shared/ipc.ts';
 import type { CareerSimRequest } from '../shared/career.ts';
 import type { EngineMessage, EngineRequest } from './protocol.ts';
 
@@ -49,6 +51,7 @@ function run(req: EngineRequest): unknown {
     case 'series.stop': series = null; return {};
     case 'career.series': return { outcome: playCareerSeries(payload as unknown as CareerSimRequest) };
     case 'prematch.report': return prematchReport(payload as unknown as PrematchReq);
+    case 'comp.options': return compOptions(payload as unknown as CompOptionsRequest);
     default: throw new Error(`unknown op ${String(req.op)}`);
   }
 }

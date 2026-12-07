@@ -19,6 +19,7 @@ import { Icon, ROLE_ICON, STATE_ICON, type IconName } from './Icons.tsx';
 import { useBroadcastArt } from './broadcast-art.tsx';
 import { PlayerCardView } from './BroadcastCards.tsx';
 import { playerCard } from '../../matchday/cards.ts';
+import { useTeamComp } from './comps-context.tsx';
 
 export type NameOf = (id: string) => string;
 export type ZoneName = (id: string | null | undefined) => string;
@@ -36,9 +37,10 @@ export function statusText(t: TFn, s: MonitorStatus, zoneName: ZoneName, nameOf:
   }
 }
 
-/** Role glyph + agent name for an engine slot (identity label; the role name is the tooltip). */
-export function AgentTag({ slot, t }: { slot: number; t: TFn }) {
-  const agent = agentOfSlot(slot);
+/** Role glyph + agent name for engine slot `slot` of `team` (default: our team A) — the team's real
+ *  comp from CompsContext (identity label; the role name is the tooltip). */
+export function AgentTag({ slot, t, team = 'A' }: { slot: number; t: TFn; team?: TeamSlot }) {
+  const agent = agentOfSlot(slot, useTeamComp(team));
   if (!agent) return null;
   return <span className="mdx-agent" title={t(`mdx.role.${agent.role}`)}><Icon name={ROLE_ICON[agent.role]} size={11} />{agent.name}</span>;
 }
@@ -210,12 +212,13 @@ export function AllyPanel({ t, frame, teamName, nameOf, zoneName, bank, onPick, 
   const art = useBroadcastArt();
   const round = frame?.round ?? null;
   const side = frame ? sideOfTeam(round, frame.team) : 'attack';
+  const comp = useTeamComp(frame?.team ?? 'A');
   return (
     <aside className={`mdx-panel bc-panel ally side-${side}`} data-testid="ally-panel">
       <PanelHead t={t} teamName={teamName} tone="ally" side={side} bank={bank} />
       <ul className="bc-cards">
         {(frame?.units ?? []).map((u) => {
-          const card = playerCard(frame!, frame!.team, u.slot, u.pose.alive, u.kills, u.id);
+          const card = playerCard(frame!, frame!.team, u.slot, u.pose.alive, u.kills, u.id, comp);
           const prog = (u.status.state === 'planting' || u.status.state === 'defusing') ? (u.status.progress ?? 0) : null;
           return (
             <PlayerCardView key={u.slot} card={card} name={nameOf(u.id)} art={art} side={side} mirror={false}
@@ -238,6 +241,7 @@ export function EnemyPanel({ t, frame, teamName, nameOf, zoneName, bank, childre
   const round = frame?.round ?? null;
   const enemy = frame ? other(frame.team) : 'B';
   const side = frame ? sideOfTeam(round, enemy) : 'defense';
+  const comp = useTeamComp(enemy);
   const players = round ? teamPlayers(round, enemy) : [];
   const killsBy = new Map<string, number>();
   for (const k of frame?.kills ?? []) if (k.killerId) killsBy.set(k.killerId, (killsBy.get(k.killerId) ?? 0) + 1);
@@ -252,7 +256,7 @@ export function EnemyPanel({ t, frame, teamName, nameOf, zoneName, bank, childre
             : known?.visible ? t('mdx.intel.visible', { zone: zoneName(known.zone) })
             : known ? t('mdx.intel.lastSeen', { zone: zoneName(known.zone), s: Math.round(known.ageMs / 1000) })
             : t('mdx.intel.unknown');
-          const card = playerCard(frame!, enemy, p.slot, alive, killsBy.get(p.id) ?? 0, p.id);
+          const card = playerCard(frame!, enemy, p.slot, alive, killsBy.get(p.id) ?? 0, p.id, comp);
           return (
             <PlayerCardView key={p.slot} card={card} name={nameOf(p.id)} art={art} side={side} mirror
               sub={<span className={`bc-state ${known?.visible && alive ? 'st-fighting' : ''}`}>{intel}</span>}

@@ -13,7 +13,9 @@ export type EngineOp =
   /** One background career series (CareerSimRequest) → {outcome}. */
   | 'career.series'
   /** [manager] Pre-match opponent report (PrematchRequest) → {report, filmGames}. */
-  | 'prematch.report';
+  | 'prematch.report'
+  /** [comps] A team's per-map comp candidates + validateComp (CompOptionsRequest) → CompOptionsView. */
+  | 'comp.options';
 
 export interface EngineRequest { id: number; op: EngineOp; payload?: unknown }
 

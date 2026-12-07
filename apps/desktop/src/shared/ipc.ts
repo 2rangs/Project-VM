@@ -52,6 +52,8 @@ export const IPC = {
   // [manager]
   /** renderer → main (invoke): build the pre-match opponent report (scripts/prematch.mts). */
   prematchReport: 'pv:prematch:report',
+  /** renderer → main (invoke): a team's per-map comp candidates (match-runner teamCompOptions) and validateComp. */
+  compOptions: 'pv:comp:options',
   /** renderer → main (invoke): manifest.json of the user's own fetched media (playercards); null when absent. */
   mediaManifest: 'pv:asset:media-manifest',
   /** renderer → main (invoke): one file of that media (path relative to its folder); null when absent. */
@@ -184,6 +186,41 @@ export interface SessionState {
   finished: boolean;
   /** [manager] The manager layer (state of mind, shouts, alerts, half-time); absent on plain sessions. */
   manager?: ManagerStateView;
+  /** The five agents each team fields on this map (lineup order = engine slot order), known before
+   *  round 1. Absent on engines that predate per-map comps (→ the fixed comp). */
+  comps?: MatchCompsView;
+}
+/** Both teams' agents (game-data slugs, lineup order). */
+export interface MatchCompsView { A: string[]; B: string[] }
+
+/** [comps] Ask the engine for a team's comp options on a map (match-runner teamCompOptions). */
+export interface CompOptionsRequest {
+  teamId: string;
+  map: string;
+  /** [career] Today's five (attributes as the engine takes them); omitted → the dataset roster. */
+  roster?: Array<{ playerId: string; attributes: unknown; hasRatings: boolean }>;
+  seed: number;
+  /** Derive the match seed from `seed` with this key first (a series map: "game:<n>:<map lower-case>",
+   *  as match-runner series.ts does) — then `pick` is exactly what the engine would field there. */
+  seedKey?: string;
+  /** Salt of the draw (the team's engine slot, "A" / "B"). */
+  salt: string;
+  /** A proposed five to check with validateComp (normalised slugs back, or the error). */
+  validate?: string[];
+}
+export interface CompCandidateView {
+  agents: string[]; kind: 'proven' | 'built';
+  utility: number; probability: number; fit: number; meta: number; proven: number; winRate: number;
+}
+export interface CompOptionsView {
+  /** The five the engine would field with this seed and salt (null: nothing fieldable). */
+  pick: string[] | null;
+  candidates: CompCandidateView[];
+  temperature: number | null;
+  /** Every agent the engine can field (slug, name, role), for a free pick. */
+  fieldable: Array<{ slug: string; name: string; role: string }>;
+  /** validateComp of `validate`: the normalised five, or the error message. */
+  validated?: { ok: true; agents: string[] } | { ok: false; error: string };
 }
 export interface TimeoutLogEntry { round: number; team: TeamSlot; by: 'human' | 'ai'; order: TeamOrder | null }
 export interface SessionResultSummary {
@@ -364,6 +401,8 @@ export interface MatchSummary {
   rounds: MatchRoundSummary[];
   /** The pre-match options the match was played with (echoed by the match scripts). */
   options?: MatchOptions;
+  /** The five agents each team fielded (lineup order); absent on replays that predate per-map comps. */
+  comps?: MatchCompsView;
 }
 
 export interface SimProgress {
@@ -406,6 +445,8 @@ export interface PvBridge {
   sessionSetStrategy(team: TeamSlot, strategy: { attack?: AttackStrategy; defense?: DefenseStrategy; rounds?: number } | null): Promise<SessionState>;
   sessionTeamTalk(team: TeamSlot, talk: TeamTalk): Promise<{ state: SessionState; reactions: TalkReaction[] }>;
   prematchReport(req: PrematchRequest): Promise<OpponentReportView>;
+  /** [comps] A team's comp candidates for a map (+ validation of a proposed five). */
+  compOptions(req: CompOptionsRequest): Promise<CompOptionsView>;
   /** Optional real map mesh for the 3D team cams (never shipped in git); null → blockout. */
   loadMapMesh(mapId: string): Promise<Uint8Array | null>;
   /** Optional local in-game map (textured GLB + baked lightmaps + collision, open-aim layout; never
