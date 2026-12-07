@@ -11,8 +11,10 @@
 import { getAbilityEffects, getAgent } from "@pv/game-data";
 import {
   abilitySpecFromCatalog,
+  boughtCharges,
   buildAbilityCatalog,
   type AbilityCatalog,
+  type AbilityMechanicsTable,
 } from "@pv/ability-engine";
 import type { RoundAbilityLoadout, LoadoutAbilitySlot } from "@pv/round-simulator";
 
@@ -72,4 +74,31 @@ export function agentAbilityLoadout(agent: string): RoundAbilityLoadout[] {
     const slot = loadoutSlot(raw.slot);
     return { abilityId: raw.abilityId, slot, charges: defaultCharges(slot) };
   });
+}
+
+/** What a player buys first (CB rank): flash, smoke / wall, fire / slow, recon, the rest. */
+const BUY_RANK: Readonly<Record<string, number>> = { flash: 0, concuss: 0, smoke: 1, wall: 1, molly: 2, slow: 2, recon: 3 };
+
+/**
+ * The abilities a player takes into the round with real charges (ability mechanics v2, CB formula,
+ * docs/handoff/abilities2.md): the free charges always (the signature's one, every 0-price ability's
+ * all), and the credits the economy spent on utility (`PlayerBuy.utility`) buy the rest one charge at
+ * a time. An ability the table has no price for keeps the old rule (comes with any utility spend).
+ * The ultimate is untouched (tracked by points).
+ */
+export function chargedLoadout(kit: readonly RoundAbilityLoadout[], utilityCredits: number, table: AbilityMechanicsTable): RoundAbilityLoadout[] {
+  const rankOf = (id: string): number => {
+    const e = getAbilityEffects(id.split(":")[0]!).find((x) => x.abilityId === id) as unknown as { effectTypes?: readonly string[] } | undefined;
+    return Math.min(9, ...(e?.effectTypes ?? []).map((t) => BUY_RANK[t] ?? 9));
+  };
+  const priced = kit.filter((a) => a.slot !== "ultimate" && table[a.abilityId]?.buy);
+  const got = boughtCharges(priced.map((a) => ({ abilityId: a.abilityId, ...table[a.abilityId]!.buy!, rank: rankOf(a.abilityId) })), utilityCredits);
+  const out: RoundAbilityLoadout[] = [];
+  for (const a of kit) {
+    if (a.slot === "ultimate") { out.push(a); continue; }
+    const n = got.get(a.abilityId);
+    if (n !== undefined) { if (n > 0) out.push({ ...a, charges: n }); continue; }
+    if (a.slot === "signature" || utilityCredits > 0) out.push(a);
+  }
+  return out;
 }

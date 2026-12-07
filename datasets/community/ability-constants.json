@@ -1,5 +1,5 @@
 {
- "collectedAt": "2026-12-03",
+ "collectedAt": "2026-12-07",
  "patchNote": "Live patch 13.11 (published 2026-12-01). Fandom ability pages document changes through ~12.08; Riot patch notes 12.00-13.11 were checked for later numeric changes and override wiki values where they differ (13.00: Initiator signature cooldowns 60->50 s, Gekko reclaim 20->15 s, Trapwire windup 0.9->0.7 s, Nanoswarm 4->5 s, Turret fire rate +50%, Alarmbot speed +50%; 13.10: Spycam/Turret destroyed cooldown 60->45 s, Spycam recall 15->20 s). Distances in metres; Riot 'uu' = cm. Field 'patch' = patch that set/confirmed the value.",
  "abilities": [
   {
@@ -3172,6 +3172,1011 @@
     "turn away to reduce flash to a brief blip",
     "break line of sight before pop"
    ]
+  },
+  {
+   "abilityId": "jett:Ability2",
+   "agent": "jett",
+   "name": "Tailwind",
+   "fields": {
+    "windup": {
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Tailwind",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "7.04"
+    },
+    "empoweredDuration": {
+     "value": 7.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Tailwind",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "7.04"
+    },
+    "dashDuration": {
+     "value": 0.45,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Tailwind",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null,
+     "note": "game files"
+    },
+    "dashDistance": {
+     "value": 11,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Tailwind",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "wiki estimate (manually tested)"
+    },
+    "charges": {
+     "value": 1,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Tailwind",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "jett:Ability1",
+   "agent": "jett",
+   "name": "Updraft",
+   "fields": {
+    "duration": {
+     "value": 0.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Updraft",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "dashDistance": {
+     "value": 5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Updraft",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "wiki estimate; vertical"
+    }
+   }
+  },
+  {
+   "abilityId": "raze:Ability1",
+   "agent": "raze",
+   "name": "Blast Pack",
+   "fields": {
+    "charges": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Blast_Pack",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "armTime": {
+     "value": 1.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Blast_Pack",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "7.09"
+    },
+    "innerRadius": {
+     "value": 2,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Blast_Pack",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "outerRadius": {
+     "value": 5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Blast_Pack",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "hp": {
+     "value": 20,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Blast_Pack",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "neon:Ability2",
+   "agent": "neon",
+   "name": "High Gear",
+   "fields": {
+    "sprintSpeed": {
+     "value": 9.11,
+     "unit": "m/s",
+     "source": "https://valorant.fandom.com/wiki/High_Gear",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "8.11",
+     "note": "+35% movement speed"
+    },
+    "activation": {
+     "value": 0.7,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/High_Gear",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "slideDuration": {
+     "value": 0.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/High_Gear",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "slideDistance": {
+     "value": 7,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/High_Gear",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "wiki estimate"
+    }
+   }
+  },
+  {
+   "abilityId": "neon:Grenade",
+   "agent": "neon",
+   "name": "Fast Lane",
+   "fields": {
+    "length": {
+     "value": 46.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Fast_Lane",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "wallGap": {
+     "value": 3.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Fast_Lane",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "duration": {
+     "value": 4,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Fast_Lane",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "8.11"
+    },
+    "deployTime": {
+     "value": 0.4,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Fast_Lane",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "neon:Ability1",
+   "agent": "neon",
+   "name": "Relay Bolt",
+   "fields": {
+    "radius": {
+     "value": 5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Relay_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "windup": {
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Relay_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "11.00"
+    },
+    "concussDuration": {
+     "value": 2.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Relay_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "11.08"
+    }
+   }
+  },
+  {
+   "abilityId": "yoru:Ability2",
+   "agent": "yoru",
+   "name": "Gatecrash",
+   "fields": {
+    "teleportWindup": {
+     "value": 0.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Gatecrash",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "teleportArrival": {
+     "value": 0.7,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Gatecrash",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "tetherDuration": {
+     "value": 20,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Gatecrash",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "12.05"
+    },
+    "charges": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Gatecrash",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "yoru:Grenade",
+   "agent": "yoru",
+   "name": "FAKEOUT",
+   "fields": {
+    "flashWindup": {
+     "value": 0.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Fakeout",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "flashDuration": {
+     "value": 2,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Fakeout",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "11.08"
+    },
+    "imageDuration": {
+     "value": 10,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Fakeout",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "yoru:Ability1",
+   "agent": "yoru",
+   "name": "BLINDSIDE",
+   "fields": {
+    "windup": {
+     "value": 0.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Blindside",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "2.06"
+    },
+    "flashDuration": {
+     "value": 1.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Blindside",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "11.08"
+    }
+   }
+  },
+  {
+   "abilityId": "omen:Grenade",
+   "agent": "omen",
+   "name": "Shrouded Step",
+   "fields": {
+    "maxCastDistance": {
+     "value": 15,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Shrouded_Step",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "teleportWindup": {
+     "value": 0.7,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Shrouded_Step",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "4.04"
+    },
+    "teleportArrival": {
+     "value": 0.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Shrouded_Step",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "wiki estimate"
+    },
+    "charges": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Shrouded_Step",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "omen:Ability1",
+   "agent": "omen",
+   "name": "Paranoia",
+   "fields": {
+    "travelLength": {
+     "value": 25,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Paranoia",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "11.08"
+    },
+    "velocity": {
+     "value": 20,
+     "unit": "m/s",
+     "source": "https://valorant.fandom.com/wiki/Paranoia",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "11.08"
+    },
+    "nearsightDuration": {
+     "value": 2,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Paranoia",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "sage:Grenade",
+   "agent": "sage",
+   "name": "Barrier Orb",
+   "fields": {
+    "length": {
+     "value": 10.4,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Barrier_Orb",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null,
+     "note": "4 segments of 2.6 m"
+    },
+    "height": {
+     "value": 1.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Barrier_Orb",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null,
+     "note": "per segment, wiki size table"
+    },
+    "segmentHpFortified": {
+     "value": 600,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Barrier_Orb",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "segmentHpInitial": {
+     "value": 400,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Barrier_Orb",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "fortifyTime": {
+     "value": 2,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Barrier_Orb",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "11.08"
+    },
+    "duration": {
+     "value": 40,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Barrier_Orb",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "1.07"
+    },
+    "maxCastLength": {
+     "value": 15,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Barrier_Orb",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "11.04"
+    }
+   }
+  },
+  {
+   "abilityId": "sage:Ability1",
+   "agent": "sage",
+   "name": "Slow Orb",
+   "fields": {
+    "slow": {
+     "value": 0.5,
+     "unit": "fraction",
+     "source": "https://valorant.fandom.com/wiki/Slow_Orb",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "0.50"
+    },
+    "duration": {
+     "value": 7,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Slow_Orb",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "0.50"
+    },
+    "charges": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Slow_Orb",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "sage:Ability2",
+   "agent": "sage",
+   "name": "Healing Orb",
+   "fields": {
+    "heal": {
+     "value": 100,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Healing_Orb",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "9.10"
+    },
+    "duration": {
+     "value": 5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Healing_Orb",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "9.10"
+    }
+   }
+  },
+  {
+   "abilityId": "phoenix:Ability2",
+   "agent": "phoenix",
+   "name": "Curveball",
+   "fields": {
+    "windup": {
+     "value": 0.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Curveball",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "11.00"
+    },
+    "flashDuration": {
+     "value": 1.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Curveball",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.01"
+    },
+    "charges": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Curveball",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "phoenix:Grenade",
+   "agent": "phoenix",
+   "name": "Blaze",
+   "fields": {
+    "length": {
+     "value": 21,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Blaze",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "wiki: 1–21 m estimate"
+    },
+    "duration": {
+     "value": 8,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Blaze",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "1.0"
+    }
+   }
+  },
+  {
+   "abilityId": "deadlock:Grenade",
+   "agent": "deadlock",
+   "name": "Barrier Mesh",
+   "fields": {
+    "length": {
+     "value": 10,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Barrier_Mesh",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "8.0"
+    },
+    "centerHpFortified": {
+     "value": 1200,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Barrier_Mesh",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "fortifyTime": {
+     "value": 3,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Barrier_Mesh",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "duration": {
+     "value": 30,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Barrier_Mesh",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "deadlock:Ability1",
+   "agent": "deadlock",
+   "name": "Sonic Sensor",
+   "fields": {
+    "areaLength": {
+     "value": 9,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Sonic_Sensor",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "areaWidth": {
+     "value": 8,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Sonic_Sensor",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "deployTime": {
+     "value": 1.75,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Sonic_Sensor",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "windup": {
+     "value": 0.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Sonic_Sensor",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "8.0"
+    },
+    "concussDuration": {
+     "value": 2.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Sonic_Sensor",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "11.08"
+    },
+    "hp": {
+     "value": 20,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Sonic_Sensor",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "charges": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Sonic_Sensor",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "deadlock:Ability2",
+   "agent": "deadlock",
+   "name": "GravNet",
+   "fields": {
+    "radius": {
+     "value": 6.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/GravNet",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "10.04"
+    },
+    "slow": {
+     "value": 0.7,
+     "unit": "fraction",
+     "source": "https://valorant.fandom.com/wiki/GravNet",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "windup": {
+     "value": 0.4,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/GravNet",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "removalChannel": {
+     "value": 1.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/GravNet",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "7.10"
+    }
+   }
+  },
+  {
+   "abilityId": "chamber:Ability2",
+   "agent": "chamber",
+   "name": "Rendezvous",
+   "fields": {
+    "anchorRadius": {
+     "value": 18,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Rendezvous",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "9.05"
+    },
+    "teleportDuration": {
+     "value": 1.3,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Rendezvous",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "chamber:Grenade",
+   "agent": "chamber",
+   "name": "Trademark",
+   "fields": {
+    "searchRadius": {
+     "value": 10,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Trademark",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "slowRadius": {
+     "value": 6,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Trademark",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "slowDuration": {
+     "value": 4,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Trademark",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.12"
+    },
+    "deployTime": {
+     "value": 2,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Trademark",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "6.11"
+    },
+    "windup": {
+     "value": 0.9,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Trademark",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "cypher:Ability1",
+   "agent": "cypher",
+   "name": "Cyber Cage",
+   "fields": {
+    "radius": {
+     "value": 3.72,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Cyber_Cage",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "duration": {
+     "value": 7.25,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Cyber_Cage",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "charges": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Cyber_Cage",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "skye:Grenade",
+   "agent": "skye",
+   "name": "Regrowth",
+   "fields": {
+    "healPool": {
+     "value": 100,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Regrowth",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "healRate": {
+     "value": 20,
+     "unit": "HP/s",
+     "source": "https://valorant.fandom.com/wiki/Regrowth",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null,
+     "note": "20 ticks/s × 1 HP"
+    },
+    "radius": {
+     "value": 18,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Regrowth",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "reyna:Ability1",
+   "agent": "reyna",
+   "name": "Devour",
+   "fields": {
+    "heal": {
+     "value": 50,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Devour",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "duration": {
+     "value": 3,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Devour",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "vyse:Ability2",
+   "agent": "vyse",
+   "name": "Arc Rose",
+   "fields": {
+    "windup": {
+     "value": 0.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Arc_Rose",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "flashDuration": {
+     "value": 2,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Arc_Rose",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "11.08"
+    },
+    "detectionRadius": {
+     "value": 10,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Arc_Rose",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "reyna:Grenade",
+   "agent": "reyna",
+   "name": "Leer",
+   "fields": {
+    "arrivalWindup": {
+     "value": 0.4,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Leer",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.07"
+    },
+    "nearsightDuration": {
+     "value": 1.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Leer",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "killjoy:Ultimate",
+   "agent": "killjoy",
+   "name": "Lockdown",
+   "fields": {
+    "radius": {
+     "value": 32.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Lockdown",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "windup": {
+     "value": 13,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Lockdown",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "11.00"
+    },
+    "detainDuration": {
+     "value": 8,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Lockdown",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "sage:Ultimate",
+   "agent": "sage",
+   "name": "Resurrection",
+   "fields": {
+    "windup": {
+     "value": 2,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Resurrection",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "maxCastDistance": {
+     "value": 12,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Resurrection",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "11.04"
+    },
+    "reviveDuration": {
+     "value": 1.3,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Resurrection",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
+  },
+  {
+   "abilityId": "omen:Ultimate",
+   "agent": "omen",
+   "name": "From the Shadows",
+   "fields": {
+    "teleportWindup": {
+     "value": 1.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/From_the_Shadows",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    },
+    "teleportArrival": {
+     "value": 2.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/From_the_Shadows",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null
+    }
+   }
   }
  ],
  "sources": [
@@ -3498,6 +4503,180 @@
    "title": "VALORANT Patch Notes 13.11",
    "licence": "Riot official, facts only",
    "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Tailwind",
+   "title": "VALORANT Wiki: Tailwind",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Updraft",
+   "title": "VALORANT Wiki: Updraft",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Blast_Pack",
+   "title": "VALORANT Wiki: Blast Pack",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/High_Gear",
+   "title": "VALORANT Wiki: High Gear",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Fast_Lane",
+   "title": "VALORANT Wiki: Fast Lane",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Relay_Bolt",
+   "title": "VALORANT Wiki: Relay Bolt",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Gatecrash",
+   "title": "VALORANT Wiki: Gatecrash",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Fakeout",
+   "title": "VALORANT Wiki: FAKEOUT",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Blindside",
+   "title": "VALORANT Wiki: BLINDSIDE",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Shrouded_Step",
+   "title": "VALORANT Wiki: Shrouded Step",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Paranoia",
+   "title": "VALORANT Wiki: Paranoia",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Barrier_Orb",
+   "title": "VALORANT Wiki: Barrier Orb",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Slow_Orb",
+   "title": "VALORANT Wiki: Slow Orb",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Healing_Orb",
+   "title": "VALORANT Wiki: Healing Orb",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Curveball",
+   "title": "VALORANT Wiki: Curveball",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Blaze",
+   "title": "VALORANT Wiki: Blaze",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Barrier_Mesh",
+   "title": "VALORANT Wiki: Barrier Mesh",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Sonic_Sensor",
+   "title": "VALORANT Wiki: Sonic Sensor",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/GravNet",
+   "title": "VALORANT Wiki: GravNet",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Rendezvous",
+   "title": "VALORANT Wiki: Rendezvous",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Trademark",
+   "title": "VALORANT Wiki: Trademark",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Cyber_Cage",
+   "title": "VALORANT Wiki: Cyber Cage",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Regrowth",
+   "title": "VALORANT Wiki: Regrowth",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Devour",
+   "title": "VALORANT Wiki: Devour",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Arc_Rose",
+   "title": "VALORANT Wiki: Arc Rose",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Leer",
+   "title": "VALORANT Wiki: Leer",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Lockdown",
+   "title": "VALORANT Wiki: Lockdown",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Resurrection",
+   "title": "VALORANT Wiki: Resurrection",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/From_the_Shadows",
+   "title": "VALORANT Wiki: From the Shadows",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-07"
   }
  ]
 }
