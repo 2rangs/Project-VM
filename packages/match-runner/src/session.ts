@@ -23,6 +23,8 @@ export interface MatchSessionState {
   /** Attacking team for the next round. */
   readonly attacker: TeamSlot;
   readonly economy: Readonly<Record<TeamSlot, TeamEconomy>>;
+  /** The five agents each team fields this map, roster-seat order (seat i = engine slot i+1). */
+  readonly comps: Readonly<Record<TeamSlot, readonly string[]>>;
   readonly timeoutsRemaining: Readonly<Record<TeamSlot, number>>;
   /** Teams that have an active (unplayed) timeout this between-rounds window — orders are settable. */
   readonly timeoutActive: Readonly<Record<TeamSlot, boolean>>;
@@ -77,6 +79,7 @@ export function createMatchSession(config: MatchConfig, options: MatchSessionOpt
     score: engine.snapshotScore(),
     attacker: engine.nextAttacker,
     economy: engine.snapshotEconomy(),
+    comps: { A: engine.comps.A.agents, B: engine.comps.B.agents },
     timeoutsRemaining: { ...timeoutsRemaining },
     timeoutActive: { ...timeoutActive },
     finished: engine.isFinished(),

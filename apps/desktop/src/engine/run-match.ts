@@ -9,7 +9,7 @@ import { geometryForMap } from '../shared/maps.ts';
 export interface RunMatchCfg {
   teamA?: { id: string; name: string }; teamB?: { id: string; name: string }; map?: string; seed?: number; recordPerception?: boolean;
   /** Pre-match options chosen in the Match Day setup (see src/shared/ipc.ts MatchOptions). */
-  options?: { opponentMemory?: boolean; minThrowRates?: { teams?: Record<string, number>; players?: Record<string, number> }; enableAbilities?: boolean; drawnWeapon?: boolean };
+  options?: { opponentMemory?: boolean; minThrowRates?: { teams?: Record<string, number>; players?: Record<string, number> }; enableAbilities?: boolean; compSelection?: boolean; comps?: { A?: string[]; B?: string[] }; drawnWeapon?: boolean };
 }
 export interface RoundProgress { round: number; score: { A: number; B: number } }
 
@@ -36,6 +36,8 @@ export function runMatchCompact(cfg: RunMatchCfg, onRound?: (p: RoundProgress) =
     // with abilities on, also record where each one landed (output only) so the cams and the tactical
     // map draw the smoke / wall / molly where it sits rather than on the caster
     ...(cfg.options?.enableAbilities ? { enableAbilities: true, abilityLanding: true } : {}),
+    ...(cfg.options?.compSelection ? { compSelection: true } : {}),
+    ...(cfg.options?.comps ? { comps: cfg.options.comps } : {}),
     ...(cfg.options?.drawnWeapon ? { drawnWeapon: true } : {}),
   }, {
     // one progress report per round; the caller turns it into the loading screen's counter
@@ -51,6 +53,8 @@ export function runMatchCompact(cfg: RunMatchCfg, onRound?: (p: RoundProgress) =
     winner: res.winner,
     score: res.score,
     wentToOvertime: res.wentToOvertime,
+    // the five agents each team fielded, lineup order (seat i = engine slot i+1)
+    comps: { A: res.comps.A.agents, B: res.comps.B.agents },
     options: cfg.options ?? {},
     rounds: res.rounds.map((r) => ({
       roundNumber: r.roundNumber,

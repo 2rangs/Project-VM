@@ -114,6 +114,11 @@ export interface MatchOptions {
   /** Simulate agent abilities (engine flag, default off; off = byte-identical default match). When on,
    *  the round replay carries abilityUse events so the match screen can draw per-agent utility. */
   enableAbilities?: boolean;
+  /** Each team picks its per-map agent comp from its players' pools and the map meta (engine flag
+   *  compSelection, default off = the fixed comp). */
+  compSelection?: boolean;
+  /** The manager's comp per team (five agent slugs, lineup order); wins over compSelection. */
+  comps?: { A?: string[]; B?: string[] };
   /** Drawn weapon (engine flag, default off; off = byte-identical default match): a runner holds the
    *  knife while no enemy can reach it in time and runs faster for it; a gun up is slower by its class;
    *  contact mid-draw owes the rest of the equip time. */
