@@ -162,7 +162,7 @@ describe("eco: spend what next round does not need (sidearms)", () => {
     decideTeamBuy({ roundNumber: 6, score: [2, 3], own: eco(five(credits), [], losses), opp: RICH, ownPlayers: CTX, oppPlayers: CTX, pistol: false, side, options: { ecoSidearms } });
 
   it("keeps the team's next rifle + heavy buy and spends the rest on sidearms and light shields, star first", () => {
-    // 3000 each after two losses: reserve 4000 − 2900 = 1100 each; loadout capped under 5000.
+    // 3000 each after two losses: reserve 3900 − 2900 = 1000 each; loadout capped under 5000.
     const b = ecoBuy(3_000, 2, "attack");
     expect(b.tier).toBe("eco");
     expect(b.plan).toBe("sidearms");
@@ -188,10 +188,18 @@ describe("eco: spend what next round does not need (sidearms)", () => {
   });
 
   it("a team below its reserve spends nothing", () => {
-    // 1500 each after one loss: reserve 4000 − 2400 = 1600 each > 1500 = all of it.
-    const b = ecoBuy(1_500, 1, "attack");
+    // 1400 each after one loss: reserve 3900 − 2400 = 1500 each > 1400 = all of it.
+    const b = ecoBuy(1_400, 1, "attack");
     expect(b.tier).toBe("eco");
     expect(b.cost).toBe(0);
+  });
+
+  it("the post-pistol eco (1900 each) still buys light shields: the reserve is rifle + heavy (3900)", () => {
+    // 3900 − 2400 = 1500 kept for round 3; 400 over it buys each player a light shield.
+    const b = ecoBuy(1_900, 1, "attack");
+    expect(b.tier).toBe("eco");
+    expect(b.players.filter((p) => p.armor === 25).length).toBeGreaterThanOrEqual(4);
+    expect(b.players.every((p) => p.creditsAfter >= 1_500)).toBe(true);
   });
 });
 

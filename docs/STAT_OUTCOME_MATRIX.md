@@ -511,6 +511,7 @@ aggroPush는 + 0.12·2·(상대 느린 공격률 − 0.5) (느린 공격에 전�
 | `movingStopScale` | 1 | 이동 사격자가 멈추는 데 걸리는 시간의 배율 (§2.7). `Infinity` = 끝까지 이동 사격 |
 | `heroMinWinChance` | 0.08 | 영웅 플레이 최소 승산 |
 | `saveMinWeaponValue` | 1900 | 공격이 라운드를 포기하고 지킬 최소 무기 가격(크레딧) |
+| `guardCrosshairPost` | 0.55 | 설치 후 정지한 공격(가드)이 내는 피커스 어드밴티지 비율 F_post (§9.3). 1 = 끔 |
 | `minThrowRates.teams[팀ID]` | 0 | 팀 최소 쓰로잉률(/초) |
 | `minThrowRates.players[선수ID]` | 0 | 선수 최소 쓰로잉률(/초) |
 
@@ -821,3 +822,71 @@ complementary: it reads agent-pool membership, this term reads the agentMastery 
 | `SimConfig.peekerAdvantageMs` comment | "210 is a calibrated aggregate" | 180 (the default) — still a proxy |
 | `MatchTuning.damageCarryover` comment | "Default 0" | "Default 0.4" |
 | spray / recoil | none | weaponControl term (flagged) |
+
+## 9. 재보정 (2026-12-07, `claude/pv7-recalibrate`) — 기준선이 걸리던 세 지표의 원인
+
+인수인계·게이트 전체: `docs/handoff/recalibrate.md`.
+
+### 9.1 판정 정의 — `economy_matchup`은 팀 관점
+
+VCT 기준값(data-collector `priors.economy_matchup`)은 라운드마다 두 팀이 한 줄씩 들어가는 **팀 관점**(진영 무관)이다.
+하네스는 공격 관점만 셌다(공격 티어 vs 수비 티어 → 공격 승). 이제 대각선이 아닌 칸은 두 팀의 줄을 모두 센다.
+대각선은 팀 관점이면 항상 0.5라 공격 관점 그대로 둔다. 공격 관점 값은 `economy_matchup_attacker`(보고 전용)로 남는다.
+
+vct.duckdb(국제, Ascent) 진영별 실제 값 — 시뮬 공격 관점과 비교할 참고치:
+
+| 공격 티어 / 수비 티어 | 공격 승 (실제) | 95% CI |
+|---|---|---|
+| semi / eco | 0.933 (n 134) | [0.877, 0.964] |
+| eco / semi | 0.078 (n 129) | [0.043, 0.137] |
+| eco / full | 0.000 (n 10) | [0.000, 0.278] |
+| full / eco | 0.933 (n 15) | [0.702, 0.988] |
+| full / full | 0.521 (n 1065) | [0.491, 0.551] |
+
+### 9.2 에코의 남길 돈 — 3,900 규칙 (match-runner `economy.ts nextBuyReserve`)
+
+```
+남길 돈(선수별) = max(0, 가격(라이플) + 가격(중방패) − 들고 있는 라이플 가격 − 다음 패배 보너스)
+              = 3,900 − 2,400 = 1,500   (한 번 진 뒤)
+에코 지출(선수별) ≤ 크레딧 − 남길 돈,  팀 로드아웃 < 5,000
+```
+
+전에는 2,900 + 1,000 대신 VCT 풀바이 선(20,000 ÷ 5 = 4,000)을 남겼다. 피스톨에 800을 다 쓰고 1,900을 받은 선수는
+300만 쓸 수 있어 경방패(400)도 못 샀다.
+
+| 피스톨 진 팀의 2라운드 | 로드아웃 중앙값 | 은행 중앙값 | 에코 수비 승 |
+|---|---|---|---|
+| VCT Ascent | 2,500 | 8,400 | 0.069 |
+| 시뮬 4,000 (전) | 1,150 | 8,950 | 0.000 (n 125) |
+| 시뮬 3,900 (지금) | 2,350 | — | 0.008 (n 119) |
+
+### 9.3 홀더의 크로스헤어 — 아는 선 위의 피커스 어드밴티지 (round-simulator, 시선 모델 OFF 경로)
+
+시선 모델(gaze)은 정지한 홀더의 조준이 피커의 선 위에 있으면 피커스 어드밴티지(180 ms)를 대부분 지운다(바닥값
+설치 전 0.8, 설치 후 0.55). 기본 경로(gaze OFF)는 이 항이 없어 **아는 선을 지키는 홀더도 180 ms 전부**를 냈다.
+그 결과 설치 후 교전의 66%에서 리테이커가 먼저 보고(가드는 스파이크 쪽 진입로 하나를 본다), 리테이크가 실제보다
+강했다(설치 후 공격 승 0.693 vs 실제 0.738, 해체 0.196 vs 0.160).
+
+```
+낸다 = peekerAdvantageMs · share,   share = clamp(F_post − κ·(crosshairPlacement − 0.6), 0.2, 1),   κ = 1
+F_post = guardCrosshairPost — 설치 후, 정지한 공격(가드): 모든 리테이크는 스파이크로 온다
+F ≥ 1 = 끔 (설치 전, 수비 쪽 홀더는 이 항 없음 — 180 ms 그대로)
+```
+
+| crosshairPlacement | 설치 후 가드가 내는 지연 (F_post 0.55) |
+|---|---|
+| 0.8 | 63 ms |
+| 0.6 (리그 평균) | 99 ms |
+| 0.4 | 135 ms |
+
+시도하고 버린 것 ① 설치 전 수비 홀더에도 같은 항(F_pre 0.8, 시선 모델의 설치 전 바닥값): 오프닝 듀얼 0.447 → 0.392,
+공격 승 0.516 → 0.445로 무너졌다. 180 ms는 설치 전 오프닝 듀얼에 맞춘 집계값이라 설치 전에는 건드리지 않는다.
+② 가드가 진입로를 나눠 보게(`guardEntryFor`, 시선 모델의 규칙) — 해체 0.195 → 0.215, 설치 후 공격 승
+0.697 → 0.667로 **악화**(리테이크가 가장 많이 오는 수비 스폰 쪽 진입로의 양각이 풀린다). 코드에서 뺐다.
+
+### 9.4 기본 ON이 된 것 (2026-12-07)
+
+`drawnWeapon` · `iglUtility` · `playerHumanity` 기본 ON, `tuning.guardCrosshairPost` 기본 0.55
+(`GUARD_CROSSHAIR_POST`, match-runner). 각각 `false` / 1로 끈다. 게이트: 160경기 × 시드 1–160 · 161–320 모두 15/15
+(표: `docs/handoff/recalibrate.md` §3). compTactics · attrHooks · PV_ENGINE_ESTIMATES · compSelection은 이 위에서 제거율이 상한(0.754)을
+넘어 옵트인으로 남는다.

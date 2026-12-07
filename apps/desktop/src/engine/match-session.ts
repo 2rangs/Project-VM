@@ -72,11 +72,11 @@ export function createMatchSessionHost(cfg: MatchSessionCfg): CommandHost {
       ...(cfg.options?.enableAbilities ? { enableAbilities: true } : {}),
       ...(cfg.options?.compSelection ? { compSelection: true } : {}),
       ...(cfg.options?.comps ? { comps: cfg.options.comps } : {}),
-      ...(cfg.options?.drawnWeapon ? { drawnWeapon: true } : {}),
-      // engine flags, default off (developer toggles in Match Day): utility, its mechanics, the IGL's utility call
+      ...(cfg.options?.drawnWeapon === false ? { drawnWeapon: false } : {}),
+      // engine flags (developer toggles in Match Day): utility and its mechanics default off; the IGL's utility call and the drawn weapon default ON (false turns them off)
       ...(cfg.options?.enableAbilities ? { enableAbilities: true, abilityLanding: true } : {}),
       ...(cfg.options?.enableAbilities && cfg.options?.abilityMechanics ? { abilityMechanics: true } : {}),
-      ...(cfg.options?.iglUtility ? { iglUtility: true } : {}),
+      ...(cfg.options?.iglUtility === false ? { iglUtility: false } : {}),
     },
     {
       aiTeams: cfg.aiTeams ?? ['B'],

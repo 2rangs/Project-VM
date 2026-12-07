@@ -41,9 +41,9 @@ export function runMatchCompact(cfg: RunMatchCfg, onRound?: (p: RoundProgress) =
     ...(cfg.options?.enableAbilities ? { enableAbilities: true, abilityLanding: true } : {}),
     ...(cfg.options?.compSelection ? { compSelection: true } : {}),
     ...(cfg.options?.comps ? { comps: cfg.options.comps } : {}),
-    ...(cfg.options?.drawnWeapon ? { drawnWeapon: true } : {}),
+    ...(cfg.options?.drawnWeapon === false ? { drawnWeapon: false } : {}),
     ...(cfg.options?.enableAbilities && cfg.options?.abilityMechanics ? { abilityMechanics: true } : {}),
-    ...(cfg.options?.iglUtility ? { iglUtility: true } : {}),
+    ...(cfg.options?.iglUtility === false ? { iglUtility: false } : {}),
   }, {
     // one progress report per round; the caller turns it into the loading screen's counter
     onRound: (r, score) => { onRound?.({ round: r.roundNumber, score: { A: score.A, B: score.B } }); },

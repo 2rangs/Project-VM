@@ -63,6 +63,22 @@ export function clutchReactionMs(clutch: number): number {
   return (TRAIT_BASELINE - clutch) * CLUTCH_REACTION_MS_PER_POINT;
 }
 
+/** κ: share of the peeker's advantage one point of crosshairPlacement above 0.6 removes (holderPeekShare). */
+export const HOLDER_CROSSHAIR_PER_POINT = 1;
+
+/**
+ * Holder crosshair placement on a KNOWN line (gaze model off) — the share of the peeker's advantage a
+ * stationary holder pays to an enemy peeking the line it is set on:
+ *   share = clamp(F − κ·(crosshairPlacement − 0.6), 0.2, 1)
+ * F is the situation's share for a league-average holder — the post-plant attack guard (every retake must
+ * come to the spike; the gaze model's dead-on post-plant floor 0.55). F ≥ 1 is "off": the full advantage
+ * whatever the rating.
+ */
+export function holderPeekShare(F: number, crosshairPlacement: number): number {
+  if (F >= 1) return 1;
+  return Math.max(0.2, Math.min(1, F - HOLDER_CROSSHAIR_PER_POINT * (crosshairPlacement - TRAIT_BASELINE)));
+}
+
 /** Half the width of a player's body: how far the shoulder leads the eye around a corner (world units ≈ cm). */
 export const BODY_HALF_WIDTH = 35;
 

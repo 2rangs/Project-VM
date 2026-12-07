@@ -748,6 +748,13 @@ export interface SimConfig {
    */
   readonly peekerAdvantageMs: number;
   /**
+   * Post-plant guard crosshair (gaze OFF): the share F_post of the peeker's advantage a stationary
+   * attacker pays to a moving enemy while the spike is down — it holds a known line (every retake
+   * comes to the spike). Paid = peekerAdvantageMs · clamp(F_post − (crosshairPlacement − 0.6), 0.2, 1).
+   * 1 = off (the full advantage). With gaze ON the gaze model's own post-plant floor applies instead.
+   */
+  readonly guardCrosshairPost?: number;
+  /**
    * Crossfire (양각) — Hick–Hyman law slope b (ms per bit): a player exposed to n extra enemy guns
    * (enemies with line of sight onto its zone, beyond the one it is duelling) reacts
    * b · log2(n + 1) later and loses any pre-aim edge. This is what makes numbers count.

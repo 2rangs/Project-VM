@@ -157,6 +157,28 @@ def attacker_opening_duel(rounds) -> tuple[int, int]:
 
 
 def economy_matchup(rounds) -> dict[tuple[str, str], tuple[int, int]]:
+    """(ownTier, oppTier) -> (own wins, n) in the prior's own definition, for rounds carrying buyTiers.
+
+    The VCT prior (data-collector priors.economy_matchup) is PER-TEAM: every round gives two rows,
+    one per team, whichever side it plays. Off-diagonal cells are therefore judged the same way —
+    both the attacking and the defending team's view (recalibrate 2026-12-07; before, the sim
+    counted only the attacker's view, so `semi vs eco` was "semi attacking an eco defence" judged
+    against a target that mixes both sides). On the diagonal the per-team rate is 0.5 by
+    construction, so those cells keep the attacker's view (no side bias between equal buys)."""
+    acc: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
+    for (att, dfn), (w, n) in economy_matchup_by_side(rounds).items():
+        if att == dfn:
+            acc[(att, dfn)][0] += w
+            acc[(att, dfn)][1] += n
+            continue
+        acc[(att, dfn)][0] += w          # attacker's row: own = attacker tier
+        acc[(att, dfn)][1] += n
+        acc[(dfn, att)][0] += n - w      # defender's row: own = defender tier
+        acc[(dfn, att)][1] += n
+    return {k: (v[0], v[1]) for k, v in acc.items()}
+
+
+def economy_matchup_by_side(rounds) -> dict[tuple[str, str], tuple[int, int]]:
     """(attackerTier, defenderTier) -> (attacker wins, n), only for rounds carrying buyTiers."""
     acc: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
     for r in rounds:
@@ -789,6 +811,12 @@ def evaluate_sim_run(sim_run: dict, priors_dir: str, *, scope: str = "ascent",
         tgt = _find(priors.get(em_key), ownBuy=own, oppBuy=opp)
         results.append(_judge("economy_matchup", em_key.split(".")[-1],
                               {"ownBuy": own, "oppBuy": opp}, sw, tgt, tol["economy_matchup"]))
+    # report-only: the attacker's view of each off-diagonal cell (the pre-2026-12-07 judged number),
+    # so a side asymmetry — e.g. an eco DEFENCE that never steals — stays visible.
+    for (att, dfn), sw in sorted(economy_matchup_by_side(rounds).items()):
+        if att != dfn:
+            results.append(_judge("economy_matchup_attacker", "sim_only",
+                                  {"attackBuy": att, "defenseBuy": dfn}, sw, None, 0.0))
 
     # 5. report-only metrics (no real baseline)
     for key, sw in sorted(man_advantage(rounds).items()):

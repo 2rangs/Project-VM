@@ -119,13 +119,13 @@ export interface MatchOptions {
   compSelection?: boolean;
   /** The manager's comp per team (five agent slugs, lineup order); wins over compSelection. */
   comps?: { A?: string[]; B?: string[] };
-  /** Drawn weapon (engine flag, default off; off = byte-identical default match): a runner holds the
+  /** Drawn weapon (engine flag, default ON; false turns it off): a runner holds the
    *  knife while no enemy can reach it in time and runs faster for it; a gun up is slower by its class;
    *  contact mid-draw owes the rest of the equip time. */
   drawnWeapon?: boolean;
   /** Ability mechanics (engine flag, default off; needs enableAbilities): lineups, info-device reveals. */
   abilityMechanics?: boolean;
-  /** IGL utility call (engine flag, default off): the opening call weighs every alternative; the round
+  /** IGL utility call (engine flag, default ON; false turns it off): the opening call weighs every alternative; the round
    *  review then shows the call and its alternatives (RoundDecisions.plans[slot].choice). */
   iglUtility?: boolean;
 }

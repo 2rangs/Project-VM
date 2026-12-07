@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { angleAdvantageDelays, clutchReactionMs, crossfirePenaltyMs, infoWeight } from "../src/situational.js";
+import { angleAdvantageDelays, clutchReactionMs, crossfirePenaltyMs, holderPeekShare, infoWeight } from "../src/situational.js";
 
 describe("crossfire — Hick–Hyman law", () => {
   it("no extra gun, no penalty; one extra gun costs exactly one bit", () => {
@@ -63,5 +63,22 @@ describe("angle advantage — corner geometry, no tuned coefficient", () => {
   });
   it("a slower peek (walking) gives the holder more time", () => {
     expect(angleAdvantageDelays(300, 1500, 340).peekerMs).toBeGreaterThan(angleAdvantageDelays(300, 1500, 675).peekerMs);
+  });
+});
+
+describe("holder crosshair on a known line — share of the peeker's advantage paid", () => {
+  it("F ≥ 1 is off: the full advantage whatever the rating", () => {
+    expect(holderPeekShare(1, 0.95)).toBe(1);
+    expect(holderPeekShare(1, 0.1)).toBe(1);
+  });
+  it("a league-average holder pays F; crosshair placement moves it one-for-one, clamped to [0.2, 1]", () => {
+    expect(holderPeekShare(0.55, 0.6)).toBeCloseTo(0.55);
+    expect(holderPeekShare(0.55, 0.8)).toBeCloseTo(0.35);
+    expect(holderPeekShare(0.55, 0.4)).toBeCloseTo(0.75);
+    expect(holderPeekShare(0.8, 0.3)).toBe(1);
+    expect(holderPeekShare(0.3, 1)).toBe(0.2);
+  });
+  it("a better crosshair always pays less (monotone in the rating)", () => {
+    for (let cp = 0.1; cp < 0.95; cp += 0.1) expect(holderPeekShare(0.55, cp + 0.1)).toBeLessThanOrEqual(holderPeekShare(0.55, cp));
   });
 });

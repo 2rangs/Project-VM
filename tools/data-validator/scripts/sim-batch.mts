@@ -39,8 +39,9 @@
 //   --map-aware-retake post-plant guard pre-aim scales with the site's retake geometry
 //                      (MatchConfig.mapAwareRetake, off by default; needs --gaze --plant-tactics)
 //   --drawn-weapon     knife / gun in hand decides run speed; contact mid-draw owes equip time
-//                      (MatchConfig.drawnWeapon, off by default). With a JSON value it overrides
-//                      parameters: --drawn-weapon '{"marginMs":1200}'
+//                      (MatchConfig.drawnWeapon, ON by default since the recalibration — the bare flag
+//                      is a no-op). With a JSON value it overrides parameters: --drawn-weapon '{"marginMs":1200}'
+//   --no-drawn-weapon  one run speed for all (drawnWeapon=false, the pre-recalibration path)
 //   --style            per-player movement style on, every part (now the default; flag is a no-op)
 //   --no-style         every player moves the executor's one way (no per-player movement style)
 //   --style-off LIST   switch parts of the movement style off: lanes,spacing,routes,checks,lurk
@@ -48,7 +49,9 @@
 //   --no-weapon-modes  the six v1.2 guns duel as before (no run-and-gun, no alt-fire)
 //   --abilities        agent abilities on (default off — as the desktop game plays today)
 //   --ability-mechanics  ability mechanics on (MatchConfig.abilityMechanics; needs --abilities)
-//   --humanity         player humanity on (MatchConfig.playerHumanity; default off): per-player,
+//   --no-humanity      player humanity off (playerHumanity=false, the pre-recalibration path)
+//   --humanity         player humanity (MatchConfig.playerHumanity; ON by default since the
+//                      recalibration — the bare flag is a no-op): per-player,
 //                      per-agent tendencies — agent mastery degrades cast quality, shot reliance
 //                      drives dry peeks, low composure adds pressure noise (docs/handoff/player-humanity.md)
 //   --information      information layer on (MatchConfig.informationLayer; default off)
@@ -58,7 +61,9 @@
 //   --utility-intel    IGL utility-intel hypothesis on (MatchConfig.utilityIntel; default off):
 //                      reads skill sounds/footsteps/sight into an explicit per-site headcount
 //                      hypothesis and steers the pre-plant attack call toward the thin site
-//   --igl-utility      IGL utility-based opening call on (MatchConfig.iglUtility; default off):
+//   --no-igl-utility   the legacy weighted opening call (iglUtility=false, the pre-recalibration path)
+//   --igl-utility      IGL utility-based opening call (MatchConfig.iglUtility; ON by default since the
+//                      recalibration — the bare flag is a no-op):
 //                      softmax over playbook prior + belief expected win + mastery − risk, eco/force
 //                      choose pick play vs stack-rush, opponent style learned from what players saw
 //   --saver-hunt       force attack post-plant saver hunt ON (MatchConfig.saverHunt): 1-2 guns
@@ -266,7 +271,7 @@ async function main(): Promise<void> {
   const comparePath = args["compare"] !== undefined ? resolvePath(String(args["compare"])) : undefined;
   const doValidate = args["no-validate"] !== true;
   const enableAbilities = args["abilities"] === true; // --abilities: run with agent abilities on (PV-3)
-  const playerHumanity = args["humanity"] === true; // --humanity: per-player human tendencies on
+  const playerHumanity = args["no-humanity"] !== true; // default on; --no-humanity turns it off
   const mirror = args["mirror"] === true;
   // --belief-beta B --belief-tau T: the teams' round-win belief curve (economy option; default sim fit).
   // --economy '{"ecoSidearms":true}': any other economy options (JSON), merged under the belief flags.
@@ -310,11 +315,11 @@ async function main(): Promise<void> {
   const compB = parseComp("comp-b");
   const comps = compA || compB ? { ...(compA ? { A: compA } : {}), ...(compB ? { B: compB } : {}) } : undefined;
 
-  console.error(`sim:batch: simulating ${matches} match(es) on ${map}${ownGeometry ? " (its own geometry)" : map.toLowerCase() === "ascent" ? "" : " (on Ascent's geometry)"}, seeds ${seedStart}..${seedStart + matches - 1}, ${rosters}${enableAbilities ? ", abilities on" : ""}${playerHumanity ? ", humanity on" : ""}${args["ability-mechanics"] === true ? ", ability mechanics" : ""}`);
+  console.error(`sim:batch: simulating ${matches} match(es) on ${map}${ownGeometry ? " (its own geometry)" : map.toLowerCase() === "ascent" ? "" : " (on Ascent's geometry)"}, seeds ${seedStart}..${seedStart + matches - 1}, ${rosters}${enableAbilities ? ", abilities on" : ""}${playerHumanity ? "" : ", humanity off"}${args["ability-mechanics"] === true ? ", ability mechanics" : ""}`);
   const t0 = Date.now();
   const configFor = (i: number): MatchConfig => {
     const [teamA, teamB] = pairFor(i);
-    return { teamA, teamB, map, seed: seedStart + i, collectStats: true, boxScore: true, ...(args["gaze"] === true ? { gaze: true } : {}), ...(args["mid-control"] === true ? { midControl: true } : {}), ...(args["plant-tactics"] === true ? { plantTactics: true } : {}), ...(args["map-aware-retake"] === true ? { mapAwareRetake: true } : {}), ...(args["drawn-weapon"] === true ? { drawnWeapon: true } : typeof args["drawn-weapon"] === "string" ? { drawnWeapon: JSON.parse(args["drawn-weapon"] as string) } : {}), ...(args["sound"] === true ? { soundDetail: true } : {}), ...(args["no-buy-phase"] === true ? { buyPhase: false } : {}), ...(args["style"] === true ? { movementStyle: true } : args["no-style"] === true ? { movementStyle: false } : args["style-off"] ? { movementStyle: Object.fromEntries(String(args["style-off"]).split(",").map((k) => [k.trim(), false])) } : {}), ...(tuning ? { tuning } : {}), ...(maxRounds ? { maxRounds } : {}), ...(enableAbilities ? { enableAbilities: true } : {}), ...(playerHumanity ? { playerHumanity: true } : {}), ...(args["ult-orbs"] === true ? { ultOrbs: true } : {}), ...(ownGeometry ? { geometry: "own" as const } : {}), ...(economy ? { economy } : {}), ...(args["no-weapon-modes"] === true ? { weaponModes: false } : args["weapon-modes"] === true ? { weaponModes: true } : {}), ...(args["information"] === true ? { informationLayer: true } : {}), ...(args["eco-stack"] === true ? { ecoDefenseStack: true } : {}), ...(args["no-wall-sight"] === true ? { wallSight: false } : args["wall-sight"] === true ? { wallSight: true } : {}), ...(args["attack-preaim"] === true ? { attackPreaim: true } : {}), ...(args["entry-trade"] === true ? { entryTrade: true } : {}), ...(args["saver-hunt"] === true ? { saverHunt: true } : args["no-saver-hunt"] === true ? { saverHunt: false } : {}), ...(args["forward-holds"] === true ? { forwardHolds: true } : {}), ...(args["utility-intel"] === true ? { utilityIntel: true } : {}), ...(args["comp-tactics"] === true ? { compTactics: true } : {}), ...(args["ability-mechanics"] === true ? { abilityMechanics: true } : {}), ...(comps ? { comps } : {}), ...(args["igl-utility"] === true ? { iglUtility: true } : {}), ...(typeof args["sight-table"] === "string" ? { sightTable: args["sight-table"] as "art" | "pawn" } : {}), ...(args["comp-select"] === true ? { compSelection: true } : {}) };
+    return { teamA, teamB, map, seed: seedStart + i, collectStats: true, boxScore: true, ...(args["gaze"] === true ? { gaze: true } : {}), ...(args["mid-control"] === true ? { midControl: true } : {}), ...(args["plant-tactics"] === true ? { plantTactics: true } : {}), ...(args["map-aware-retake"] === true ? { mapAwareRetake: true } : {}), ...(args["no-drawn-weapon"] === true ? { drawnWeapon: false } : args["drawn-weapon"] === true ? { drawnWeapon: true } : typeof args["drawn-weapon"] === "string" ? { drawnWeapon: JSON.parse(args["drawn-weapon"] as string) } : {}), ...(args["sound"] === true ? { soundDetail: true } : {}), ...(args["no-buy-phase"] === true ? { buyPhase: false } : {}), ...(args["style"] === true ? { movementStyle: true } : args["no-style"] === true ? { movementStyle: false } : args["style-off"] ? { movementStyle: Object.fromEntries(String(args["style-off"]).split(",").map((k) => [k.trim(), false])) } : {}), ...(tuning ? { tuning } : {}), ...(maxRounds ? { maxRounds } : {}), ...(enableAbilities ? { enableAbilities: true } : {}), ...(playerHumanity ? {} : { playerHumanity: false }), ...(args["ult-orbs"] === true ? { ultOrbs: true } : {}), ...(ownGeometry ? { geometry: "own" as const } : {}), ...(economy ? { economy } : {}), ...(args["no-weapon-modes"] === true ? { weaponModes: false } : args["weapon-modes"] === true ? { weaponModes: true } : {}), ...(args["information"] === true ? { informationLayer: true } : {}), ...(args["eco-stack"] === true ? { ecoDefenseStack: true } : {}), ...(args["no-wall-sight"] === true ? { wallSight: false } : args["wall-sight"] === true ? { wallSight: true } : {}), ...(args["attack-preaim"] === true ? { attackPreaim: true } : {}), ...(args["entry-trade"] === true ? { entryTrade: true } : {}), ...(args["saver-hunt"] === true ? { saverHunt: true } : args["no-saver-hunt"] === true ? { saverHunt: false } : {}), ...(args["forward-holds"] === true ? { forwardHolds: true } : {}), ...(args["utility-intel"] === true ? { utilityIntel: true } : {}), ...(args["comp-tactics"] === true ? { compTactics: true } : {}), ...(args["ability-mechanics"] === true ? { abilityMechanics: true } : {}), ...(comps ? { comps } : {}), ...(args["no-igl-utility"] === true ? { iglUtility: false } : args["igl-utility"] === true ? { iglUtility: true } : {}), ...(typeof args["sight-table"] === "string" ? { sightTable: args["sight-table"] as "art" | "pawn" } : {}), ...(args["comp-select"] === true ? { compSelection: true } : {}) };
   };
   const workersArg = args["workers"] !== undefined ? Number(args["workers"]) : Math.min(2, Math.max(1, Math.floor(availableParallelism() / 2)));
   if (!Number.isInteger(workersArg) || workersArg < 1) { console.error("sim:batch: --workers must be an integer >= 1"); process.exit(2); }
@@ -390,7 +395,7 @@ async function main(): Promise<void> {
   const bundle = {
     meta: {
       synthetic: true,
-      label: `sim-batch ${matches} matches (seeds ${seedStart}..${seedStart + matches - 1}, ${map}, ${rosters}${enableAbilities ? ", abilities on" : ""}${playerHumanity ? ", humanity on" : ""}${args["ability-mechanics"] === true ? ", ability mechanics" : ""}${tuning ? `, tuning ${JSON.stringify(tuning)}` : ""}${args["gaze"] === true ? ", gaze model" : ""}${args["sound"] === true ? ", sound detail" : ""}${args["no-buy-phase"] === true ? ", no buy phase" : ""}${args["style"] === true ? ", movement style" : ""}${args["no-style"] === true ? ", no movement style" : ""}${args["style-off"] ? `, style off: ${args["style-off"]}` : ""})`,
+      label: `sim-batch ${matches} matches (seeds ${seedStart}..${seedStart + matches - 1}, ${map}, ${rosters}${enableAbilities ? ", abilities on" : ""}${playerHumanity ? "" : ", humanity off"}${args["ability-mechanics"] === true ? ", ability mechanics" : ""}${tuning ? `, tuning ${JSON.stringify(tuning)}` : ""}${args["gaze"] === true ? ", gaze model" : ""}${args["sound"] === true ? ", sound detail" : ""}${args["no-buy-phase"] === true ? ", no buy phase" : ""}${args["style"] === true ? ", movement style" : ""}${args["no-style"] === true ? ", no movement style" : ""}${args["style-off"] ? `, style off: ${args["style-off"]}` : ""})`,
       rounds: rounds.length, matches, map, seedStart,
       generatedAt: new Date().toISOString(),
     },

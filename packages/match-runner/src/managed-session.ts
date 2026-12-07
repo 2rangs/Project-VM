@@ -129,7 +129,7 @@ function withPlanInputs(config: MatchConfig, options: ManagedSessionOptions): Ma
   for (const slot of SLOTS) {
     // IGL utility: the manager's tactical attribute is part of the IGL's read (only read with the flag on).
     const tac = options.managers?.[slot]?.tactical;
-    if (config.iglUtility === true && tac !== undefined && merged[slot]?.managerTactical === undefined) {
+    if (config.iglUtility !== false && tac !== undefined && merged[slot]?.managerTactical === undefined) {
       any = true;
       merged[slot] = { ...(merged[slot] ?? {}), managerTactical: tac };
     }

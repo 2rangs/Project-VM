@@ -224,7 +224,6 @@ export const DEFAULT_ECONOMY_OPTIONS: EconomyOptions = {
 const TEAM_SIZE = 5;
 /** VCT tiers (economy-engine vctTierForLoadout): a team loadout under 5,000 is an eco, 20,000+ a full buy. */
 const ECO_LOADOUT = 5_000;
-const FULL_BUY_LOADOUT = 20_000;
 const START = ECONOMY_RULES.startingCredits.value; // 800
 const OT_CREDITS = ROUND_RULES.overtimeCredits.value; // 5000
 const WIN_REWARD = ECONOMY_RULES.roundWinReward.value; // 3000
@@ -618,15 +617,21 @@ function readyUlts(eco: TeamEconomy, ctx: readonly PlayerContext[]): number {
 }
 
 /**
- * Each player's reserve: credits that, with the next loss bonus, still buy their share of a VCT full
- * buy next round — a team loadout of 20,000 (`FULL_BUY_LOADOUT`): a rifle, a heavy shield and the
- * first of the kit (4,000 each). Per player, because next round's drops do not pool credits freely
- * (a team-level reserve left half the next buys short of full). After two losses that is
- * 4,000 − 2,400 = 1,600 each, 8,000 for the team; VCT eco teams bank 8,684.
+ * Each player's reserve: credits that, with the next loss bonus, still buy a rifle and a heavy
+ * shield next round — the pros' "3,900 rule" (Vandal 2,900 + heavy 1,000; the kit comes from what is
+ * left and the round's kill money). Per player, because next round's drops do not pool credits freely
+ * (a team-level reserve left half the next buys short of full). After one loss that is
+ * 3,900 − 2,400 = 1,500 each, so a player on the post-pistol 1,900 still buys a light shield (400).
+ *
+ * Recalibrate 2026-12-07: the reserve was 4,000 — the VCT full-buy LINE (20,000 / 5), i.e. rifle +
+ * heavy + the first of the kit. That left a 1,900 player 300 short of any purchase, so the sim's
+ * round-2 eco fielded a median 1,150 and banked 8,950, where VCT Ascent pistol losers field 2,500
+ * and bank 8,400 (vct.duckdb, international), and the sim's eco defence won 0 of 125 round-2s
+ * (VCT 6.9%). Round 3 is unchanged in kind: 1,500 + 2,400 still buys the rifle and heavy shield.
  */
 function nextBuyReserve(eco: TeamEconomy): number[] {
   const income = lossBonusFor(eco.consecutiveLosses + 1);
-  const perPlayer = FULL_BUY_LOADOUT / TEAM_SIZE;
+  const perPlayer = priceOf(RIFLE) + HEAVY_COST;
   return eco.players.map((p) => {
     const kept = priceOf(p.weapon) >= priceOf(RIFLE) ? priceOf(p.weapon) : 0;
     return Math.max(0, perPlayer - kept - income);

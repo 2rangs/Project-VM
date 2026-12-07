@@ -9,10 +9,9 @@ const base: MatchConfig = { teamA: teams[0]!, teamB: teams[1]!, map: "Ascent", s
 const sig = (m: ReturnType<typeof runMatch>): string => m.rounds.map((r) => `${r.winner}:${r.reason}:${r.planted ? 1 : 0}`).join("|");
 
 describe("iglUtility flag", () => {
-  it("off: no choice is recorded and the match equals the explicit-off config", () => {
-    const off = runMatch(base);
-    const explicit = runMatch({ ...base, iglUtility: false });
-    expect(sig(explicit)).toBe(sig(off));
+  it("on by default (the default equals iglUtility:true); off records no choice", () => {
+    expect(sig(runMatch(base))).toBe(sig(runMatch({ ...base, iglUtility: true })));
+    const off = runMatch({ ...base, iglUtility: false });
     for (const r of off.rounds) for (const p of Object.values(r.decisions.plans)) expect(p?.choice).toBeUndefined();
   }, 120000);
 
