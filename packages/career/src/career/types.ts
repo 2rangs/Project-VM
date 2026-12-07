@@ -90,6 +90,8 @@ export interface SeasonState {
   /** The day the next season starts (the new schedule's first day). */
   readonly nextStart: IsoDate;
   ended: boolean;
+  /** The "seasonEnd" stop was shown (Continue on the last day then leaves the season). */
+  endShown?: boolean;
 }
 
 /** One international event: Masters (12 teams) or Champions (16): groups, then 8-team double elimination. */

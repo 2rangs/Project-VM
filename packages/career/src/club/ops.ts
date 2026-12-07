@@ -12,7 +12,7 @@
 import type { World, WorldPlayer } from "../model.ts";
 import { advanceSeason, SEASON_MODEL } from "../season.ts";
 import { estimateAbility, teamScout } from "../scouting.ts";
-import { dayOfWeek, monthKey, monthOf, seasonEndDate, seasonStartDate, windowStatus } from "./calendar.ts";
+import { dayOfWeek, isDeadlineDay, monthKey, monthOf, seasonEndDate, seasonStartDate, windowStatus } from "./calendar.ts";
 import { CLUB_MODEL } from "./constants.ts";
 import { book, initFinances, monthlyFinance, seasonEndFinance, setSeasonBudgets, wageBill } from "./finance.ts";
 import { clubSalary, marketContract, marketWage, reputations, staffContract, startingYears } from "./market.ts";
@@ -128,17 +128,22 @@ export function clubOnDayMut(w: World, date: string): void {
   if (win.open && (!was.open || was.key !== win.key)) pushMessage(club, date, MSG.windowOpen(win.to));
   if (!win.open && was.open) pushMessage(club, date, MSG.windowClosed());
   expireOffers(w, date);
+  const deadline = isDeadlineDay(date);
+  if (deadline && !isDeadlineDay(prev)) pushMessage(club, date, MSG.deadlineDay(win.to));
   if (dayOfWeek(date) === 1) {
     trainingWeek(w, date);
     moraleWeek(w);
     if (win.open) aiMarketRound(w, date);
+  } else if (deadline) {
+    // Deadline day: the AI market runs every day (late bids, panic buys).
+    aiMarketRound(w, date);
   }
 }
 
 export function clubOnDay(world: World, date: string): World {
   if (!world.club) return world;
   // Only Mondays (training, AI market) touch players and squads; other days change the club state only.
-  const w = dayOfWeek(date) === 1 ? clone(world) : { ...world, club: clone(world.club) };
+  const w = dayOfWeek(date) === 1 || isDeadlineDay(date) ? clone(world) : { ...world, club: clone(world.club) };
   clubOnDayMut(w, date);
   return w;
 }

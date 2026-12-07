@@ -1,114 +1,170 @@
-# Handoff: career depth (media·interactions·morale, scouting fog, tutorial·difficulty)
+# 핸드오프 — career-depth (FM급 구단 운영: 협상·선수단 역학·유스·AI 구단 의도)
 
-Branch `claude/pv3-career-depth` (from main 29th merge `97db384`). Backlog #7, #8, #9 from
-`claude/pv3-research:docs/research/UPGRADE_BACKLOG.md`. Career package + desktop career screens only
-— **no simulation-engine file changed** (round-simulator, team-engine, match-runner, `QUICK_SIM`
-all untouched). Season progression time and save size are **not worse than main** (measured below).
+- 브랜치: `claude/pv7-career-depth` (`origin/main` 61d03fe에서 시작). push·merge는 하지 않았습니다.
+- 근거: `docs/research/FM_GRADE_PLAN.md`(브랜치 `claude/pv7-fm-grade-plan`) 커리어·구단 절, `docs/CAREER_MODE.md`, `docs/handoff/career-*.md`, `docs/handoff/fm-ui.md`.
+- 이전 라운드(pv3: 미디어·스카우팅 안개·튜토리얼·난이도)의 핸드오프는 `docs/handoff/career-media-difficulty.md`로 옮겼습니다(내용 그대로).
+- **매치 엔진은 건드리지 않았습니다.** round-simulator, team-engine, match-runner, quick-sim 모두 그대로입니다. 여기서 움직이는 사기는 구단이 추적하는 사기(`club.morale`)이고, 경기 반영은 기존 플래그 `CLUB_FLAGS.moraleInMatch`(기본 꺼짐)가 그대로 결정합니다.
 
-## What shipped
+## 1. 이적·계약 협상 (다회차, 성격 기반)
 
-### #7 Media · press conferences · player interactions → morale
-- **New career hook `media` (order 30)**, built in after club(10) and scouting(20). Files:
-  `packages/career/src/media.ts` (model + logic) and `media-hook.ts` (the hook). Exports in
-  `src/index.ts`. State lives in the save under `ext.media` (plain JSON: chemistry, promises, a
-  capped press/interaction log, pressed-fixture ids).
-- **Press conferences** arrive in the inbox as items with options (they stop Continue like any
-  board question). A **pre-match** presser for a notable fixture (a regional playoff or any
-  international match) and a **post-match** presser for a notable result (playoff/international, or
-  an upset either way). Each option applies a squad-wide morale swing (positive messages land
-  harder when chemistry is high) and a chemistry move, through `onAnswer`.
-- **1:1 interactions** (manager-initiated, new screen): praise / criticise (±morale, with a 10-day
-  cool-off per player) and **promises** (`playTime` / `winMatch` / `trophy`). A promise gives a
-  small hope lift when made and is **judged** at its due date (playing-time share), on the match
-  result (winMatch) or at season end (trophy = a regional title). Kept → morale + chemistry up;
-  broken → down. Resolutions post an inbox note.
-- **Team chemistry** (0..1): moves with press tone and kept/broken promises, relaxes toward neutral
-  weekly, and nudges squad morale a touch each week.
-- **All effects land in the club layer's tracked morale** (`club.morale`, via the new
-  `adjustMoraleMut`). Whether tracked morale reaches the match roster stays behind the **existing**
-  `CLUB_FLAGS.moraleInMatch` flag — **default OFF, measured no effect** (HANDOFF §4). This work does
-  not change that: it feeds the same `moraleOf` store the renewals and the UI already read, so the
-  flag's measurement is unchanged.
-- **Desktop:** `screens/career/MediaScreen.tsx` (nav `media`, TEAM group, career-only): chemistry
-  meter, open-promise count, squad list with morale bars + praise/criticise/promise buttons, open
-  promises, recent media log. Helper `career/media.ts`. Session actions `talkToPlayer`,
-  `promisePlayer`. ko/en strings.
+파일: `packages/career/src/club/negotiation.ts`, `club/personality.ts`, `club/depth-types.ts`.
 
-### #8 Scouting fog deepening (report confidence · region coverage)
-The accumulation-by-scout-and-region and time-decay already exist on main (`knowledge.ts`
-`knowledgeOf` fades unrefreshed knowledge with `exp(−Δdays/decayDays)`; scout `judgingAbility`
-drives the gain). This round **surfaces** it:
-- `knowledge.ts`: `reportConfidence(report, today)` = the knowledge a report was written with ×
-  freshness (same decay), so an old report reads as less trustworthy than a fresh one; and
-  `regionCoverage(w, date)` — per-region players-known / mean live knowledge / scout-assigned, so
-  the manager can see where scouting is strong and where it is fading.
-- **Desktop:** a **confidence** column in the report table (colour-graded, with a tooltip explaining
-  knowledge × freshness) and a new **Coverage** tab (`screens/scouting/tables.tsx` `CoveragePanel`).
-  Helpers in `career/scouting.ts`. A `?` help button on the scouting header. ko/en strings.
+예전에는 제안을 한 번 보내면 수락/역제안(임금만)/거절이 끝이었고, 재계약은 제안 조건을 그대로 보내는 것뿐이었습니다. 이제 협상은 **두 단계**로 진행됩니다.
 
-### #9 Tutorial + difficulty presets
-- **Difficulty** (`packages/career/src/difficulty.ts`): `easy` / `normal` / `hard`, chosen in New
-  Career (step 3), stored on `CareerState.difficulty` and resolved to three knobs on
-  `club.difficulty`:
-  - **finance** — the manager's starting cash (and, every season, wage/transfer budgets). easy 1.5×,
-    hard 0.7×. The start wage budget is still floored to payroll (you can't pay less than contracts),
-    so the felt lever is **starting balance** → transfer budget.
-  - **boardTolerance** — board patience: higher starts with more confidence and lowers the
-    warn/sack thresholds (`board.ts` `move()`). easy 1.5×, hard 0.65×.
-  - **aiStrength** — AI transfer-market aggressiveness (buys per window, `transfers.ts`
-    `aiMarketRound`). easy 0.75×, hard 1.3×.
-  `normal` is the exact identity preset and a career with **no** difficulty is byte-identical to an
-  explicit normal one (tested) — existing saves and the default sim are unchanged.
-- **Tutorial** (`help/Tutorial.tsx`): a skippable, step-by-step first-career overlay (welcome →
-  Continue → inbox → squad → scouting → media → board → done), jumps to each screen as it explains
-  it, remembered in `localStorage` (`pv-tutorial-done`), replayable from the ★ on Home.
-- **Per-screen help** (`help/Help.tsx`): a `?` popover on Home, Scouting and Media (extend to others
-  by dropping `<Help topic="…" />` in the header and adding `help.<topic>.title/.body` strings).
-- ko/en strings for all of it.
+1. **구단 협상(이적료)** — 이적·임대일 때만.
+   - 판매 구단의 요구액 = 기존 `askingPrice`(가치·주전·인원 부족 할증)에 두 가지를 곱합니다.
+     - 언터처블: 그 팀 최고 선수이고 사려는 구단의 명성이 같거나 낮으면 ×1.5.
+     - 마감일(창이 진짜로 닫히기 전 2일): 주전 ×1.15, 후보 ×0.85.
+   - 하한(reserve) = 요구액 × (주전 1.0 / 후보 0.85). 판매 구단은 라운드마다 하한 쪽으로 내려옵니다(4라운드에 걸쳐).
+   - 요구액의 60% 미만이면 "터무니없는 제안"으로 거절하고 인내심을 0.45 깎습니다. 그 밖의 역제안은 0.15씩 깎습니다. 인내심이 0이 되면 협상이 결렬됩니다.
+   - 21세 이하 유망주는 재판매 조항(15%)을 역제안 패키지에 넣습니다.
+   - 바이아웃 이상이면 무조건 수락합니다.
+2. **개인 조건(선수·에이전트)**
+   - 효용 U' = 기존 `playerUtility` + 충성심 항 + 약속 항.
+     - 충성심: 재계약이면 +0.12·l, 지금 팀을 떠나는 이적이면 −0.1·l.
+     - 약속: 역할(핵심 선수/주전/로테이션/유망주) 가치가 예상 역할보다 높을수록 커지고, 감독의 **약속 신뢰도**를 곱합니다. 신뢰도 = 1 − 0.8·어긴 수/(지킨 수+어긴 수+2).
+   - 필요 마진 = 에이전트 강경도 마진 + 0.1·(물욕 − 0.5).
+   - U'가 마진에 못 미치면 에이전트가 **패키지**로 역제안합니다.
+     - 선호 계약 기간.
+     - 야망이 높고 주전이 될 만하면 주전 약속.
+     - 야망 0.75 이상이면 바이아웃 조항.
+     - 물욕 0.6 이상이면 계약금.
+     - 여기에 U'를 마진 + 앵커(초반엔 높게 부르고 라운드마다 줄임)까지 올리는 연봉.
+   - 역제안 연봉이 우리 제안의 2배를 넘으면 모욕으로 보고 거절합니다(인내심 −0.5).
+   - 움직임 없이 같은 제안을 반복하면 인내심이 두 배로 줄어듭니다.
+   - 재계약은 사기·출전·야망이 너무 나쁘면 협상 자체를 거부합니다(기존 규칙에 충성심·약속을 더해 판정).
+3. **합의**되면 기존 `completeOfferMut`로 이적료·계약·에이전트 수수료·계약금을 처리합니다. 역할 약속은 `Contract.promise`로 계약에 남고, `squadRole`도 그에 맞춥니다.
 
-## Gates (all green)
-- `packages/career`: `tsc --noEmit` clean; **vitest 128 passed, 1 skipped** (107 pre-existing + 21
-  new across `media.test.ts`, `difficulty.test.ts`, `scouting-coverage.test.ts`).
-- `apps/desktop`: `typecheck` clean, `build` OK, `test:unit` **78/78** (i18n ko/en key + placeholder
-  parity included).
-- E2E under xvfb: `test:e2e:career` OK, `test:e2e:club` OK. The career e2e gained one step: it skips
-  the first-career tutorial overlay (`tutorial-skip`) before driving Home.
+**성격**(`contractPersonality`):
+- 생성 선수: 시드로 정해지는 숨은 값입니다.
+- 실제 선수: 성격 데이터가 없으므로 **추정치**입니다. `estimated: true`와 `basis: "age, agent, level"`을 붙입니다.
+  - 충성심 = 0.4u + 0.35·나이 항 + 0.25·(1 − 에이전트 강경도)
+  - 물욕 = 0.4u + 0.35·강경도 + 0.25·수준
+- UI는 추정치를 점선 티어 배지와 툴팁으로 표시합니다.
 
-## Performance & save size (the "사양을 타면 안 됨" principle)
-One full season, quick sim, seed 4242, 6 runs each (same machine, back to back):
+**AI 구단이 내 선수에게 입찰할 때**(`counterIncomingMut`):
+- 수락·거절 외에 **원하는 금액을 부를 수 있습니다.**
+- 상대의 상한 = 그 구단이 보는 가치 × (1 + 0.1 + 0.25 (+ 마감일 0.15)) × (이적 명단 0.9).
+- 부른 금액이 상한 이하면 합의되고, 이후 선수가 결정합니다. 상한을 넘으면 상대가 중간값까지 올리고, 최대 3회 뒤 물러납니다. 인박스에 통지됩니다.
 
-| | season time | save size | Continue stops |
-|---|---|---|---|
-| main (`97db384`) | 995 ms | 2382 KiB | 21 |
-| this branch | **954 ms** | **2387 KiB** | 32 |
+**마감일 역학**:
+- 창이 진짜로 닫히기 전 2일(`isDeadlineDay`, 12/31처럼 다음 창으로 이어지는 경계는 제외)에는 AI 시장이 **매일** 돌고, AI 입찰가에 +10%가 붙습니다.
+- 인박스 "이적 시장 마감일 임박"이 오고, 협상 화면에 경고가 뜹니다.
 
-- **Season time: not worse than main** (within run-to-run noise; the per-day next-fixture scan was
-  made lean — it skips the other three regions' leagues, which can never hold the manager's
-  fixtures). Day/week step cost is a weekly O(roster≈8) chemistry nudge + due-promise check.
-- **Save size: +5 KiB (+0.2%)** — the `ext.media` block (chemistry, open promises, a 24-entry log,
-  pressed-fixture ids) and `club.difficulty`. Capped lists keep it bounded.
-- The extra 11 Continue stops are the playoff/international press conferences (a feature, FM-style),
-  not overhead; they are gated to notable fixtures so they don't flood a league season.
+**이적 명단**(`setListedMut`): 명단에 오른 선수는 AI의 업그레이드 기준이 0.015 완화되고, 입찰 상한이 0.9배가 됩니다.
 
-## Shared files touched (merge note for the integrator)
-Additive, localized changes to files other sessions (F desktop render/settings, H career stats) may
-also touch:
-- `apps/desktop/src/renderer/App.tsx` (+media route, +tutorial overlay, +onTutorial),
-  `nav.ts` (+`media` nav item), `i18n/{ko,en}.ts` (one appended block at the end).
-- `apps/desktop/src/renderer/screens/career/HomeScreen.tsx` (dateline wrapper + Help/★; the
-  `home-date` test id now wraps just the date), `NewCareer.tsx` (difficulty picker).
-If a session edits the same lines, these are safe to re-apply by hand (one nav entry, one route, one
-string block).
+## 2. 선수단 역학
 
-## Not done / next steps
-1. **Press effect on the match** is still behind `CLUB_FLAGS.moraleInMatch` (OFF). To make media
-   matter in-match, size `DEPTH_MODEL.moraleAbility` from the engine's roster-ability response
-   (HANDOFF §5 P2-10, club-ops handoff step 1), then gate on the real-roster suite. Media only makes
-   the morale it moves *larger and more directed* — the flag decision is unchanged.
-2. **Pre-match press timing** fires 0–2 days before a notable fixture via `onDay`. It does not fire
-   for close league games (kept rare on purpose). Widen `notable()` if more press volume is wanted.
-3. **AI clubs** still have no media/chemistry (neutral by design).
-4. **Difficulty: aiStrength** only changes buys-per-window; it does not yet change AI squad quality
-   of play (that would be the engine, out of scope). boardTolerance/finance are the felt levers.
-5. **Help** is on Home/Scouting/Media; add `<Help topic>` + strings to Finance/Transfers/Training/
-   Board/Staff/Squad for full coverage.
+파일: `packages/career/src/dynamics.ts`, 훅 `depth-hook.ts`(order 40, club 10 / scouting 20 / media 30 다음).
+
+- **위계**
+  - 영향력 = 0.45·리더십(나이) + 0.3·v(CA) + 0.25·경험(커리어 맵 수/300).
+  - 1위(0.45 이상)는 팀 리더, 다음 둘은 영향력 큼, 나머지 주전 다섯은 핵심, 그 외는 주변입니다.
+- **언어 무리**: 국적의 이름 문화(`regions.ts cultureOf`)로 모국어를 정하고, 같은 언어 2명 이상을 한 무리로 묶습니다.
+- **결속력** = 0.4·케미스트리(미디어) + 0.35·주전 언어 공유율 + 0.25·정착률(이번 시즌 합류가 아닌 선수 비율).
+- **전염**(주간): 무리 리더의 사기가 무리원을 0.03·(m−0.5)만큼, 팀 리더가 전원을 0.015·(m−0.5)만큼 끌어당깁니다.
+- **계약 약속 판정**(월간, 그 시즌 팀이 10맵 이상 치른 뒤)
+  - 출전 비율이 기준(핵심 0.7 / 주전 0.6 / 로테이션 0.2 / 유망주 0.05)에 못 미치면 첫 달은 경고(사기 −0.04), 다음 달은 위반입니다.
+  - 위반: 사기 −0.15, 같은 무리 −0.03, 감독 신뢰도 하락, "약속 위반" 요청 생성.
+  - 시즌 끝에 열린 약속은 지킴(+0.05, 기록) 또는 위반으로 확정합니다.
+- **불만 요청**: 사기 0.32 미만이 4주 연속이면 인박스 질문이 옵니다(Continue를 멈춤).
+  - 출전 불만: 주전 약속 / 이적 명단 / 일축.
+  - 이적 요청: 수락(명단) / 거절.
+  - 일축·거절하면 본인과 무리의 사기가 떨어집니다. 약속하면 계약 약속이 생기고 신뢰도만큼 사기가 오릅니다.
+- **선발과 폼**: 내 시리즈가 끝나면 지난 라인업에서 빠진 선수가 사기를 잃습니다. 폼이 0.55 이상이면 −0.04, 아니면 −0.015이고, 충성심이 높으면 덜 잃습니다. 출전한 선수는 0.02·(폼−0.5)·2만큼 변합니다.
+- `happinessOf`가 기분(만족/보통/불만/분노)과 이유(출전·연봉·약속 위반·이적 희망·성적)를 돌려줍니다.
+
+## 3. 유스·성장
+
+파일: `packages/career/src/youth.ts`, `knowledge.ts`(familiarity).
+
+- **유스 인테이크**: 커리어 시작과 매 시즌 시작에 지역의 미계약 21세 이하 유망주 중 우리 PA 추정 상위 5명을 보여 줍니다. 60일 동안 유스 화면에서 아카데미로 영입할 수 있고, 잠재력은 **범위**로만 보입니다.
+- **트라이아웃**: 자유계약 선수 대상, 2주, 동시에 2명까지, 1인 $5K. 스카우팅 지식이 κ += 0.6·(1−κ)만큼 올라 범위가 즉시 좁아지고, 끝나면 리포트가 옵니다.
+- **파악도(familiarity)**: 우리 선수에 대해 (클럽에서 보낸 주 + 0.5·이번 시즌 출전 맵) / 40입니다.
+  - `viewPlayer`의 자기 팀 범위: 능력치는 ×(1 − 0.6·f), PA는 ×(1 − 0.3·f).
+  - 프로필의 추정 능력치(estimates.ts) 밴드도 같은 비율로 좁아집니다. 추정치가 엔진이 읽는 값이므로 그 값 쪽으로 수렴합니다.
+- 멘토, 개인 훈련 포커스(성장 계수), 임대는 기존 기능입니다. 유스 화면에서 한곳에 모아 다룹니다.
+
+## 4. AI 구단의 의도
+
+파일: `packages/career/src/club/ai-intent.ts`, `club/transfers.ts aiMarketRound`.
+
+- **전략**: 명성 0.7 이상은 contend(지금 최고), 0.35 이하는 develop(PA−CA 여유가 큰 22세 이하), 나머지는 balanced입니다. 잔고가 음수면 frugal로 자유계약만 노립니다.
+- **점수** = CA + 0.02·[주전 다섯에 없는 역할] + 0.008·[시즌 메타 역할] + 유스 가중·(PA−CA)·[22세 이하] − 0.01·[29세 이상이고 노장 주전이 있음].
+- **업그레이드 기준**: 기존 기준(약한 주전 + 0.03)에서 필요한 역할은 0.02, 이적 명단 선수는 0.015 완화합니다. develop 구단은 PA가 약한 주전보다 0.04 높고 CA가 0.03 이내인 유망주도 삽니다.
+- **메타 역할**: (월드 시드, 시즌)으로 정해지고 시즌마다 바뀝니다.
+
+## 5. 3시즌 헤드리스 시뮬
+
+`tools/career/multi-season.mts` (heavy-run으로 실행).
+- 실행 방식: 자동 조종으로 모든 질문에 첫 옵션으로 답하고, 내 선수 입찰은 거절하고, 내 경기는 quick 추정으로 치릅니다.
+- 보고 항목: 로스터 교체율, 주전 CA 분포 이동, 예산 건전성, 시장 이동, 요청·약속 기록.
+- 지표 함수: `packages/career/src/world-report.ts`(`worldSnapshot`, `turnover`).
+
+`baseline` 인자를 주면 AI 의도를 끕니다(`AI_INTENT_SWITCH`). 이 경우 기존의 "CA 최고 업그레이드" 시장으로 돌아가 비교 기준이 됩니다. 아래 수치는 모두 AI 구단 기준이며, 내 구단은 `user`로 따로 보고합니다.
+
+결과(시드 2026, 3시즌, quick 추정, 총 약 6초):
+
+| 시즌 | 주전 교체율 (의도 / 기준) | 로스터 교체율 | 전면 재건 | 주전 CA 평균 (시작 127.5) | p10 / p90 | 주전 평균 나이 | 적자 구단 | 임금>예산 1.05배 구단 | 이적료 합계 (의도 / 기준) |
+|---|---|---|---|---|---|---|---|---|---|
+| 2026 | 0.142 / 0.128 | 0.088 / 0.076 | 0 | 130.1 / 130.1 | 108 / 149 | 23.0 | 0 / 0 | 39 / 38 | $1.40M / $1.41M |
+| 2027 | 0.241 / 0.203 | 0.266 / 0.242 | 0 | 126.0 / 126.3 | 98 / 150 | 23.1 | 1 / 1 | 29 / 35 | $7.69M / $3.75M |
+| 2028 | 0.313 / 0.310 | 0.301 / 0.303 | 0 | 121.3 / 121.4 | 93 / 151 | 22.7 | 4 / 4 | 29 / 28 | $8.14M / $6.88M |
+
+- **교체율**: 의도가 켜지면 시즌마다 조금 더 높습니다. 2027 이적 22건 대 11건이고, 이적료도 2배입니다. 전면 재건(주전 5명 전부 교체)은 0입니다. 로스터는 최소 5명이고 5명 미만인 구단은 0입니다.
+- **CA 분포 이동**: 평균은 +2.6 → −1.5 → −6.2(기준 −6.1)로 기준과 같습니다. 즉 이 하락은 의도 탓이 아니라 기존 성장·은퇴·생성 모델에서 나옵니다. p90은 유지되고 p10이 떨어져 분산이 커집니다(sd 17 → 21.6). 주전 나이는 23.0 → 22.7로 조금 젊어집니다.
+- **예산 건전성**: 비정상 수치(NaN/∞) 0. 적자 구단은 3시즌 뒤 4곳(최저 −$342K, 기준 −$326K). 임금/예산 중앙값은 1.02(기준 1.02)입니다. "임금이 예산의 1.05배 초과" 구단이 29곳인 것은 기준도 28곳이라 기존 재정 모델의 성향입니다(아래 열린 문제).
+- **depth 활동**(자동 조종): 선수 요청 6건, 약속 위반 1건, 매 시즌 인테이크 4–5명.
+- 자동 조종은 재계약을 하지 않으므로 내 구단 로스터는 5 → 3 → 0으로 줄어듭니다. 그래서 AI 수치에서 제외했습니다.
+
+## 6. 데스크톱 UI (VALORANT 토큰·공용 컴포넌트)
+
+- **협상 패널**(`screens/club/ContractPanel.tsx`)
+  - 라운드 기록(우리/판매 구단/선수 측, 수락·역제안·거절·중단), 구단·에이전트 인내심 미터.
+  - 성격(야망·충성심·물욕 티어 배지, 추정치는 점선)과 감독 약속 신뢰도.
+  - 역할 약속 선택, 마감일 경고.
+  - 버튼: 새 조건 제시, 역제안 수락, 협상 철회.
+  - 내 선수에게는 이적 명단 등록/해제 버튼이 생겼습니다.
+  - 기존 testid(`offer-form`, `offer-wage`, `offer-submit`, `offer-status`, `counter-accept`, …)는 유지했습니다.
+- **이적 화면**: 협상 탭, 이적 명단 탭. 받은 입찰에는 금액을 입력해 요구하는 버튼을 붙였습니다(`incoming-ask`, `incoming-counter`).
+- **선수단 분위기**(`screens/career/DynamicsScreen.tsx`, 내비 `dynamics`): 결속력, 약속 신뢰도, 언어 무리, 선수 요청(바로 답하기), 위계 표(위치·영향력·언어·사기·기분·이유·약속·명단 토글).
+- **유스**(`screens/career/YouthScreen.tsx`, 내비 `youth`): 인테이크(CA/PA 범위 바·지식·영입), 아카데미와 21세 이하 1군(PA 범위·파악도·멘토·개인 훈련), 트라이아웃 후보와 진행 중인 트라이아웃.
+- **홈 할 일**: 불만 선수, 답을 기다리는 협상, 열린 인테이크.
+- 문자열: `i18n/depth-ko.ts` / `depth-en.ts`(같은 키, `ko.ts`/`en.ts`에 spread). 스타일: `screens/career/depth.css`(`--vl-*` 토큰만 사용).
+- 순수 로직: `career/depth.ts`.
+
+## 7. 저장
+
+- 모든 새 상태는 `ClubState.depth`(선택 필드)와 `Contract.promise`에 들어갑니다. 세이브 형식 버전은 그대로이고, 옛 세이브는 빈 상태로 시작합니다.
+- 협상은 마감된 것만 최근 40건을, 요청은 30건 정도를 보관합니다.
+
+## 8. 검증
+
+- `packages/career`: `npx vitest run --maxWorkers=1 --minWorkers=1` → 13개 파일, 148개 통과(1개 skip은 기존 morale-match). 새 `test/career-depth.test.ts`에서 다루는 것:
+  - 성격
+  - 자유계약 즉시 계약, 역제안 패키지 수락(약속 포함), 인내심 결렬, 철회
+  - 구단 협상(모욕적 제안, 양보)
+  - 마감일 날짜
+  - AI 입찰 역요구(합의 / 인상 후 철수)
+  - AI 의도
+  - 위계·무리, 요청→약속, 약속 경고→위반, 선발 사기
+  - 인테이크·트라이아웃·파악도
+  - 2시즌 헤드리스 무결성
+- `npx tsc --noEmit`(career, desktop) 통과.
+- `apps/desktop`: `npm run test:unit`(i18n ko/en 키·자리표시자 일치, 새 `test/career-depth.test.ts`), `npm run build`, `npm run test:e2e:club`(새 `depthStep`: 분위기, 유스, 트라이아웃, 클럽 협상 라운드 기록), `npm run test:e2e:career` — 모두 통과(unit 88/88). e2e는 heavy-run으로 실행했고, 실행 뒤 `apps/desktop/docs`는 되돌렸습니다.
+- e2e 보조 수정:
+  - `e2e.career`의 시즌 끝 세이브 대기가 이제 "마지막 날 + 세계 모든 경기 결과"까지 기다립니다. 우리 리그만 끝난 이전 자동 저장을 읽는 경합을 막기 위해서입니다.
+  - `scouting-view` 단위 테스트는 21세 이하 자유계약 선수를 못 찾을 때도 통과합니다. develop 구단이 어린 자유계약 선수를 영입하기 때문입니다.
+- UI 수정: depth 표를 가로 스크롤 래퍼(`.dp-scroll`)에 넣었습니다. 베벨 `clip-path` 패널 밖으로 넘친 버튼을 누를 수 없던 문제 때문입니다.
+- 커리어 루프 수정(career.ts): 시즌 마지막 날에 메시지가 먼저 와서 답하면, 다음 Continue가 "seasonEnd" 정지를 건너뛰고 다음 시즌 끝까지 갔습니다(depth 요청이 마지막 날 오면서 드러났습니다). 이제 `season.endShown`으로 한 번은 반드시 멈춥니다.
+
+## 9. 열린 문제
+
+1. **AI 대 AI 이적**은 여전히 기존 단발 `playerAnswer`(성격 항 없음)로 처리합니다. 협상 엔진을 AI끼리도 쓰면 일관성은 좋아지지만 시장 속도와 결정론 기준이 바뀌므로 별도 측정이 필요합니다.
+2. **사기의 경기 반영**은 `CLUB_FLAGS.moraleInMatch`(꺼짐) 그대로입니다. 약속·전염·선발 사기는 재계약, 요청, 성장(시즌 끝 `developmentMorale`)에만 영향을 줍니다.
+3. **월간 부분 성장(LOOP-4)**은 하지 않았습니다. 성장은 여전히 시즌 끝에 반영되고, 파악도는 범위만 좁힙니다.
+4. 언어는 이름 문화로 대략 잡았습니다. EMEA 중부·북유럽은 영어로 묶고, 필리핀은 별도로 봅니다. 이중 언어 선수는 모델링하지 않았습니다.
+5. AI 구단은 성격·약속·요청이 없습니다(중립). 기존 media와 같은 설계입니다.
+6. 기존 재정 모델에서 AI 구단 상당수가 임금 예산의 1.05배를 넘습니다(기준 시뮬도 같음). 시즌 예산 산정(`setSeasonBudgets`)을 별도로 다시 볼 필요가 있습니다.
+7. 시즌마다 주전 CA 평균이 약 −2.5씩 떨어집니다(의도 유무와 무관). 성장·생성 모델(`season.ts`, LOOP-4/5) 쪽 과제입니다.
+8. 실제 선수 성격은 나이·에이전트·수준에서 추정한 값입니다. 데이터가 생기면 `contractPersonality`의 real 분기를 교체하세요.

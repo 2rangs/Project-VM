@@ -3,6 +3,7 @@
 // design — see docs/GLOSSARY_KO.md. Keys are grouped by screen.
 import { fmKo } from './fm-ko.ts';
 import { insightKo } from './insight-ko.ts';
+import { depthKo } from './depth-ko.ts';
 export const ko: Record<string, string> = {
   // common
   'common.rows': '{n} 행',
@@ -1725,4 +1726,6 @@ export const ko: Record<string, string> = {
   // FM-grade management UI (fm-*.ts; overrides earlier keys such as nav.squad)
   ...fmKo,
   ...insightKo,
+  // career depth (depth-*.ts)
+  ...depthKo,
 };
