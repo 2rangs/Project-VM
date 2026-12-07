@@ -3,13 +3,13 @@
 // engine host (src/engine/host.ts) and the tsx reference script (scripts/run-match.mts), so both
 // paths produce the same bytes for the same config.
 import { runMatch } from '../../../../packages/match-runner/src/index.ts';
-import { compactBuy, compactEconomy, engagementOf, sightOf } from './compact-round.ts';
+import { combatOf, compactBuy, compactEconomy, engagementOf, sightOf } from './compact-round.ts';
 import { geometryForMap } from '../shared/maps.ts';
 
 export interface RunMatchCfg {
   teamA?: { id: string; name: string }; teamB?: { id: string; name: string }; map?: string; seed?: number; recordPerception?: boolean;
   /** Pre-match options chosen in the Match Day setup (see src/shared/ipc.ts MatchOptions). */
-  options?: { opponentMemory?: boolean; minThrowRates?: { teams?: Record<string, number>; players?: Record<string, number> }; enableAbilities?: boolean; compSelection?: boolean; comps?: { A?: string[]; B?: string[] }; drawnWeapon?: boolean };
+  options?: { opponentMemory?: boolean; minThrowRates?: { teams?: Record<string, number>; players?: Record<string, number> }; enableAbilities?: boolean; compSelection?: boolean; comps?: { A?: string[]; B?: string[] }; drawnWeapon?: boolean; abilityMechanics?: boolean; iglUtility?: boolean };
 }
 export interface RoundProgress { round: number; score: { A: number; B: number } }
 
@@ -29,6 +29,9 @@ export function runMatchCompact(cfg: RunMatchCfg, onRound?: (p: RoundProgress) =
     seed: cfg.seed ?? 1,
     recordPerception: cfg.recordPerception ?? true,
     recordTracks: true,
+    // [insight] passive records for the match stats tab / round review (outcome byte-identical)
+    traceEngagements: true,
+    boxScore: true,
     ...(cfg.options?.opponentMemory !== undefined ? { opponentMemory: cfg.options.opponentMemory } : {}),
     ...(cfg.options?.minThrowRates ? { minThrowRates: cfg.options.minThrowRates } : {}),
     // opt-in only: default (undefined) leaves the match-runner's own default (off) so default
@@ -39,6 +42,8 @@ export function runMatchCompact(cfg: RunMatchCfg, onRound?: (p: RoundProgress) =
     ...(cfg.options?.compSelection ? { compSelection: true } : {}),
     ...(cfg.options?.comps ? { comps: cfg.options.comps } : {}),
     ...(cfg.options?.drawnWeapon ? { drawnWeapon: true } : {}),
+    ...(cfg.options?.enableAbilities && cfg.options?.abilityMechanics ? { abilityMechanics: true } : {}),
+    ...(cfg.options?.iglUtility ? { iglUtility: true } : {}),
   }, {
     // one progress report per round; the caller turns it into the loading screen's counter
     onRound: (r, score) => { onRound?.({ round: r.roundNumber, score: { A: score.A, B: score.B } }); },
@@ -75,6 +80,8 @@ export function runMatchCompact(cfg: RunMatchCfg, onRound?: (p: RoundProgress) =
       // per-tick sight decided by the sim (engine-truth), when the engine records it
       sight: sightOf(r),
       engagement: engagementOf(r),
+      // [insight] per-player gunfire tally (ADR / ACS / econ rating in the match stats tab)
+      combat: combatOf(r),
       // Why each team played the round the way it did (plans, pre-round opponent reads,
       // what the round let them observe). Plain JSON; null on engines that predate it.
       decisions: r.decisions ?? null,

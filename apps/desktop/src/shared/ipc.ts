@@ -123,6 +123,11 @@ export interface MatchOptions {
    *  knife while no enemy can reach it in time and runs faster for it; a gun up is slower by its class;
    *  contact mid-draw owes the rest of the equip time. */
   drawnWeapon?: boolean;
+  /** Ability mechanics (engine flag, default off; needs enableAbilities): lineups, info-device reveals. */
+  abilityMechanics?: boolean;
+  /** IGL utility call (engine flag, default off): the opening call weighs every alternative; the round
+   *  review then shows the call and its alternatives (RoundDecisions.plans[slot].choice). */
+  iglUtility?: boolean;
 }
 
 // ── Round decisions: WHY a round went the way it did. Mirrors match-runner
@@ -137,6 +142,23 @@ export interface PlanSummary {
   /** Zone id shown first on a fake, or null. */
   feint: string | null;
   revisions: PlanRevision[];
+  /** [igl-utility] The IGL's opening call with every alternative (team-engine StrategyChoice). Present only
+   *  when the engine runs with MatchConfig.iglUtility; the review screens must work without it. */
+  choice?: IglChoice | null;
+}
+/** One alternative the IGL weighed (team-engine StrategyCandidate). */
+export interface IglCandidate {
+  strategy: string; utility: number; probability: number; expectedWin: number;
+  terms: { prior: number; win: number; predictability: number; risk: number; mastery: number; hint: number };
+}
+/** The IGL's opening call with its reasons (team-engine StrategyChoice). */
+export interface IglChoice {
+  chosen: string; situation: string; igl: string | null;
+  /** ρ: how much the call moved with evidence (0 = habit, 1 = pure read). */
+  read: number; temperature: number;
+  candidates: IglCandidate[];
+  reason: string;
+  belief: { sites: Partial<Record<string, number>>; style: Record<string, number> };
 }
 export interface TendencyEstimate { probability: Record<SiteKey, number>; confidence: number; samples: number }
 export interface OpponentRead { attackSite: TendencyEstimate; defenseSite: TendencyEstimate }
@@ -270,7 +292,19 @@ export interface EngagementInfo {
   attackerMoving: boolean; defenderMoving: boolean; angleDelayMs?: { attacker: number; defender: number };
   crossfire?: { attacker: boolean; defender: boolean }; info?: { attacker: boolean; defender: boolean };
   attackerFlashedMs: number; defenderFlashedMs: number; winnerSide: 'attack' | 'defense' | null;
+  /** Crosshair error (deg) each side had off the other at first contact (crosshair placement). */
+  aimOffsetDeg?: { attacker: number; defender: number };
+  /** When each side could first fire, ms after contact (reaction + stopping). */
+  readyMs?: { attacker: number; defender: number };
+  /** What each side was looking at on first contact. */
+  gaze?: { attacker: string; defender: string };
+  peek?: { side: 'attack' | 'defense'; kind: string; rePeek: boolean };
+  smokeExit?: { attacker: boolean; defender: boolean; watched: boolean };
+  disengaged?: boolean;
+  spikePhase?: string;
 }
+/** One player's gunfire in a round (round-simulator RoundCombatTally entry), keyed by sim id. */
+export interface CombatTallyInfo { damageDealt: number; headshotHits: number; bodyHits: number; legHits: number; shotsFired: number; shotsHit: number }
 
 export interface TeamEconomyInfo { credits: number; ultPoints: number; players?: PlayerEconomyInfo[] }
 export interface TeamBuyInfo {
@@ -305,6 +339,8 @@ export interface MatchRoundSummary {
   sight?: SightFrame[] | null;
   /** The engine's duel records of the round (round-relative ms), for the duel cards. Absent when not recorded. */
   engagement?: EngagementInfo[] | null;
+  /** [insight] Per-player gunfire tally (sim id → damage / hits), when the engine collected it (boxScore). */
+  combat?: Record<string, CombatTallyInfo> | null;
 }
 
 export interface SightFrame {

@@ -14,7 +14,7 @@
 // `handle` returns the reply body and throws on a bad command; the transport (the bundled engine
 // host, or scripts/series-session.mts over stdin/stdout) adds {id, ok}. Creating the host prepares
 // the scouting film (a few simulated games), so it takes a moment.
-import { compactBuy, compactEconomy, engagementOf, sightOf } from './compact-round.ts';
+import { combatOf, compactBuy, compactEconomy, engagementOf, sightOf } from './compact-round.ts';
 import { listSimulatableTeams, getMapComps } from '../../../../packages/game-data/src/index.ts';
 import {
   createSeriesSession, runMatch, teamGameLog, DEFAULT_MAP_POOL, SIMULATED_GEOMETRY,
@@ -76,7 +76,7 @@ export function createSeriesHost(cfg: SeriesCfg): CommandHost {
       format: cfg.format ?? 'bo3',
       seed,
       ownGeometry: true, // each game on its own map geometry (Ascent unchanged; dataset-less pool maps fall back)
-      match: { recordPerception: true, recordTracks: true, boxScore: true, ...(cfg.options?.enableAbilities ? { enableAbilities: true } : {}), ...(cfg.options?.compSelection ? { compSelection: true } : {}) }, // positions + navigation trace for the live view; boxScore → per-player VLR-style line (passive, outcome byte-identical)
+      match: { recordPerception: true, recordTracks: true, boxScore: true, traceEngagements: true, ...(cfg.options?.enableAbilities ? { enableAbilities: true } : {}), ...(cfg.options?.compSelection ? { compSelection: true } : {}) }, // positions + navigation trace for the live view; boxScore → per-player VLR-style line (passive, outcome byte-identical)
     },
     { aiTeams: ["B"], managed: true, ...(cfg.plans && Object.keys(cfg.plans).length ? { plansByMap: { A: cfg.plans as Record<string, MatchPlan> } } : {}) }, // [manager] [tactics] our per-map game plan
   );
@@ -107,6 +107,8 @@ export function createSeriesHost(cfg: SeriesCfg): CommandHost {
       // per-tick sight decided by the sim (engine-truth), when the engine records it
       sight: sightOf(r),
       engagement: engagementOf(r),
+      // [insight] per-player gunfire tally (ADR / ACS / econ rating in the match stats tab)
+      combat: combatOf(r),
       decisions: r.decisions ? { plans: byUi(ctx, r.decisions.plans), opponentReadBefore: byUi(ctx, r.decisions.opponentReadBefore), observed: r.decisions.observed } : null,
       nav: r.navTrace ?? null,
     };
