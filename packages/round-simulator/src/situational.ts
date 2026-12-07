@@ -70,9 +70,9 @@ export const HOLDER_CROSSHAIR_PER_POINT = 1;
  * Holder crosshair placement on a KNOWN line (gaze model off) — the share of the peeker's advantage a
  * stationary holder pays to an enemy peeking the line it is set on:
  *   share = clamp(F − κ·(crosshairPlacement − 0.6), 0.2, 1)
- * F is the situation's share for a league-average holder (post-plant guard 0.55: every retake must come
- * to the spike; pre-plant site holder 0.8: the choke is known, the timing is not — the gaze model's
- * dead-on floors). F ≥ 1 is "off": the full advantage whatever the rating.
+ * F is the situation's share for a league-average holder — the post-plant attack guard (every retake must
+ * come to the spike; the gaze model's dead-on post-plant floor 0.55). F ≥ 1 is "off": the full advantage
+ * whatever the rating.
  */
 export function holderPeekShare(F: number, crosshairPlacement: number): number {
   if (F >= 1) return 1;

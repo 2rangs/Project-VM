@@ -78,7 +78,7 @@ describe("holder crosshair on a known line — share of the peeker's advantage p
     expect(holderPeekShare(0.8, 0.3)).toBe(1);
     expect(holderPeekShare(0.3, 1)).toBe(0.2);
   });
-  it("the post-plant guard (known line, known timing) negates more than a pre-plant site holder", () => {
-    expect(holderPeekShare(0.55, 0.6)).toBeLessThan(holderPeekShare(0.8, 0.6));
+  it("a better crosshair always pays less (monotone in the rating)", () => {
+    for (let cp = 0.1; cp < 0.95; cp += 0.1) expect(holderPeekShare(0.55, cp + 0.1)).toBeLessThanOrEqual(holderPeekShare(0.55, cp));
   });
 });

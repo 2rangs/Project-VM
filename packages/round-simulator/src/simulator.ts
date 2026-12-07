@@ -2594,12 +2594,11 @@ export class RoundSimulator {
         // gaze model's dead-on post-plant floor, scaled by the guard's crosshair placement:
         //   paid = peekerAdvantage · clamp(F_post − κ·(crosshairPlacement − 0.6), 0.2, 1)
         // F_post = cfg.guardCrosshairPost (1 = off: the full advantage, as before), κ = 1.
-        // Pre-plant the same holds for a defender set on its site's entry (faceStationary points it at the
-        // choke the attack comes through), with the pre-plant share F_pre = cfg.holderCrosshairPre: it
-        // does not know WHEN or whether the execute comes there, so it negates less than the guard.
+        // Pre-plant there is no such term: the pre-plant holder knows the choke but not when or whether
+        // the execute comes, and the 180 ms is the calibrated pre-plant aggregate (a pre-plant share of
+        // 0.8 took the opening duel to 0.392 and attack to 0.445 — recalibrate 2026-12-07, dropped).
         const spikeDown = state.spike.phase === "planted" || state.spike.phase === "defusing";
-        const F = spikeDown ? (p.side === "attack" ? this.cfg.guardCrosshairPost ?? 1 : 1)
-          : p.side === "defense" ? this.cfg.holderCrosshairPre ?? 1 : 1;
+        const F = spikeDown && p.side === "attack" ? this.cfg.guardCrosshairPost ?? 1 : 1;
         return this.cfg.peekerAdvantageMs * holderPeekShare(F, p.skills.crosshairPlacement ?? 0.6);
       }
       const off = offsetDeg(p.facing, p.position, opponent.position);
