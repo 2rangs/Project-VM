@@ -820,6 +820,8 @@ export interface AbilityVisualTarget {
   readonly position: Vector3;
   readonly effect: "revealed" | "flashed" | "concussed" | "suppressed" | "nearsighted";
   readonly durationMs: number;
+  /** v2 flash: the target turned its screen away before the pop (brief blind only). */
+  readonly turnedAway?: boolean;
 }
 
 /**

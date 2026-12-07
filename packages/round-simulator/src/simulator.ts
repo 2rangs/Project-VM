@@ -495,8 +495,10 @@ export class RoundSimulator {
     let ended: { winner: Side; reason: RoundEndReason } | null = null;
     const maxTicks = Math.ceil((this.cfg.roundTimeMs + this.cfg.spikeTimerMs + 5000) / this.cfg.tickMs);
 
+    if (mech) mech.engine = abilityEngine;
     for (let guard = 0; guard < maxTicks && !ended; guard++) {
       const dt = this.cfg.tickMs;
+      if (mech) mech.clock = state.elapsedMs;
 
       // 1. decisions (every N ticks): one TEAM decision per side (PV-3 contract).
       if (state.tick % this.cfg.decisionIntervalTicks === 0) {
@@ -752,22 +754,42 @@ export class RoundSimulator {
         const mechReveal = mech?.ownsReveal(abilityId) ?? false;
         const reconSnap = spec.effectTypes.includes("recon") && !mechReveal ? this.reconTargets(state, p, spec.radiusUnits, origin) : undefined;
         const snapshotEnemies = mech ? undefined : reconSnap;
+        // v2 (abilities2): a flash is raced (FT: the target may turn away before the pop) and blinds
+        // for the experienced time (FB: full + half the fade, or a brief blind when turned); a pure
+        // concuss keeps sight and slows (CZ). The engine's flat blind of every target is replaced.
+        const instanceId = `${p.id}:${abilityId}:${state.tick}`;
+        const isConcussOnly = isFlash && !spec.effectTypes.includes("flash");
+        const v2Flash = !!mech && isFlash && (spec.flashDurationMs ?? 0) > 0 && (isConcussOnly ? mech.part("concuss") : mech.part("flash"));
+        const perTarget = new Map<string, { ms: number; turned?: boolean }>();
+        if (v2Flash && affectedPlayerIds) {
+          for (const id of affectedPlayerIds) {
+            const t = state.players.find((q) => q.id === id)!;
+            if (isConcussOnly) {
+              abilityEngine.applyConcuss(id, state.elapsedMs, spec.flashDurationMs!, { instanceId, abilityId, effectType: "concuss" });
+              perTarget.set(id, { ms: spec.flashDurationMs! });
+            } else {
+              const o = mech!.flashOutcome(t, abilityId, spec.flashDurationMs!, state.tick);
+              abilityEngine.applyBlind(id, state.elapsedMs, o.blindMs, { instanceId, abilityId, effectType: spec.effectType });
+              perTarget.set(id, { ms: o.blindMs, turned: o.turned });
+            }
+          }
+        }
         // Every effect sits where it landed: a fire / slow patch is a disc around the landing point
         // (thrown from the neighbouring zone that is the doorway — the entry it denies), a smoke a
         // sphere around it. No zone-centre placement and no doorway special case.
-        abilityEngine.use(spec, {
-          instanceId: `${p.id}:${abilityId}:${state.tick}`,
+        abilityEngine.use(v2Flash ? { ...spec, flashDurationMs: 0 } : spec, {
+          instanceId,
           abilityId, ownerId: p.id, teamId: p.teamId,
           origin, startedAtMs: state.elapsedMs,
           ...(effectZone ? { zoneId: effectZone } : {}),
           ...(wallSeg ? { segment: wallSeg } : {}),
         }, { affectedPlayerIds, snapshotEnemies });
         if (mech) {
-          const instanceId = `${p.id}:${abilityId}:${state.tick}`;
           const flashKind = isFlash ? (spec.effectTypes.includes("flash") ? "flashed" : "concussed") : "suppressed";
           const targets: AbilityVisualTarget[] = (affectedPlayerIds ?? []).map((id) => {
             const t = state.players.find((q) => q.id === id)!;
-            return { playerId: id, position: { ...t.position }, effect: flashKind, durationMs: isFlash ? spec.flashDurationMs ?? 0 : spec.suppressDurationMs ?? 0 };
+            const o = perTarget.get(id);
+            return { playerId: id, position: { ...t.position }, effect: flashKind, durationMs: o ? o.ms : isFlash ? spec.flashDurationMs ?? 0 : spec.suppressDurationMs ?? 0, ...(o?.turned !== undefined ? { turnedAway: o.turned } : {}) };
           });
           const landZone = effectZone ?? p.zoneId;
           mech.onCast(state, p, spec, instanceId, origin, landZone, { lineup: throwDecision, targets, wall: wallSeg, ...(cmd.targetZone ? { targetZone: cmd.targetZone } : {}) }, intel);
@@ -785,7 +807,7 @@ export class RoundSimulator {
         // Cast occupation: weapon-unready for the ability's windup (equip/throw), catalog or default.
         // Humanity: a fumbled cast adds to the windup (longer weapon-down, more exposed mid-cast).
         castBusyUntil.set(p.id, Math.max(state.elapsedMs + (spec.windupMs ?? DEFAULT_CAST_WINDUP_MS) + (hum ? castWindupPenaltyMs(hum) : 0), mech?.busyUntil.get(p.id) ?? 0));
-        push({ kind: "abilityUsed", tick: state.tick, elapsedMs: state.elapsedMs, actor: p.id, detail: abilityId, ...(this.cfg.abilityLanding ? { position: { ...origin }, ...(isFlash && (spec.flashDurationMs ?? 0) > 0 && affectedPlayerIds?.length ? { blinded: [...affectedPlayerIds].sort(), blindMs: spec.flashDurationMs! } : {}), ...(snapshotEnemies?.length ? { revealed: snapshotEnemies.map((e) => e.enemyId).sort(), ...(spec.revealDurationMs ? { revealMs: spec.revealDurationMs } : {}) } : {}) } : {}) });
+        push({ kind: "abilityUsed", tick: state.tick, elapsedMs: state.elapsedMs, actor: p.id, detail: abilityId, ...(this.cfg.abilityLanding ? { position: { ...origin }, ...(isFlash && (spec.flashDurationMs ?? 0) > 0 && affectedPlayerIds?.length ? { blinded: [...affectedPlayerIds].sort(), blindMs: perTarget.size ? Math.max(...[...perTarget.values()].map((o) => o.ms)) : spec.flashDurationMs! } : {}), ...(snapshotEnemies?.length ? { revealed: snapshotEnemies.map((e) => e.enemyId).sort(), ...(spec.revealDurationMs ? { revealMs: spec.revealDurationMs } : {}) } : {}) } : {}) });
         trace({ playerId: p.id, phase: "ability", abilityId, result: "used" });
         // movement effect (Jett dash, Omen Shrouded Step): instantly displace the caster to the
         // commanded target zone when it is within the ability's range. Cancels any current path.
@@ -2016,7 +2038,10 @@ export class RoundSimulator {
   /** Give the round's executor the drawn-weapon run-speed hook (config.drawnWeapon). */
   private attachDrawn(): void {
     const drawn = this.drawn;
-    if (drawn) this.mover.runScale = (p) => drawn.speedScale(p.id, this.weapons[p.weaponId]?.category ?? "Rifles");
+    const mech = this.mech;
+    if (drawn && mech) this.mover.runScale = (p) => drawn.speedScale(p.id, this.weapons[p.weaponId]?.category ?? "Rifles") * mech.speedScale(p);
+    else if (drawn) this.mover.runScale = (p) => drawn.speedScale(p.id, this.weapons[p.weaponId]?.category ?? "Rifles");
+    else if (mech) this.mover.runScale = (p) => mech.speedScale(p);
   }
   /**
    * Per side, the run time (ms) from where it could stand when the barriers dropped to each zone. A
@@ -2222,8 +2247,11 @@ export class RoundSimulator {
     // Holding the smoke's edge: stationary, not blind, and the smoke the pusher comes out of lies
     // inside the holder's field of view. Such a holder sees the pusher appear before the pusher,
     // whose eye is still inside, sees anything.
-    const watchesEdge = (holder: SimPlayer, edge: SightOccluder): boolean => {
+    // Ability mechanics (SW): only an exit inside the holder's crosshair cone is "watched".
+    const watchesEdge = (holder: SimPlayer, edge: SightOccluder, pusher: SimPlayer): boolean => {
       if (this.isMoving(holder) || blind(holder.id)) return false;
+      const cone = this.mech?.smokeWatchCone(holder) ?? null;
+      if (cone !== null) return facingAngleTo(holder.facing, holder.position, pusher.position) <= cone;
       return facingAngleTo(holder.facing, holder.position, edge.center) <= HALF_FOV_RAD;
     };
     // Info freshness — exponential decay (half-life model): a call on an enemy that has not left
@@ -2281,8 +2309,8 @@ export class RoundSimulator {
         // holder is not watching anything (so a flash on the holders turns the exit around).
         const aFrom = exitedSmokeFrom(a);
         const bFrom = exitedSmokeFrom(b);
-        const aWatched = aFrom !== null && bFrom === null && bSeesA && watchesEdge(b, aFrom);
-        const bWatched = bFrom !== null && aFrom === null && aSeesB && watchesEdge(a, bFrom);
+        const aWatched = aFrom !== null && bFrom === null && bSeesA && watchesEdge(b, aFrom, a);
+        const bWatched = bFrom !== null && aFrom === null && aSeesB && watchesEdge(a, bFrom, b);
         if (aWatched) aSeesB = false;
         if (bWatched) bSeesA = false;
         // Info (called position): the team saw this enemy recently and it has not left that zone →
@@ -2619,7 +2647,15 @@ export class RoundSimulator {
     const surpriseInfo = this.cfg.attackPreaim && !seesEnemy && p.side === "attack" && this.isMoving(p) && !opponentMoving
       ? Math.max(infoWeight, ATTACK_MAPSENSE_PREAIM)
       : infoWeight;
-    const base = blindMs > 0 ? 0 : !seesEnemy ? SURPRISE_DELAY_MS * (1 - surpriseInfo) : stationary && opponentMoving ? peekPenaltyMs() : 0;
+    // v2 flash (abilities2 FB): the blind is the experienced one already (turn-away race at the pop);
+    // the blinded player cannot shoot until it ends and then re-finds the enemy like anyone who did
+    // not see first (the surprise delay) — instead of the combat model's blind + 700 ms and 15 %
+    // accuracy for the whole duel, which made a flashed duel a certain loss (401/401).
+    const v2Blind = blindMs > 0 && !!this.mech?.part("flash");
+    const base = v2Blind ? blindMs + SURPRISE_DELAY_MS * (1 - surpriseInfo)
+      : blindMs > 0 ? 0 : !seesEnemy ? SURPRISE_DELAY_MS * (1 - surpriseInfo) : stationary && opponentMoving ? peekPenaltyMs() : 0;
+    // v2 concuss (CZ): sees, but its fire is slow and it cannot ADS.
+    const concussMs = this.mech ? this.mech.concussPenalty(p, abilityEngine.concussRemainingMs(p.id, state.elapsedMs)) + this.mech.unsettledPenalty(p) : 0;
     const traits = p.traits ?? AVERAGE_TRAITS;
     // Crossfire — Hick–Hyman law: choice reaction time grows with the log of the alternatives,
     // RT = b · log2(n + 1), n = extra enemy guns on this player, b = crossfirePenaltyMs (ms per bit).
@@ -2627,7 +2663,7 @@ export class RoundSimulator {
     const crossMs = crossfirePenaltyMs(this.cfg.crossfirePenaltyMs, extraGuns, traits.gameSense);
     // Clutch: composure when last alive vs 2+ — below-average clutch reacts late, above-average early.
     const clutchMs = clutchSpot ? clutchReactionMs(traits.clutch) : 0;
-    const seesEnemyAtMs = Math.max(0, base + (casting ? CAST_WINDUP_PENALTY_MS : 0) + crossMs + clutchMs + angleMs);
+    const seesEnemyAtMs = Math.max(0, base + (casting ? CAST_WINDUP_PENALTY_MS : 0) + crossMs + clutchMs + angleMs + concussMs);
     return {
       id: p.id, teamId: p.teamId, health: p.health, armor: p.armor, weapon, skills: p.skills,
       posture: {
@@ -2636,7 +2672,7 @@ export class RoundSimulator {
         moving: !stationary,
         pace: peek ? (peek.kind === "slice" ? "walk" : "run") : p.moveMode === "walk" ? "walk" : "run",
         seesEnemyAtMs,
-        flashBlindMs: blindMs,
+        flashBlindMs: v2Blind ? 0 : blindMs,
         // positioning → cover (attr-hooks.ts coverOf): a holder on a good spot shows less of itself.
         behindCover: this.attr && stationary ? coverOf(p.traits, this.attr) : 0,
         // Gaze: how far its crosshair is off the enemy when the fight starts (Fitts aim time in the

@@ -42,7 +42,8 @@ import {
   loadUltOrbs,
   type SightTable,
 } from "./setup.js";
-import { loadAbilityCatalog, agentAbilityLoadout, effectFamiliesOf, agentRoleOf, ASCENT_COMP } from "./abilities.js";
+import { loadAbilityCatalog, agentAbilityLoadout, effectFamiliesOf, agentRoleOf, chargedLoadout, ASCENT_COMP } from "./abilities.js";
+import type { AbilityMechanicsTable } from "@pv/ability-engine";
 import { mapSiteBias, compUtilityBudget, attackPlanWeights } from "./comp-tactics.js";
 import { chooseComp, spikeCarrierSeat, type CompChoice, type CompChoiceTuning } from "./comp-select.js";
 import {
@@ -567,7 +568,7 @@ function toEconomyState(eco: TeamEconomy, side: Side, buy: BuyDecision): TeamEco
  * Defenders spawn on their anchors (a/b/mid); attackers use the default attacker spawn. Per-player
  * skills come from the team's real ratings. Abilities/ults are the next layer (Stage 2).
  */
-function makeRoster(side: Side, buy: BuyDecision, eco: TeamEconomy, skills: readonly ReturnType<typeof rosterSkills>[number][], withAbilities: boolean, defenderSpawns: readonly string[] = DEFENDER_SPAWNS, traits: readonly TacticalTraits[] = [], compLoadouts: ReturnType<typeof loadoutsForComp> = COMP_LOADOUTS, humanity: readonly PlayerHumanity[] = [], utility: readonly UtilityAttributes[] = []): MatchRoundPlayer[] {
+function makeRoster(side: Side, buy: BuyDecision, eco: TeamEconomy, skills: readonly ReturnType<typeof rosterSkills>[number][], withAbilities: boolean, defenderSpawns: readonly string[] = DEFENDER_SPAWNS, traits: readonly TacticalTraits[] = [], compLoadouts: ReturnType<typeof loadoutsForComp> = COMP_LOADOUTS, humanity: readonly PlayerHumanity[] = [], utility: readonly UtilityAttributes[] = [], chargeTable: AbilityMechanicsTable | null = null): MatchRoundPlayer[] {
   const prefix = side === "attack" ? "atk" : "def";
   return Array.from({ length: 5 }, (_, i): MatchRoundPlayer => {
     const comp = compLoadouts[i]!;
@@ -583,7 +584,7 @@ function makeRoster(side: Side, buy: BuyDecision, eco: TeamEconomy, skills: read
       loadout: {
         weaponId: pb.weapon,
         armor: pb.armor,
-        ...(withAbilities ? { abilities: paidAbilities(comp.abilities, pb.utility > 0) } : {}),
+        ...(withAbilities ? { abilities: chargeTable ? chargedLoadout(comp.abilities, pb.utility, chargeTable) : paidAbilities(comp.abilities, pb.utility > 0) } : {}),
         ultimatePoints: eco.players[i]?.ultPoints ?? 0,
         ultimateCost: pb.ultHeld ? HELD_ULT_COST : ultCost(comp.agent),
       },
@@ -686,6 +687,8 @@ export class MatchEngine {
   private readonly throwFloorsBySlot: Record<TeamSlot, number[]>;
   private readonly abilitiesOn: boolean;
   private readonly mechanics: { data: AbilityMechanicsData; tuning: Partial<import("@pv/ability-engine").AbilityMechanicsTuning> | null; utility: Record<TeamSlot, UtilityAttributes[]> } | null;
+  /** Ability mechanics v2: real charges bought per round (CB) — the mechanics table, unless "charges" is switched off. */
+  private readonly chargeTable: AbilityMechanicsTable | null;
   private readonly abilities: ReturnType<typeof loadAbilityCatalog>;
   private readonly policies: ReturnType<typeof makeSimPolicies>;
   private readonly matchId: string;
@@ -780,6 +783,7 @@ export class MatchEngine {
       ? { data: { mechanics: getAbilityMechanics() as never, lineups: getLineups(this.spatial.mapId) as never }, tuning: mechTuning ?? null,
           utility: { A: rosterUtility(config.teamA.id, 5, this.compLoadoutsBySlot.A.map((c) => c.agent), ro.A), B: rosterUtility(config.teamB.id, 5, this.compLoadoutsBySlot.B.map((c) => c.agent), ro.B) } }
       : null;
+    this.chargeTable = this.mechanics && !(this.mechanics.tuning?.disabled ?? []).includes("charges") ? this.mechanics.data.mechanics : null;
     const recognition = (slot: TeamSlot) => {
       const pr = this.profilesBySlot[slot];
       return pr.reduce((s, p) => s + p.decisionMaking, 0) / Math.max(1, pr.length);
@@ -1116,7 +1120,7 @@ export class MatchEngine {
       teamId: this.teamRef(attacker).id,
       // Pre-buy bank (what the team could field this round), not the leftover after buying.
       economy: toEconomyState(preBuy[attacker], "attack", buys[attacker]),
-      players: makeRoster("attack", buys[attacker], preBuy[attacker], this.formSkills(attacker, seed, pressure), this.abilitiesOn, undefined, this.traitsFor(attacker), this.compLoadoutsBySlot[attacker], this.humanityBySlot[attacker], this.mechanics?.utility[attacker]), // [manager] round traits
+      players: makeRoster("attack", buys[attacker], preBuy[attacker], this.formSkills(attacker, seed, pressure), this.abilitiesOn, undefined, this.traitsFor(attacker), this.compLoadoutsBySlot[attacker], this.humanityBySlot[attacker], this.mechanics?.utility[attacker], this.chargeTable), // [manager] round traits
     };
     // Where the five defenders start: the map's derived starts (on Ascent: its two sites twice and
     // mid courtyard), with abilities on or off — abilities change what players can do, not where the
@@ -1143,7 +1147,7 @@ export class MatchEngine {
     const defenders: MatchRoundTeam = {
       teamId: this.teamRef(defender).id,
       economy: toEconomyState(preBuy[defender], "defense", buys[defender]),
-      players: makeRoster("defense", buys[defender], preBuy[defender], this.formSkills(defender, seed, pressure), this.abilitiesOn, defSpawns, this.traitsFor(defender), this.compLoadoutsBySlot[defender], this.humanityBySlot[defender], this.mechanics?.utility[defender]), // [manager] round traits
+      players: makeRoster("defense", buys[defender], preBuy[defender], this.formSkills(defender, seed, pressure), this.abilitiesOn, defSpawns, this.traitsFor(defender), this.compLoadoutsBySlot[defender], this.humanityBySlot[defender], this.mechanics?.utility[defender], this.chargeTable), // [manager] round traits
     };
     const out = runMatchRound({
       spatial: this.spatial,
