@@ -198,6 +198,9 @@ async function main() {
   await page.selectOption('[data-testid="pre-tempo"]', 'fast');
   await page.screenshot({ path: path.join(OUT, 'desktop-prematch.png') });
   await page.getByTestId('prematch-toggle').click();
+  // This section steps round by round (timeout between rounds 1 and 2): auto-advance (FM default, a saved
+  // preference) off for it, the way a manager who wants to stop after every round would set it.
+  await page.evaluate(() => { const k = 'pv-matchday-view'; const v = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ ...v, auto: false })); });
   await page.getByTestId('start-interactive').click();
   await page.waitForSelector('[data-testid="session-bar"]', { timeout: 60000 });
   // [manager] In-match controls: the drawer shows our five, a standing shout and a strategy for the next rounds.
