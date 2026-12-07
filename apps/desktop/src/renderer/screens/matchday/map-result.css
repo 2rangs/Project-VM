@@ -4,7 +4,7 @@
 .mr {
   --mr-gold: #e7c86a; --mr-ink: #ece8e1; --mr-dim: #9aa4ac; --mr-muted: #6f7a83;
   --mr-a: #4be3c9; --mr-b: #ff4655; --mr-line: #2c3a47; --mr-bg: #070b0f;
-  --mr-font: "DIN Condensed", "Bahnschrift SemiCondensed", "Roboto Condensed", "Arial Narrow", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --mr-font: "DIN Condensed", "PV Barlow Condensed", "Bahnschrift SemiCondensed", "Roboto Condensed", "Arial Narrow", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   display: flex; flex-direction: column; gap: 10px; padding: 16px; background: radial-gradient(120% 90% at 50% 0%, #0d141b, var(--mr-bg) 70%);
   border: 1px solid var(--mr-line); color: var(--mr-ink); container-type: inline-size;
 }

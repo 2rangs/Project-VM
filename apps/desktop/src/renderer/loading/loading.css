@@ -1,6 +1,6 @@
 /* Loading screens (src/renderer/loading). Self-contained; colours match the live match view. */
 .pvl { --pl-bg: #0f1923; --pl-ink: #ece8e1; --pl-muted: #7e8a94; --pl-line: #2c3a47; --pl-accent: #ff4655; --pl-ally: #4be3c9;
-  --pl-font: "DIN Condensed", "Bahnschrift SemiCondensed", "Roboto Condensed", "Arial Narrow", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --pl-font: "DIN Condensed", "PV Barlow Condensed", "Bahnschrift SemiCondensed", "Roboto Condensed", "Arial Narrow", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   display: grid; place-items: center; color: var(--pl-ink); background: radial-gradient(120% 90% at 50% 0%, #15232f 0%, var(--pl-bg) 55%, #0b131b 100%); }
 .pvl-area { position: absolute; inset: 0; z-index: 5; }
 .pvl-window { position: fixed; inset: 0; z-index: 60; }
@@ -78,7 +78,7 @@
 
 /* ── match load screen (MatchLoadScreen.tsx): two line-ups facing each other, map name, VS ── */
 .pvm { --pl-bg: #0f1923; --pl-ink: #ece8e1; --pl-muted: #7e8a94; --pl-line: #2c3a47; --pl-accent: #ff4655; --pl-ally: #4be3c9;
-  --pl-font: "DIN Condensed", "Bahnschrift SemiCondensed", "Roboto Condensed", "Arial Narrow", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --pl-font: "DIN Condensed", "PV Barlow Condensed", "Bahnschrift SemiCondensed", "Roboto Condensed", "Arial Narrow", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   position: fixed; inset: 0; z-index: 60; display: grid; grid-template-columns: minmax(220px, 380px) minmax(0, 1fr) minmax(220px, 380px); gap: 24px; align-items: center;
   padding: 32px 48px; color: var(--pl-ink); overflow: hidden;
   background: linear-gradient(90deg, #4be3c920 0%, #00000000 26%, #00000000 74%, #ff465524 100%), radial-gradient(90% 80% at 50% 30%, #1b2c3a 0%, var(--pl-bg) 60%, #0b131b 100%); }

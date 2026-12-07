@@ -29,4 +29,4 @@ export const C = {
   navOk: 0x7bd88f,
 } as const;
 
-export const FONT = '"DIN Condensed","Bahnschrift SemiCondensed","Roboto Condensed","Arial Narrow","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+export const FONT = '"DIN Condensed","PV Barlow Condensed","Bahnschrift SemiCondensed","Roboto Condensed","Arial Narrow","Apple SD Gothic Neo","Malgun Gothic",sans-serif';

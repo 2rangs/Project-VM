@@ -12,7 +12,7 @@
   --mx-ink: #ece8e1; --mx-dim: #a9b3ba; --mx-muted: #7e8a94;
   --mx-ally: #4be3c9; --mx-ally-deep: #147a6c; --mx-enemy: #ff4655; --mx-enemy-deep: #8f1f2b;
   --mx-sound: #f2d95c; --mx-accent: #ff4655;
-  --mx-font: "DIN Condensed", "Bahnschrift SemiCondensed", "Roboto Condensed", "Arial Narrow", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --mx-font: "DIN Condensed", "PV Barlow Condensed", "Bahnschrift SemiCondensed", "Roboto Condensed", "Arial Narrow", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --mx-text: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
 }
 
