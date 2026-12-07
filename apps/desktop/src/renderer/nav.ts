@@ -2,7 +2,8 @@
 // `dev` = developer-only tooling; `career` = only while a career is open (hidden in the Quick
 // Match sandbox). `group`/item labels are i18n keys resolved in the view (nav.group.*,
 // nav.<id>), so the menu localizes with the active language.
-export interface NavItem { id: string; icon: string; soon?: boolean; dev?: boolean; career?: boolean }
+/** `sandbox` = only in the Quick Match sandbox (hidden while a career is open: a career match starts from Home). */
+export interface NavItem { id: string; icon: string; soon?: boolean; dev?: boolean; career?: boolean; sandbox?: boolean }
 export interface NavGroup { label: string; items: NavItem[] }
 
 export const NAV: NavGroup[] = [
@@ -18,16 +19,18 @@ export const NAV: NavGroup[] = [
   {
     label: 'MATCH',
     items: [
-      { id: 'match-day', icon: '▶' },
+      { id: 'career-match', icon: '▶', career: true }, // the next fixture (lineup → series)
+      { id: 'match-day', icon: '▶', sandbox: true },
       { id: 'tactics', icon: '◈' },
-      { id: 'agents', icon: '✦' },
-      { id: 'veto', icon: '⊘' }, // [series] series + map veto (screens/series/SeriesScreen.tsx)
+      { id: 'agents', icon: '✦', sandbox: true },
+      { id: 'veto', icon: '⊘', sandbox: true }, // [series] series + map veto (screens/series/SeriesScreen.tsx)
     ],
   },
   {
     label: 'TEAM',
     items: [
-      { id: 'squad', icon: '👥' },
+      { id: 'my-squad', icon: '👥', career: true }, // [UX-5] own players + academy, FM profile (screens/career/MySquadScreen.tsx)
+      { id: 'squad', icon: '👥' }, // player search: every rated player in the world
       { id: 'media', icon: '🎙', career: true }, // media & player interaction → morale (screens/career/MediaScreen.tsx)
       { id: 'opponent', icon: '◎' },
     ],

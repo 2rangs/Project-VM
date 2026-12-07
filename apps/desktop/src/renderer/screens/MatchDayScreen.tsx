@@ -10,10 +10,10 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Replay } from '@pv/replay-engine';
 import type { ScreenCtx } from '../App.tsx';
 import { bridge, runtime } from '../platform.ts';
-import { parseTrace, type DecisionTrace } from '../../shared/trace.ts';
 import type { MatchOptions, MatchSummary, TeamOrder } from '../../shared/ipc.ts';
 import { teams } from '../data.ts';
 import { ReviewPanel } from './ReviewPanel.tsx';
+import { rosterHandles } from '../matchday/roster.ts';
 import { useMatchSession } from '../useMatchSession.ts';
 import { useT, strategyLabel } from '../i18n/index.tsx';
 import { LiveMatch } from './matchday/LiveMatch.tsx';
@@ -45,6 +45,12 @@ export interface MatchDaySeriesGame {
   note?: string;
   returnLabel: string;
   onReturn: () => void;
+  /** [career] A career fixture: sandbox controls (seed, options, experimental flags) are hidden. */
+  career?: boolean;
+  /** [tactics] Which of the manager's plans this map is played with. */
+  plan?: 'map' | 'all' | 'none';
+  /** [tactics] Both fives' handles in engine slot order (names instead of slot ids). */
+  names?: { A: string[]; B: string[] };
 }
 
 export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: MatchDaySeriesGame }) {
@@ -61,7 +67,6 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
   const [loadPhase, setLoadPhase] = useState<'work' | 'assets' | null>(null);
   const [sessPreparing, setSessPreparing] = useState(false);
   const [dismissedSessError, setDismissedSessError] = useState<string | null>(null);
-  const [trace, setTrace] = useState<DecisionTrace | null>(null);
   const [match, setMatch] = useState<MatchSummary | null>(null);
   const [source, setSource] = useState<string>('');
   const allTeams = useMemo(() => teams().sort((a, b) => a.name.localeCompare(b.name)), []);
@@ -128,7 +133,6 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
     setMinThrow((m) => ({ ...m, [slot]: Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0 }));
   };
 
-  useEffect(() => { bridge.loadTrace('trace-scenario-01').then((j) => setTrace(parseTrace(j))).catch(() => {}); }, []);
   // In interactive mode, mirror the session's live replay into shared ctx (Dev etc.).
   useEffect(() => { if (interactive && sess.replay) ctx.setReplay(sess.replay); }, [interactive, sess.replay, ctx]);
   // (Auto-play now lives in LiveMatch: it advances once the round has been watched.)
@@ -202,6 +206,7 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
         replay={interactive ? sess.replay : replay}
         match={matchForView}
         teams={matchForView?.teams ?? { A: refOf(teamA), B: refOf(teamB) }}
+        {...(series?.names ? { names: series.names } : {})}
         sourceLabel={engineLabel}
         session={interactive && st ? {
           state: st, busy: sess.busy, error: sess.error, feed: sess.feed, timeoutLog: sess.timeoutLog, ordersOpen,
@@ -254,6 +259,7 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
           <div className="ser-mdbanner" data-testid="series-md-banner">
             <b>{series.label}</b>
             {series.note && <span className="muted small"><Icon name="info" size={11} /> {series.note}</span>}
+            {series.plan && <span className="md-planbadge small" data-testid="md-plan">{t(`ser.plan.${series.plan}`, { map: series.map })}</span>}
             <button className="md-run" onClick={series.onReturn} disabled={running || sess.busy} data-testid="series-return">{series.returnLabel}</button>
           </div>
         )}
@@ -270,10 +276,10 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
               {MAP_IDS.map((id) => <option key={id} value={id}>{mapDisplayName(id)}</option>)}
             </select>
           </label>
-          <label className="md-seed">{t('md.seed')} <input type="number" value={seed} onChange={(e) => setSeed(Number(e.target.value))} disabled={busyControls || sess.active || lockSetup} /></label>
-          <button className={`md-optsbtn ${optsOpen ? 'on' : ''}`} onClick={() => setOptsOpen((v) => !v)} data-testid="match-options-toggle" aria-expanded={optsOpen}>
+          {!series?.career && <label className="md-seed">{t('md.seed')} <input type="number" value={seed} onChange={(e) => setSeed(Number(e.target.value))} disabled={busyControls || sess.active || lockSetup} /></label>}
+          {!series?.career && <button className={`md-optsbtn ${optsOpen ? 'on' : ''}`} onClick={() => setOptsOpen((v) => !v)} data-testid="match-options-toggle" aria-expanded={optsOpen}>
             <Icon name="debug" size={13} /> {t('md.opts.toggle')}{optsChanged && <span className="md-optsdot" data-testid="match-options-changed" title={t('md.opts.changed')}>●</span>}
-          </button>
+          </button>}
           <div className="md-modetoggle" data-testid="md-mode">
             <button className={!interactive ? 'on' : ''} onClick={() => setMode('oneshot')} disabled={sess.active} data-testid="mode-oneshot">{t('md.mode.oneshot')}</button>
             <button className={interactive ? 'on' : ''} onClick={() => setMode('interactive')} disabled={running} data-testid="mode-interactive">{t('md.mode.interactive')}</button>
@@ -290,7 +296,7 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
         </div>
 
         {/* pre-match options: opponent memory + per-team minimum throw rate */}
-        {optsOpen && (
+        {optsOpen && !series?.career && (
           <div className="md-opts" data-testid="match-options">
             <label className="md-opt">
               <input type="checkbox" checked={opponentMemory} onChange={(e) => setOpponentMemory(e.target.checked)} disabled={busyControls || sess.active} data-testid="opt-memory" />
@@ -341,7 +347,7 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
         {tab === 'review' && matchForView ? (
           <>
             {interactive && sess.managerResult && <PostMatchSummary result={sess.managerResult} teams={matchForView.teams} />}
-            <ReviewPanel match={matchForView} replay={replay} timeoutLog={interactive ? sess.timeoutLog : []} />
+            <ReviewPanel match={matchForView} replay={replay} timeoutLog={interactive ? sess.timeoutLog : []} names={series?.names?.A ?? rosterHandles(matchForView.teams.A.id)} />
           </>
         ) : (
           <MatchHub
@@ -375,16 +381,17 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
           )) : <div className="row small muted">{t('md.ult.run')}</div>}
         </section>
 
-        <section className="md-card coachnote" data-testid="coach-note">
-          <h3>{t('md.coach.title')}</h3>
-          {trace ? (
+        {/* coach note: OUR call in the last round of THIS match (RoundRecord.decisions); hidden before a round is played */}
+        {lastRound?.decisions?.plans?.A && (
+          <section className="md-card coachnote" data-testid="coach-note">
+            <h3>{t('md.coach.title')} <span className="pill">R{lastRound.roundNumber}</span></h3>
             <p className="note">
-              {t('md.coach.chose', { side: trace.world.decidingSide, time: trace.timeRemainingMs / 1000, action: strategyLabel(t, trace.selected?.id) })}
-              {' '}{trace.selected?.rationale ?? ''} {trace.excluded.length > 0 && <span className="muted">{t('md.coach.ruledOut', { n: trace.excluded.length })}</span>}
-              <span className="muted small">{t('md.coach.candidates')}</span>
+              {t('md.coach.call', { side: t(lastRound.attacker === 'A' ? 'tac.attack' : 'tac.defense'), action: strategyLabel(t, lastRound.decisions.plans.A.opening) })}
+              {lastRound.decisions.plans.A.revisions.length > 0 && <> {t('md.coach.revised', { n: lastRound.decisions.plans.A.revisions.length, to: strategyLabel(t, lastRound.decisions.plans.A.strategy) })}</>}
+              {' '}<b className={lastRound.winner === 'A' ? 'form-up' : 'form-down'}>{t(lastRound.winner === 'A' ? 'rev.win' : 'rev.loss')}</b>
             </p>
-          ) : <div className="row small muted">{t('md.coach.loading')}</div>}
-        </section>
+          </section>
+        )}
       </aside>
       )}
     </div>

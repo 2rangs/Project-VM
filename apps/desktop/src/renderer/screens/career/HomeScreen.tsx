@@ -8,6 +8,29 @@ import { CIRCUIT_MODEL, dayAgenda, eventOf, groupStandings, GROUPS, INTL_EVENTS,
 import { fixtureLabel, inboxText, opponentOf, teamName, userScore } from '../../career/view.ts';
 import { LoadingScreen } from '../../loading/Loading.tsx';
 import { Help } from '../../help/Help.tsx';
+import { recentForm, todos, winChance } from '../../career/dashboard.ts';
+import { useMemo } from 'react';
+
+function FormStrip({ r }: { r: Array<'W' | 'L'> }) {
+  return <span className="home-form">{r.map((x, i) => <i key={i} className={x === 'W' ? 'w' : 'l'}>{x}</i>)}</span>;
+}
+
+function TodoCard({ c, awaiting, go }: { c: CareerState; awaiting: number; go: (route: string) => void }) {
+  const { t } = useLang();
+  const next = nextUserFixture(c);
+  const list = todos(c, awaiting, next ?? null);
+  return (
+    <section className="md-card home-todo" data-testid="home-todos">
+      <h3>{t('home.todo')}</h3>
+      {list.length === 0 && <div className="small muted">{t('home.todo.none')}</div>}
+      {list.map((x) => (
+        <button key={x.kind} className={`home-todo-item ${x.urgent ? 'urgent' : ''}`} onClick={() => go(x.route)} data-testid={`todo-${x.kind}`}>
+          {t(`home.todo.${x.kind}`, x.vars)}
+        </button>
+      ))}
+    </section>
+  );
+}
 
 export function ContinueButton({ big }: { big?: boolean }) {
   const { t } = useLang();
@@ -103,6 +126,7 @@ export function HomeScreen({ go, openMatch, onTutorial }: { go: (route: string) 
   const recent = [...c.inbox].reverse().slice(0, 5);
   const last = [...c.season.fixtures].reverse().find((f) => f.result && (f.home === c.userTeamId || f.away === c.userTeamId));
   const lastScore = last ? userScore(c, last) : null;
+  const chance = useMemo(() => (next && opp ? winChance(c, next) : null), [c, next?.id, opp, cs.version]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="pad home" data-testid="home">
@@ -137,12 +161,14 @@ export function HomeScreen({ go, openMatch, onTutorial }: { go: (route: string) 
       {ag.seasonEnd && <div className="home-matchday" data-testid="home-season-end"><b>{t('home.seasonEnd', { season: c.season.season })}</b><span className="small muted">{t('home.seasonEndHint')}</span></div>}
 
       <div className="home-grid">
+        <TodoCard c={c} awaiting={ag.awaiting.length} go={go} />
         <section className="md-card" data-testid="home-next">
           <h3>{t('home.next')}</h3>
           {next && opp !== undefined ? (
             <>
-              <div className="home-vs">{teamName(c, c.userTeamId)} <span className="muted">vs</span> {opp ? teamName(c, opp) : t('home.tbd')}</div>
+              <div className="home-vs">{teamName(c, c.userTeamId)} <FormStrip r={recentForm(c, c.userTeamId)} /> <span className="muted">vs</span> {opp ? teamName(c, opp) : t('home.tbd')} {opp && <FormStrip r={recentForm(c, opp)} />}</div>
               <div className="small muted">{next.date} · {fixtureLabel(t, next)} · {t(`career.enum.${next.format}`)}</div>
+              {chance !== null && <div className="home-chance" data-testid="home-chance" title={t('home.chance.note')}><span className="vl-label">{t('home.chance')}</span><b className="vl-num">{Math.round(chance * 100)}%</b><span className="home-chance-bar"><i style={{ width: `${Math.round(chance * 100)}%` }} /></span></div>}
             </>
           ) : <div className="small muted">{t('home.noFixture')}</div>}
           {last && lastScore && (
@@ -174,6 +200,7 @@ export function HomeScreen({ go, openMatch, onTutorial }: { go: (route: string) 
         <section className="md-card">
           <h3>{t('home.squad')}</h3>
           <SquadStatus c={c} />
+          <button className="ord-cancel mt" onClick={() => go('my-squad')}>{t('nav.my-squad')} →</button>
         </section>
 
         <section className="md-card" data-testid="home-inbox">

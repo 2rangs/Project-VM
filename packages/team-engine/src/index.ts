@@ -33,3 +33,7 @@ export {
   DEFAULT_MID_CONTROL_TUNING, MID_CALL_BASE, MidControlTracker, decideMidCall, defenderStartsFor, midCallWeight, midControlState, midHolder, midPlanFor, ownControl, stepMidControl,
 } from "./mid-control.js";
 export type { MidCall, MidCallContext, MidControlRecord, MidControlTuning, MidEvidence } from "./mid-control.js";
+export {
+  chooseStrategyByUtility, iglReadWeight, newScout, observeScout, StyleMemory, DEFAULT_IGL_TUNING, DEFAULT_PLAYBOOK, MASTERY_MEDIAN,
+} from "./igl-utility.js";
+export type { StrategyInputs, StrategyChoice, StrategyCandidate, IglTuning, IglRead, RoundScout, ChoiceContext } from "./igl-utility.js";

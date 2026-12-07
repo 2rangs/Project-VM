@@ -16,6 +16,8 @@ import {
 } from './world.ts';
 import { FIXTURES } from './fixtures.ts';
 import teamMaps from '../../data/team_maps.json';
+import { setMapPlanMut } from './tactics.ts';
+import type { MatchPlan } from '../../shared/manager.ts';
 
 // The quick estimate's map pools: real map records since 2025 ([games, wins] per team and map).
 setMapRecords((teamMaps as unknown as { teams: Record<string, Record<string, [number, number]>> }).teams);
@@ -190,6 +192,14 @@ export function updateCareerWorld(fn: (w: World) => World): void {
 export function chooseLineup(ids: string[]): void {
   if (!snap.career) return;
   setLineup(snap.career, ids);
+  notify();
+  void writeSlot();
+}
+
+/** [tactics] Set (or clear, with null) the game plan of one map ("*" = all maps); saved with the career. */
+export function setMapPlan(map: string, plan: MatchPlan | null): void {
+  if (!snap.career) return;
+  setMapPlanMut(snap.career, map, plan);
   notify();
   void writeSlot();
 }

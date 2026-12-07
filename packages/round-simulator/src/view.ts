@@ -184,6 +184,14 @@ export interface BuildViewOptions {
    * bare simulator, where a heard cast's `role` stays null and the agent/kind tiers still apply.
    */
   readonly roleOf?: (agentId: string) => string | null | undefined;
+  /**
+   * Ability mechanics (SimConfig.abilityMechanics): device reveals reach the REVEALER at once (their own
+   * observation) and the team only once called / noticed. Replaces the ability engine's pooled reveals.
+   */
+  readonly revealFeed?: {
+    teamReveals(side: Side, now: number): ReadonlyArray<{ enemyId: string; position: { x: number; y: number; z: number }; atMs: number }>;
+    ownReveals(playerId: string, now: number): ReadonlyArray<{ enemyId: string; position: { x: number; y: number; z: number }; atMs: number; abilityId: string }>;
+  };
 }
 type PWorldExtras = { extraSounds?: ReadonlyArray<{ kind: "landing" | "traversal"; position: { x: number; y: number; z: number }; teamId?: string; radiusUnits: number; levelDb: number }>; maskers?: ReadonlyArray<{ position: { x: number; y: number; z: number }; levelDb: number }> };
 
@@ -377,7 +385,13 @@ export function buildPolicyView(
   }));
 
   // recon/trap reveals (frozen snapshots) become remembered enemies in the team picture.
-  const reveals: ObservedEnemy[] = opts.abilityEngine
+  const toRemaining = (atMs: number): number => (opts.elapsedMs !== undefined ? state.timeRemainingMs - Math.max(0, opts.elapsedMs - atMs) : atMs);
+  const reveals: ObservedEnemy[] = opts.revealFeed && opts.elapsedMs !== undefined
+    ? opts.revealFeed.teamReveals(side, opts.elapsedMs).map((r) => ({
+        playerId: r.enemyId, agentId: null, lastSeenPosition: r.position, lastSeenAtMs: toRemaining(r.atMs),
+        healthBand: "unknown", observedWeaponId: null, currentlyVisible: false,
+      }))
+    : opts.abilityEngine
     ? revealedEnemies(opts.abilityEngine)
         .filter((r) => r.teamId !== teamId)
         // A reveal's age is measured on the elapsed clock; the observation clock is the remaining
@@ -408,6 +422,25 @@ export function buildPolicyView(
     knownMapChanges,
   };
   const perPlayerObservation: Record<string, ObservationState> = team ? { ...team.perPlayer } : {};
+  // Ability mechanics: what a player's own utility shows them right now is in THEIR observation (an
+  // outline / camera glimpse, marked `revealedBy` so the information layer does not take it for a fight).
+  if (opts.revealFeed && opts.elapsedMs !== undefined) {
+    for (const p of state.players) {
+      if (p.side !== side || !p.alive) continue;
+      const own = opts.revealFeed.ownReveals(p.id, opts.elapsedMs);
+      if (!own.length) continue;
+      const base = perPlayerObservation[p.id];
+      const have = new Set((base?.visibleEnemies ?? []).filter((e) => e.currentlyVisible).map((e) => e.playerId));
+      const add: ObservedEnemy[] = own.filter((r) => !have.has(r.enemyId)).map((r) => ({
+        playerId: r.enemyId, agentId: null, lastSeenPosition: r.position, lastSeenAtMs: toRemaining(r.atMs),
+        healthBand: "unknown", observedWeaponId: null, currentlyVisible: true, revealedBy: r.abilityId,
+      }));
+      if (!add.length) continue;
+      perPlayerObservation[p.id] = base
+        ? { ...base, visibleEnemies: [...base.visibleEnemies.filter((e) => !add.some((a) => a.playerId === e.playerId)), ...add] }
+        : { observerId: p.id, teamId, timestampMs: state.timeRemainingMs, visibleEnemies: add, audibleEvents: [], teammateReports: [], knownMapChanges: [] };
+    }
+  }
 
   return {
     contextId: state.roundId,

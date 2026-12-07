@@ -21,6 +21,7 @@ import {
   type Combatant,
   type WeaponSpec,
   type DuelResult,
+  type CombatCalibration,
 } from "@pv/combat-engine";
 import {
   AbilityEngine,
@@ -70,12 +71,15 @@ import {
   flashCatchesTeammate,
   castWindupPenaltyMs,
 } from "@pv/player-humanity";
+import { coverOf, masteryWindupScale, offAngleMs, resolveAttrHooks, utilityRadiusScale, withAttrCombat, type AttrHookParams } from "./attr-hooks.js";
 import { MovementExecutor, type MoverHooks, type NavEvent, type SpotIntent } from "./mover.js";
 import { RoundMovementStyles } from "./movement-style.js";
 import { runBuyPhase, type BuyPhaseResult } from "./buy-phase.js";
 import { offsetDeg, rotateToward, turnRateRadPerMs, type GazeSource } from "./gaze.js";
 import { CHECKED_SPOT_DEG, choosePeek, jiggleExposureMs, lateralSpeed, type PeekKind } from "./peek.js";
 import { FloorItems } from "./floor-items.js";
+import { AbilityMechanicsRuntime, type AbilityMechanicsData } from "./ability-mechanics.js";
+import type { AbilityVisualTarget } from "./types.js";
 import { choosePlantSpot, plantSpotAt, plantSpotsOf, type PlantDecision } from "./plant-spot.js";
 
 export interface RoundSimulatorDeps {
@@ -86,6 +90,8 @@ export interface RoundSimulatorDeps {
   /** Agent-slug → tactical role, for the identity a heard ability cast carries (utility-intel). */
   readonly roleOf?: (agentId: string) => string | null | undefined;
   readonly config?: Partial<SimConfig>;
+  /** Ability-mechanics data (mechanics table + the geometry map's lineups); used with config.abilityMechanics. */
+  readonly abilityMechanics?: AbilityMechanicsData;
 }
 
 const RUN_UNITS_PER_SEC = 675;
@@ -308,7 +314,14 @@ export class RoundSimulator {
   private readonly weapons: Readonly<Record<string, WeaponSpec>>;
   private readonly abilitiesCatalog: AbilityCatalog;
   private readonly roleOf?: (agentId: string) => string | null | undefined;
+  private readonly mechData?: AbilityMechanicsData;
+  /** This round's ability mechanics (config.abilityMechanics), else null. */
+  private mech: AbilityMechanicsRuntime | null = null;
   private readonly cfg: SimConfig;
+  /** Attribute hooks in force (attr-hooks.ts), null when off. */
+  private readonly attr: AttrHookParams | null;
+  /** The duel calibration: cfg.combatCalibration plus the attribute duel terms when the hooks are on. */
+  private readonly duelCal: CombatCalibration | undefined;
   // Round-scoped posture sets (reset in runRound; always empty when no ground patch exists).
   /** Players currently leaving / crossing a fire patch: on the move, and unable to plant or defuse. */
   private readonly steppingOut = new Set<string>();
@@ -341,7 +354,10 @@ export class RoundSimulator {
     this.weapons = deps.weapons;
     this.abilitiesCatalog = deps.abilities;
     this.roleOf = deps.roleOf;
+    this.mechData = deps.abilityMechanics;
     this.cfg = { ...DEFAULT_CONFIG, ...deps.config };
+    this.attr = resolveAttrHooks(this.cfg.attrHooks);
+    this.duelCal = withAttrCombat(this.cfg.combatCalibration, this.attr);
   }
 
   runRound(initial: SimState): RoundResult {
@@ -383,6 +399,9 @@ export class RoundSimulator {
     };
     const commands = new Map<string, ActionCommand>();
     const intel: TeamIntel = new Map(); // per side: enemy id → last seen (time, zone)
+    // Ability mechanics (config.abilityMechanics): lineups, devices, reveals routed through the revealer.
+    const mech = this.cfg.abilityMechanics && this.mechData ? new AbilityMechanicsRuntime(this.mechData, this.mechanicsHooks(state), typeof this.cfg.abilityMechanics === "object" ? this.cfg.abilityMechanics : null) : null;
+    this.mech = mech;
     const cues: ShotCue[] = []; // every shot cue observed this round (feeds views; traced on request)
     const abilityCues: AbilityCue[] = []; // every ability cue observed this round (same role as `cues`)
     const seenEffects = new Set<string>(); // `${effect}|${side}` — deployed effects a side has already noticed
@@ -441,7 +460,7 @@ export class RoundSimulator {
     // Movement style (movement-style.ts) and the buy phase (buy-phase.ts). The round's plan is made
     // when the buy phase starts — the very decision tick 0 would make, from the same state — and the
     // buy phase carries it out behind the barriers; tick 0 then reuses it.
-    this.styles = this.cfg.movementStyle ? new RoundMovementStyles(this.spatial, deriveSeed(this.cfg.seed, "movement"), typeof this.cfg.movementStyle === "object" ? this.cfg.movementStyle : {}) : null;
+    this.styles = this.cfg.movementStyle ? new RoundMovementStyles(this.spatial, deriveSeed(this.cfg.seed, "movement"), typeof this.cfg.movementStyle === "object" ? this.cfg.movementStyle : {}, this.attr) : null;
     const opening: Partial<Record<Side, { view: PolicyView; decision: PolicyDecision }>> = {};
     let buyPhase: BuyPhaseResult | null = null;
     if ((this.cfg.buyPhaseMs ?? 0) > 0 && this.spatial.nav) {
@@ -490,6 +509,7 @@ export class RoundSimulator {
             ...(sound ? { extraSounds: sound.extraSounds, maskers: sound.maskers } : {}),
             activeAbilities, abilityEngine, cues, elapsedMs: state.elapsedMs,
             abilityCues, abilityCatalog: this.abilitiesCatalog, roleOf: this.roleOf, transitOf: (p) => this.transitOf(p), stationaryIds: this.edgeWaiting,
+            ...(mech ? { revealFeed: mech } : {}),
           });
           prevBelief[side] = view.belief;
           // PV-6 fog-of-war / belief heatmap: sample per-team observation+belief (opt-in).
@@ -637,7 +657,7 @@ export class RoundSimulator {
         if (!avail.usable) { trace({ playerId: p.id, phase: "ability", abilityId, result: "unavailable" }, `ability:${p.id}:${abilityId}:unavailable`); continue; }
         const catalogSpec = this.abilitiesCatalog[abilityId];
         if (!catalogSpec) { trace({ playerId: p.id, phase: "ability", abilityId, result: "noSpec" }, `ability:${p.id}:${abilityId}:noSpec`); continue; }
-        const spec = this.runtimeSpec(catalogSpec);
+        const spec = this.attrSpec(this.runtimeSpec(mech ? mech.runtimeSpec(catalogSpec) : catalogSpec), p);
         // Player humanity: low agent-mastery degrades the cast. `hum` is set only when the match
         // turned humanity on AND this player carries it; otherwise every branch below is skipped and
         // the cast is exactly as before (byte-identical default path).
@@ -660,6 +680,8 @@ export class RoundSimulator {
         const isMovement = spec.effectTypes.includes("movement");
         let origin = p.position;
         let effectZone: string | undefined;
+        let throwDecision: ReturnType<AbilityMechanicsRuntime["landing"]> | null = null;
+        let wallSeg: { a: { x: number; y: number; z: number }; b: { x: number; y: number; z: number } } | null = null;
         if (!isMovement && cmd.targetZone) {
           const tz = this.spatial.getZone(cmd.targetZone);
           if (tz) {
@@ -679,7 +701,14 @@ export class RoundSimulator {
             // has its own (smaller) miss. The error shifts WHERE it lands, not the target zone — so a
             // smoke covers less of the intended sightline, a molly lands off the choke, etc. NOTE:
             // `landing` may be the screenPoint cache's object, so we build a FRESH point, never mutate.
-            if (hum) {
+            // Ability mechanics: a known lineup lands where the lineup lands; anything else is improvised
+            // with a skill × distance scatter (it supersedes the humanity cast error, which models the same miss).
+            if (mech) {
+              throwDecision = mech.landing(p, spec, tz.id, landing, { tick: state.tick, mapId: state.mapId, planted: sk.phase === "planted" || sk.phase === "defusing", spike: sk.position ?? null });
+              landing = throwDecision.landing;
+              wallSeg = mech.wallSegment(p, spec, landing, throwDecision.lineup, throwDecision.known);
+            }
+            if (hum && !mech) {
               const errU = this.humUniform(`casterr:${abilityId}`, p.id, state.tick);
               const err = onSpike ? lineupErrorUnits(hum, errU) : castPositionErrorUnits(hum, errU);
               if (err > 1) {
@@ -694,13 +723,13 @@ export class RoundSimulator {
                 }
               }
             }
-            const inReach = spec.rangeUnits != null ? dist3(p.position, landing) <= spec.rangeUnits : this.withinThrowReach(p.zoneId, tz.id);
+            const inReach = throwDecision?.reachOverride || (spec.rangeUnits != null ? dist3(p.position, landing) <= spec.rangeUnits : this.withinThrowReach(p.zoneId, tz.id));
             if (!inReach) {
               trace({ playerId: p.id, phase: "ability", abilityId, targetZone: cmd.targetZone, result: "outOfRange" }, `ability:${p.id}:${abilityId}:outOfRange`);
               continue;
             }
             origin = landing;
-            effectZone = tz.id;
+            effectZone = throwDecision ? throwDecision.zoneId : tz.id;
           }
         }
         // flash/concuss (blind) and suppress (ability-silence) hit enemies in range + LoS of the
@@ -718,7 +747,11 @@ export class RoundSimulator {
         }
         // recon: a frozen snapshot of the enemies the device can see when it lands — it becomes the
         // team's call on them (intel), usable for a pre-aimed swing while it is fresh.
-        const snapshotEnemies = spec.effectTypes.includes("recon") ? this.reconTargets(state, p, spec.radiusUnits, origin) : undefined;
+        // With ability mechanics the reveal is the device's (pulses / camera / hit notice, routed through the
+        // revealer); a recon with no mechanic of its own (a turret, a camera) still snapshots once, through the revealer.
+        const mechReveal = mech?.ownsReveal(abilityId) ?? false;
+        const reconSnap = spec.effectTypes.includes("recon") && !mechReveal ? this.reconTargets(state, p, spec.radiusUnits, origin) : undefined;
+        const snapshotEnemies = mech ? undefined : reconSnap;
         // Every effect sits where it landed: a fire / slow patch is a disc around the landing point
         // (thrown from the neighbouring zone that is the doorway — the entry it denies), a smoke a
         // sphere around it. No zone-centre placement and no doorway special case.
@@ -727,7 +760,19 @@ export class RoundSimulator {
           abilityId, ownerId: p.id, teamId: p.teamId,
           origin, startedAtMs: state.elapsedMs,
           ...(effectZone ? { zoneId: effectZone } : {}),
+          ...(wallSeg ? { segment: wallSeg } : {}),
         }, { affectedPlayerIds, snapshotEnemies });
+        if (mech) {
+          const instanceId = `${p.id}:${abilityId}:${state.tick}`;
+          const flashKind = isFlash ? (spec.effectTypes.includes("flash") ? "flashed" : "concussed") : "suppressed";
+          const targets: AbilityVisualTarget[] = (affectedPlayerIds ?? []).map((id) => {
+            const t = state.players.find((q) => q.id === id)!;
+            return { playerId: id, position: { ...t.position }, effect: flashKind, durationMs: isFlash ? spec.flashDurationMs ?? 0 : spec.suppressDurationMs ?? 0 };
+          });
+          const landZone = effectZone ?? p.zoneId;
+          mech.onCast(state, p, spec, instanceId, origin, landZone, { lineup: throwDecision, targets, wall: wallSeg, ...(cmd.targetZone ? { targetZone: cmd.targetZone } : {}) }, intel);
+          if (reconSnap) mech.snapshotReveal(state, p, abilityId, reconSnap, spec.revealDurationMs ?? 1000);
+        }
         if (snapshotEnemies && snapshotEnemies.length > 0) {
           let m = intel.get(p.side);
           if (!m) intel.set(p.side, (m = new Map()));
@@ -739,8 +784,8 @@ export class RoundSimulator {
         slot.lastUsedAtMs = state.elapsedMs;
         // Cast occupation: weapon-unready for the ability's windup (equip/throw), catalog or default.
         // Humanity: a fumbled cast adds to the windup (longer weapon-down, more exposed mid-cast).
-        castBusyUntil.set(p.id, state.elapsedMs + (spec.windupMs ?? DEFAULT_CAST_WINDUP_MS) + (hum ? castWindupPenaltyMs(hum) : 0));
-        push({ kind: "abilityUsed", tick: state.tick, elapsedMs: state.elapsedMs, actor: p.id, detail: abilityId });
+        castBusyUntil.set(p.id, Math.max(state.elapsedMs + (spec.windupMs ?? DEFAULT_CAST_WINDUP_MS) + (hum ? castWindupPenaltyMs(hum) : 0), mech?.busyUntil.get(p.id) ?? 0));
+        push({ kind: "abilityUsed", tick: state.tick, elapsedMs: state.elapsedMs, actor: p.id, detail: abilityId, ...(this.cfg.abilityLanding ? { position: { ...origin }, ...(isFlash && (spec.flashDurationMs ?? 0) > 0 && affectedPlayerIds?.length ? { blinded: [...affectedPlayerIds].sort(), blindMs: spec.flashDurationMs! } : {}), ...(snapshotEnemies?.length ? { revealed: snapshotEnemies.map((e) => e.enemyId).sort(), ...(spec.revealDurationMs ? { revealMs: spec.revealDurationMs } : {}) } : {}) } : {}) });
         trace({ playerId: p.id, phase: "ability", abilityId, result: "used" });
         // movement effect (Jett dash, Omen Shrouded Step): instantly displace the caster to the
         // commanded target zone when it is within the ability's range. Cancels any current path.
@@ -755,6 +800,11 @@ export class RoundSimulator {
             trace({ playerId: p.id, phase: "ability", abilityId, targetZone: cmd.targetZone, result: "outOfRange" }, `ability:${p.id}:${abilityId}:outOfRange`);
           }
         }
+      }
+      if (mech) {
+        mech.tick(state, abilityEngine, intel, dt);
+        // a pilot whose drone / dog is down has the gun back
+        for (const [id, until] of mech.busyUntil) if ((castBusyUntil.get(id) ?? 0) > until && until <= state.elapsedMs) castBusyUntil.set(id, until);
       }
       abilityEngine.advance(state.elapsedMs);
       this.refreshSightBlockers(abilityEngine);
@@ -923,6 +973,7 @@ export class RoundSimulator {
       ...(this.plantRecord ? { plant: this.plantRecord } : {}),
       cueTrace: this.cfg.traceCommands ? cues : undefined,
       abilityCueTrace: this.cfg.traceCommands ? abilityCues : undefined,
+      ...(mech ? { abilityEvents: mech.events, abilityMechanics: mech.summary() } : {}),
       // information-layer trace: present only when a side runs the layer (it is off by default)
       ...((this.cfg.traceCommands || this.cfg.recordPerception) && (this.policies.attack.informationTrace?.() || this.policies.defense.informationTrace?.())
         ? { information: { attack: this.policies.attack.informationTrace?.() ?? null, defense: this.policies.defense.informationTrace?.() ?? null } }
@@ -1132,6 +1183,30 @@ export class RoundSimulator {
     return false;
   }
 
+  /** Geometry and seeded draws the ability mechanics run on (ability-mechanics.ts MechanicsHooks). */
+  private mechanicsHooks(state: SimState): import("./ability-mechanics.js").MechanicsHooks {
+    const nav = this.spatial.nav;
+    return {
+      lineOf: (a, b) => this.lineOf(a, b),
+      nearestZone: (p) => this.spatial.nearestZone(p).id,
+      neighbours: (zone) => this.spatial.zones.filter((z) => z.id !== zone && this.adjacent(zone, z.id)).map((z) => z.id),
+      floorNear: (p, zone) => {
+        if (!nav) return { ...p };
+        const n = nav.locateInZone(p, null, 2000) ?? (zone ? nav.locateInZone(p, zone, Number.POSITIVE_INFINITY) : null);
+        if (n === null) return { ...p };
+        const q = nav.nodePosition(n);
+        return { x: q.x, y: q.y, z: q.z };
+      },
+      route: (from, _fromZone, toZone) => {
+        if (!nav) return [];
+        const r = nav.findPath({ actorId: "device", start: from, destination: this.spatial.standPosition(toZone), movementMode: "run", routePreference: "FASTEST" });
+        return r.status === "SUCCESS" ? r.waypoints.map((w) => ({ x: w.position.x, y: w.position.y, z: w.position.z + 100 })) : [];
+      },
+      uniform: (label, playerId, tick) => (deriveSeed(this.cfg.seed, `mech:${label}:${tick}:${playerId}`) % 1_000_000) / 1_000_000,
+    };
+    void state;
+  }
+
   private refreshSightBlockers(abilityEngine: AbilityEngine): void {
     this.sightBlockers = visionOccluders(abilityEngine);
   }
@@ -1304,6 +1379,22 @@ export class RoundSimulator {
     const durationMs = spec.effectType === "molly" ? spec.durationMs ?? this.cfg.tickMs : spec.durationMs;
     const radiusUnits = spec.radiusUnits ?? DEFAULT_PATCH_RADIUS_UNITS;
     return durationMs === spec.durationMs && radiusUnits === spec.radiusUnits ? spec : { ...spec, durationMs, radiusUnits };
+  }
+
+  /**
+   * The caster's own version of a spec (attrHooks; attr-hooks.ts): utilityUsage scales the effect
+   * radius (a well-placed smoke / flash / molly covers more of what it was thrown for), agentMastery
+   * the windup (a practised cast has the weapon back up sooner). Hooks off → the spec itself.
+   */
+  private attrSpec(spec: AbilitySpec, caster: SimPlayer): AbilitySpec {
+    if (!this.attr) return spec;
+    const r = utilityRadiusScale(caster.traits, this.attr);
+    const w = masteryWindupScale(caster.traits, this.attr);
+    return {
+      ...spec,
+      ...(spec.radiusUnits != null ? { radiusUnits: spec.radiusUnits * r } : {}),
+      windupMs: (spec.windupMs ?? DEFAULT_CAST_WINDUP_MS) * w,
+    };
   }
 
   /**
@@ -2139,7 +2230,10 @@ export class RoundSimulator {
     // its zone is worth w = 2^(−Δt / halfLife) ∈ (0,1]. Trading stat stretches the half-life
     // (×0.4 … ×1.6): a good trader converts a teammate's call into a refrag for longer.
     const infoWeight = (viewer: SimPlayer, enemy: SimPlayer): number => {
-      const seen = intel.get(viewer.side)?.get(enemy.id);
+      const team = intel.get(viewer.side)?.get(enemy.id);
+      // ability mechanics: the revealer knows what its own utility showed before the team does
+      const own = this.mech?.personalIntel(viewer.id, enemy.id);
+      const seen = own && (!team || own.atMs > team.atMs) ? own : team;
       if (!seen || seen.zoneId !== enemy.zoneId) return 0;
       return infoFreshness(state.elapsedMs - seen.atMs, this.cfg.infoWindowMs, (viewer.traits ?? AVERAGE_TRAITS).trading, seen.confidence);
     };
@@ -2245,6 +2339,11 @@ export class RoundSimulator {
           const speed = (pusher.moveMode === "run" ? RUN_UNITS_PER_SEC : WALK_UNITS_PER_SEC) * (this.weapons[pusher.weaponId]?.runSpeedMultiplier ?? 1);
           aAngleMs = aWatched ? smokeExitDelayMs(speed) : 0;
           bAngleMs = bWatched ? smokeExitDelayMs(speed) : 0;
+        } else if (this.attr && aMoving !== bMoving) {
+          // positioning → off-angle (attr-hooks.ts offAngleMs): the holder's spot choice shifts who
+          // reacts late — an off-angle the peeker clears second, or a common angle it pre-aims.
+          const off = offAngleMs((aMoving ? b : a).traits, this.attr);
+          if (aMoving) { aAngleMs += off.peekerMs; bAngleMs += off.holderMs; } else { bAngleMs += off.peekerMs; aAngleMs += off.holderMs; }
         }
         // Drawn weapon: a player met with the knife out, or mid-draw, owes the rest of its equip time.
         if (this.drawn) {
@@ -2257,7 +2356,9 @@ export class RoundSimulator {
         const cb = this.toCombatant(b, abilityEngine, state, bSeesA, aAware, aMoving, castBusyUntil, bCross, lastAliveVsMany(b), bInfoW, bAngleMs, a, bPeek);
         const dm = dist3(a.position, b.position) / 100;
         events.push({ kind: "engage", tick: state.tick, elapsedMs: state.elapsedMs, actor: a.id, target: b.id, zoneId: a.zoneId });
-        const r = resolveDuel({ a: ca, b: cb, distanceMeters: dm }, seed, { calibration: this.cfg.combatCalibration, ...(this.cfg.gaze ? {} : { params: LEGACY_COMBAT_PARAMS }) });
+        // Vertical angle of the fight (leg-share term only; attrHooks off → absent = flat).
+        const pitchDeg = this.attr ? (Math.atan2(Math.abs(a.position.z - b.position.z) / 100, Math.max(0.5, dm)) * 180) / Math.PI : undefined;
+        const r = resolveDuel({ a: ca, b: cb, distanceMeters: dm, ...(pitchDeg !== undefined ? { pitchDeg } : {}) }, seed, { calibration: this.duelCal, ...(this.cfg.gaze ? {} : { params: LEGACY_COMBAT_PARAMS }) });
         if (this.cfg.gaze) {
           // A pair whose duel ended with both alive may meet again once both have re-acquired.
           const reacquire = Math.max(reacquireMs(a), reacquireMs(b));
@@ -2355,8 +2456,8 @@ export class RoundSimulator {
             aimOffsetDeg: { attacker: offsetDeg(atkP.facing, atkP.position, defP.position), defender: offsetDeg(defP.facing, defP.position, atkP.position) },
             gaze: { attacker: this.gazeOf.get(atkP.id) ?? "route", defender: this.gazeOf.get(defP.id) ?? "route" },
             readyMs: {
-              attacker: readyDelayMs(atkP === a ? ca : cb, COMBAT_PARAMS, this.cfg.combatCalibration ?? {}, dm),
-              defender: readyDelayMs(defP === a ? ca : cb, COMBAT_PARAMS, this.cfg.combatCalibration ?? {}, dm),
+              attacker: readyDelayMs(atkP === a ? ca : cb, COMBAT_PARAMS, this.duelCal ?? {}, dm),
+              defender: readyDelayMs(defP === a ? ca : cb, COMBAT_PARAMS, this.duelCal ?? {}, dm),
             },
             attackerFlashedMs: abilityEngine.blindRemainingMs(atkP.id, state.elapsedMs),
             defenderFlashedMs: abilityEngine.blindRemainingMs(defP.id, state.elapsedMs),
@@ -2524,7 +2625,8 @@ export class RoundSimulator {
         pace: peek ? (peek.kind === "slice" ? "walk" : "run") : p.moveMode === "walk" ? "walk" : "run",
         seesEnemyAtMs,
         flashBlindMs: blindMs,
-        behindCover: 0,
+        // positioning → cover (attr-hooks.ts coverOf): a holder on a good spot shows less of itself.
+        behindCover: this.attr && stationary ? coverOf(p.traits, this.attr) : 0,
         // Gaze: how far its crosshair is off the enemy when the fight starts (Fitts aim time in the
         // combat model; crosshair placement adds the height error). Replaces the pre-aim flag for timing.
         ...(opponent && this.cfg.gaze ? { aimOffsetDeg: peek?.kind === "slice" ? 0 : offsetDeg(p.facing, p.position, opponent.position) } : {}),

@@ -18,7 +18,7 @@ const sPct = (x: number | null): string => (x === null ? '—' : `${Math.round(x
 const sNum = (x: number | null): string => (x === null ? '—' : String(Math.round(x)));
 
 /** A player's cumulative season box-score line (KAST / ADR / HS% / FK-FD / clutch), when played. */
-function SeasonBox({ playerId }: { playerId: string }) {
+export function SeasonBox({ playerId }: { playerId: string }) {
   const t = useT();
   const c = useCareer().career;
   const line = c?.stats[playerId];

@@ -203,6 +203,11 @@ export interface SeriesSessionOptions {
   readonly managers?: Partial<Record<SeriesTeam, ManagerProfile>>;
   /** [manager] Pre-match plan per SERIES team, used on every map. */
   readonly plans?: Partial<Record<SeriesTeam, MatchPlan>>;
+  /**
+   * [tactics] Per-map plans per SERIES team (key = map name, case-insensitive; "*" = every other
+   * map). A map's entry replaces `plans` for that map. Needs `managed`.
+   */
+  readonly plansByMap?: Partial<Record<SeriesTeam, Readonly<Record<string, MatchPlan>>>>;
 }
 
 const TEAMS: readonly SeriesTeam[] = ["A", "B"];
@@ -360,7 +365,17 @@ export function createSeriesSession(config: SeriesConfig, options: SeriesSession
       for (const t of TEAMS) if (rec?.[t] !== undefined) out[slots[t]] = rec[t];
       return out;
     };
-    const managed = options.managed ? createManagedSession(matchConfig, { aiTeams: engineAi, managers: bySlot(options.managers), plans: bySlot(options.plans) }) : null;
+    const planOf = (t: SeriesTeam): MatchPlan | undefined => {
+      const byMap = options.plansByMap?.[t];
+      if (byMap) {
+        const hit = Object.entries(byMap).find(([k]) => mapKey(k) === mapKey(vm.map))?.[1] ?? byMap["*"];
+        if (hit) return hit;
+      }
+      return options.plans?.[t];
+    };
+    const plans: Partial<Record<SeriesTeam, MatchPlan>> = {};
+    for (const t of TEAMS) { const p = planOf(t); if (p) plans[t] = p; }
+    const managed = options.managed ? createManagedSession(matchConfig, { aiTeams: engineAi, managers: bySlot(options.managers), plans: bySlot(plans) }) : null;
     const session: MatchSession = managed ?? createMatchSession(matchConfig, { aiTeams: engineAi });
     open = { context, session, mastery: { A: perTeam.A.mastery, B: perTeam.B.mastery }, inputs: { A: perTeam.A.inputs, B: perTeam.B.inputs } };
     return { context, session, managed };

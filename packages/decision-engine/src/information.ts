@@ -546,7 +546,11 @@ export class InformationLayer {
       if (obs) {
         for (const e of obs.visibleEnemies) {
           if (!e.currentlyVisible) continue;
-          fight = true;
+          // Seen through the player's own utility (ability mechanics: a recon outline, a drone camera):
+          // known and called like a sighting, but it is not a fight, and the team's minimap gets it
+          // through the simulator's own reveal routing, not from this player's eyes.
+          const viaUtility = (e as { revealedBy?: string }).revealedBy !== undefined;
+          if (!viaUtility) fight = true;
           const d = dist(p.position, e.lastSeenPosition);
           const conf = 1 - SIGHT_RANGE_DOUBT * Math.min(1, (d / VIEW_RANGE_UNITS) ** 2) * (1 - prof.awareness);
           add(id, {
@@ -554,7 +558,7 @@ export class InformationLayer {
             zone: this.zoneOf(e.lastSeenPosition), position: { ...e.lastSeenPosition }, count: 1, sensedAtMs: now,
             confidence: conf, lethal: d <= LETHAL_RANGE_UNITS, live: true,
           });
-          if (!seenByAnyone.has(String(e.playerId))) seenByAnyone.set(String(e.playerId), { enemy: e, by: id });
+          if (!viaUtility && !seenByAnyone.has(String(e.playerId))) seenByAnyone.set(String(e.playerId), { enemy: e, by: id });
         }
         // sounds: one item per (kind, zone), count = distinct sources heard there
         const groups = new Map<string, SoundObservation[]>();

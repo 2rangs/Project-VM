@@ -1,0 +1,3503 @@
+{
+ "collectedAt": "2026-12-03",
+ "patchNote": "Live patch 13.11 (published 2026-12-01). Fandom ability pages document changes through ~12.08; Riot patch notes 12.00-13.11 were checked for later numeric changes and override wiki values where they differ (13.00: Initiator signature cooldowns 60->50 s, Gekko reclaim 20->15 s, Trapwire windup 0.9->0.7 s, Nanoswarm 4->5 s, Turret fire rate +50%, Alarmbot speed +50%; 13.10: Spycam/Turret destroyed cooldown 60->45 s, Spycam recall 15->20 s). Distances in metres; Riot 'uu' = cm. Field 'patch' = patch that set/confirmed the value.",
+ "abilities": [
+  {
+   "abilityId": "sova:Ability2",
+   "agent": "sova",
+   "name": "Recon Bolt",
+   "fields": {
+    "scanPulses": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Recon_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "7.04"
+    },
+    "pulseInterval": {
+     "value": 1.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Recon_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "wiki: game files, no patch ref"
+    },
+    "revealDurationPerPulse": {
+     "value": 0.75,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Recon_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null,
+     "note": "wiki cites Riot's official Threads post"
+    },
+    "scanRadius": {
+     "value": 30,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Recon_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "game files"
+    },
+    "hp": {
+     "value": 20,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Recon_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.12"
+    },
+    "maxBounces": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Recon_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "equipTime": {
+     "value": 0.8,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Recon_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "unequipTime": {
+     "value": 0.7,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Recon_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "fullChargeTime": {
+     "value": 1.0,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Recon_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null,
+     "note": "wiki estimate; 3 bars at 0.333/0.667/1.0 s"
+    },
+    "windupBeforeFirstPulse": {
+     "value": 0.667,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Recon_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null,
+     "note": "wiki estimate"
+    },
+    "cooldown": {
+     "value": 50,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-00/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "13.00",
+     "note": "60 -> 50 (11.08 had raised 40 -> 60)"
+    },
+    "charges": {
+     "value": 1,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Recon_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "revealNeedsLineOfSightFromDart": {
+     "value": true,
+     "unit": "bool",
+     "source": "https://valorant.fandom.com/wiki/Recon_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "wiki: pulse reveals enemies in the bolt's line of sight"
+    },
+    "immuneToAllyDamage": {
+     "value": true,
+     "unit": "bool",
+     "source": "https://valorant.fandom.com/wiki/Recon_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.12"
+    }
+   },
+   "counterplay": [
+    "can be shot down: 20 HP, allies cannot damage it",
+    "only 2 pulses ~1.6 s apart: breaking LOS to the bolt or killing it before the 2nd pulse limits info",
+    "cannot reveal through walls; break line of sight to the dart",
+    "does not reveal Killjoy Turret (since 1.07)",
+    "audible in flight (projectile loop sound buffed in 11.00)"
+   ]
+  },
+  {
+   "abilityId": "sova:Grenade",
+   "agent": "sova",
+   "name": "Owl Drone",
+   "fields": {
+    "duration": {
+     "value": 7,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Owl_Drone",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "4.08"
+    },
+    "hp": {
+     "value": 100,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Owl_Drone",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "4.08",
+     "note": "PC value; console 100 since 9.0"
+    },
+    "speed": {
+     "value": null,
+     "unit": null,
+     "source": null,
+     "licence": null,
+     "confidence": null,
+     "patch": null,
+     "note": "not found on wiki or official pages"
+    },
+    "cost": {
+     "value": 400,
+     "unit": "credits",
+     "source": "https://valorant.fandom.com/wiki/Owl_Drone",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "3.0"
+    },
+    "markerDartPings": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Owl_Drone",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "4.08"
+    },
+    "markerFirstPingDelay": {
+     "value": 1.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Owl_Drone",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "4.08"
+    },
+    "markerPingGap": {
+     "value": 1.2,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Owl_Drone",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "4.08",
+     "note": "gap after the first ping"
+    },
+    "markerRevealPerPing": {
+     "value": 0.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Owl_Drone",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null,
+     "note": "wiki estimate"
+    },
+    "markerCooldown": {
+     "value": 5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Owl_Drone",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "dart cooldown, game files"
+    },
+    "deployTime": {
+     "value": 0.25,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Owl_Drone",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null
+    },
+    "equipTime": {
+     "value": 0.9,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Owl_Drone",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "dartIsHitscan": {
+     "value": true,
+     "unit": "bool",
+     "source": "https://valorant.fandom.com/wiki/Owl_Drone",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    }
+   },
+   "counterplay": [
+    "shootable: 100 HP",
+    "Sova's body is stationary and vulnerable while piloting; damage to his body ends the drone",
+    "enemies hear a warning loop while spotted by the drone (11.00)",
+    "suppression interrupts it"
+   ]
+  },
+  {
+   "abilityId": "sova:Ability1",
+   "agent": "sova",
+   "name": "Shock Bolt",
+   "fields": {
+    "maxDamage": {
+     "value": 75,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Shock_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "4.08"
+    },
+    "minDamage": {
+     "value": 1,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Shock_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null
+    },
+    "innerRadius": {
+     "value": 1.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Shock_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "outerRadius": {
+     "value": 4,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Shock_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "charges": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Shock_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "cost": {
+     "value": 150,
+     "unit": "credits",
+     "source": "https://valorant.fandom.com/wiki/Shock_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "3.0"
+    },
+    "maxBounces": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Shock_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "windup": {
+     "value": 0.4,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Shock_Bolt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    }
+   },
+   "counterplay": [
+    "damage falls off outside 1.5 m; full 75 only near centre",
+    "allies take reduced damage"
+   ]
+  },
+  {
+   "abilityId": "sova:Ultimate",
+   "agent": "sova",
+   "name": "Hunter's Fury",
+   "fields": {
+    "damagePerBlast": {
+     "value": 80,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Hunter's_Fury",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "tested on range bot"
+    },
+    "blasts": {
+     "value": 3,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Hunter's_Fury",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "length": {
+     "value": 66,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Hunter's_Fury",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "radius": {
+     "value": 1.76,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Hunter's_Fury",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "cylinder radius; width ~3.5 m"
+    },
+    "revealDuration": {
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Hunter's_Fury",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null,
+     "note": "wiki estimate"
+    },
+    "maxDuration": {
+     "value": 6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Hunter's_Fury",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "excluding equip"
+    },
+    "fireInterval": {
+     "value": 2.125,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Hunter's_Fury",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null
+    },
+    "ultPoints": {
+     "value": 8,
+     "unit": "points",
+     "source": "https://valorant.fandom.com/wiki/Hunter's_Fury",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "3.0"
+    }
+   },
+   "counterplay": [
+    "pierces walls; move laterally out of the narrow beam",
+    "hits on enemies also reveal them briefly"
+   ]
+  },
+  {
+   "abilityId": "fade:Ability2",
+   "agent": "fade",
+   "name": "Haunt",
+   "fields": {
+    "activeDuration": {
+     "value": 1.5,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "2 -> 1.5 s (wiki 'eye duration')"
+    },
+    "revealType": {
+     "value": "real-time silhouette while seen by the watcher, plus 12 s Terror Trail mark",
+     "unit": "text",
+     "source": "https://valorant.fandom.com/wiki/Haunt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "revealDuration": {
+     "value": null,
+     "unit": null,
+     "source": null,
+     "licence": null,
+     "confidence": null,
+     "patch": null,
+     "note": "no separate reveal duration documented; reveal tied to the 1.5 s active window"
+    },
+    "markTrailDuration": {
+     "value": 12,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Haunt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "radius": {
+     "value": 30,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Haunt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "hp": {
+     "value": 1,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Haunt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "lineOfSightRequired": {
+     "value": true,
+     "unit": "bool",
+     "source": "https://valorant.fandom.com/wiki/Haunt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "only enemies 'seen by' the watcher; 5.01 fixed thin-wall reveals"
+    },
+    "pulses": {
+     "value": null,
+     "unit": null,
+     "source": null,
+     "licence": null,
+     "confidence": null,
+     "patch": null,
+     "note": "single activation, not a pulse count"
+    },
+    "maxAirTime": {
+     "value": 1.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Haunt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "drops vertically after this or on recast"
+    },
+    "windup": {
+     "value": 0.825,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Haunt",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "cooldown": {
+     "value": 50,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-00/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "13.00",
+     "note": "60 -> 50"
+    }
+   },
+   "counterplay": [
+    "1 HP: one bullet kills it",
+    "requires line of sight from the watcher; hide behind cover",
+    "Yoru Dimensional Drift and teleports break the trail"
+   ]
+  },
+  {
+   "abilityId": "fade:Grenade",
+   "agent": "fade",
+   "name": "Prowler",
+   "fields": {
+    "duration": {
+     "value": 2.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Prowler",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.10"
+    },
+    "nearsightDuration": {
+     "value": 2.75,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Prowler",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.10"
+    },
+    "nearsightRadius": {
+     "value": 7,
+     "unit": "m",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "5 -> 7 m"
+    },
+    "speedInitial": {
+     "value": 10,
+     "unit": "m/s",
+     "source": "https://valorant.fandom.com/wiki/Prowler",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "speedChasingAgent": {
+     "value": 12,
+     "unit": "m/s",
+     "source": "https://valorant.fandom.com/wiki/Prowler",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "speedOnTrail": {
+     "value": 15,
+     "unit": "m/s",
+     "source": "https://valorant.fandom.com/wiki/Prowler",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "detectionRange": {
+     "value": 15,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Prowler",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "10 m for Terror Trail"
+    },
+    "biteRange": {
+     "value": 2.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Prowler",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "biteWindup": {
+     "value": 0.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Prowler",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.10"
+    },
+    "hp": {
+     "value": 60,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Prowler",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.12"
+    },
+    "charges": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Prowler",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "cost": {
+     "value": 250,
+     "unit": "credits",
+     "source": "https://valorant.fandom.com/wiki/Prowler",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    }
+   },
+   "counterplay": [
+    "shootable: 60 HP",
+    "teleporting away before the bite finishes cancels it",
+    "short 2.5 s life"
+   ]
+  },
+  {
+   "abilityId": "fade:Ability1",
+   "agent": "fade",
+   "name": "Seize",
+   "fields": {
+    "tetherDuration": {
+     "value": 4.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Seize",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "zone duration; tether + deafen while in zone"
+    },
+    "decay": {
+     "value": 75,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Seize",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "restored over 5 s"
+    },
+    "decayRestoreTime": {
+     "value": 5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Seize",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "radius": {
+     "value": 6.58,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Seize",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "windup": {
+     "value": 0.7,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Seize",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "maxAirTime": {
+     "value": 1.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Seize",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "charges": {
+     "value": 1,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Seize",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "cost": {
+     "value": 200,
+     "unit": "credits",
+     "source": "https://valorant.fandom.com/wiki/Seize",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    }
+   },
+   "counterplay": [
+    "needs line of sight to the knot when the wave completes",
+    "teleports escape the tether",
+    "danger indicator shown to enemies"
+   ]
+  },
+  {
+   "abilityId": "fade:Ultimate",
+   "agent": "fade",
+   "name": "Nightfall",
+   "fields": {
+    "decay": {
+     "value": 75,
+     "unit": "HP",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "constant over duration; wiki lists 80 — conflict, Riot value used"
+    },
+    "deafenAndMarkDuration": {
+     "value": 8,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "12 -> 8 s"
+    },
+    "revealTrailDuration": {
+     "value": 8,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "marked (Terror Trail) duration"
+    },
+    "length": {
+     "value": 40,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Nightfall",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "width": {
+     "value": 20,
+     "unit": "m",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "24 -> 20 m"
+    },
+    "windup": {
+     "value": 0.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Nightfall",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null
+    },
+    "ultPoints": {
+     "value": 8,
+     "unit": "points",
+     "source": "https://valorant.fandom.com/wiki/Nightfall",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.10"
+    }
+   },
+   "counterplay": [
+    "wave passes through walls; audible screech on hit",
+    "Yoru Dimensional Drift cleanses the trail"
+   ]
+  },
+  {
+   "abilityId": "skye:Ability1",
+   "agent": "skye",
+   "name": "Trailblazer",
+   "fields": {
+    "controlDuration": {
+     "value": 6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Trailblazer",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "speed": {
+     "value": null,
+     "unit": null,
+     "source": null,
+     "licence": null,
+     "confidence": null,
+     "patch": null,
+     "note": "not found"
+    },
+    "concussDurationMax": {
+     "value": 4,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Trailblazer",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "3.0"
+    },
+    "concussDurationMin": {
+     "value": 2.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Trailblazer",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null,
+     "note": "falls off from centre to edge"
+    },
+    "concussRadius": {
+     "value": 3.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Trailblazer",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "leapDistance": {
+     "value": 12,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Trailblazer",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null
+    },
+    "biteDamage": {
+     "value": 30,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Trailblazer",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "hp": {
+     "value": 80,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Trailblazer",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "7.04"
+    },
+    "visionRadius": {
+     "value": 22.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Trailblazer",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "3.0"
+    },
+    "cost": {
+     "value": 300,
+     "unit": "credits",
+     "source": "https://valorant.fandom.com/wiki/Trailblazer",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.12"
+    }
+   },
+   "counterplay": [
+    "shootable: 80 HP; destroyed mid-leap = no concuss (7.12)",
+    "Skye's body is stationary while piloting",
+    "explosion also concusses Skye's allies (7.12)"
+   ]
+  },
+  {
+   "abilityId": "skye:Ability2",
+   "agent": "skye",
+   "name": "Guiding Light",
+   "fields": {
+    "flashDurationMax": {
+     "value": 2.25,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Guiding_Light",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.07/10.00",
+     "note": "scales 1 -> 2.25 s over the first 0.75 s of flight"
+    },
+    "flashDurationMin": {
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Guiding_Light",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.07"
+    },
+    "fullChargeFlightTime": {
+     "value": 0.75,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Guiding_Light",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.07"
+    },
+    "maxFlightTime": {
+     "value": 2,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Guiding_Light",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "7.04",
+     "note": "auto-pops at end since 8.01"
+    },
+    "popWindup": {
+     "value": 0.3,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Guiding_Light",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "3.06"
+    },
+    "velocity": {
+     "value": 18,
+     "unit": "m/s",
+     "source": "https://valorant.fandom.com/wiki/Guiding_Light",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "charges": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Guiding_Light",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "cost": {
+     "value": 250,
+     "unit": "credits",
+     "source": "https://valorant.fandom.com/wiki/Guiding_Light",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "3.0"
+    },
+    "recharge": {
+     "value": 50,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-00/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "13.00",
+     "note": "cooldown added at 60 s in 12.05, reduced to 50 s in 13.00"
+    },
+    "flashHitCallout": {
+     "value": true,
+     "unit": "bool",
+     "source": "https://valorant.fandom.com/wiki/Guiding_Light",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "distinct audio cue and Skye voice alert when an enemy is flashed"
+    },
+    "destructible": {
+     "value": false,
+     "unit": "bool",
+     "source": "https://valorant.fandom.com/wiki/Guiding_Light",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.07"
+    }
+   },
+   "counterplay": [
+    "cannot be shot (5.07)",
+    "turn away during 0.3 s pop windup",
+    "hawk is visible/audible; orange aura signals full-strength flash"
+   ]
+  },
+  {
+   "abilityId": "skye:Ultimate",
+   "agent": "skye",
+   "name": "Seekers",
+   "fields": {
+    "count": {
+     "value": 3,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Seekers",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "duration": {
+     "value": 15,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Seekers",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "max lifespan"
+    },
+    "nearsightDuration": {
+     "value": 3,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Seekers",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "nearsightRadius": {
+     "value": 7,
+     "unit": "m",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "5 -> 7 m; wiki lists 7.5 m from files"
+    },
+    "slowDuration": {
+     "value": 5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Seekers",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "slowPotency": {
+     "value": 0.6,
+     "unit": "fraction",
+     "source": "https://valorant.fandom.com/wiki/Seekers",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "hp": {
+     "value": 120,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Seekers",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "7.04"
+    },
+    "ultPoints": {
+     "value": 8,
+     "unit": "points",
+     "source": "https://valorant.fandom.com/wiki/Seekers",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "7.04"
+    }
+   },
+   "counterplay": [
+    "shootable: 120 HP each",
+    "can be concussed (12.02)",
+    "target gets a yellow directional warning when close (8.01)",
+    "intangible targets are not debuffed"
+   ]
+  },
+  {
+   "abilityId": "kayo:Ability2",
+   "agent": "kayo",
+   "name": "ZERO/point",
+   "fields": {
+    "armTime": {
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/ZERO/POINT",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "windup before pulse"
+    },
+    "suppressDuration": {
+     "value": 8,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/ZERO/POINT",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "in-game"
+    },
+    "radius": {
+     "value": 15,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/ZERO/POINT",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "revealsSuppressed": {
+     "value": "identities and count only, not location",
+     "unit": "text",
+     "source": "https://valorant.fandom.com/wiki/ZERO/POINT",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "11.04",
+     "note": "11.04 fixed bug that leaked exact location via audio"
+    },
+    "revealDuration": {
+     "value": null,
+     "unit": null,
+     "source": null,
+     "licence": null,
+     "confidence": null,
+     "patch": null,
+     "note": "no positional reveal"
+    },
+    "hp": {
+     "value": 20,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/ZERO/POINT",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.12"
+    },
+    "cooldown": {
+     "value": 50,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-00/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "13.00",
+     "note": "60 -> 50"
+    },
+    "pulsePiercesTerrain": {
+     "value": true,
+     "unit": "bool",
+     "source": "https://valorant.fandom.com/wiki/ZERO/POINT",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    }
+   },
+   "counterplay": [
+    "shoot it during the 1 s windup: 20 HP, handle counts as hitbox (6.10)",
+    "being out of 15 m radius at pop avoids suppress"
+   ]
+  },
+  {
+   "abilityId": "kayo:Ability1",
+   "agent": "kayo",
+   "name": "FLASH/drive",
+   "fields": {
+    "flashDurationThrown": {
+     "value": 2.25,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/FLASH/DRIVE",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.07"
+    },
+    "flashDurationAltFire": {
+     "value": 2.25,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "underhand 1.5 -> 2.25 s"
+    },
+    "fuseThrown": {
+     "value": 1.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/FLASH/DRIVE",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "fuseAltFire": {
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/FLASH/DRIVE",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "bounceFuse": {
+     "value": 0.8,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/FLASH/DRIVE",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "10.06",
+     "note": "pops 0.8 s after a bounce if that is sooner"
+    },
+    "popWindupTelegraph": {
+     "value": 0.3,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/FLASH/DRIVE",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "3.06"
+    },
+    "charges": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/FLASH/DRIVE",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "cost": {
+     "value": 250,
+     "unit": "credits",
+     "source": "https://valorant.fandom.com/wiki/FLASH/DRIVE",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    }
+   },
+   "counterplay": [
+    "turn away during 0.3 s telegraph",
+    "allies can be flashed",
+    "teammates see flash on minimap (10.06)"
+   ]
+  },
+  {
+   "abilityId": "kayo:Grenade",
+   "agent": "kayo",
+   "name": "FRAG/ment",
+   "fields": {
+    "damagePerPulse": {
+     "value": "25-60",
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/FRAG/MENT",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "outer edge to inner radius"
+    },
+    "pulses": {
+     "value": 4,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/FRAG/MENT",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "pulseInterval": {
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/FRAG/MENT",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "totalDamage": {
+     "value": "100-240",
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/FRAG/MENT",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "innerRadius": {
+     "value": 1,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/FRAG/MENT",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "outerRadius": {
+     "value": 4,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/FRAG/MENT",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.01"
+    },
+    "windup": {
+     "value": 0.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/FRAG/MENT",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "cost": {
+     "value": 200,
+     "unit": "credits",
+     "source": "https://valorant.fandom.com/wiki/FRAG/MENT",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    }
+   },
+   "counterplay": [
+    "damage does not need line of sight (5.01)",
+    "step out of 4 m radius; inner 1 m is lethal over time"
+   ]
+  },
+  {
+   "abilityId": "kayo:Ultimate",
+   "agent": "kayo",
+   "name": "NULL/cmd",
+   "fields": {
+    "radius": {
+     "value": 42.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/NULL/CMD",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "duration": {
+     "value": 12,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/NULL/CMD",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "overloaded duration"
+    },
+    "pulses": {
+     "value": 5,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/NULL/CMD",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "pulseInterval": {
+     "value": 3,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/NULL/CMD",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "suppressPerPulse": {
+     "value": 4,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/NULL/CMD",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "windup": {
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/NULL/CMD",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "fireRateBuff": {
+     "value": 0.1,
+     "unit": "fraction",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "15% -> 10%"
+    },
+    "downedHp": {
+     "value": 850,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/NULL/CMD",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "downedDuration": {
+     "value": 15,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/NULL/CMD",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "reviveChannel": {
+     "value": 1.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/NULL/CMD",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "10.06"
+    },
+    "ultPoints": {
+     "value": 8,
+     "unit": "points",
+     "source": "https://valorant.fandom.com/wiki/NULL/CMD",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.12"
+    }
+   },
+   "counterplay": [
+    "killing downed KAY/O or interrupting the 1.5 s revive denies return",
+    "enemies hear when a revive starts"
+   ]
+  },
+  {
+   "abilityId": "breach:Ability1",
+   "agent": "breach",
+   "name": "Flashpoint",
+   "fields": {
+    "blindDuration": {
+     "value": 2.25,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "2 -> 2.25 s"
+    },
+    "windupAfterWall": {
+     "value": 0.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Flashpoint",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "1.07"
+    },
+    "charges": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Flashpoint",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "3.0"
+    },
+    "cost": {
+     "value": 250,
+     "unit": "credits",
+     "source": "https://valorant.fandom.com/wiki/Flashpoint",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "3.0"
+    },
+    "maxRange": {
+     "value": 35,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Flashpoint",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "maxWallThickness": {
+     "value": 10,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Flashpoint",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "projectileSpeed": {
+     "value": 24,
+     "unit": "m/s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-12-00/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "12.00",
+     "note": "2000 -> 2400 uu/s (20%)"
+    }
+   },
+   "counterplay": [
+    "0.5 s windup after passing through wall; audio/visual tell to turn away",
+    "allies can be flashed"
+   ]
+  },
+  {
+   "abilityId": "breach:Ability2",
+   "agent": "breach",
+   "name": "Fault Line",
+   "fields": {
+    "rangeMin": {
+     "value": 8,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Fault_Line",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null,
+     "note": "area length 8–56 m by charge (estimate)"
+    },
+    "rangeMax": {
+     "value": 56,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Fault_Line",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null
+    },
+    "offsetFromBreach": {
+     "value": 8,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Fault_Line",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "1.11"
+    },
+    "width": {
+     "value": 8,
+     "unit": "m",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-12-00/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "12.00",
+     "note": "7.5 -> 8 m"
+    },
+    "concussDuration": {
+     "value": 2.5,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "3.5 -> 2.5 s"
+    },
+    "chargeUpTime": {
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Fault_Line",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "3.0"
+    },
+    "windup": {
+     "value": 1.1,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "1.2 -> 1.1 s"
+    },
+    "cooldown": {
+     "value": 50,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-00/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "13.00",
+     "note": "60 -> 50"
+    }
+   },
+   "counterplay": [
+    "1.1 s windup with visible ground indicator — step out of the lane",
+    "allies can be concussed"
+   ]
+  },
+  {
+   "abilityId": "breach:Grenade",
+   "agent": "breach",
+   "name": "Aftershock",
+   "fields": {
+    "damagePerBurst": {
+     "value": 80,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Aftershock",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "7.04"
+    },
+    "bursts": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Aftershock",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "7.04"
+    },
+    "burstInterval": {
+     "value": 0.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Aftershock",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "3.0"
+    },
+    "windup": {
+     "value": 2.2,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Aftershock",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "length": {
+     "value": 10,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Aftershock",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "radius": {
+     "value": 3,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Aftershock",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "3.0"
+    },
+    "cost": {
+     "value": 200,
+     "unit": "credits",
+     "source": "https://valorant.fandom.com/wiki/Aftershock",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "3.0"
+    }
+   },
+   "counterplay": [
+    "2.2 s windup with on-screen warning; leave the cylinder",
+    "no damage falloff inside the area"
+   ]
+  },
+  {
+   "abilityId": "breach:Ultimate",
+   "agent": "breach",
+   "name": "Rolling Thunder",
+   "fields": {
+    "range": {
+     "value": 32,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Rolling_Thunder",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null,
+     "note": "length estimate, starts 8 m in front"
+    },
+    "width": {
+     "value": 18,
+     "unit": "m",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "23 -> 18 m"
+    },
+    "concussDuration": {
+     "value": 4,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "6 -> 4 s"
+    },
+    "ultPoints": {
+     "value": 8,
+     "unit": "points",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "9 -> 8"
+    },
+    "blastInterval": {
+     "value": 0.255,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Rolling_Thunder",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "1.07"
+    },
+    "blasts": {
+     "value": 8,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Rolling_Thunder",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "1.07"
+    },
+    "knockup": {
+     "value": 7,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Rolling_Thunder",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null
+    }
+   },
+   "counterplay": [
+    "cone/line visible on activation; get out of the 18 m-wide lane",
+    "allies can be hit"
+   ]
+  },
+  {
+   "abilityId": "gekko:Ability1",
+   "agent": "gekko",
+   "name": "Wingman",
+   "fields": {
+    "concussDuration": {
+     "value": 2.5,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08"
+    },
+    "runSpeed": {
+     "value": 6.3,
+     "unit": "m/s",
+     "source": "https://valorant.fandom.com/wiki/Wingman",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "searchDuration": {
+     "value": 5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Wingman",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "detectionRange": {
+     "value": 15,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Wingman",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "blastTriggerRange": {
+     "value": 6,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Wingman",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "blastWindup": {
+     "value": 0.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Wingman",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "concussConeAngle": {
+     "value": 65,
+     "unit": "deg",
+     "source": "https://valorant.fandom.com/wiki/Wingman",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "9.08"
+    },
+    "hp": {
+     "value": 60,
+     "unit": "HP",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "80 -> 60"
+    },
+    "canPlant": {
+     "value": true,
+     "unit": "bool",
+     "source": "https://valorant.fandom.com/wiki/Wingman",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "canDefuse": {
+     "value": true,
+     "unit": "bool",
+     "source": "https://valorant.fandom.com/wiki/Wingman",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "globuleLifespan": {
+     "value": 20,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Passive_Effects",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "reclaimChannel": {
+     "value": 1.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Passive_Effects",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "reclaimCooldown": {
+     "value": 15,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-00/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "13.00",
+     "note": "20 -> 15 s"
+    },
+    "cost": {
+     "value": 300,
+     "unit": "credits",
+     "source": "https://valorant.fandom.com/wiki/Wingman",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    }
+   },
+   "counterplay": [
+    "shootable: 60 HP",
+    "can be concussed (12.02)",
+    "dies if Gekko's team has no one else alive (6.06)",
+    "deny reclaim by holding the globule spot"
+   ]
+  },
+  {
+   "abilityId": "gekko:Ability2",
+   "agent": "gekko",
+   "name": "Dizzy",
+   "fields": {
+    "blindDuration": {
+     "value": 2,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Dizzy",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "1 s full + 1 s fade"
+    },
+    "blindFullPotency": {
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Dizzy",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "blindFade": {
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Dizzy",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "activeDuration": {
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Dizzy",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "9.08"
+    },
+    "activationWindup": {
+     "value": 0.65,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Dizzy",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null
+    },
+    "targetWindup": {
+     "value": 0.35,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Dizzy",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "7.12"
+    },
+    "detectionRange": {
+     "value": 45,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Dizzy",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "splashRadius": {
+     "value": 2.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Dizzy",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "hp": {
+     "value": 20,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Dizzy",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "revealThenBlind": {
+     "value": null,
+     "unit": null,
+     "source": null,
+     "licence": null,
+     "confidence": null,
+     "patch": null,
+     "note": "wiki describes LOS targeting then plasma blind; no explicit reveal documented"
+    },
+    "blindsMinimap": {
+     "value": true,
+     "unit": "bool",
+     "source": "https://valorant.fandom.com/wiki/Dizzy",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "9.08"
+    }
+   },
+   "counterplay": [
+    "shootable: 20 HP during windup",
+    "only targets enemies in her line of sight; break LOS",
+    "turning away does not help once hit",
+    "can splash Gekko's allies near the target"
+   ]
+  },
+  {
+   "abilityId": "gekko:Grenade",
+   "agent": "gekko",
+   "name": "Mosh Pit",
+   "fields": {
+    "dotDamage": {
+     "value": 10,
+     "unit": "HP/s",
+     "source": "https://valorant.fandom.com/wiki/Mosh_Pit",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "1 per 0.1 s during 3 s windup, 30 total"
+    },
+    "explosionDamageInner": {
+     "value": 150,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Mosh_Pit",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "3 ticks x 50"
+    },
+    "explosionDamageOuter": {
+     "value": 75,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Mosh_Pit",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "windup": {
+     "value": 3,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Mosh_Pit",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "innerRadius": {
+     "value": 5.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Mosh_Pit",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "outerRadius": {
+     "value": 6.2,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Mosh_Pit",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "cost": {
+     "value": 250,
+     "unit": "credits",
+     "source": "https://valorant.fandom.com/wiki/Mosh_Pit",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    }
+   },
+   "counterplay": [
+    "3 s to leave the area before the lethal explosion"
+   ]
+  },
+  {
+   "abilityId": "cypher:Ability2",
+   "agent": "cypher",
+   "name": "Spycam",
+   "fields": {
+    "dartRevealInterval": {
+     "value": 2,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Spycam",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "snapshot ping every 2 s until dart removed"
+    },
+    "dartRevealDuration": {
+     "value": "until removed",
+     "unit": "text",
+     "source": "https://valorant.fandom.com/wiki/Spycam",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "dartRemovalChannel": {
+     "value": 1.85,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Spycam",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null
+    },
+    "dartCooldown": {
+     "value": 6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Spycam",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "hp": {
+     "value": 1,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Spycam",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "cooldownDestroyed": {
+     "value": 45,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-10",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "13.10",
+     "note": "60 -> 45 s"
+    },
+    "cooldownRecalled": {
+     "value": 20,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-10",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "13.10",
+     "note": "15 -> 20 s"
+    },
+    "stealthRevealRange": {
+     "value": 8,
+     "unit": "m",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "inactive cam visible within 8 m"
+    },
+    "activeAudioRange": {
+     "value": 12,
+     "unit": "m",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08"
+    },
+    "maxDeployDistance": {
+     "value": 20,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Spycam",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    }
+   },
+   "counterplay": [
+    "1 HP: one shot",
+    "enemies hear an audio loop while watched",
+    "remove the dart by channeling ~1.85 s",
+    "disabled and revealed if Cypher dies or is suppressed"
+   ]
+  },
+  {
+   "abilityId": "cypher:Grenade",
+   "agent": "cypher",
+   "name": "Trapwire",
+   "fields": {
+    "tetherSlow": {
+     "value": 0.5,
+     "unit": "fraction",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "tagged + slowed 50% when chained"
+    },
+    "triggeredSlowDuration": {
+     "value": 1.25,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Trapwire",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "8.08",
+     "note": "instant slow on trigger"
+    },
+    "windup": {
+     "value": 0.7,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-00/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "13.00",
+     "note": "0.9 -> 0.7 s (PC)"
+    },
+    "zapRevealDuration": {
+     "value": 1,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "zap slows + reveals 1 s; no concuss since 11.08"
+    },
+    "breakDistance": {
+     "value": 4,
+     "unit": "m",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "moving >4 m immediately triggers the zap"
+    },
+    "zapDamage": {
+     "value": 5,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Trapwire",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "hp": {
+     "value": 20,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Trapwire",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.12"
+    },
+    "maxLength": {
+     "value": 15,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Trapwire",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.10"
+    },
+    "rearmTime": {
+     "value": 2,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Trapwire",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "8.08"
+    },
+    "detectionDistance": {
+     "value": 3,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Trapwire",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "enemies see/hear it within this range"
+    },
+    "charges": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Trapwire",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "cost": {
+     "value": 200,
+     "unit": "credits",
+     "source": "https://valorant.fandom.com/wiki/Trapwire",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    }
+   },
+   "counterplay": [
+    "shoot either anchor (20 HP) to disable; team is alerted",
+    "visible/hums within ~3 m",
+    "disabled and revealed if Cypher dies or is suppressed",
+    "destroy during windup to avoid the reveal zap"
+   ]
+  },
+  {
+   "abilityId": "killjoy:Ability1",
+   "agent": "killjoy",
+   "name": "Alarmbot",
+   "fields": {
+    "activeRange": {
+     "value": 40,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Alarmbot",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "1.11",
+     "note": "Killjoy must be within this range"
+    },
+    "detectRange": {
+     "value": 5.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Alarmbot",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "visibleToEnemiesRange": {
+     "value": 7,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Alarmbot",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "1.11"
+    },
+    "explodeRange": {
+     "value": 2,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Alarmbot",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "windupMin": {
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Alarmbot",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "vulnerableDuration": {
+     "value": 4,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Alarmbot",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null
+    },
+    "hp": {
+     "value": 20,
+     "unit": "HP",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "50 -> 20"
+    },
+    "reactivationTime": {
+     "value": 2,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08"
+    },
+    "moveSpeedBuff": {
+     "value": 0.5,
+     "unit": "fraction",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-00/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "13.00",
+     "note": "movement speed +50%"
+    },
+    "reveal": {
+     "value": null,
+     "unit": null,
+     "source": null,
+     "licence": null,
+     "confidence": null,
+     "patch": null,
+     "note": "no positional reveal documented"
+    },
+    "cooldownRecalled": {
+     "value": 20,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Alarmbot",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "3.0"
+    }
+   },
+   "counterplay": [
+    "shootable: 20 HP",
+    "visible within 7 m",
+    "inactive beyond 40 m from Killjoy or when she is dead/suppressed"
+   ]
+  },
+  {
+   "abilityId": "killjoy:Ability2",
+   "agent": "killjoy",
+   "name": "Turret",
+   "fields": {
+    "coneAngle": {
+     "value": 100,
+     "unit": "deg",
+     "source": "https://valorant.fandom.com/wiki/Turret",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "8.0"
+    },
+    "activeRange": {
+     "value": 40,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Turret",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "1.11"
+    },
+    "hp": {
+     "value": 100,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Turret",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "6.03"
+    },
+    "damagePerShot": {
+     "value": "8 (0-20 m) / 6 (20-35 m) / 4 (35+ m)",
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Turret",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": null,
+     "note": "Riot media reveal"
+    },
+    "burstSize": {
+     "value": 3,
+     "unit": "shots",
+     "source": "https://valorant.fandom.com/wiki/Turret",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "fireRateBuff": {
+     "value": 0.5,
+     "unit": "fraction",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-00/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "13.00",
+     "note": "rate of fire +50%; wiki 1.375 s cycle is pre-13.00"
+    },
+    "tagSlowPerBullet": {
+     "value": 0.5,
+     "unit": "fraction",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08"
+    },
+    "lockOnWindup": {
+     "value": 0.75,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Turret",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "deployTime": {
+     "value": 2.7,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Turret",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "cooldownDestroyed": {
+     "value": 45,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-10",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "13.10",
+     "note": "60 -> 45 s"
+    },
+    "cooldownRecalled": {
+     "value": 20,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Turret",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "reactivationTime": {
+     "value": 2,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08"
+    },
+    "reveal": {
+     "value": null,
+     "unit": null,
+     "source": null,
+     "licence": null,
+     "confidence": null,
+     "patch": null,
+     "note": "minimap spotting not documented"
+    }
+   },
+   "counterplay": [
+    "shootable: 100 HP",
+    "100° cone: flank from behind",
+    "not revealed by Recon Bolt",
+    "inactive beyond 40 m / when Killjoy dead or suppressed"
+   ]
+  },
+  {
+   "abilityId": "killjoy:Grenade",
+   "agent": "killjoy",
+   "name": "Nanoswarm",
+   "fields": {
+    "damagePerSecond": {
+     "value": 45,
+     "unit": "HP/s",
+     "source": "https://valorant.fandom.com/wiki/Nanoswarm",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "1.11"
+    },
+    "duration": {
+     "value": 5,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-00/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "13.00",
+     "note": "4 -> 5 s"
+    },
+    "radius": {
+     "value": 4.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Nanoswarm",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "activationWindup": {
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Nanoswarm",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null,
+     "note": "0.5 s windup + 0.5 s damage delay"
+    },
+    "hp": {
+     "value": 20,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Nanoswarm",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "detectRange": {
+     "value": 5.25,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Nanoswarm",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "6.08"
+    },
+    "charges": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Nanoswarm",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "cost": {
+     "value": 200,
+     "unit": "credits",
+     "source": "https://valorant.fandom.com/wiki/Nanoswarm",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    }
+   },
+   "counterplay": [
+    "shootable: 20 HP once spotted (visible/audible within 5.25 m)",
+    "deactivates if Killjoy dies/suppressed",
+    "pierces terrain vertically"
+   ]
+  },
+  {
+   "abilityId": "viper:Ability2",
+   "agent": "viper",
+   "name": "Toxic Screen",
+   "fields": {
+    "wallLength": {
+     "value": 60,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Toxic_Screen",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null,
+     "note": "estimate; 30 emitters 2 m apart"
+    },
+    "wallHeight": {
+     "value": 4,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Toxic_Screen",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null
+    },
+    "emitters": {
+     "value": 30,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Toxic_Screen",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "fuelMax": {
+     "value": 100,
+     "unit": "fuel",
+     "source": "https://valorant.fandom.com/wiki/Passive_Effects",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "maxUptimeSingle": {
+     "value": 12,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Passive_Effects",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "8.08",
+     "note": "drain 8.33/s; 12.5/s when both fuelled abilities active"
+    },
+    "minFuelToActivate": {
+     "value": 30,
+     "unit": "fuel",
+     "source": "https://valorant.fandom.com/wiki/Passive_Effects",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "8.08"
+    },
+    "fuelRegen": {
+     "value": 3.33,
+     "unit": "fuel/s",
+     "source": "https://valorant.fandom.com/wiki/Passive_Effects",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "6.11"
+    },
+    "activationWindup": {
+     "value": 0.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Toxic_Screen",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "fullFormTime": {
+     "value": 1.55,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Toxic_Screen",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null
+    },
+    "deactivationTime": {
+     "value": 0.8,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Toxic_Screen",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "4.04"
+    },
+    "reactivateCooldown": {
+     "value": 5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Toxic_Screen",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "8.08"
+    },
+    "decayOnContact": {
+     "value": 10,
+     "unit": "HP",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "30 -> 10"
+    },
+    "decayPerSecond": {
+     "value": 10,
+     "unit": "HP/s",
+     "source": "https://valorant.fandom.com/wiki/Passive_Effects",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "2.06"
+    },
+    "decayRecoverDelay": {
+     "value": 1.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Passive_Effects",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "2.06"
+    }
+   },
+   "counterplay": [
+    "suppression drops it immediately",
+    "stays 2 s after Viper dies",
+    "decay cannot kill (min 1 HP)"
+   ]
+  },
+  {
+   "abilityId": "viper:Ability1",
+   "agent": "viper",
+   "name": "Poison Cloud",
+   "fields": {
+    "radius": {
+     "value": 4.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Poison_Cloud",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "maxUptime": {
+     "value": 12,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Passive_Effects",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "8.08",
+     "note": "fuel-limited"
+    },
+    "activationWindup": {
+     "value": 0.75,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Poison_Cloud",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null
+    },
+    "deactivationTime": {
+     "value": 0.8,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Poison_Cloud",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "4.04"
+    },
+    "reactivateCooldown": {
+     "value": 5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Poison_Cloud",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "8.08"
+    },
+    "cost": {
+     "value": 200,
+     "unit": "credits",
+     "source": "https://valorant.fandom.com/wiki/Poison_Cloud",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    }
+   },
+   "counterplay": [
+    "suppression drops it",
+    "applies Toxin decay on contact",
+    "only re-pickable in buy phase"
+   ]
+  },
+  {
+   "abilityId": "viper:Grenade",
+   "agent": "viper",
+   "name": "Snake Bite",
+   "fields": {
+    "duration": {
+     "value": 6.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Snake_Bite",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "8.08"
+    },
+    "radius": {
+     "value": 4.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Snake_Bite",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "0.50"
+    },
+    "damagePerSecond": {
+     "value": 12.5,
+     "unit": "HP/s",
+     "source": "https://valorant.fandom.com/wiki/Snake_Bite",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "before Vulnerable doubling"
+    },
+    "totalDamage": {
+     "value": "76-79 (152-158 with Vulnerable)",
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Snake_Bite",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null
+    },
+    "vulnerableDuration": {
+     "value": 2,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Snake_Bite",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "1.09",
+     "note": "lingers after leaving"
+    },
+    "vulnerableMultiplier": {
+     "value": 2,
+     "unit": "x",
+     "source": "https://valorant.fandom.com/wiki/Status_Effect",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "charges": {
+     "value": 1,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Snake_Bite",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "cost": {
+     "value": 300,
+     "unit": "credits",
+     "source": "https://valorant.fandom.com/wiki/Snake_Bite",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    }
+   },
+   "counterplay": [
+    "leave the zone: vulnerable lingers 2 s"
+   ]
+  },
+  {
+   "abilityId": "viper:Ultimate",
+   "agent": "viper",
+   "name": "Viper's Pit",
+   "fields": {
+    "radius": {
+     "value": 9,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Viper's_Pit",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null
+    },
+    "visionRadiusInside": {
+     "value": 8.1,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Viper's_Pit",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "integrityDuration": {
+     "value": 8,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Viper's_Pit",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.12",
+     "note": "time Viper can be outside before collapse"
+    },
+    "deployTime": {
+     "value": 6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Viper's_Pit",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "1 s channel + 5 s expansion"
+    },
+    "ultPoints": {
+     "value": 9,
+     "unit": "points",
+     "source": "https://valorant.fandom.com/wiki/Viper's_Pit",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    }
+   },
+   "counterplay": [
+    "kill Viper or force her out >8 s",
+    "enemies inside are outlined red within 8.1 m, minimap obscured"
+   ]
+  },
+  {
+   "abilityId": "omen:Ability2",
+   "agent": "omen",
+   "name": "Dark Cover",
+   "fields": {
+    "duration": {
+     "value": 15,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Dark_Cover",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "0.50"
+    },
+    "radius": {
+     "value": 4.1,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Dark_Cover",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "range": {
+     "value": 80,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Dark_Cover",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "charges": {
+     "value": 2,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Dark_Cover",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "1 free signature + 1 bought"
+    },
+    "recharge": {
+     "value": 40,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "30 -> 40 s"
+    },
+    "deployTime": {
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Dark_Cover",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "expiryWarning": {
+     "value": 1.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Dark_Cover",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "7.08",
+     "note": "cue 1.5 s before fade"
+    }
+   },
+   "counterplay": [
+    "audio/visual cue 1.5 s before expiry"
+   ]
+  },
+  {
+   "abilityId": "brimstone:Ability2",
+   "agent": "brimstone",
+   "name": "Sky Smoke",
+   "fields": {
+    "duration": {
+     "value": 19.25,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Sky_Smoke",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "2.0"
+    },
+    "radius": {
+     "value": 4.15,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Sky_Smoke",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "8.09"
+    },
+    "range": {
+     "value": 55,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Sky_Smoke",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "4.04"
+    },
+    "count": {
+     "value": 3,
+     "unit": "count",
+     "source": "https://valorant.fandom.com/wiki/Sky_Smoke",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "cost": {
+     "value": 100,
+     "unit": "credits",
+     "source": "https://valorant.fandom.com/wiki/Sky_Smoke",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "deployTime": {
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Sky_Smoke",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "4.04"
+    }
+   },
+   "counterplay": [
+    "landing spot telegraphed to all players during 1 s deploy",
+    "suppression cancels pending placements"
+   ]
+  },
+  {
+   "abilityId": "astra:Ability2",
+   "agent": "astra",
+   "name": "Nebula",
+   "fields": {
+    "duration": {
+     "value": 14.25,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Nebula_/_Dissipate",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "low",
+     "patch": null
+    },
+    "radius": {
+     "value": 4.75,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Nebula_/_Dissipate",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "4.04"
+    },
+    "windup": {
+     "value": 0.75,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Nebula_/_Dissipate",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "recharge": {
+     "value": 35,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "11.08",
+     "note": "25 -> 35 s"
+    },
+    "dissipateDuration": {
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Nebula_/_Dissipate",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    }
+   },
+   "counterplay": [
+    "cue 1.5 s before expiry"
+   ]
+  },
+  {
+   "abilityId": "harbor:Ability2",
+   "agent": "harbor",
+   "name": "Cove",
+   "fields": {
+    "duration": {
+     "value": 19.25,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-12-02/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "12.02",
+     "note": "15 -> 19.25 s"
+    },
+    "radius": {
+     "value": 4.6,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Cove",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "range": {
+     "value": 80,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Cove",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "shieldHp": {
+     "value": 680,
+     "unit": "HP",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-12-02/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "12.02",
+     "note": "500 -> 680"
+    },
+    "recharge": {
+     "value": 30,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-12-02/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "12.02",
+     "note": "40 -> 30 s"
+    },
+    "shieldWindup": {
+     "value": 0.8,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Cove",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    }
+   },
+   "counterplay": [
+    "shield blocks bullets but not abilities; breaking it ends the smoke early"
+   ]
+  },
+  {
+   "abilityId": "harbor:Ability1",
+   "agent": "harbor",
+   "name": "High Tide",
+   "fields": {
+    "length": {
+     "value": 60,
+     "unit": "m",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-12-02/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "12.02",
+     "note": "50 -> 60 m"
+    },
+    "height": {
+     "value": 8,
+     "unit": "m",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-12-02/",
+     "licence": "Riot official, facts only",
+     "confidence": "high",
+     "patch": "12.02",
+     "note": "6 -> 8 m"
+    },
+    "duration": {
+     "value": 15,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/High_Tide",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "5.12"
+    },
+    "slow": {
+     "value": 0.3,
+     "unit": "fraction",
+     "source": "https://valorant.fandom.com/wiki/High_Tide",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "slowDuration": {
+     "value": 0.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/High_Tide",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "sphereSpeed": {
+     "value": 25,
+     "unit": "m/s",
+     "source": "https://valorant.fandom.com/wiki/High_Tide",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "cost": {
+     "value": 300,
+     "unit": "credits",
+     "source": "https://valorant.fandom.com/wiki/High_Tide",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "high",
+     "patch": "12.02"
+    }
+   },
+   "counterplay": [
+    "walking through slows briefly; wall blocks vision only"
+   ]
+  },
+  {
+   "abilityId": "general:Flash",
+   "agent": "general",
+   "name": "Flash status effect",
+   "fields": {
+    "fadeAfterFullBlind": {
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Status_Effect",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null,
+     "note": "after listed duration expires, effect fades over 1 s"
+    },
+    "facingAwayEffect": {
+     "value": "only a brief slight blind when facing away",
+     "unit": "text",
+     "source": "https://valorant.fandom.com/wiki/Status_Effect",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "distanceFalloff": {
+     "value": "long distance reduces duration, can reach zero",
+     "unit": "text",
+     "source": "https://valorant.fandom.com/wiki/Status_Effect",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "requiresLineOfSight": {
+     "value": true,
+     "unit": "bool",
+     "source": "https://valorant.fandom.com/wiki/Status_Effect",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "nearsightAlsoDeafens": {
+     "value": true,
+     "unit": "bool",
+     "source": "https://valorant.fandom.com/wiki/Status_Effect",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "concussEffect": {
+     "value": "heavy slow, reduced fire rate, no ADS/scope, blurred vision",
+     "unit": "text",
+     "source": "https://valorant.fandom.com/wiki/Status_Effect",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    },
+    "suppressEffect": {
+     "value": "cannot equip/cast abilities; sentinel setups disabled if owner is hit",
+     "unit": "text",
+     "source": "https://valorant.fandom.com/wiki/Status_Effect",
+     "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+     "confidence": "med",
+     "patch": null
+    }
+   },
+   "counterplay": [
+    "turn away to reduce flash to a brief blip",
+    "break line of sight before pop"
+   ]
+  }
+ ],
+ "sources": [
+  {
+   "url": "https://valorant.fandom.com/wiki/Recon_Bolt",
+   "title": "VALORANT Wiki: Recon Bolt",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Owl_Drone",
+   "title": "VALORANT Wiki: Owl Drone",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Shock_Bolt",
+   "title": "VALORANT Wiki: Shock Bolt",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Hunter's_Fury",
+   "title": "VALORANT Wiki: Hunter's Fury",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Haunt",
+   "title": "VALORANT Wiki: Haunt",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Prowler",
+   "title": "VALORANT Wiki: Prowler",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Seize",
+   "title": "VALORANT Wiki: Seize",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Nightfall",
+   "title": "VALORANT Wiki: Nightfall",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Trailblazer",
+   "title": "VALORANT Wiki: Trailblazer",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Guiding_Light",
+   "title": "VALORANT Wiki: Guiding Light",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Seekers",
+   "title": "VALORANT Wiki: Seekers",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/ZERO/POINT",
+   "title": "VALORANT Wiki: ZERO/POINT",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/FLASH/DRIVE",
+   "title": "VALORANT Wiki: FLASH/DRIVE",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/FRAG/MENT",
+   "title": "VALORANT Wiki: FRAG/MENT",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/NULL/CMD",
+   "title": "VALORANT Wiki: NULL/CMD",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Flashpoint",
+   "title": "VALORANT Wiki: Flashpoint",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Fault_Line",
+   "title": "VALORANT Wiki: Fault Line",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Aftershock",
+   "title": "VALORANT Wiki: Aftershock",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Rolling_Thunder",
+   "title": "VALORANT Wiki: Rolling Thunder",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Wingman",
+   "title": "VALORANT Wiki: Wingman",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Dizzy",
+   "title": "VALORANT Wiki: Dizzy",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Mosh_Pit",
+   "title": "VALORANT Wiki: Mosh Pit",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Spycam",
+   "title": "VALORANT Wiki: Spycam",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Trapwire",
+   "title": "VALORANT Wiki: Trapwire",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Alarmbot",
+   "title": "VALORANT Wiki: Alarmbot",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Turret",
+   "title": "VALORANT Wiki: Turret",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Nanoswarm",
+   "title": "VALORANT Wiki: Nanoswarm",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Toxic_Screen",
+   "title": "VALORANT Wiki: Toxic Screen",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Poison_Cloud",
+   "title": "VALORANT Wiki: Poison Cloud",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Snake_Bite",
+   "title": "VALORANT Wiki: Snake Bite",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Viper's_Pit",
+   "title": "VALORANT Wiki: Viper's Pit",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Dark_Cover",
+   "title": "VALORANT Wiki: Dark Cover",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Sky_Smoke",
+   "title": "VALORANT Wiki: Sky Smoke",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Nebula_/_Dissipate",
+   "title": "VALORANT Wiki: Nebula / Dissipate",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Cove",
+   "title": "VALORANT Wiki: Cove",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/High_Tide",
+   "title": "VALORANT Wiki: High Tide",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Passive_Effects",
+   "title": "VALORANT Wiki: Passive Effects",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Status_Effect",
+   "title": "VALORANT Wiki: Status Effect",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://valorant.fandom.com/wiki/Blind",
+   "title": "VALORANT Wiki: Blind",
+   "licence": "Fandom CC BY-SA 3.0 (attribution required)",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+   "title": "VALORANT Patch Notes 11.08",
+   "licence": "Riot official, facts only",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-12-00/",
+   "title": "VALORANT Patch Notes 12.00",
+   "licence": "Riot official, facts only",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-12-02/",
+   "title": "VALORANT Patch Notes 12.02",
+   "licence": "Riot official, facts only",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-12-05/",
+   "title": "VALORANT Patch Notes 12.05",
+   "licence": "Riot official, facts only",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-12-09/",
+   "title": "VALORANT Patch Notes 12.09",
+   "licence": "Riot official, facts only",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-00/",
+   "title": "VALORANT Patch Notes 13.00",
+   "licence": "Riot official, facts only",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-01/",
+   "title": "VALORANT Patch Notes 13.01",
+   "licence": "Riot official, facts only",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-02/",
+   "title": "VALORANT Patch Notes 13.02",
+   "licence": "Riot official, facts only",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-04/",
+   "title": "VALORANT Patch Notes 13.04",
+   "licence": "Riot official, facts only",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-05/",
+   "title": "VALORANT Patch Notes 13.05",
+   "licence": "Riot official, facts only",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-06/",
+   "title": "VALORANT Patch Notes 13.06",
+   "licence": "Riot official, facts only",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-08",
+   "title": "VALORANT Patch Notes 13.08",
+   "licence": "Riot official, facts only",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-1309",
+   "title": "VALORANT Patch Notes 13.09",
+   "licence": "Riot official, facts only",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-10",
+   "title": "VALORANT Patch Notes 13.10",
+   "licence": "Riot official, facts only",
+   "accessed": "2026-12-03"
+  },
+  {
+   "url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-11",
+   "title": "VALORANT Patch Notes 13.11",
+   "licence": "Riot official, facts only",
+   "accessed": "2026-12-03"
+  }
+ ]
+}

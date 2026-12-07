@@ -47,6 +47,11 @@ export interface ObservedEnemy {
   readonly observedWeaponId: WeaponId | null;
   /** True only while currently in line of sight this tick. */
   readonly currentlyVisible: boolean;
+  /**
+   * Seen through the observer's OWN utility (a recon outline, a drone camera, a hit notice), not with
+   * their eyes: the ability id. Absent for ordinary sight. (Ability mechanics; additive.)
+   */
+  readonly revealedBy?: string;
 }
 
 export type SoundKind =

@@ -6,6 +6,8 @@
 import { useState } from 'react';
 import type { MatchSummary, SessionState, TeamOrder } from '../../shared/ipc.ts';
 import { useT } from '../i18n/index.tsx';
+import { agentOfSlot } from '../matchday/roster.ts';
+import { AgentTag } from './matchday/Hud.tsx';
 
 const ATTACK_STRATS = ['aExecute', 'bExecute', 'midControl', 'default', 'split'] as const;
 const DEFENSE_STRATS = ['defaultHold', 'stackA', 'stackB', 'aggroPush'] as const;
@@ -13,9 +15,11 @@ const ECON = ['save', 'force', 'full'] as const;
 const TEMPO = ['slow', 'normal', 'fast'] as const;
 
 export function OrdersPanel({
-  state, match, team, onConfirm, onCancel,
+  state, match, team, names, onConfirm, onCancel,
 }: {
   state: SessionState; match: MatchSummary | null; team: 'A' | 'B';
+  /** Our five's handles in engine slot order (slot i = atk/def i+1). */
+  names?: string[];
   onConfirm: (order: TeamOrder) => void; onCancel: () => void;
 }) {
   const t = useT();
@@ -30,6 +34,7 @@ export function OrdersPanel({
   // This team's roster slots for the next round (side-based ids the sim uses).
   const prefix = attacking ? 'atk' : 'def';
   const slots = [1, 2, 3, 4, 5].map((n) => `${prefix}${n}`);
+  const slotName = (id: string) => { const i = Number(id.slice(3)) - 1; return names?.[i] ?? `P${i + 1}`; };
   const other = team === 'A' ? 'B' : 'A';
   const recent = (match?.rounds ?? []).slice(-6).map((r) => (r.winner === team ? t('rev.win') : t('rev.loss'))).join(' ');
   const oppBuys = (match?.rounds ?? []).slice(-4).map((r) => t(`buy.${r.buys[other].tier}`)).join(' · ');
@@ -66,18 +71,24 @@ export function OrdersPanel({
             {TEMPO.map((s) => <option key={s} value={s}>{t(`otempo.${s}`)}</option>)}
           </select>
         </label>
-        <label className="ord-field">{t('orders.entry')}
-          <select value={entry} onChange={(e) => setEntry(e.target.value)} data-testid="ord-entry">
-            <option value="">{t('orders.none')}</option>
-            {slots.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </label>
-        <label className="ord-field">{t('orders.lurker')}
-          <select value={lurker} onChange={(e) => setLurker(e.target.value)} data-testid="ord-lurker">
-            <option value="">{t('orders.none')}</option>
-            {slots.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </label>
+        {(['entry', 'lurker'] as const).map((kind) => {
+          const value = kind === 'entry' ? entry : lurker;
+          const setter = kind === 'entry' ? setEntry : setLurker;
+          return (
+            <div key={kind} className="ord-field ord-players" role="radiogroup" aria-label={t(`orders.${kind}`)}>
+              <span>{t(`orders.${kind}`)}</span>
+              <div className="ord-picks" data-testid={`ord-${kind}`}>
+                <button className={`ord-pick ${value === '' ? 'on' : ''}`} onClick={() => setter('')} role="radio" aria-checked={value === ''} data-testid={`ord-${kind}-none`}>{t('orders.none')}</button>
+                {slots.map((s, i) => (
+                  <button key={s} className={`ord-pick ${value === s ? 'on' : ''}`} onClick={() => setter(value === s ? '' : s)} role="radio" aria-checked={value === s}
+                    title={agentOfSlot(i + 1)?.name} data-testid={`ord-${kind}-${s}`}>
+                    <b>{slotName(s)}</b><AgentTag slot={i + 1} t={t} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       <div className="orders-sit">

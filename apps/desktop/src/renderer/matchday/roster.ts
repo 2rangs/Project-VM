@@ -51,3 +51,11 @@ export function agentOfSlot(slot: number, comp: readonly string[] = COMP_SLUGS):
   if (a && /^(Duelist|Initiator|Controller|Sentinel)$/.test(a.role)) return { name: a.name, role: a.role as SlotAgent['role'] };
   return FALLBACK[slug] ?? null;
 }
+
+/** Role of an agent by name or slug (game-data), for agent-pool chips; null when unknown. */
+export function agentRole(nameOrSlug: string): SlotAgent['role'] | null {
+  const key = nameOrSlug.toLowerCase().replace(/[^a-z]/g, '');
+  const a = agentBySlug.get(key) ?? [...agentBySlug.values()].find((x) => x.name.toLowerCase().replace(/[^a-z]/g, '') === key);
+  if (a && /^(Duelist|Initiator|Controller|Sentinel)$/.test(a.role)) return a.role as SlotAgent['role'];
+  return key === 'kayo' ? 'Initiator' : null;
+}
