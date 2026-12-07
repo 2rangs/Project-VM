@@ -62,7 +62,7 @@ export function createMatchSessionHost(cfg: MatchSessionCfg): CommandHost {
 
       ...(cfg.options?.opponentMemory !== undefined ? { opponentMemory: cfg.options.opponentMemory } : {}),
       ...(cfg.options?.minThrowRates ? { minThrowRates: cfg.options.minThrowRates } : {}),
-      ...(cfg.options?.drawnWeapon ? { drawnWeapon: true } : {}),
+      ...(cfg.options?.drawnWeapon === false ? { drawnWeapon: false } : {}),
     },
     {
       aiTeams: cfg.aiTeams ?? ['B'],

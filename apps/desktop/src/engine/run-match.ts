@@ -36,7 +36,7 @@ export function runMatchCompact(cfg: RunMatchCfg, onRound?: (p: RoundProgress) =
     // with abilities on, also record where each one landed (output only) so the cams and the tactical
     // map draw the smoke / wall / molly where it sits rather than on the caster
     ...(cfg.options?.enableAbilities ? { enableAbilities: true, abilityLanding: true } : {}),
-    ...(cfg.options?.drawnWeapon ? { drawnWeapon: true } : {}),
+    ...(cfg.options?.drawnWeapon === false ? { drawnWeapon: false } : {}),
   }, {
     // one progress report per round; the caller turns it into the loading screen's counter
     onRound: (r, score) => { onRound?.({ round: r.roundNumber, score: { A: score.A, B: score.B } }); },

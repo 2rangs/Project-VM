@@ -9,21 +9,21 @@ const cfg = (over: Partial<MatchConfig> = {}): MatchConfig => ({ teamA: teams[0]
 const events = (m: ReturnType<typeof runMatch>) => m.rounds.map((r) => r.events);
 
 describe("player humanity flag", () => {
-  it("playerHumanity:false is inert — identical to omitting the flag", () => {
-    expect(events(runMatch(cfg({ playerHumanity: false })))).toEqual(events(runMatch(cfg())));
+  it("playerHumanity is on by default — identical to playerHumanity:true", () => {
+    expect(events(runMatch(cfg({ enableAbilities: true, playerHumanity: true })))).toEqual(events(runMatch(cfg({ enableAbilities: true }))));
   });
 
   it("with abilities off and no pressure round, humanity changes nothing (mastery/shot need abilities)", () => {
     // Mastery acts only on casts; shot reliance only with abilities (gun-vs-utility needs utility).
     // Pressure acts only on match-point/OT rounds, which a 12-round match never reaches. So a short
     // abilities-off match is identical on/off — the default game is undisturbed.
-    const off = events(runMatch(cfg()));
+    const off = events(runMatch(cfg({ playerHumanity: false })));
     const on = events(runMatch(cfg({ playerHumanity: true })));
     expect(on).toEqual(off);
   });
 
   it("off vs on differ with abilities on (mastery + shot reliance active)", () => {
-    const off = events(runMatch(cfg({ enableAbilities: true })));
+    const off = events(runMatch(cfg({ enableAbilities: true, playerHumanity: false })));
     const on = events(runMatch(cfg({ enableAbilities: true, playerHumanity: true })));
     expect(on).not.toEqual(off);
   });
@@ -35,7 +35,7 @@ describe("player humanity flag", () => {
   });
 
   it("off vs on with abilities differ, and on emits humanity tags", () => {
-    const off = events(runMatch(cfg({ enableAbilities: true })));
+    const off = events(runMatch(cfg({ enableAbilities: true, playerHumanity: false })));
     const onMatch = runMatch(cfg({ enableAbilities: true, playerHumanity: true }));
     expect(events(onMatch)).not.toEqual(off);
     const tags = new Set<string>();
