@@ -10,7 +10,7 @@
 
 - **엔진 단일 스레드 −23 %**(같은 시드 1–40, base/head 교대 2회: 74.1 s → 57.0 s, 11.5 → 14.9 라운드/s),
   **perf 픽스처 −20 %**(39.2 → 31.3 ms/라운드), **커리어 엔진 시리즈 −28~−34 %**(league 시즌 13.1 → 9.4 분, full 65.1 → 43.8 분, 워커 1개 기준).
-- **sim-batch 워커 풀**(기본 `min(4, 코어/2)`): 160매치 게이트 한 번이 main 직렬 ~296 s → **118 s(2.5×)**.
+- **sim-batch 워커 풀**(기본 `min(2, 코어/2)`): 160매치 게이트 한 번이 main 직렬 ~296 s → **118 s(2.5×)**.
 - **동일성**: 시드 1–40 번들 해시 base = head(워커 1) = head(워커 4) 동일, **160매치 게이트 두 구간(1–160, 161–320) 번들 해시 동일 + 리포트(.md/.json/.engine.json)가 생성 시각 외 완전 동일**.
 - **B**: three-mesh-bvh로 인게임 충돌 메시 기준 시야표(`vis-pawn`)를 만들었다. 오라클 측정과 일치(lotus 50.1 %, icebox 37.0 % 등).
   `sightTable:"pawn"`은 **Ascent 게이트를 두 구간 모두 통과하고 기본보다 더 통과**(15/15, 14/15 vs 14/15, 13/15)하지만,
@@ -59,7 +59,7 @@ match.ts(agent-comps)·oracle.ts(ability-mechanics) 변경은 몇 줄로 한정�
   per-world 메모(연막·노드 위치)와 같은 전제(한 지각 패스 동안 월드는 불변; 호출자는 매 틱 새 월드를 만든다).
 
 ### 2.4 병렬화
-- **sim-batch** `--workers N`(기본 `min(4, 코어/2)` — 공유 머신 부하 고려, 1이면 기존 단일 프로세스). 매치는 MatchConfig(시드 포함)의
+- **sim-batch** `--workers N`(기본 `min(2, 코어/2)` — 공유 머신 부하 고려, 잠금 안에서 2개 이하 규칙, 1이면 기존 단일 프로세스). 매치는 MatchConfig(시드 포함)의
   순수 함수이고 부모가 결과를 **매치 순서대로** 소비하므로 N과 무관하게 번들·리포트 동일(아래 증명). 워커는 구조화 복제로 MatchResult 전체를
   돌려주고 부모가 기존 코드 그대로 집계한다. 환경변수(`PV_ENGINE_ESTIMATES` 등)는 워커에 상속된다.
 - **데스크톱 커리어**: `CareerSimHost`가 엔진 워커 1개 → 풀(기본 `min(3, 코어/2)`, 4코어=2, 8코어=3, `PV_CAREER_WORKERS`로 조정).
@@ -158,7 +158,7 @@ Icebox·Bind는 이미 50 %에서 먼 공격 승률을 더 떨어뜨린다(wall-
 - 게이트: `PYTHON=<venv>/bin/python npx tsx tools/data-validator/scripts/sim-batch.mts --matches 160 --seed-start 1 --workers 4 --python <venv>/bin/python --out A-run.json --report A` (+ `--seed-start 161`, `--sight-table pawn`). **주의: `--out X.json --report X`는 둘 다 X.json이라 거부된다** — 이름을 다르게.
 - 커리어: `npx tsx tools/career/season-timing.mts 2`
 - 시야표 재생성: `node tools/map-mesh/los/build-vis-bvh.mjs --map lotus --compare [--three-dir <three·three-mesh-bvh가 설치된 디렉터리>]`
-- vitest는 공유 머신에서 `--minWorkers=1 --maxWorkers=2`(둘 다 줘야 함; `--maxWorkers`만 주면 tinypool 오류).
+- 모든 테스트는 `heavy-run.sh "<라벨>" -- nice -n 15 <명령>` 안에서, vitest는 `--minWorkers=1 --maxWorkers=1`(둘 다 줘야 함; `--maxWorkers`만 주면 tinypool 오류). sim-batch 풀은 잠금 안에서 2개 이하.
 
 ## 6. 남은 일
 
