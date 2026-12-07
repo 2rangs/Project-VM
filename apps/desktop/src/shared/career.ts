@@ -25,6 +25,12 @@ export interface EngineMatchFlags {
   enableAbilities?: boolean;
   /** Each team picks its per-map agent comp (MatchConfig.compSelection; comp-select.ts). */
   compSelection?: boolean;
+  /** Ability mechanics: lineups, info-device reveals (MatchConfig.abilityMechanics; needs enableAbilities). */
+  abilityMechanics?: boolean;
+  /** The IGL's utility call (MatchConfig.iglUtility; engine default ON — false turns it off). */
+  iglUtility?: boolean;
+  /** Drawn weapon (MatchConfig.drawnWeapon; engine default ON — false turns it off). */
+  drawnWeapon?: boolean;
 }
 
 export interface CareerSimRequest {

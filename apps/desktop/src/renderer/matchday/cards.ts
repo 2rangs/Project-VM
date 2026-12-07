@@ -16,13 +16,15 @@
 //   · weapon — what the player entered the round with (the buy).
 //   · credits— credits before the buy.
 //
-// The agent kit (names / roles / ability slots / ult cost / default charges) is a small static
-// table for the fixed Ascent comp (mirror of roster.ts COMP_SLUGS); charges and ult cost are our
-// own presentational defaults (the engine models neither). Kept inline so this module imports no
-// JSON and runs under `node --test`.
+// The agent kit (names / roles / ability slots / ult cost / default charges) is a static table of
+// every agent (agent-kits.ts, generated from game-data + game-rules); the agent of a slot comes from
+// the team's real comp (matchday/comps.ts), falling back to the fixed comp for old replays. Kept
+// JSON-free so this module runs under `node --test`.
 import type { Frame } from './frame.ts';
 import type { RoundTimeline, TeamSlot } from './timeline.ts';
 import { playerEco } from './economy.ts';
+import { AGENT_KITS } from './agent-kits.ts';
+import { FIXED_COMP, agentAt } from './comps.ts';
 
 export type AbilitySlotKey = 'Ability1' | 'Ability2' | 'Grenade';
 
@@ -69,21 +71,6 @@ interface AgentKit {
 
 const ABILITY_SLOTS: readonly AbilitySlotKey[] = ['Ability1', 'Ability2', 'Grenade'];
 
-/** The fixed Ascent comp the match-runner fields (mirror of match-runner ASCENT_COMP / roster.ts). */
-const COMP_SLUGS = ['omen', 'sova', 'kayo', 'killjoy', 'jett'] as const;
-
-const AGENT_KITS: Readonly<Record<string, AgentKit>> = {
-  omen: { name: 'Omen', role: 'Controller', ult: 7, abilities: [
-    { slot: 'Ability1', name: 'Paranoia', charges: 1 }, { slot: 'Ability2', name: 'Dark Cover', charges: 2 }, { slot: 'Grenade', name: 'Shrouded Step', charges: 2 }] },
-  sova: { name: 'Sova', role: 'Initiator', ult: 8, abilities: [
-    { slot: 'Ability1', name: 'Shock Bolt', charges: 2 }, { slot: 'Ability2', name: 'Recon Bolt', charges: 1 }, { slot: 'Grenade', name: 'Owl Drone', charges: 1 }] },
-  kayo: { name: 'KAY/O', role: 'Initiator', ult: 7, abilities: [
-    { slot: 'Ability1', name: 'FLASH/drive', charges: 2 }, { slot: 'Ability2', name: 'ZERO/point', charges: 1 }, { slot: 'Grenade', name: 'FRAG/ment', charges: 1 }] },
-  killjoy: { name: 'Killjoy', role: 'Sentinel', ult: 8, abilities: [
-    { slot: 'Ability1', name: 'Alarmbot', charges: 1 }, { slot: 'Ability2', name: 'Turret', charges: 1 }, { slot: 'Grenade', name: 'Nanoswarm', charges: 2 }] },
-  jett: { name: 'Jett', role: 'Duelist', ult: 7, abilities: [
-    { slot: 'Ability1', name: 'Updraft', charges: 2 }, { slot: 'Ability2', name: 'Tailwind', charges: 1 }, { slot: 'Grenade', name: 'Cloudburst', charges: 2 }] },
-};
 const DEFAULT_KIT: AgentKit = {
   name: '', role: null, ult: 7,
   abilities: ABILITY_SLOTS.map((slot) => ({ slot, name: slot, charges: 1 })),
@@ -94,9 +81,9 @@ function kitOf(agentSlug: string | null): AgentKit {
   return (agentSlug && AGENT_KITS[cardNormName(agentSlug)]) || DEFAULT_KIT;
 }
 
-/** Agent slug for an engine slot 1..5 (the fixed comp), or null outside it. */
-export function agentSlugOfSlot(slot: number): string | null {
-  return COMP_SLUGS[slot - 1] ?? null;
+/** Agent slug for an engine slot 1..5 of a team's comp (default: the fixed comp), or null outside it. */
+export function agentSlugOfSlot(slot: number, comp: readonly string[] = FIXED_COMP): string | null {
+  return agentAt(comp, slot);
 }
 
 /** The three non-ultimate abilities of an agent, with their default charge grant. */
@@ -122,11 +109,12 @@ function usedBySlot(round: RoundTimeline | null, playerId: string, kit: AgentKit
   return out;
 }
 
-/** Build the card for one of a team's players at the current frame time. */
-export function playerCard(frame: Frame, team: TeamSlot, slot: number, alive: boolean, kills: number, id: string): PlayerCard {
+/** Build the card for one of a team's players at the current frame time. `comp` = that team's five
+ *  agents (matchday/comps.ts compOf); omitted → the fixed comp (old replays). */
+export function playerCard(frame: Frame, team: TeamSlot, slot: number, alive: boolean, kills: number, id: string, comp: readonly string[] = FIXED_COMP): PlayerCard {
   const round = frame.round;
   const eco = playerEco(round.summary, round.prevSummary ?? null, team, slot, false);
-  const agentSlug = agentSlugOfSlot(slot);
+  const agentSlug = agentSlugOfSlot(slot, comp);
   const kit = kitOf(agentSlug);
   const used = usedBySlot(round, id, kit);
   const skills = agentSkills(agentSlug).map((s) => ({ ...s, charges: Math.max(0, s.charges - (used[s.slot] ?? 0)) }));

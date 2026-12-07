@@ -164,7 +164,8 @@ h2 { font-size:17px; margin:0 0 10px; } h3 { font-size:14px; margin:0 0 8px; }
 .md-tabs button { background: #121922; color: #9aa7b4; border: 1px solid #2b3440;
   border-radius: 7px; padding: 5px 14px; font-size: 13px; cursor: pointer; }
 .md-tabs button.on { background: #1d6feb; color: #fff; border-color: #1d6feb; }
-.review { display: flex; flex-direction: column; gap: 12px; }
+.review { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.review > *, .rev-card, .dec-round { min-width: 0; }
 .rev-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .rev-score { font-size: 17px; } .rev-score .win { color: #3fb950; }
 .rev-card { background: #0e141b; border: 1px solid #202a36; border-radius: 10px; padding: 10px 12px; }
@@ -276,7 +277,7 @@ h2 { font-size:17px; margin:0 0 10px; } h3 { font-size:14px; margin:0 0 8px; }
 .dec-nav button { background: #121922; color: #c3cfdb; border: 1px solid #2b3440; border-radius: 6px; padding: 3px 8px; font-size: 11px; cursor: pointer; }
 .dec-nav button:disabled { opacity: .4; cursor: default; }
 .dec-observed { margin: 8px 0; padding: 6px 10px; border-left: 3px solid #3b4860; background: #121922; border-radius: 0 6px 6px 0; font-size: 13px; }
-.dec-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px; }
+.dec-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 8px; }
 .dec-team { min-width: 0; background: #121922; border: 1px solid #202a36; border-radius: 8px; padding: 9px 10px; font-size: 13px; }
 .dec-team.rv-a { border-top: 2px solid #3cdcff; } .dec-team.rv-b { border-top: 2px solid #ff9f40; }
 .dec-teamhead { display: flex; align-items: center; gap: 8px; font-size: 14px; }

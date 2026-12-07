@@ -27,7 +27,8 @@ export interface MatchSessionHook {
   timeoutLog: TimeoutLogEntry[];
   busy: boolean;
   error: string | null;
-  start: (req: SessionStartRequest) => Promise<void>;
+  /** Resolves with the session's first state (null when it failed to start). */
+  start: (req: SessionStartRequest) => Promise<SessionState | null>;
   playNext: () => Promise<void>;
   callTimeout: (team: TeamSlot) => Promise<void>;
   setOrders: (team: TeamSlot, order: TeamOrder) => Promise<void>;
@@ -53,7 +54,7 @@ export function useMatchSession(): MatchSessionHook {
   const [talkReactions, setTalkReactions] = useState<TalkReaction[] | null>(null); // [manager]
   const teamsRef = useRef<RawMatch['teams'] | null>(null);
   const roundsRef = useRef<RawRound[]>([]);
-  const setupRef = useRef<{ seed: number; options?: MatchOptions; mapId: string }>({ seed: 0, mapId: 'ascent' });
+  const setupRef = useRef<{ seed: number; options?: MatchOptions; mapId: string; comps?: { A: string[]; B: string[] } }>({ seed: 0, mapId: 'ascent' });
 
   const rebuild = useCallback((finished: boolean, winner: TeamSlot | null) => {
     const teams = teamsRef.current!;
@@ -66,6 +67,7 @@ export function useMatchSession(): MatchSessionHook {
       winner: (winner ?? (score.A >= score.B ? 'A' : 'B')),
       score, wentToOvertime: rounds.some((r) => r.phase === 'overtime'), rounds,
       ...(setupRef.current.options ? { options: setupRef.current.options } : {}),
+      ...(setupRef.current.comps ? { comps: setupRef.current.comps } : {}),
     };
     const { events, summary, perception } = mergeMatch(raw);
     setMatch(summary);
@@ -85,8 +87,10 @@ export function useMatchSession(): MatchSessionHook {
       setupRef.current = { seed: req.seed, options: req.options, mapId: req.mapId ?? 'ascent' };
       setReplay(null); setMatch(null); setFeed([]); setTimeoutLog([]); setManagerResult(null); setTalkReactions(null);
       const s = await bridge.sessionStart(req);
+      if (s.comps) setupRef.current.comps = s.comps; // the agents each team fields (known before round 1)
       setState(s);
-    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+      return s;
+    } catch (e) { setError((e as Error).message); return null; } finally { setBusy(false); }
   }, []);
 
   const playNext = useCallback(async () => {

@@ -92,6 +92,10 @@
 .ser-decidertag { color: #f0b429; font-weight: 700; }
 .ser-next { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 10px; margin-bottom: 12px; }
 .ser-next > div { flex: 1 1 260px; }
+/* [comps] the next map's agent comp: a full-width line under the actions, the picker below it */
+.ser-next > div.ser-comp { flex: 1 1 100%; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--vl-line, #2c3a47); }
+.ser-comp > .cp { flex: 1 1 100%; }
+.ser-comp-now { color: var(--vl-ink, #ece8e1); }
 .ser-summary { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
 .ser-summary h3 { margin: 0 0 10px; }
 .ser-summaryveto { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }

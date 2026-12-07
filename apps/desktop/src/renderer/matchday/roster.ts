@@ -7,6 +7,7 @@
 import rosters from '../../../../../packages/game-data/data/rosters.json';
 import playerNames from '../../data/player_names.json';
 import agents from '../../../../../packages/game-data/data/agents.json';
+import { FIXED_COMP } from './comps.ts';
 
 const handleById = new Map<string, string>(
   (playerNames as { players: Array<{ playerId: string; handle: string }> }).players.map((p) => [p.playerId, p.handle]),
@@ -28,12 +29,12 @@ export function rosterPlayerIds(teamId: string | undefined, count = 5): string[]
 }
 
 /**
- * The default agent each engine slot plays. Mirrors @pv/match-runner `ASCENT_COMP` (both teams field
- * this fixed comp unless MatchConfig.compSelection / comps is set; slot i plays agent i). With either
- * set, the engine reports each team's real comp (session state / run result `comps`) — pass it to
- * agentOfSlot. TODO(ui follow-up): LiveMatch / CamStage3D / cards still read this constant.
+ * The fixed comp (match-runner ASCENT_COMP) — the fallback for replays recorded before the engine
+ * reported each team's comp. Live views pass the team's real comp (session state / result `comps`,
+ * see matchday/comps.ts) to agentOfSlot.
  */
-export const COMP_SLUGS = ['omen', 'sova', 'kayo', 'killjoy', 'jett'] as const;
+export const COMP_SLUGS = FIXED_COMP;
+export type { MatchComps } from './comps.ts';
 
 export interface SlotAgent { readonly name: string; readonly role: 'Duelist' | 'Initiator' | 'Controller' | 'Sentinel' }
 const FALLBACK: Record<string, SlotAgent> = { kayo: { name: 'KAY/O', role: 'Initiator' } };

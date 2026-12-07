@@ -27,7 +27,9 @@ import { eventJump, formatClock } from '../../matchday/monitor.ts';
 import { loadPrefs, savePrefs, type MatchPrefs } from '../../matchday/prefs.ts';
 import { autoAdvanceDelay, planWindows } from '../../matchday/highlights.ts';
 import { swingMoments, teamWinProb } from '../../matchday/winprob.ts';
-import { rosterHandles, COMP_SLUGS } from '../../matchday/roster.ts';
+import { rosterHandles } from '../../matchday/roster.ts';
+import { compAgents, compOf, matchComps, FIXED_COMP } from '../../matchday/comps.ts';
+import { CompsContext } from './comps-context.tsx';
 import { usePlayback } from '../../matchday/usePlayback.ts';
 import { MatchStage, type StageView } from './MatchStage.ts';
 import { AbilityIcons2D } from './ability-icons-2d.ts';
@@ -171,6 +173,13 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, names, sourc
   // Moments that swung the round (for the scrubber marks and the round summary). Independent of time.
   const swings = useMemo(() => (round ? swingMoments(round, viewTeam) : []), [round, viewTeam]);
 
+  // The agents each team fields on this map: the session reports them before round 1, a finished match
+  // carries them in its summary; replays from before per-map comps have none → the fixed comp.
+  const compsKey = JSON.stringify(session?.state.comps ?? match?.comps ?? null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const comps = useMemo(() => matchComps(session?.state.comps ?? match?.comps ?? null), [compsKey]);
+  const compsRef = useRef(comps);
+  compsRef.current = comps;
   const handles = useMemo(() => ({ A: names?.A?.length === 5 ? names.A : rosterHandles(teams.A.id), B: names?.B?.length === 5 ? names.B : rosterHandles(teams.B.id) }), [teams.A.id, teams.B.id, names]);
   const attacker = round?.attacker ?? 'A';
   const nameOf = useCallback((id: string) => handles[teamOfId(id, attacker)][slotOfId(id) - 1] ?? id, [handles, attacker]);
@@ -316,7 +325,8 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, names, sourc
     // real per-skill ability icons on the 2D smokes/walls/mollies (valorant-api, runtime; glyphs if offline)
     const abilityIcons = new AbilityIcons2D();
     stage.setAbilityIcons(abilityIcons);
-    void abilityIcons.prime(COMP_SLUGS);
+    stage.setTeamComps(compsRef.current);
+    void abilityIcons.prime();
     void stage.init(host, { dprMax: gfx.dprMax, antialias: !gfx.minAnim }).then(async () => {
       await preloadMatchAssets(mapId, 20000, gfx.cams3d, gfx.quality); // normally already settled: the loading screen waited for it
       const ok = await stage.setMap(preparedMinimapUrl());
@@ -349,7 +359,8 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, names, sourc
       if (!alive) { stage.destroy(); return; }
       stage.init(host);
       stage.setMapId(mapId); // per-map palette, lighting and mesh tint for the 3D blockout / cams
-      stage.setSlotAgents(COMP_SLUGS); // agent id per slot (game-data) → overlays / 2D tokens / model swap
+      // both teams' agents per slot (game-data) → models, first-person arms, ability props, overlay icons
+      stage.setTeamComps(compsRef.current ?? { A: FIXED_COMP, B: FIXED_COMP });
       void stage.loadUserModelPack(); // local-only user model pack (if any); no pack → procedural operators
       void stage.useValorantApiIcons(); // real agent / weapon icons from valorant-api (runtime, not in git); glyphs if offline
       camStageRef.current = stage;
@@ -370,6 +381,11 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, names, sourc
     });
     return () => { alive = false; ro?.disconnect(); camStageRef.current?.destroy(); camStageRef.current = null; setCam3dReady(false); };
   }, [gfx.cams3d, gfx.dprMax, gfx.shadows, gfx.fpsCap, gfx.quality]);
+  // a comp that arrives / changes after the cams were built (a new map's session) re-dresses the figures
+  useEffect(() => {
+    stageRef.current?.setTeamComps(comps);
+    camStageRef.current?.setTeamComps(comps ?? { A: FIXED_COMP, B: FIXED_COMP });
+  }, [comps, cam3dReady]);
   useEffect(() => {
     const stage = camStageRef.current; const root = preparedMesh();
     if (!stage || assets.mesh !== 'ready' || !root) return;
@@ -537,8 +553,10 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, names, sourc
   ) : null;
 
   return (
+    <CompsContext.Provider value={comps}>
     <div className={`mdx mode-${mode}`} data-testid="live-match" data-mode={mode}
-      data-map-id={mapId} data-sites={siteLetters} data-zones={roadmap.zones.length} data-links={geo.traversals.length}>
+      data-map-id={mapId} data-sites={siteLetters} data-zones={roadmap.zones.length} data-links={geo.traversals.length}
+      data-comp-a={compOf(comps, 'A').join(',')} data-comp-b={compOf(comps, 'B').join(',')}>
       <TopHud
         t={t} mode={mode} onMode={(m) => update({ mode: m })} onExit={onExit} onReview={onReview}
         teams={teams} viewTeam={viewTeam} score={score} frame={frame} round={round} nextRound={nextRound}
@@ -666,5 +684,6 @@ export function LiveMatch({ mapId: mapIdProp, replay, match, teams, names, sourc
         watchedTo={watchedTo} timeouts={roundTimeouts} onPrevEvent={() => jumpEvent(-1)} onNextEvent={() => jumpEvent(1)} onSkipEnd={skipToEnd}
       />
     </div>
+    </CompsContext.Provider>
   );
 }

@@ -30,6 +30,11 @@ export interface SeriesStartRequest {
    * tactics screen. Every map of the series — one-shot or round by round — is played with it.
    */
   plans?: Record<string, MatchPlan>;
+  /** [comps] Our comp per map (map → five agent slugs, lineup order), from the tactics screen / the
+   *  series pre-match picker. Validated by the engine (validateComp); a map without one → the engine. */
+  comps?: { A?: Record<string, string[]> };
+  /** Engine flags for every map (career: tactics/career-flags.ts); omitted = engine defaults. */
+  options?: { enableAbilities?: boolean; compSelection?: boolean; abilityMechanics?: boolean; iglUtility?: boolean; drawnWeapon?: boolean };
 }
 
 export interface MasteryComponentView { value: number; uncertainty: number }
@@ -96,6 +101,8 @@ export interface SeriesGameView {
   players?: Record<string, { k: number; d: number }>;
   /** [career] Full post-match box score per real player id (engine `boxScore`), when available. */
   box?: Record<string, PlayerMatchStats>;
+  /** The five agents each team fielded on this map (our team = A). */
+  comps?: Record<SeriesTeam, string[]>;
 }
 export interface ScoutedPlayerView { handle: string | null; role: string | null; rating: number | null; threat: number; tag: 'danger' | 'liability' | null }
 export interface SeriesView {
@@ -124,7 +131,10 @@ export interface SeriesView {
     players: ScoutedPlayerView[];
   };
   winner: SeriesTeam | null;
+  /** [comps] Our comp per map as the series will play it (validated manager picks; absent map → engine). */
+  comps?: { A: Record<string, string[]> };
 }
 
-export interface SeriesCommand { cmd: 'view' | 'chooseVeto' | 'aiStep'; choice?: string }
+/** setComp: our comp for a map not played yet (`agents` null → back to the engine's choice). */
+export interface SeriesCommand { cmd: 'view' | 'chooseVeto' | 'aiStep' | 'setComp'; choice?: string; map?: string; agents?: string[] | null }
 export interface SeriesReply { ok: boolean; error?: string; view?: SeriesView; action?: VetoActionView }

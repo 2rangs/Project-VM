@@ -8,6 +8,7 @@ import {
 } from '../shared/ipc.ts';
 import type { SeriesCommand, SeriesReply, SeriesStartRequest, SeriesView } from '../shared/series.ts';
 import type { PrematchRequest } from '../shared/manager.ts';
+import type { CompOptionsRequest } from '../shared/ipc.ts';
 import type { CareerSimOutcome, CareerSimProgress, CareerSimRequest, SaveSlot } from '../shared/career.ts';
 
 const cmd = (c: SessionCommand): Promise<SessionReply> => ipcRenderer.invoke(IPC.sessionCmd, c);
@@ -40,6 +41,7 @@ const bridge: PvBridge = {
   sessionSetStrategy: async (team, strategy) => (await cmd({ cmd: 'setStrategy', team, strategy })).state!,
   sessionTeamTalk: async (team, talk) => { const r = await cmd({ cmd: 'teamTalk', team, talk }); return { state: r.state!, reactions: r.talk ?? [] }; },
   prematchReport: (req: PrematchRequest) => ipcRenderer.invoke(IPC.prematchReport, req),
+  compOptions: (req: CompOptionsRequest) => ipcRenderer.invoke(IPC.compOptions, req),
   loadMapMesh: (mapId: string) => ipcRenderer.invoke(IPC.mapMesh, mapId),
   loadMapInGame: (mapId: string) => ipcRenderer.invoke(IPC.mapInGame, mapId),
   loadMapData: (mapId: string) => ipcRenderer.invoke(IPC.mapData, mapId),

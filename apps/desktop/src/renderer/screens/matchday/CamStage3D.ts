@@ -34,7 +34,8 @@ import { instanceCharacter, instanceWeapon, instanceProp, instanceFirstPerson, t
 import { loadUserPack } from './model-pack-source.ts';
 import type { MaterialTable } from './pack-materials.ts';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { COMP_SLUGS } from '../../matchday/roster.ts';
+import { FIXED_COMP, compAgents, flatAgent, sameComp, type MatchComps } from '../../matchday/comps.ts';
+import { AGENT_KITS } from '../../matchday/agent-kits.ts';
 import { loadValorantApiIcons } from './icons-valorant-api.ts';
 import { isIndoorZone, paletteFor, type MapPalette } from './map-visuals.ts';
 import { C, FONT } from '../../matchday/theme.ts';
@@ -338,8 +339,12 @@ export class CamStage3D {
   private readonly iconAtlas: IconAtlas | null;
   /** Icon source for the figure overlays (default = the atlas' original glyphs; swappable). */
   private iconProvider: IconProvider | null;
-  /** game-data agent slug per slot (1..5); defaults to the fixed comp. Set by setSlotAgents. */
-  private slotAgents: string[] = [...COMP_SLUGS];
+  /** Both teams' agents (game-data slugs, slot order); defaults to the fixed comp. Set by setTeamComps. */
+  private comps: { A: string[]; B: string[] } = { A: [...FIXED_COMP], B: [...FIXED_COMP] };
+  /** The team the ally figures / first-person arms belong to (the frame's team; follows a POV switch). */
+  private allyTeam: 'A' | 'B' = 'A';
+  /** Agents the valorant-api icon provider was built for (rebuilt when a comp brings new agents). */
+  private iconAgents: Set<string> | null = null;
   /** User model pack (local-only) currently in effect, and caches for its async loads. */
   private pack: ModelPack | null = null;
   /** Parsed source glTFs per file: a character file is parsed once, then SkeletonUtils-cloned per figure. */
@@ -415,14 +420,42 @@ export class CamStage3D {
    *  everything is the original procedural models. */
   externalLicences(): ReturnType<ModelRegistry['licences']> { return this.registry.licences(); }
 
-  /** Set the game-data agent slug each slot (1..5) plays, so overlays/tokens can key by agent and a
-   *  future licensed model can be swapped per agent. Defaults to the fixed comp; LiveMatch passes the
-   *  match's real comp. The default atlas still renders by role, so this is forward-looking plumbing. */
-  setSlotAgents(slugs: readonly string[]): void {
-    if (slugs.length) this.slotAgents = slugs.slice(0, 5).map((s) => s.toLowerCase());
+  /** Both teams' agents per slot (1..5) — the match's real comps (LiveMatch; the fixed comp for old
+   *  replays). Each team's figures get their own agents' models, first-person arms, skill props and
+   *  overlay icons; changing a comp mid-view re-dresses the figures. */
+  setTeamComps(comps: MatchComps): void {
+    const next = { A: comps.A.slice(0, 5).map((s) => s.toLowerCase()), B: comps.B.slice(0, 5).map((s) => s.toLowerCase()) };
+    if (next.A.length < 5) next.A = [...FIXED_COMP];
+    if (next.B.length < 5) next.B = [...FIXED_COMP];
+    if (sameComp(next.A, this.comps.A) && sameComp(next.B, this.comps.B)) return;
+    this.comps = next;
+    this.redress();
   }
-  /** The agent slug a slot plays (for 2D tokens and external-model resolution). */
-  agentSlugOfSlot(slot: number): string { return this.slotAgents[(slot - 1) % this.slotAgents.length] ?? ''; }
+  /** Same agents for both teams (legacy single-comp call). */
+  setSlotAgents(slugs: readonly string[]): void { if (slugs.length) this.setTeamComps({ A: slugs, B: slugs }); }
+  /** The agent slug engine slot `slot` of `team` plays. */
+  agentOf(team: 'A' | 'B', slot: number): string { const c = this.comps[team]; return c[(slot - 1) % c.length] ?? ''; }
+  /** The agent an ally slot plays (our figures, first-person arms). */
+  agentSlugOfSlot(slot: number): string { return this.agentOf(this.allyTeam, slot); }
+  /** The agent an enemy slot plays. */
+  private enemyAgentOfSlot(slot: number): string { return this.agentOf(this.allyTeam === 'A' ? 'B' : 'A', slot); }
+  /** The real role of an agent (procedural figure / overlay / pack role fallback), else the slot's default. */
+  private roleOfAgent(agent: string, slot: number): Role {
+    const r = AGENT_KITS[flatAgent(agent)]?.role;
+    return r ? (r.toLowerCase() as Role) : roleForSlot(slot);
+  }
+  /** Every agent in play (both teams). */
+  private agentsInPlay(): string[] { return compAgents(this.comps); }
+  /** Re-dress after the comps or the ally team changed: pack bodies, skill props, FP arms, icons. */
+  private redress(): void {
+    if (this.pack) {
+      this.packToken += 1;
+      this.assignPackCharacters(this.packToken);
+      this.clearFpArms();
+      this.loadPackProps(this.packToken);
+    }
+    if (this.iconAgents && this.agentsInPlay().some((a) => !this.iconAgents!.has(a))) void this.useValorantApiIcons();
+  }
 
   /** Diagnostics for the per-slot first-person pack arms (e2e / dev): which agent each followed slot
    *  loaded and whether it got pack arms (vs the procedural fallback). */
@@ -463,7 +496,9 @@ export class CamStage3D {
    *  silhouettes) once they have all loaded; keeps the original glyphs on any failure / offline. */
   async useValorantApiIcons(): Promise<boolean> {
     if (!this.iconAtlas) return false;
-    const p = await loadValorantApiIcons(this.iconAtlas, this.slotAgents);
+    const agents = this.agentsInPlay();
+    this.iconAgents = new Set(agents);
+    const p = await loadValorantApiIcons(this.iconAtlas, agents);
     if (!p || this.destroyed) return false;
     this.setIconProvider(p);
     return true;
@@ -507,11 +542,18 @@ export class CamStage3D {
     const token = this.packToken;
     this.pack = this.quality === 'low' ? null : pack;
     this.figWeaponLoaded.clear();
-    const figs: Array<{ fig: Figure; slot: number }> = [];
-    this.allies.forEach((fig, i) => figs.push({ fig, slot: i + 1 }));
-    this.enemies.forEach((fig, i) => figs.push({ fig, slot: i + 1 }));
-    for (const { fig, slot } of figs) {
-      const slotDef = this.pack ? characterFor(this.pack, this.agentSlugOfSlot(slot), roleForSlot(slot)) : null;
+    this.assignPackCharacters(token);
+    this.clearFpArms(); // FP arms reload lazily per followed slot/agent in render
+    this.loadPackProps(token);
+  }
+
+  /** Give every pooled figure its agent's pack body (allies: our comp, enemies: theirs), else procedural. */
+  private assignPackCharacters(token: number): void {
+    const figs: Array<{ fig: Figure; agent: string; slot: number }> = [];
+    this.allies.forEach((fig, i) => figs.push({ fig, agent: this.agentSlugOfSlot(i + 1), slot: i + 1 }));
+    this.enemies.forEach((fig, i) => figs.push({ fig, agent: this.enemyAgentOfSlot(i + 1), slot: i + 1 }));
+    for (const { fig, agent, slot } of figs) {
+      const slotDef = this.pack ? characterFor(this.pack, agent, this.roleOfAgent(agent, slot)) : null;
       if (!slotDef) { fig.setPackCharacter(null); continue; }
       // parse the file once (cached), then SkeletonUtils-clone an independent instance for this figure
       this.packSourceGltf(slotDef.file, slotDef.materials).then((gltf) => {
@@ -520,8 +562,6 @@ export class CamStage3D {
         try { fig.setPackCharacter(instanceCharacter(gltf, slotDef)); } catch { fig.setPackCharacter(null); }
       }).catch(() => { if (token === this.packToken) fig.setPackCharacter(null); });
     }
-    this.clearFpArms(); // FP arms reload lazily per followed slot/agent in render
-    this.loadPackProps(token);
   }
 
   /** Pre-load the pack's ability/skill props (and spike) so updateAbilities can clone them per use.
@@ -533,7 +573,7 @@ export class CamStage3D {
     // only what this match can show: the spike, bare kinds, and the skills of the agents in play — a
     // full dump carries dozens of other agents' skill models that would be parsed and uploaded for nothing
     const flat = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
-    const inPlay = new Set(this.slotAgents.map(flat));
+    const inPlay = new Set(this.agentsInPlay().map(flat));
     for (const [key, slot] of Object.entries(this.pack.props)) {
       const i = key.indexOf(':');
       if (i >= 0 && !inPlay.has(flat(key.slice(0, i)))) continue;
@@ -1009,6 +1049,8 @@ export class CamStage3D {
     for (const f of [...this.allies, ...this.enemies]) f.group.visible = false;
     const buys = frame.round.summary?.buys;
     const foe = frame.team === 'A' ? 'B' : 'A';
+    // the POV team owns the ally figures: a switch re-dresses both sides with the right comp
+    if (frame.team !== this.allyTeam) { this.allyTeam = frame.team; this.redress(); }
     const gunNameOf = (team: 'A' | 'B', slot: number) => buys?.[team]?.players?.[slot - 1]?.weapon ?? buys?.[team]?.weapon;
     const gunOf = (team: 'A' | 'B', slot: number): WeaponClass => weaponClassOf(gunNameOf(team, slot));
     const gunIdOf = (team: 'A' | 'B', slot: number): string | undefined => weaponIdOf(gunNameOf(team, slot));
@@ -1033,7 +1075,7 @@ export class CamStage3D {
       const wid = knife ? KNIFE_ID : gunIdOf(frame.team, u.slot);
       fig.setCarrySidearmPose(knife);
       this.ensurePackWeapon(fig, cls, wid);
-      fig.setAgent(this.agentSlugOfSlot(u.slot), roleForSlot(u.slot));
+      { const ag = this.agentSlugOfSlot(u.slot); fig.setAgent(ag, this.roleOfAgent(ag, u.slot)); }
       fig.animate(st, t, u.slot * 1.3);
       fig.setDead(st.name === 'dead');
       states.set(u.id, { st, cls, wid });
@@ -1046,7 +1088,7 @@ export class CamStage3D {
       const cls = gunOf(foe, e.slot);
       fig.setWeapon(cls);
       this.ensurePackWeapon(fig, cls, gunIdOf(foe, e.slot));
-      fig.setAgent(this.agentSlugOfSlot(e.slot), roleForSlot(e.slot));
+      { const ag = this.enemyAgentOfSlot(e.slot); fig.setAgent(ag, this.roleOfAgent(ag, e.slot)); }
       fig.setDead(false); // only alive enemies are reported as seen
       fig.animate(selectAnimState(animInputFor(round, { id: e.id, deathMs: null }, { alive: true, moving: false, moveMode: null }, t, cls, abilityBy.get(e.id))), t, e.slot);
       enemyBy.set(e.id, { fig, seenBy: e.seenBy });

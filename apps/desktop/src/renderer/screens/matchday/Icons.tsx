@@ -54,6 +54,12 @@ const PATHS = {
   transfers: 'M2 5h13V1l7 7-7 7v-4H2z M22 19H9v4l-7-7 7-7v4h13z',
   training: 'M2 9h3V6h3v12H5v-3H2z M22 9h-3V6h-3v12h3v-3h3z M8 11h8v2H8z',
   scout: 'M10 2l8 4v8l-8 4-8-4V6z M10 6L6 8v4l4 2 4-2V8z M16 17l6 5-2 2-6-5z',
+  // career depth / club ops (hierarchy tree, growth bars, rook, mic, clipboard)
+  dynamics: 'M12 1l4 4-4 4-4-4z M11 9h2v3h-2z M4 12h16v2H4z M4 14h2v1H4z M18 14h2v1h-2z M5 15l4 4-4 4-4-4z M19 15l4 4-4 4-4-4z',
+  youth: 'M12 1l7 7h-4.5v5h-5V8H5z M2 17h6v6H2z M9 15h6v8H9z M16 13h6v10h-6z',
+  board: 'M4 2h4v3h2V2h4v3h2V2h4v6l-3 3v7h3v4H4v-4h3v-7L4 8z',
+  media: 'M9 1h6v11l-3 3-3-3z M5 9h2v4l3 3h4l3-3V9h2v5l-4 4h-2v3h5v2H6v-2h5v-3H9l-4-4z',
+  staff: 'M5 3h4l1-2h4l1 2h4v20H5z M8 9h8v2H8z M8 13h8v2H8z M8 17h5v2H8z',
   debug: 'M9 1h6v3h4v4h3v3h-3v2h3v3h-3v4h-4v3H9v-3H5v-4H2v-3h3v-2H2V8h3V4h4z M9 8v8h6V8z',
   warn: 'M12 1l11 21H1z M11 8h2v7h-2z M11 17h2v2h-2z',
   check: 'M2 12l3-3 4 4 10-10 3 3-13 13z',
@@ -90,5 +96,6 @@ export const NAV_ICONS: Record<string, IconName> = {
   'match-day': 'play', 'career-match': 'play', tactics: 'tactics', agents: 'ult', veto: 'series',
   squad: 'scout', 'my-squad': 'squad', opponent: 'eye',
   finance: 'finance', transfers: 'transfers', training: 'training', scouting: 'scout',
+  dynamics: 'dynamics', youth: 'youth', board: 'board', media: 'media', staff: 'staff',
   'dev-debugger': 'debug', about: 'info',
 };
