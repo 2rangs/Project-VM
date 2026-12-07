@@ -5,6 +5,7 @@
 // An item with `options` needs an answer: Continue stops until the manager picks one. The chosen
 // option id is stored in `answer`; a module reacts to it through its own `onAnswer` hook.
 import type { IsoDate } from "./calendar.ts";
+import type { StopKind } from "./loop.ts";
 
 export type InboxCategory = "result" | "fixture" | "board" | "scouting" | "staff" | "squad" | "competition" | "season" | "finance" | "transfer" | "training" | "other";
 
@@ -33,6 +34,11 @@ export interface InboxItem {
   /** Things the UI can link to (a fixture, a player, a team). */
   readonly ref?: { fixtureId?: string; playerId?: string; teamId?: string; staffId?: string; offerId?: string; route?: string };
   readonly options?: readonly InboxOption[];
+  /**
+   * The touch point this item is (career/loop.ts): the manager's delegation setting for the kind
+   * decides whether Continue stops on it, only notifies, or lets the staff handle it.
+   */
+  readonly pause?: StopKind;
   answer?: string;
   read: boolean;
 }

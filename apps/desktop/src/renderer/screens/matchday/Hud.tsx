@@ -11,6 +11,7 @@ import { duelCards } from '../../matchday/duels.ts';
 import { parseCall, type CallLabel } from '../../decisions.ts';
 import { isAlive, teamPlayers, type MatchTimeline, type RoundTimeline, type TeamSlot } from '../../matchday/timeline.ts';
 import { TEMPOS, HIGHLIGHT_LEVELS, type Tempo, type ViewMode, type HighlightLevel } from '../../matchday/prefs.ts';
+import { keyRoundReasons } from '../../matchday/highlights.ts';
 import type { SwingMoment } from '../../matchday/winprob.ts';
 import { agentOfSlot } from '../../matchday/roster.ts';
 import { buyReason, dropsOf } from '../../matchday/economy.ts';
@@ -596,13 +597,16 @@ export function BottomBar({
 
       <div className="mdx-timeline">
         <div className="mdx-chips" data-testid="roundstrip">
-          {tl.rounds.map((r) => {
+          {tl.rounds.map((r, i) => {
             const done = r.endReason != null && (r.roundNum < (round?.roundNum ?? 0) || (r === round && tMs >= r.endMs));
             const winner = done ? r.summary?.winner : undefined;
             const cls = winner ? (winner === viewTeam ? 'won' : 'lost') : '';
+            // Key rounds (why they were shown under "key rounds only") are marked once watched — no spoilers.
+            const why = done ? keyRoundReasons(tl.rounds, i) : [];
+            const title = [t('mdx.round.n', { n: r.roundNum }), ...why.map((w) => t(`mdx.keyRound.${w}`))].join(' · ');
             return (
-              <button key={r.roundNum} className={`mdx-chip ${cls} ${r === round ? 'cur' : ''} ${r.summary?.phase === 'pistol' ? 'pistol' : ''}`}
-                onClick={() => onRound(r)} data-testid={`round-chip-${r.roundNum}`} title={t('mdx.round.n', { n: r.roundNum })}>
+              <button key={r.roundNum} className={`mdx-chip ${cls} ${r === round ? 'cur' : ''} ${r.summary?.phase === 'pistol' ? 'pistol' : ''} ${why.length ? 'key' : ''}`}
+                onClick={() => onRound(r)} data-testid={`round-chip-${r.roundNum}`} data-key={why.length ? why.join(',') : undefined} title={title}>
                 {r.roundNum}
               </button>
             );
