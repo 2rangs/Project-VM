@@ -57,7 +57,7 @@ import { DEFAULT_DRAWN_WEAPON, DrawnWeapons, firstSightMs, hashUnit } from "./dr
 import { barrierAreas } from "./buy-phase.js";
 import { AVERAGE_TRAITS, BODY_OVERLAP_UNITS, LEGACY_STOP_MS, DEFAULT_CONFIG, type AbilityCue, type PlantRecord, type RoundStats, type ShotCue } from "./types.js";
 import {
-  BODY_HALF_WIDTH, abilityCastCueConfidence, angleAdvantageDelays, clutchReactionMs, crossfirePenaltyMs, infoWeight as infoFreshness,
+  BODY_HALF_WIDTH, abilityCastCueConfidence, angleAdvantageDelays, holderPeekShare, clutchReactionMs, crossfirePenaltyMs, infoWeight as infoFreshness,
   patchExposureMs, slowFieldDelayMs, smokeExitDelayMs, soundCueConfidence,
   DEFAULT_PATCH_RADIUS_UNITS, DEPLOYED_EFFECT_CUE_CONFIDENCE, TRACER_CUE_CONFIDENCE,
 } from "./situational.js";
@@ -2588,7 +2588,20 @@ export class RoundSimulator {
     // advantage (PREAIM_PEEK_FLOOR of it), one looking a field-of-view away pays it in full. Without
     // gaze (no measured crosshair) the full advantage stands, as before.
     const peekPenaltyMs = (): number => {
-      if (!(this.cfg.gaze && opponent)) return this.cfg.peekerAdvantageMs;
+      if (!(this.cfg.gaze && opponent)) {
+        // Post-plant guard crosshair (no gaze model): with the spike down every retake has to come
+        // to the spike, so a stationary attacker holding it has its crosshair on a KNOWN line — the
+        // gaze model's dead-on post-plant floor, scaled by the guard's crosshair placement:
+        //   paid = peekerAdvantage · clamp(F_post − κ·(crosshairPlacement − 0.6), 0.2, 1)
+        // F_post = cfg.guardCrosshairPost (1 = off: the full advantage, as before), κ = 1.
+        // Pre-plant the same holds for a defender set on its site's entry (faceStationary points it at the
+        // choke the attack comes through), with the pre-plant share F_pre = cfg.holderCrosshairPre: it
+        // does not know WHEN or whether the execute comes there, so it negates less than the guard.
+        const spikeDown = state.spike.phase === "planted" || state.spike.phase === "defusing";
+        const F = spikeDown ? (p.side === "attack" ? this.cfg.guardCrosshairPost ?? 1 : 1)
+          : p.side === "defense" ? this.cfg.holderCrosshairPre ?? 1 : 1;
+        return this.cfg.peekerAdvantageMs * holderPeekShare(F, p.skills.crosshairPlacement ?? 0.6);
+      }
       const off = offsetDeg(p.facing, p.position, opponent.position);
       const fovDeg = (HALF_FOV_RAD * 180) / Math.PI;
       const t = Math.max(0, Math.min(1, off / fovDeg));

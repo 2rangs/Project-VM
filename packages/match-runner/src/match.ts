@@ -133,6 +133,13 @@ export interface MatchTuning extends Partial<PolicyTuning> {
   readonly attrHooks?: boolean | Partial<AttrHookParams>;
   /** Half-defuse checkpoint (ms; SimConfig.defuseHalfwayMs). Default off. */
   readonly defuseHalfwayMs?: number;
+  /**
+   * Post-plant guard crosshair (SimConfig.guardCrosshairPost, gaze off): share of the peeker's advantage a
+   * stationary attacker pays while the spike is down, before its crosshairPlacement term. 1 = off.
+   */
+  readonly guardCrosshairPost?: number;
+  /** Pre-plant defender crosshair on its held choke (SimConfig.holderCrosshairPre, gaze off). 1 = off. */
+  readonly holderCrosshairPre?: number;
   /** Ability-mechanics tunables (lineup Rasch difficulty, throw scatter, device hazard…; ability-engine mechanics.ts). */
   readonly abilityMechanics?: Partial<import("@pv/ability-engine").AbilityMechanicsTuning>;
 }
@@ -645,7 +652,7 @@ export class MatchEngine {
   private readonly consistencyBySlot: Record<TeamSlot, number[]>;
   /** What each team has learned about the other so far this match. */
   private readonly opponentModels: Record<TeamSlot, OpponentModel>;
-  private readonly simTuning: { crossfirePenaltyMs?: number; infoWindowMs?: number; damageCarryover?: number; peekerAdvantageMs?: number; defuseHalfwayMs?: number; attrHooks?: boolean | Partial<AttrHookParams>; combatCalibration?: { stopTimeScale?: number } };
+  private readonly simTuning: { crossfirePenaltyMs?: number; infoWindowMs?: number; damageCarryover?: number; peekerAdvantageMs?: number; defuseHalfwayMs?: number; guardCrosshairPost?: number; holderCrosshairPre?: number; attrHooks?: boolean | Partial<AttrHookParams>; combatCalibration?: { stopTimeScale?: number } };
   private readonly formSigmaMax: number | undefined;
   /** Per roster index: the player's minimum throw rate (max of team and player entries). */
   private readonly throwFloorsBySlot: Record<TeamSlot, number[]>;
@@ -718,7 +725,7 @@ export class MatchEngine {
     this.policies = makeSimPolicies(this.sq, abilityEffect, this.spatial, this.tactics, config.plantTactics === true, config.midControl === true, config.informationLayer === true, config.ecoDefenseStack === true, saverHunt, config.utilityIntel === true, config.mapAwareRetake === true);
     this.playerIdsBySlot = { A: rosterPlayerIds(config.teamA.id, 5, ro.A), B: rosterPlayerIds(config.teamB.id, 5, ro.B) };
     this.matchId = `${config.teamA.id}-vs-${config.teamB.id}`;
-    const { crossfireMsPerBit, infoHalfLifeMs, formSigmaMax, damageCarryover, movingStopScale, peekerAdvantageMs, defuseHalfwayMs, attrHooks, abilityMechanics: mechTuning, ...policyTuning } = config.tuning ?? {};
+    const { crossfireMsPerBit, infoHalfLifeMs, formSigmaMax, damageCarryover, movingStopScale, peekerAdvantageMs, defuseHalfwayMs, guardCrosshairPost, holderCrosshairPre, attrHooks, abilityMechanics: mechTuning, ...policyTuning } = config.tuning ?? {};
     this.policies.attack.setTuning(policyTuning);
     this.policies.defense.setTuning(policyTuning);
     this.simTuning = {
@@ -727,6 +734,8 @@ export class MatchEngine {
       ...(damageCarryover !== undefined ? { damageCarryover } : {}),
       ...(peekerAdvantageMs !== undefined ? { peekerAdvantageMs } : {}),
       ...(defuseHalfwayMs !== undefined ? { defuseHalfwayMs } : {}),
+      ...(guardCrosshairPost !== undefined ? { guardCrosshairPost } : {}),
+      ...(holderCrosshairPre !== undefined ? { holderCrosshairPre } : {}),
       ...(attrHooks ? { attrHooks } : {}),
       ...(movingStopScale !== undefined ? { combatCalibration: { stopTimeScale: movingStopScale } } : {}),
     };
