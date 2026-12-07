@@ -121,6 +121,30 @@ async function main() {
   await page.getByTestId('debug-graph').uncheck();
   assert.equal(await page.getByTestId('nav-debug-panel').count(), 0, 'the overlay is off by default and goes away');
 
+  // [insight] In-match stats tab: only the rounds watched so far (round 8 on screen → rounds 1–7).
+  await page.getByTestId('round-chip-8').click();
+  await page.waitForTimeout(500);
+  await page.getByTestId('ins-toggle').click();
+  await page.waitForSelector('[data-testid="ins-sheet"] [data-testid="ins-box"]', { timeout: 5000 });
+  assert.ok(/^[78]$/.test(await page.locator('[data-testid="ins-sheet"] .ins').getAttribute('data-rounds')), 'the live stats cover the watched rounds only');
+  assert.equal(await page.locator('[data-testid^="ins-box-row-"]').count(), 10, 'both fives in the box score');
+  assert.ok(/\d/.test(await page.locator('[data-testid="ins-box-row-A1"] td.strong').innerText()), 'ACS from the engine gunfire tally');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(OUT, 'desktop-insight-box.png') });
+  await page.getByTestId('ins-tab-econ').click();
+  await page.waitForSelector('[data-testid="ins-econ"]', { timeout: 5000 });
+  await page.screenshot({ path: path.join(OUT, 'desktop-insight-econ.png') });
+  await page.getByTestId('ins-tab-openings').click();
+  await page.waitForSelector('[data-testid="ins-openings"]', { timeout: 5000 });
+  await page.screenshot({ path: path.join(OUT, 'desktop-insight-openings.png') });
+  await page.getByTestId('ins-tab-sides').click();
+  await page.waitForSelector('[data-testid="ins-sides"]', { timeout: 5000 });
+  await page.screenshot({ path: path.join(OUT, 'desktop-insight-sides.png') });
+  await page.getByTestId('ins-tab-assistant').click();
+  await page.waitForSelector('[data-testid="ins-assistant"], [data-testid="ins-assistant-none"]', { timeout: 5000 });
+  await page.screenshot({ path: path.join(OUT, 'desktop-insight-assistant.png') });
+  await page.getByTestId('ins-close').click();
+
   // Post-match Review tab: round strip, economy timeline, decisions, MVP, ground truth.
   await page.getByTestId('tab-review').click();
   await page.waitForSelector('[data-testid="review-panel"]', { timeout: 10000 });
@@ -131,6 +155,12 @@ async function main() {
   assert.ok(/MVP/.test(mvp) && /\d/.test(mvp), 'MVP shows a stat'); // language-agnostic
   await page.waitForTimeout(1200); // ground-truth viewer paints
   await page.screenshot({ path: path.join(OUT, 'desktop-review.png') });
+  // [insight] post-match report (ratings, key moments → replay, training) and the stats tab inline
+  await page.waitForSelector('[data-testid="match-report"]', { timeout: 10000 });
+  assert.equal(await page.locator('[data-testid^="rep-rating-"]').count(), 10, 'a 1–10 rating per player');
+  await page.getByTestId('match-report').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await page.getByTestId('match-report').screenshot({ path: path.join(OUT, 'desktop-match-report.png') });
 
   // Round decisions (engine RoundRecord.decisions): one note per team per round.
   await page.waitForSelector('[data-testid="rev-decisions-panel"]', { timeout: 10000 });
@@ -165,6 +195,18 @@ async function main() {
   await page.getByTestId('dec-round').evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(OUT, 'desktop-review-decisions.png') });
+  // [insight] round review "why": key duels with the terms that decided them, abilities, economy
+  await page.waitForSelector('[data-testid="dec-round"] [data-testid="round-why"]', { timeout: 5000 });
+  assert.ok(await page.locator('[data-testid="round-why"] [data-testid="why-econ"]').count() === 2, 'both teams\' buys');
+  assert.ok(await page.locator('[data-testid="why-duel"]').count() > 0, 'the engine duel records reach the review');
+  await page.getByTestId('round-why').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await page.getByTestId('round-why').screenshot({ path: path.join(OUT, 'desktop-round-why.png') });
+  // a key moment opens the live view at that instant
+  await page.getByTestId('rep-seek').first().click();
+  await page.waitForSelector('[data-testid="live-match"]', { timeout: 10000 });
+  await page.getByTestId('tab-review').click();
+  await page.waitForSelector('[data-testid="review-panel"]', { timeout: 10000 });
 
   // Pre-match options: opponent memory off reaches the engine → no reads, and the Review says so.
   await page.getByTestId('tab-match').click();
@@ -227,6 +269,11 @@ async function main() {
   await page.getByTestId('next-round').click();            // play round 2 (orders applied)
   await page.waitForTimeout(2000);
   await page.screenshot({ path: path.join(OUT, 'desktop-interactive.png') });
+  // [insight] the assistant in a live session (read from our fog only) — levers wired to the manager / timeout
+  await page.getByTestId('ins-toggle').click();
+  await page.getByTestId('ins-tab-assistant').click();
+  await page.waitForSelector('[data-testid="ins-assistant"], [data-testid="ins-assistant-none"]', { timeout: 5000 });
+  await page.getByTestId('ins-close').click();
   // Review shows the tactical-timeout log (proves the order reached the engine)
   await page.getByTestId('tab-review').click();
   await page.waitForSelector('[data-testid="rev-timeouts"]', { timeout: 10000 });
@@ -300,6 +347,27 @@ async function main() {
   await page.getByTestId('nav-about').click();
   await page.getByTestId('lang-ko').click();
   await page.getByTestId('banner-standard').click();
+
+  // [insight] engine flags behind developer toggles (default off): the IGL utility call, abilities and their
+  // mechanics. The round review then shows the IGL's alternatives and the utility events (flashes / reveals / lineups).
+  await page.evaluate(() => { localStorage.setItem('pv-igl-utility', '1'); localStorage.setItem('pv-demo-abilities', '1'); localStorage.setItem('pv-ability-mechanics', '1'); });
+  await page.getByTestId('nav-match-day').click();
+  await page.getByTestId('tab-match').click().catch(() => {});
+  await page.getByTestId('mode-oneshot').click().catch(() => {});
+  await page.getByTestId('run-match').click();
+  await page.waitForSelector('[data-testid="scoreboard"]', { timeout: 120000 });
+  await page.getByTestId('tab-review').click();
+  await page.waitForSelector('[data-testid="round-why"]', { timeout: 10000 });
+  await page.getByTestId('dec-pick-5').click();
+  await page.waitForSelector('[data-testid="round-why"] [data-testid="why-igl"]', { timeout: 5000 });
+  assert.ok(await page.locator('[data-testid="why-igl-cand"]').count() >= 2, 'the IGL call is shown with its alternatives');
+  assert.ok(await page.locator('[data-testid="why-util"] li').count() > 0, 'ability events reach the round review');
+  await page.getByTestId('round-why').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await page.getByTestId('round-why').screenshot({ path: path.join(OUT, 'desktop-round-why-igl.png') });
+  await page.getByTestId('rev-insight-panel').scrollIntoViewIfNeeded();
+  await page.getByTestId('rev-insight-panel').screenshot({ path: path.join(OUT, 'desktop-insight-review-utility.png') });
+  await page.evaluate(() => { localStorage.removeItem('pv-igl-utility'); localStorage.removeItem('pv-demo-abilities'); localStorage.removeItem('pv-ability-mechanics'); });
 
   await app.close();
   console.log('E2E OK — screenshots in apps/desktop/docs/');

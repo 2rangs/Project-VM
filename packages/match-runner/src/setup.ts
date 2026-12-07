@@ -46,14 +46,23 @@ export function clearDataFileCache(): void {
   DATA_FILES.clear();
 }
 
+/**
+ * Which node-to-node sight table a match uses (MatchConfig.sightTable): "art" = `<map>.vis.json`, measured
+ * on the art mesh (default); "pawn" = `<map>.vis-pawn.json`, measured with three-mesh-bvh on the in-game
+ * solid collision mesh (tools/map-mesh/los/build-vis-bvh.mjs), falling back to the art table on a map
+ * that has none (abyss, breeze, fracture).
+ */
+export type SightTable = "art" | "pawn";
+
 /** Load a map's spatial engine — zone graph, coordinate system and navigation roadmap — from datasets/spatial/<map>. */
-export function loadSpatial(mapId = "ascent"): SpatialEngine {
+export function loadSpatial(mapId = "ascent", sightTable: SightTable = "art"): SpatialEngine {
   const dir = resolve(repoRoot, "datasets/spatial", mapId);
   const nav = requireDataFile<Parameters<typeof createEngine>[0]>(resolve(dir, `${mapId}.navgraph.json`));
   const cs = requireDataFile<{ transform: Parameters<typeof createEngine>[1] }>(resolve(dir, "coordinate-system.json"));
   const roadmap = requireDataFile<Parameters<typeof createEngine>[2]>(resolve(dir, `${mapId}.nav.json`));
   // measured line of sight between roadmap nodes; without it sight falls back to the zone table
-  const visibility = readDataFile<Parameters<typeof createEngine>[3]>(resolve(dir, `${mapId}.vis.json`));
+  const visibility = (sightTable === "pawn" ? readDataFile<Parameters<typeof createEngine>[3]>(resolve(dir, `${mapId}.vis-pawn.json`)) : undefined)
+    ?? readDataFile<Parameters<typeof createEngine>[3]>(resolve(dir, `${mapId}.vis.json`));
   return createEngine(nav, cs.transform, roadmap, visibility);
 }
 

@@ -8,7 +8,7 @@
 // host, or scripts/match-session.mts over stdin/stdout) adds {id, ok}.
 import { createManagedSession, type ManagedSession, type MatchPlan, type Shouts, type TeamTalk, type TeamGameLog } from '../../../../packages/match-runner/src/index.ts';
 import type { StrategyOrder, TeamOrder } from '../../../../packages/match-runner/src/orders.ts';
-import { compactBuy, compactEconomy, engagementOf, sightOf } from './compact-round.ts';
+import { combatOf, compactBuy, compactEconomy, engagementOf, sightOf } from './compact-round.ts';
 import { managerResultView, managerView } from './manager-view.ts';
 import { geometryForMap } from '../shared/maps.ts';
 
@@ -16,7 +16,7 @@ export interface MatchSessionCfg {
   teamA?: { id: string; name: string }; teamB?: { id: string; name: string };
   map?: string; seed?: number; aiTeams?: ('A' | 'B')[];
   /** Pre-match options chosen in the Match Day setup (see src/shared/ipc.ts MatchOptions). */
-  options?: { opponentMemory?: boolean; minThrowRates?: { teams?: Record<string, number>; players?: Record<string, number> }; moodEffects?: boolean; aiManager?: boolean; timeoutsPerHalf?: number; drawnWeapon?: boolean };
+  options?: { opponentMemory?: boolean; minThrowRates?: { teams?: Record<string, number>; players?: Record<string, number> }; moodEffects?: boolean; aiManager?: boolean; timeoutsPerHalf?: number; enableAbilities?: boolean; compSelection?: boolean; comps?: { A?: string[]; B?: string[] }; drawnWeapon?: boolean; abilityMechanics?: boolean; iglUtility?: boolean };
   /** [manager] Our pre-match plan, and the opponent film our report was read from. */
   plan?: MatchPlan;
   scouting?: { logs: TeamGameLog[]; uptake?: number };
@@ -41,6 +41,8 @@ function compactRound(r: ReturnType<ManagedSession['playNextRound']>) {
     // per-tick sight decided by the sim (engine-truth), when the engine records it
     sight: sightOf(r),
     engagement: engagementOf(r),
+      // [insight] per-player gunfire tally (ADR / ACS / econ rating in the match stats tab)
+      combat: combatOf(r),
     decisions: r.decisions ?? null,
     nav: r.navTrace ?? null,
   };
@@ -59,10 +61,22 @@ export function createMatchSessionHost(cfg: MatchSessionCfg): CommandHost {
       recordPerception: true,
       recordTracks: true, // player positions + the navigation trace (see run-match.ts)
       utilityIntel: true, // the IGL skill-sound hypothesis: steers the attack call and feeds the intel panel / 2D map
+      // [insight] passive records for the match stats tab / round review (outcome byte-identical):
+      // every duel's first-contact posture, and the per-player gunfire tally (ADR / ACS)
+      traceEngagements: true,
+      boxScore: true,
 
       ...(cfg.options?.opponentMemory !== undefined ? { opponentMemory: cfg.options.opponentMemory } : {}),
       ...(cfg.options?.minThrowRates ? { minThrowRates: cfg.options.minThrowRates } : {}),
+      // abilities / per-map comp choice / the manager's comps: opt-in only (default = byte-identical)
+      ...(cfg.options?.enableAbilities ? { enableAbilities: true } : {}),
+      ...(cfg.options?.compSelection ? { compSelection: true } : {}),
+      ...(cfg.options?.comps ? { comps: cfg.options.comps } : {}),
       ...(cfg.options?.drawnWeapon === false ? { drawnWeapon: false } : {}),
+      // engine flags (developer toggles in Match Day): utility and its mechanics default off; the IGL's utility call and the drawn weapon default ON (false turns them off)
+      ...(cfg.options?.enableAbilities ? { enableAbilities: true, abilityLanding: true } : {}),
+      ...(cfg.options?.enableAbilities && cfg.options?.abilityMechanics ? { abilityMechanics: true } : {}),
+      ...(cfg.options?.iglUtility === false ? { iglUtility: false } : {}),
     },
     {
       aiTeams: cfg.aiTeams ?? ['B'],

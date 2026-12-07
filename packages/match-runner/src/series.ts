@@ -79,6 +79,12 @@ export interface SeriesTeamConfig extends TeamRef {
    * mastery lineup when `lineup` is not given. Default: the game-data roster.
    */
   readonly roster?: readonly RosterPlayer[];
+  /**
+   * The manager's comp per map (map name, any case → five agent slugs in roster-seat order), passed
+   * as MatchConfig.comps for this team's slot on that map. A map without an entry: the team's own
+   * choice with `match.compSelection`, else the fixed comp.
+   */
+  readonly comps?: Readonly<Record<string, readonly string[]>>;
 }
 
 export interface SeriesConfig {
@@ -97,7 +103,7 @@ export interface SeriesConfig {
   /** Team A's baseline chance to win a map against B, as both teams estimate it. Default 0.5. */
   readonly baselineWinProbabilityA?: number;
   /** Options passed through to every game. */
-  readonly match?: Pick<MatchConfig, "tuning" | "minThrowRates" | "opponentMemory" | "enableAbilities" | "maxRounds" | "recordPerception" | "recordTracks" | "boxScore">;
+  readonly match?: Pick<MatchConfig, "tuning" | "minThrowRates" | "opponentMemory" | "enableAbilities" | "compSelection" | "maxRounds" | "recordPerception" | "recordTracks" | "boxScore" | "traceEngagements">;
   /**
    * Simulate each game on its own map geometry (MatchConfig.geometry = "own") when that map has a
    * spatial dataset, instead of borrowing Ascent's. Default false (every game on Ascent geometry —
@@ -333,6 +339,8 @@ export function createSeriesSession(config: SeriesConfig, options: SeriesSession
     };
     const perTeam = { A: inputsFor("A", vm.map), B: inputsFor("B", vm.map) };
     const ref = (t: SeriesTeam): TeamRef => ({ id: cfg[t].id, name: cfg[t].name });
+    const compFor = (t: SeriesTeam, map: string): readonly string[] | undefined =>
+      Object.entries(cfg[t].comps ?? {}).find(([m]) => mapKey(m) === mapKey(map))?.[1];
     const matchConfig: MatchConfig = {
       ...(config.match ?? {}),
       teamA: ref(attackFirst),
@@ -345,6 +353,10 @@ export function createSeriesSession(config: SeriesConfig, options: SeriesSession
       // [career] the teams' own players, when given (absent → game-data rosters, byte-identical).
       ...(cfg.A.roster || cfg.B.roster
         ? { rosters: { ...(cfg.A.roster ? { [slots.A]: cfg.A.roster } : {}), ...(cfg.B.roster ? { [slots.B]: cfg.B.roster } : {}) } as Partial<Record<TeamSlot, readonly RosterPlayer[]>> }
+        : {}),
+      // the managers' comps for this map (absent → compSelection / the fixed comp, byte-identical)
+      ...(compFor("A", vm.map) || compFor("B", vm.map)
+        ? { comps: { ...(compFor("A", vm.map) ? { [slots.A]: compFor("A", vm.map) } : {}), ...(compFor("B", vm.map) ? { [slots.B]: compFor("B", vm.map) } : {}) } as Partial<Record<TeamSlot, readonly string[]>> }
         : {}),
     };
     const engineAi = TEAMS.filter((t) => aiTeams.has(t)).map((t) => slots[t]);

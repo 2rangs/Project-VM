@@ -31,3 +31,6 @@ tools/career/calibration-data.large.*.json
 packages/*/scripts/_*.mts
 tools/*/scripts/_*.mts
 valorant_models/
+
+# Sight tables derived from game collision geometry (tools/map-mesh/los/build-vis-bvh.mjs): local only
+datasets/spatial/*/*.vis-pawn.json

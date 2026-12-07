@@ -12,7 +12,7 @@
 // league-average player (≈ 12/20) is 2.5 stars and 18/20 is 5.
 import { estimateAttribute, estimateScale, type EstimateScale } from '../../../../../packages/game-data/src/estimates.ts';
 import {
-  fatigueOf, moraleOf, readiness, sharpnessOf, toScale200, viewPlayer,
+  fatigueOf, moraleOf, readiness, sharpnessOf, toScale200, viewPlayer, familiarity, FAMILIARITY_NARROW,
   type CareerState, type Contract, type World, type WorldPlayer,
 } from './world.ts';
 
@@ -68,7 +68,10 @@ export function attrView(w: World, p: WorldPlayer, key: string, own: boolean, da
   }
   if (own || !w.scouting) {
     if (!estimated) { const v = to20(value); return { key, v, lo: v, hi: v, estimated }; }
-    return { key, v: to20(value), lo: to20(value - unc / 2), hi: to20(value + unc / 2), estimated, ...(basis ? { basis } : {}) };
+    // [career-depth] the staff learn an own player's unmeasured attributes with time at the club:
+    // the estimate's band narrows with familiarity (knowledge.ts), toward the value the engine reads.
+    const half = (unc / 2) * (own && w.club ? 1 - FAMILIARITY_NARROW * familiarity(w, p.playerId, date) : 1);
+    return { key, v: to20(value), lo: to20(value - half), hi: to20(value + half), estimated, ...(basis ? { basis } : {}) };
   }
   const r = viewPlayer(w, p, date).attributes[key];
   if (r) return { key, v: to20(r.est), lo: to20(Math.min(r.lo, value - (estimated ? unc / 2 : 0))), hi: to20(Math.max(r.hi, value + (estimated ? unc / 2 : 0))), estimated, ...(basis ? { basis } : {}) };

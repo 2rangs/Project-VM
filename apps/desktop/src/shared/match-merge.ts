@@ -4,7 +4,7 @@
 // round's per-team PerceptionTrack into ONE match-level perception track per real
 // team (fog-of-war / belief heatmap source, DECISION-004).
 import type { PerceptionTrack, PerceptionSnapshot, SimEvent } from '@pv/replay-engine';
-import type { MatchOptions, MatchSummary, NavTraceEvent, RoundDecisions , SightFrame , EngagementInfo } from './ipc.ts';
+import type { MatchOptions, MatchSummary, NavTraceEvent, RoundDecisions , SightFrame , EngagementInfo, CombatTallyInfo } from './ipc.ts';
 
 const GAP_MS = 5000;
 
@@ -33,6 +33,8 @@ interface RawRound {
   sight?: SightFrame[] | null;
   /** RoundRecord.engagementTrace, passed through (round-relative ms); absent on older engines. */
   engagement?: EngagementInfo[] | null;
+  /** RoundRecord.combat (per-player gunfire tally, sim id keyed), passed through; absent without boxScore. */
+  combat?: Record<string, CombatTallyInfo> | null;
 }
 export interface RawMatch {
   teams: { A: { id: string; name: string }; B: { id: string; name: string } };
@@ -105,6 +107,7 @@ export function mergeMatch(raw: RawMatch): MergedMatch {
       ...(r.nav ? { nav: r.nav } : {}),
       ...(r.sight && r.sight.length ? { sight: r.sight } : {}),
       ...(r.engagement && r.engagement.length ? { engagement: r.engagement } : {}),
+      ...(r.combat && Object.keys(r.combat).length ? { combat: r.combat } : {}),
     })),
     ...(raw.options ? { options: raw.options } : {}),
   };

@@ -33,3 +33,9 @@ export {
 } from "./people.ts";
 export { boardOf, emptyBoard, facilitiesOf, setObjectives, boardOnSeries, boardOnMonth, boardSeasonReview, boardRequest, boardRequestMut, type RequestAnswer } from "./board.ts";
 export { physioFactor, staffDemand, staffMarket, hireStaff, hireStaffMut, fireStaff, type StaffRow, type StaffError } from "./staff-market.ts";
+export * from "./depth-types.ts";
+export * from "./personality.ts";
+export * from "./negotiation.ts";
+export * from "./ai-intent.ts";
+export { completeOfferMut } from "./transfers.ts";
+export { isDeadlineDay, DEADLINE_DAYS } from "./calendar.ts";

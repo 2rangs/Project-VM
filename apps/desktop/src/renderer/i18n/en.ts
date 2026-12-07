@@ -1,5 +1,7 @@
 // English UI strings (override set; Korean in ko.ts is the default/fallback).
 import { fmEn } from './fm-en.ts';
+import { insightEn } from './insight-en.ts';
+import { depthEn } from './depth-en.ts';
 export const en: Record<string, string> = {
   // common
   'common.rows': '{n} rows',
@@ -1721,4 +1723,7 @@ export const en: Record<string, string> = {
   "tutorial.done.body": "Lead the team your way. The ? button on each screen explains it whenever you need.",
   // FM-grade management UI (fm-*.ts; overrides earlier keys such as nav.squad)
   ...fmEn,
+  ...insightEn,
+  // career depth (depth-*.ts)
+  ...depthEn,
 };

@@ -15,21 +15,23 @@ const ECON = ['save', 'force', 'full'] as const;
 const TEMPO = ['slow', 'normal', 'fast'] as const;
 
 export function OrdersPanel({
-  state, match, team, names, onConfirm, onCancel,
+  state, match, team, names, onConfirm, onCancel, initial,
 }: {
   state: SessionState; match: MatchSummary | null; team: 'A' | 'B';
   /** Our five's handles in engine slot order (slot i = atk/def i+1). */
   names?: string[];
   onConfirm: (order: TeamOrder) => void; onCancel: () => void;
+  /** [insight] A suggested order to start from (the assistant's lever); every field stays editable. */
+  initial?: TeamOrder | null;
 }) {
   const t = useT();
   const attacking = state.attacker === team;
   const strats = attacking ? ATTACK_STRATS : DEFENSE_STRATS;
-  const [strategy, setStrategy] = useState<string>(strats[0]);
-  const [economy, setEconomy] = useState<string>('');
-  const [tempo, setTempo] = useState<string>('');
-  const [entry, setEntry] = useState<string>('');
-  const [lurker, setLurker] = useState<string>('');
+  const [strategy, setStrategy] = useState<string>(initial?.strategy && (strats as readonly string[]).includes(initial.strategy) ? initial.strategy : strats[0]);
+  const [economy, setEconomy] = useState<string>(initial?.economy ?? '');
+  const [tempo, setTempo] = useState<string>(initial?.tempo ?? '');
+  const [entry, setEntry] = useState<string>(initial?.roles?.entry ?? '');
+  const [lurker, setLurker] = useState<string>(initial?.roles?.lurker ?? '');
 
   // This team's roster slots for the next round (side-based ids the sim uses).
   const prefix = attacking ? 'atk' : 'def';
@@ -50,7 +52,7 @@ export function OrdersPanel({
   return (
     <div className="orders-panel" data-testid="orders-panel">
       <div className="orders-head">
-        <h3>{t('orders.title')} <span className="pill">{attacking ? t('tac.attack') : t('tac.defense')}</span></h3>
+        <h3>{t('orders.title')} <span className="pill">{attacking ? t('tac.attack') : t('tac.defense')}</span>{initial && <span className="pill" data-testid="ord-from-assistant">{t('ins.tab.assistant')}</span>}</h3>
       </div>
 
       <div className="orders-grid">

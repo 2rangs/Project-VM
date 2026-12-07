@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import os from 'node:os';
-import { clubStep, startCareer } from './e2e-club-step.mjs';
+import { clubStep, depthStep, startCareer } from './e2e-club-step.mjs';
 
 // Playwright is not a dependency of this app: point PLAYWRIGHT_REQUIRE_BASE at any
 // directory whose node_modules has `playwright` (no browser download is needed).
@@ -40,6 +40,7 @@ async function main() {
   await page.reload();
   await startCareer(page);
   const signed = await clubStep(page, OUT);
+  await depthStep(page, OUT);
   await app.close();
   fs.rmSync(SAVES, { recursive: true, force: true });
   console.log(`E2E CLUB OK — signed ${signed}; screenshots in apps/desktop/docs/`);

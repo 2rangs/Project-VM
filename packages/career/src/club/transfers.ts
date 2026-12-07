@@ -11,7 +11,11 @@
 import type { World, WorldPlayer } from "../model.ts";
 import { SEASON_MODEL } from "../season.ts";
 import { estimateAbility, teamScout } from "../scouting.ts";
-import { addDays, windowStatus } from "./calendar.ts";
+import { addDays, isDeadlineDay, windowStatus } from "./calendar.ts";
+import { AI_INTENT_SWITCH, aiIntent, aiScore, aiWants } from "./ai-intent.ts";
+
+/** Deadline day: AI clubs bid this much more (panic buying). */
+const DEADLINE_MARKUP = 0.1;
 import { CLUB_MODEL } from "./constants.ts";
 import { book, wageBill } from "./finance.ts";
 import {
@@ -195,11 +199,11 @@ export function offerBlocker(w: World, req: OfferRequest, date: string): OfferEr
   return null;
 }
 
-function newOffer(club: ClubState, req: OfferRequest, from: string | null, date: string): TransferOffer {
+export function newOffer(club: ClubState, req: OfferRequest, from: string | null, date: string): TransferOffer {
   return { id: `of-${club.nextId++}`, kind: req.kind, playerId: req.playerId, fromTeamId: from, toTeamId: req.toTeamId, terms: { ...req.terms }, status: "pending", stage: "club", created: date, updated: date };
 }
 
-function trimOffers(club: ClubState): void {
+export function trimOffers(club: ClubState): void {
   const open = club.offers.filter((o) => o.status === "pending" || o.status === "countered");
   const closed = club.offers.filter((o) => !(o.status === "pending" || o.status === "countered"));
   club.offers = [...closed.slice(-M.maxOfferHistory), ...open];
@@ -211,7 +215,7 @@ function playerStage(w: World, o: TransferOffer, date: string): void {
   o.utility = a.utility;
   o.reason = a.reason;
   o.updated = date;
-  if (a.decision === "accept") { complete(w, o, date); return; }
+  if (a.decision === "accept") { completeOfferMut(w, o, date); return; }
   if (a.decision === "counter") { o.status = "countered"; o.stage = "buyer"; o.counter = a.counter; o.counterFrom = "player"; return; }
   o.status = "rejected"; o.stage = "done";
 }
@@ -236,7 +240,7 @@ function advance(w: World, o: TransferOffer, date: string): void {
 }
 
 /** Complete an agreed offer: fees, the new contract (or loan), the squad move, records, messages. */
-function complete(w: World, o: TransferOffer, date: string): void {
+export function completeOfferMut(w: World, o: TransferOffer, date: string): void {
   const club = w.club!;
   const p = w.players[o.playerId]!;
   const from = o.kind === "renewal" ? null : p.teamId;
@@ -439,6 +443,8 @@ export function aiMarketRound(w: World, date: string): void {
   const rep = reputations(w);
   const movedThisWindow = new Set(club.transfers.filter((r) => r.date >= win.from && r.date <= win.to).map((r) => r.playerId));
   const loaned = new Set(club.loans.map((l) => l.playerId));
+  const listed = new Set(club.depth?.listed ?? []);
+  const deadline = isDeadlineDay(date);
   const ids = Object.keys(w.teams).sort();
   const k = Number(date.slice(5, 7)) * 31 + Number(date.slice(8, 10));
   const order = [...ids.slice(k % ids.length), ...ids.slice(0, k % ids.length)];
@@ -458,21 +464,25 @@ export function aiMarketRound(w: World, date: string): void {
       if (worst) releasePlayerMut(w, worst, date);
     }
     const bill = wageBill(w, teamId).total;
-    const cands: Array<{ p: WorldPlayer; ca: number; fee: number; wage: number }> = [];
+    // Intent (club/ai-intent.ts): strategy by reputation, role needs, the season's meta, frugality.
+    const intent = aiIntent(w, teamId, rep);
+    const cands: Array<{ p: WorldPlayer; ca: number; score: number; fee: number; wage: number }> = [];
     for (const p of Object.values(w.players)) {
       if (!p.hasRatings || p.region !== t.region || p.teamId === teamId || movedThisWindow.has(p.playerId) || loaned.has(p.playerId)) continue;
       if (p.status === "academy") continue;
       if (p.teamId && p.teamId === club.userTeamId && club.offers.some((o) => o.playerId === p.playerId && o.status === "pending")) continue;
       const e = est(p);
-      if (e.ca < weakest + M.aiUpgradeMargin) continue;
-      const fee = p.teamId ? roundTo(playerValue(w, p, teamId) * (1 + M.aiBidMarkup), M.feeStep) : 0;
+      if (!AI_INTENT_SWITCH.enabled) { if (e.ca < weakest + M.aiUpgradeMargin) continue; }
+      else if (!aiWants(intent, p, e, weakest, M.aiUpgradeMargin, listed.has(p.playerId))) continue;
+      if (AI_INTENT_SWITCH.enabled && intent.frugal && p.teamId) continue;
+      const fee = p.teamId ? roundTo(playerValue(w, p, teamId) * (1 + M.aiBidMarkup + (deadline ? DEADLINE_MARKUP : 0)), M.feeStep) : 0;
       if (fee > f.transferBudget) continue;
       const wage = clubSalary(marketWage(w, p, t.region, e), rep[teamId] ?? 0.5);
       if (bill + wage > f.wageBudget * (1 + M.wageTolerance)) continue;
-      cands.push({ p, ca: e.ca, fee, wage });
+      cands.push({ p, ca: e.ca, score: AI_INTENT_SWITCH.enabled ? aiScore(intent, p, e) : e.ca, fee, wage });
     }
     if (!cands.length) continue;
-    cands.sort((a, b) => b.ca - a.ca || a.fee - b.fee || a.p.playerId.localeCompare(b.p.playerId));
+    cands.sort((a, b) => b.score - a.score || a.fee - b.fee || a.p.playerId.localeCompare(b.p.playerId));
     for (const c of cands.slice(0, 3)) {
       if (t.roster.length >= SEASON_MODEL.maxRoster) {
         // Make room: release the weakest by the scout's estimate.

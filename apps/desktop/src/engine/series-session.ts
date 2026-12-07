@@ -14,7 +14,7 @@
 // `handle` returns the reply body and throws on a bad command; the transport (the bundled engine
 // host, or scripts/series-session.mts over stdin/stdout) adds {id, ok}. Creating the host prepares
 // the scouting film (a few simulated games), so it takes a moment.
-import { compactBuy, compactEconomy, engagementOf, sightOf } from './compact-round.ts';
+import { combatOf, compactBuy, compactEconomy, engagementOf, sightOf } from './compact-round.ts';
 import { listSimulatableTeams, getMapComps } from '../../../../packages/game-data/src/index.ts';
 import {
   createSeriesSession, runMatch, teamGameLog, DEFAULT_MAP_POOL, SIMULATED_GEOMETRY,
@@ -40,6 +40,10 @@ export interface SeriesCfg {
   rosters?: { A?: RosterPlayer[]; B?: RosterPlayer[] };
   /** [career] Training map practice per team → added to its map records (mastery continuity). */
   practice?: { A?: Record<string, Record<string, number>>; B?: Record<string, Record<string, number>> };
+  /** Engine flags for every map (abilities, per-map comp choice); default off = byte-identical. */
+  options?: { enableAbilities?: boolean; compSelection?: boolean };
+  /** The manager's comp per map, per team (map → five agent slugs, lineup order). */
+  comps?: { A?: Record<string, string[]>; B?: Record<string, string[]> };
   /** [tactics] Our team's game plan per map ("*" = every other map); applied to every map. */
   plans?: Record<string, unknown>;
 }
@@ -67,12 +71,12 @@ export function createSeriesHost(cfg: SeriesCfg): CommandHost {
   }
   const series: SeriesSession = createSeriesSession(
     {
-      teamA: { ...cfg.teamA, scouting: cfg.scouting ?? true, staff: { analyst: cfg.analyst ?? 0.5 }, history: film(cfg.teamA, 1, cfg.rosters?.A), ...(cfg.rosters?.A ? { roster: cfg.rosters.A } : {}), ...practiceRecords(cfg.teamA.id, cfg.practice?.A) },
-      teamB: { ...cfg.teamB, history: film(cfg.teamB, 2, cfg.rosters?.B), ...(cfg.rosters?.B ? { roster: cfg.rosters.B } : {}), ...practiceRecords(cfg.teamB.id, cfg.practice?.B) },
+      teamA: { ...cfg.teamA, scouting: cfg.scouting ?? true, staff: { analyst: cfg.analyst ?? 0.5 }, history: film(cfg.teamA, 1, cfg.rosters?.A), ...(cfg.rosters?.A ? { roster: cfg.rosters.A } : {}), ...practiceRecords(cfg.teamA.id, cfg.practice?.A), ...(cfg.comps?.A ? { comps: cfg.comps.A } : {}) },
+      teamB: { ...cfg.teamB, history: film(cfg.teamB, 2, cfg.rosters?.B), ...(cfg.rosters?.B ? { roster: cfg.rosters.B } : {}), ...practiceRecords(cfg.teamB.id, cfg.practice?.B), ...(cfg.comps?.B ? { comps: cfg.comps.B } : {}) },
       format: cfg.format ?? 'bo3',
       seed,
       ownGeometry: true, // each game on its own map geometry (Ascent unchanged; dataset-less pool maps fall back)
-      match: { recordPerception: true, recordTracks: true, boxScore: true }, // positions + navigation trace for the live view; boxScore → per-player VLR-style line (passive, outcome byte-identical)
+      match: { recordPerception: true, recordTracks: true, boxScore: true, traceEngagements: true, ...(cfg.options?.enableAbilities ? { enableAbilities: true } : {}), ...(cfg.options?.compSelection ? { compSelection: true } : {}) }, // positions + navigation trace for the live view; boxScore → per-player VLR-style line (passive, outcome byte-identical)
     },
     { aiTeams: ["B"], managed: true, ...(cfg.plans && Object.keys(cfg.plans).length ? { plansByMap: { A: cfg.plans as Record<string, MatchPlan> } } : {}) }, // [manager] [tactics] our per-map game plan
   );
@@ -103,13 +107,15 @@ export function createSeriesHost(cfg: SeriesCfg): CommandHost {
       // per-tick sight decided by the sim (engine-truth), when the engine records it
       sight: sightOf(r),
       engagement: engagementOf(r),
+      // [insight] per-player gunfire tally (ADR / ACS / econ rating in the match stats tab)
+      combat: combatOf(r),
       decisions: r.decisions ? { plans: byUi(ctx, r.decisions.plans), opponentReadBefore: byUi(ctx, r.decisions.opponentReadBefore), observed: r.decisions.observed } : null,
       nav: r.navTrace ?? null,
     };
   }
   function uiState(ctx: SeriesGameContext, s: ReturnType<MatchSession['state']>, managed: ManagedSession | null = null) {
     return {
-      roundNumber: s.roundNumber, score: byUi(ctx, s.score), attacker: uiOf(ctx, s.attacker), economy: byUi(ctx, s.economy),
+      roundNumber: s.roundNumber, score: byUi(ctx, s.score), attacker: uiOf(ctx, s.attacker), economy: byUi(ctx, s.economy), comps: byUi(ctx, s.comps),
       timeoutsRemaining: byUi(ctx, s.timeoutsRemaining), timeoutActive: byUi(ctx, s.timeoutActive), finished: s.finished,
       ...(managed ? { manager: managerView(managed.state().manager, seats(ctx)) } : {}),
     };

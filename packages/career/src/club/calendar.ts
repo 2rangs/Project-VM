@@ -36,3 +36,13 @@ export function windowStatus(date: string): WindowStatus {
 }
 
 export const windowOpen = (date: string): boolean => windowStatus(date).open;
+
+/** Days before a window shuts that count as deadline day (club/negotiation.ts, the AI market). */
+export const DEADLINE_DAYS = 2;
+
+/** Deadline day: the last DEADLINE_DAYS of a window that really closes (not the offseason → preseason seam). */
+export function isDeadlineDay(date: string): boolean {
+  const win = windowStatus(date);
+  if (!win.open || win.days > DEADLINE_DAYS) return false;
+  return windowStatus(addDays(win.to, 1)).open === false;
+}
