@@ -72,6 +72,26 @@ def test_economy_matchup_full_vs_full_is_judged():
     assert cell is not None and cell["passed"] is True  # 0.50 vs 0.50
 
 
+def _econ_round(att_tier, def_tier, winner):
+    return {"buyTiers": {"attack": att_tier, "defense": def_tier},
+            "events": [{"kind": "roundEnd", "winner": winner, "reason": "elimination"}]}
+
+
+def test_economy_matchup_is_per_team_like_the_prior():
+    # semi attacks an eco defence and wins; an eco attack beats a semi defence; full v full split.
+    rounds = [_econ_round("semi", "eco", "attack"), _econ_round("eco", "semi", "attack"),
+              _econ_round("full", "full", "attack"), _econ_round("full", "full", "defense"),
+              _econ_round("full", "full", "attack")]
+    em = sim_harness.economy_matchup(rounds)
+    # both teams' rows: semi won 1 of its 2 semi-vs-eco rounds, whichever side it played
+    assert em[("semi", "eco")] == (1, 2)
+    assert em[("eco", "semi")] == (1, 2)
+    # the diagonal keeps the attacker's view (per-team it would be 0.5 by construction)
+    assert em[("full", "full")] == (2, 3)
+    side = sim_harness.economy_matchup_by_side(rounds)
+    assert side[("semi", "eco")] == (1, 1) and side[("eco", "semi")] == (1, 1)
+
+
 def test_attach_comparison_marks_toward_and_away_from_real():
     # baseline sim=0.40, real=0.50; new sim=0.45 -> closer => improved. new sim=0.30 -> farther => worsened.
     def rep(sim):
