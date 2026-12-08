@@ -7,7 +7,10 @@
  *     (`roleTemplates`, e.g. 1 controller / 1 duelist / 2 initiators / 1 sentinel),
  * and assigns each agent to the player who plays it best. Every candidate is scored
  *
- *     U(c) = w_fit · fit(c) + w_meta · meta(c) + w_proven · proven(c) + w_wr · (wr̃(c) − 0.5)
+ *     U(c) = w_fit · fit(c) + w_meta · meta(c) + w_proven · proven(c) + w_wr · (wr̃(c) − 0.5) + σ · ε(team, map, c)
+ *
+ *   ε         the team's own taste for the comp: a Gumbel(0, 1) draw fixed per (team, map, comp) —
+ *             its habits, practice and identity, the same every match (σ = compTasteSpread 0.12)
  *
  *   fit(c)    mean player→agent mastery of the best one-to-one assignment (player-humanity
  *             deriveAgentMastery: pool membership × role congruence × experience), 0..1
@@ -41,6 +44,11 @@ export interface CompChoiceTuning {
   readonly compWinRateWeight?: number;
   /** Base softmax temperature T₀ (utility units). Default 0.05; 0 = always the best comp. */
   readonly compTemperature?: number;
+  /**
+   * Scale σ of the team's own, persistent taste for each comp (utility units; needs the request's
+   * teamId). Default COMP_CHOICE_DEFAULTS.compTasteSpread; 0 = every team ranks comps alike.
+   */
+  readonly compTasteSpread?: number;
 }
 
 export const COMP_CHOICE_DEFAULTS = {
@@ -49,6 +57,14 @@ export const COMP_CHOICE_DEFAULTS = {
   compProvenWeight: 0.15,
   compWinRateWeight: 0.5,
   compTemperature: 0.05,
+  /**
+   * σ of the team taste term (recal2 2026-12-07): fitted so the share of the most chosen comp per map,
+   * over all 46 simulatable teams, sits near the real international team-map share (map-comps.json
+   * topComps[0].maps / teamMaps: Ascent 0.28, Lotus 0.25, Bind 0.13, Split 0.10, Haven 0.06) —
+   * tools/data-validator/scripts/comp-diversity.mts. Before it (σ = 0) every team ranked the comps
+   * by the same meta + proven terms and NRG and Heretics fielded the same five on Lotus and Split.
+   */
+  compTasteSpread: 0.12,
   /** Pseudo-maps pulling a comp's win rate toward 0.5 (same κ as MASTERY_MODEL.compPseudoMaps). */
   pseudoMaps: 20,
   /** How many of the map's role templates seed a pool-built candidate. */
@@ -91,6 +107,8 @@ export interface CompChoiceRequest {
   readonly seed: number;
   /** Salt of the draw (the team slot), so the two teams draw independently. */
   readonly salt: string;
+  /** The team (game-data id): keys its persistent comp taste (compTasteSpread). Absent → no taste term. */
+  readonly teamId?: string;
   readonly tuning?: CompChoiceTuning;
 }
 
@@ -188,7 +206,9 @@ function buildFromPools(template: Readonly<Record<string, number>>, picks: Map<s
 
 /** Score every candidate comp for a team on a map (best utility first) and the IGL temperature. */
 export function scoreComps(req: Omit<CompChoiceRequest, "seed" | "salt">): { candidates: CompCandidate[]; temperature: number } {
-  const t = { ...COMP_CHOICE_DEFAULTS, ...(req.tuning ?? {}) };
+  // Only the keys the caller set: an explicit `undefined` (match.ts passes every comp* key) must not
+  // wipe a default — it made every utility NaN and every team field the last candidate (recal2).
+  const t = { ...COMP_CHOICE_DEFAULTS, ...Object.fromEntries(Object.entries(req.tuning ?? {}).filter(([, v]) => v !== undefined)) } as typeof COMP_CHOICE_DEFAULTS;
   const comps = getMapComps(req.map);
   const picks = agentPicks(comps);
   const k = COMP_CHOICE_DEFAULTS.pseudoMaps;
@@ -218,7 +238,16 @@ export function scoreComps(req: Omit<CompChoiceRequest, "seed" | "salt">): { can
   }
   const dm = Math.min(1, Math.max(0, req.decisionMaking));
   const temperature = t.compTemperature * (1.4 - dm);
-  const scored = raw.map((c) => ({ ...c, utility: t.compFitWeight * c.fit + t.compMetaWeight * c.meta + t.compProvenWeight * c.proven + t.compWinRateWeight * (c.winRate - 0.5) }));
+  // Team taste: a fixed Gumbel draw per (team, map, comp) — the team's habits and identity (what it
+  // has practised, its style), the same every match, so a team keeps its signature comp and two teams
+  // differ. Random-utility (McFadden) form: U' = U + σ·ε, ε ~ Gumbel(0, 1).
+  const sigma = req.teamId !== undefined ? t.compTasteSpread : 0;
+  const taste = (agents: readonly string[]): number => {
+    if (sigma <= 0) return 0;
+    const u = mulberry32(deriveSeed(0, `taste|${req.teamId}|${req.map.toLowerCase()}|${[...agents].sort().join(",")}`))();
+    return sigma * -Math.log(-Math.log(Math.min(1 - 1e-12, Math.max(1e-12, u))));
+  };
+  const scored = raw.map((c) => ({ ...c, utility: t.compFitWeight * c.fit + t.compMetaWeight * c.meta + t.compProvenWeight * c.proven + t.compWinRateWeight * (c.winRate - 0.5) + taste(c.agents) }));
   scored.sort((a, b) => b.utility - a.utility);
   const top = scored[0]?.utility ?? 0;
   const w = scored.map((c) => (temperature > 0 ? Math.exp((c.utility - top) / temperature) : c.utility === top ? 1 : 0));
@@ -277,6 +306,7 @@ export function teamCompOptions(req: { readonly teamId: string; readonly map: st
     decisionMaking: profiles.reduce((s, p) => s + p.decisionMaking, 0) / Math.max(1, profiles.length),
     seed: req.seed,
     salt: req.salt,
+    teamId: req.teamId,
     ...(req.tuning ? { tuning: req.tuning } : {}),
   });
 }
