@@ -342,6 +342,9 @@ async function main(): Promise<void> {
         roster: rosterFor(),
         roles,
         match: i,
+        // Which team (slot A/B) plays each side this round: the map-flow metrics (momentum, streaks,
+        // comebacks, half/map scores) follow teams across the side switch. Report-only.
+        teams: { attack: atk, defense: def },
         // VCT buy tiers from the team loadout value (eco < 5000, semi 5000–20000, full >= 20000;
         // pistol rounds stay "pistol"), the definition the real economy-matchup table uses.
         buyTiers: { attack: r.buys[atk].vctTier, defense: r.buys[def].vctTier },

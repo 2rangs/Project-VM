@@ -33,10 +33,13 @@ from __future__ import annotations
 import datetime as dt
 import glob
 import json
+import math
 import os
 from collections import defaultdict
 from dataclasses import asdict, dataclass
 from typing import Any
+
+from . import flow as flow_mod
 
 TRADE_WINDOW_MS = 5_000
 # The short trade window: a death avenged within 3 s is a refrag off the same fight. KAST's "T"
@@ -714,6 +717,133 @@ def play_metrics(rounds, engine: dict | None, priors: dict, scope: str) -> list[
     return out
 
 
+# --- flow metrics (docs/STAT_OUTCOME_MATRIX.md §Flow; definitions in flow.py) ----------------------
+# Flow measures judged by the gate (promoted from report-only once the sim matched VCT on BOTH seed
+# ranges 1-160 and 161-320), each with its fixed absolute tolerance. Every other flow measure is
+# reported with its VCT value and an in-band flag, never judged.
+GATED_FLOW: dict[str, float] = {}
+FLOW_TOL_FLOOR = 0.03
+# Riot's VCT 2023 data drop: average time to plant, fastest (Pacific) and slowest (EMEA) region.
+PLANT_TIME_REF_IDS = ("plant-time-pacific-2023", "plant-time-europe-2023")
+
+
+def flow_band(p_real: float, n_sim: int) -> float:
+    """In-band half width for a report-only flow measure: the sim batch's own sampling noise at the
+    VCT rate (2 standard errors), never below FLOW_TOL_FLOOR."""
+    if n_sim <= 0:
+        return float("inf")
+    return max(FLOW_TOL_FLOOR, 2 * math.sqrt(max(p_real * (1 - p_real), 1e-6) / n_sim))
+
+
+def flow_gap_z(sim: float, n_sim: int, est: dict) -> float:
+    """Gap in standard errors: (sim − VCT) / sqrt(se_sim² + se_vct²), binomial SEs at each own rate."""
+    p = est["rate"]
+    se_s = math.sqrt(max(sim * (1 - sim), 1e-4) / max(n_sim, 1))
+    half = (est["wilsonHigh"] - est["wilsonLow"]) / 2
+    se_r = half / 1.96 if half > 0 else math.sqrt(max(p * (1 - p), 1e-4) / max(est["n"], 1))
+    return (sim - p) / math.sqrt(se_s ** 2 + se_r ** 2)
+
+
+def _community_items(priors_dir: str) -> dict[str, dict]:
+    """datasets/community/vct_community_stats.json items by id ({} when absent)."""
+    here = os.path.abspath(priors_dir)
+    for up in (2, 3):
+        path = os.path.join(here, *([".."] * up), "community", "vct_community_stats.json")
+        if os.path.exists(path):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    return {it["id"]: it for it in json.load(f).get("items", [])}
+            except (OSError, ValueError):
+                return {}
+    return {}
+
+
+def flow_metrics(rounds, priors: dict, priors_dir: str) -> list[MetricResult]:
+    """Map-flow rows (VCT value + interval from the map_flow prior; in-band flag; judged only if in
+    GATED_FLOW) and the within-round timing rows (plant time against Riot's regional averages)."""
+    out: list[MetricResult] = []
+    prior = priors.get("map_flow")
+    sims = flow_mod.totals(flow_mod.map_flow_counts(flow_mod.sim_maps(rounds)))
+    ests = {e["dims"]["measure"]: e for e in (prior or {}).get("estimates", [])}
+    for measure in sorted(set(ests) | set(sims)):
+        sw = sims.get(measure, (0, 0))
+        est = ests.get(measure)
+        res = MetricResult(metric="flow", scope="all_maps" if est else "sim_only", dims={"measure": measure},
+                           simValue=_rate(sw), simN=sw[1])
+        if est and est.get("rate") is not None:
+            res.realRate = est["rate"]
+            res.realWilson = (est["wilsonLow"], est["wilsonHigh"])
+            if measure.startswith("series:"):
+                res.note = "VCT only: sim-batch plays single maps, not series"
+            elif res.simValue is not None:
+                gated = measure in GATED_FLOW
+                res.tolerance = GATED_FLOW[measure] if gated else flow_band(est["rate"], sw[1])
+                res.withinTolerance = abs(res.simValue - est["rate"]) <= res.tolerance
+                res.withinRealCI = est["wilsonLow"] - res.tolerance <= res.simValue <= est["wilsonHigh"] + res.tolerance
+                if gated:
+                    res.passed = bool(res.withinTolerance)
+                z = flow_gap_z(res.simValue, sw[1], est)
+                res.note = (f"VCT map_flow n={est['n']}; gap {res.simValue - est['rate']:+.3f} (z={z:+.1f}); "
+                            + ("gated" if gated else ("in band" if res.withinTolerance else "OUT of band")))
+            else:
+                res.note = "no sim samples"
+        else:
+            res.note = "sim only (no VCT measure)"
+        out.append(res)
+    # attack wins without a plant (pre-plant wipes). VCT: attack win − plant rate × post-plant attack
+    # win, from side_map_baselines and plant_post_plant (the source has no per-round plant flag).
+    end_rounds = [r for r in rounds if _round_end(r["events"])]
+    nopl = sum(1 for r in end_rounds if _round_end(r["events"]).get("winner") == "attack" and not _plant(r["events"]))
+    for sc in ("ascent", "all_maps"):
+        res = _judge("attack_win_no_plant", sc, {}, (nopl, len(end_rounds)), None, 0.0)
+        side = _find(priors.get("side_map_baselines"), scope=sc, side="attack", phase="all")
+        pr = _find(priors.get("plant_post_plant"), scope=sc, measure="plant_rate")
+        pw = _find(priors.get("plant_post_plant"), scope=sc, measure="post_plant_attack_win")
+        if side and pr and pw:
+            res.realRate = side["rate"] - pr["rate"] * pw["rate"]
+            res.note = (f"reference only ({sc}): attack win {side['rate']:.3f} − plant {pr['rate']:.3f} × post-plant "
+                        f"{pw['rate']:.3f}; derived, no interval")
+        out.append(res)
+    wipes = 0
+    for r in end_rounds:
+        ev = r["events"]
+        plant = _plant(ev)
+        roster = r.get("roster", {})
+        dt = [k["timeMs"] for k in _kills(ev) if roster.get(str(k.get("victim"))) == "defense"
+              and (plant is None or k.get("seq", 0) < plant.get("seq", 0))]
+        if any(sum(1 for y in dt if x <= y <= x + 3000) >= 3 for x in dt):
+            wipes += 1
+    out.append(_judge("site_wipe_3s", "sim_only", {"defenders": "3+ dead within 3 s before the plant"}, (wipes, len(end_rounds)), None, 0.0))
+    out[-1].note = "share of rounds; " + NO_TIMING
+    # within-round timing
+    tm = flow_mod.round_timing(rounds)
+    plants = tm["plants"]
+    community = _community_items(priors_dir)
+    refs = [community[i]["value"] for i in PLANT_TIME_REF_IDS if i in community]
+    d = distribution(plants)
+    for stat in ("mean", "p10", "p50", "p90"):
+        res = _value("plant_time_s", {"stat": stat}, d[stat], len(plants), "s", NO_TIMING)
+        if stat == "mean" and len(refs) == 2 and d[stat] is not None:
+            lo, hi = min(refs), max(refs)
+            res.realRate, res.realWilson = (lo + hi) / 2, (lo, hi)
+            res.withinTolerance = lo <= d[stat] <= hi
+            res.note = (f"reference only: Riot VCT 2023 data drop, regional average time to plant {lo}-{hi} s "
+                        f"({'in' if res.withinTolerance else 'OUT of'} range)")
+        out.append(res)
+    for site, ts in sorted(tm["plantBySite"].items()):
+        out.append(_value("plant_time_s", {"stat": "p50", "site": site}, quantile(ts, 0.5), len(ts), "s", NO_TIMING))
+    n_rounds = sum(1 for r in rounds if _round_end(r["events"]))
+    for measure, sw in (("fast_execute_plant_by_30s_of_rounds", (sum(1 for t in plants if t < 30), n_rounds)),
+                        ("late_plant_after_75s_of_plants", (sum(1 for t in plants if t >= 75), len(plants))),
+                        ("timeout_of_unplanted_rounds", (tm["noPlantTimeout"], tm["noPlant"]))):
+        out.append(_judge("plant_timing", "sim_only", {"measure": measure}, sw, None, 0.0))
+        out[-1].note = NO_TIMING
+    for b in [f"{a}-{b}s" for a, b in flow_mod.KILL_TIME_BUCKETS_S] + ["100s+", "post_plant"]:
+        out.append(_judge("kill_timing", "sim_only", {"bucket": b}, (tm["killBuckets"].get(b, 0), tm["kills"]), None, 0.0))
+        out[-1].note = "share of all kills; " + NO_TIMING
+    return out
+
+
 ERA_SUBDIR = {"all": "", "patch>=9": "patch-ge9"}
 
 
@@ -839,6 +969,9 @@ def evaluate_sim_run(sim_run: dict, priors_dir: str, *, scope: str = "ascent",
 
     # 7. play metrics (report-only). A VCT figure is attached as a reference where the source has one.
     results.extend(play_metrics(rounds, sim_run.get("engine"), priors, scope))
+
+    # 8. flow metrics (docs/STAT_OUTCOME_MATRIX.md §Flow): report-only unless promoted in GATED_FLOW.
+    results.extend(flow_metrics(rounds, priors, priors_dir))
 
     judged = [r for r in results if r.passed is not None]
     passed = sum(1 for r in judged if r.passed)
