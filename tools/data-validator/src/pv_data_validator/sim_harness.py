@@ -790,6 +790,31 @@ def flow_metrics(rounds, priors: dict, priors_dir: str) -> list[MetricResult]:
         else:
             res.note = "sim only (no VCT measure)"
         out.append(res)
+    # attack wins without a plant (pre-plant wipes). VCT: attack win − plant rate × post-plant attack
+    # win, from side_map_baselines and plant_post_plant (the source has no per-round plant flag).
+    end_rounds = [r for r in rounds if _round_end(r["events"])]
+    nopl = sum(1 for r in end_rounds if _round_end(r["events"]).get("winner") == "attack" and not _plant(r["events"]))
+    for sc in ("ascent", "all_maps"):
+        res = _judge("attack_win_no_plant", sc, {}, (nopl, len(end_rounds)), None, 0.0)
+        side = _find(priors.get("side_map_baselines"), scope=sc, side="attack", phase="all")
+        pr = _find(priors.get("plant_post_plant"), scope=sc, measure="plant_rate")
+        pw = _find(priors.get("plant_post_plant"), scope=sc, measure="post_plant_attack_win")
+        if side and pr and pw:
+            res.realRate = side["rate"] - pr["rate"] * pw["rate"]
+            res.note = (f"reference only ({sc}): attack win {side['rate']:.3f} − plant {pr['rate']:.3f} × post-plant "
+                        f"{pw['rate']:.3f}; derived, no interval")
+        out.append(res)
+    wipes = 0
+    for r in end_rounds:
+        ev = r["events"]
+        plant = _plant(ev)
+        roster = r.get("roster", {})
+        dt = [k["timeMs"] for k in _kills(ev) if roster.get(str(k.get("victim"))) == "defense"
+              and (plant is None or k.get("seq", 0) < plant.get("seq", 0))]
+        if any(sum(1 for y in dt if x <= y <= x + 3000) >= 3 for x in dt):
+            wipes += 1
+    out.append(_judge("site_wipe_3s", "sim_only", {"defenders": "3+ dead within 3 s before the plant"}, (wipes, len(end_rounds)), None, 0.0))
+    out[-1].note = "share of rounds; " + NO_TIMING
     # within-round timing
     tm = flow_mod.round_timing(rounds)
     plants = tm["plants"]

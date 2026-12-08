@@ -253,7 +253,42 @@ export interface PolicyTuning extends IglTuning {
    * the lowest of aggression − lurkSelectWeight · (lurking − 0.6). Default LURK_SELECT_WEIGHT.
    */
   readonly lurkSelectWeight?: number;
+  /**
+   * Hit timing (docs/STAT_OUTCOME_MATRIX.md §10 Flow). An execute call stages, then HOLDS the staging
+   * zones until its hit clock instead of going the moment everyone is staged: hold = H·E, E ~ Exp(1)
+   * drawn once per round, H = hitHoldMeanMs · e^(−hitAggressionGain·(Ā − 0.5)), Ā = mean aggression
+   * of the living attackers (eco rounds: H = 0, speed is the eco's weapon). The hold breaks early on
+   * a player advantage, on losing a player, or on the clock. 0 = off (go when staged — the old path).
+   */
+  readonly hitHoldMeanMs?: number;
+  /** Hit timing: aggression sensitivity of the hold and of the slow-play commit hazard. Default HIT_AGGRESSION_GAIN. */
+  readonly hitAggressionGain?: number;
+  /**
+   * Slow-play call hazard (per second): an undecided default / mid play names its site with rate
+   * h = slowCommitHazardPerSec · e^(hitAggressionGain·(Ā − 0.5)) once the round is
+   * slowCommitMinElapsedMs old — the IGL calls when the read is good enough, not at one clock.
+   * The commit clock (slowCommitClockMs) stays the latest call. 0 = off.
+   */
+  readonly slowCommitHazardPerSec?: number;
+  /** Slow-play call hazard: round age (ms since the barriers) before it runs. Default SLOW_COMMIT_MIN_ELAPSED_MS. */
+  readonly slowCommitMinElapsedMs?: number;
+  /**
+   * Giving the site (docs/STAT_OUTCOME_MATRIX.md §10.3). Before the plant, the defenders on a site
+   * that the attack is hitting weigh holding it with the same Lanchester square law as the retake:
+   *     P_hold = d² / (d² + a²/κ)     d = defenders on the site's side, a = attackers heard / seen
+   *                                   there (max of the two), κ = postPlantHolderEdge
+   * and below siteGiveMinWinChance (with a ≥ 2) they fall back off the site toward spawn to play the
+   * retake together — a hero (aggression ≥ 0.75) stays while P_hold ≥ heroMinWinChance. Sticky for
+   * the round. 0 = off (every site is held to the last man — the old path).
+   */
+  readonly siteGiveMinWinChance?: number;
 }
+
+/** Hit timing defaults (design values; off unless hitHoldMeanMs / slowCommitHazardPerSec > 0). */
+export const HIT_AGGRESSION_GAIN = 2;
+export const SLOW_COMMIT_MIN_ELAPSED_MS = 25_000;
+/** Round length (game-rules ROUND_RULES.roundLengthMs): converts the clock to round age. */
+const ROUND_LENGTH_MS = 100_000;
 
 /** Default anchoring weight in the throw hazard (same scale as discipline: 1 = one discipline point). */
 export const ANCHOR_HOLD_WEIGHT = 1;
@@ -418,6 +453,10 @@ interface StandingPlan {
   scout?: RoundScout | null;
   decidedAtMs: number;
   lastSeenClockMs: number;
+  /** Hit timing (tuning.hitHoldMeanMs / slowCommitHazardPerSec): see paceHit. Absent when off. */
+  hit?: { holdMs: number | null; atClockMs: number | null; aliveAtStage: number; hazardClockMs: number; called: boolean };
+  /** DEFENSE (tuning.siteGiveMinWinChance): sites given up this round → the zone the defenders fall back to. */
+  given?: Map<string, ZoneId>;
   readonly revisions: Array<{ atMs: number; from: string; to: string; reason: string }>;
 }
 
@@ -1606,6 +1645,52 @@ export class TeamDecisionPolicy implements DecisionPolicy {
   }
 
   /**
+   * Hit timing (tuning.hitHoldMeanMs / slowCommitHazardPerSec; docs/STAT_OUTCOME_MATRIX.md §10).
+   * Off (both 0, the default) it draws nothing and changes nothing. On:
+   *  - execute calls (a/b/cExecute as the opening): the hold at the staging zones is drawn once,
+   *      hold = H·E,  E ~ Exp(1),  H = hitHoldMeanMs · e^(−g·(Ā − 0.5))   (eco: H = 0)
+   *  - slow plays (default / mid, undecided): each decision the call comes up with probability
+   *      1 − e^(−h·Δt),  h = slowCommitHazardPerSec · e^(g·(Ā − 0.5)),  after slowCommitMinElapsedMs
+   * Ā = mean aggression (entryAggression) of the living attackers, g = hitAggressionGain: an
+   * aggressive team hits sooner, a patient one waits for its read.
+   */
+  private paceHit(view: PolicyView, plan: StandingPlan, rng: RandomSource): void {
+    if (view.side !== "attack") return;
+    const holdMean = this.tuning.hitHoldMeanMs ?? 0;
+    const hazard = this.tuning.slowCommitHazardPerSec ?? 0;
+    if (holdMean <= 0 && hazard <= 0) return;
+    const living = view.teammates.filter((p) => p.alive);
+    if (living.length === 0) return;
+    const gain = this.tuning.hitAggressionGain ?? HIT_AGGRESSION_GAIN;
+    const agg = living.reduce((s, p) => s + profileFor(p.id, this.profiles).aggression, 0) / living.length;
+    const hit = plan.hit ??= { holdMs: null, atClockMs: null, aliveAtStage: living.length, hazardClockMs: view.timeRemainingMs, called: false };
+    const isExecute = plan.opening === "aExecute" || plan.opening === "bExecute" || plan.opening === "cExecute";
+    if (holdMean > 0 && hit.holdMs === null && isExecute && !plan.uncommitted && plan.objective) {
+      const H = isEco(view) ? 0 : holdMean * Math.exp(-gain * (agg - 0.5));
+      hit.holdMs = H > 0 ? -H * Math.log(1 - rng.nextFloat()) : 0;
+    }
+    if (hazard > 0 && plan.uncommitted && !hit.called) {
+      const dt = hit.hazardClockMs - view.timeRemainingMs;
+      hit.hazardClockMs = view.timeRemainingMs;
+      const age = ROUND_LENGTH_MS - view.timeRemainingMs;
+      if (dt > 0 && age >= (this.tuning.slowCommitMinElapsedMs ?? SLOW_COMMIT_MIN_ELAPSED_MS)) {
+        const h = hazard * Math.exp(gain * (agg - 0.5));
+        if (rng.nextFloat() < 1 - Math.exp(-h * dt / 1000)) hit.called = true;
+      }
+    }
+  }
+
+  /** Staged execute: go now? (No hold drawn → yes, the old path.) The hold breaks on a man up, a man lost, or its clock. */
+  private hitReady(view: PolicyView, plan: StandingPlan): boolean {
+    const hit = plan.hit;
+    if (!hit || hit.holdMs === null || hit.holdMs <= 0) return true;
+    const alive = view.teammates.filter((p) => p.alive).length;
+    if (hit.atClockMs === null) { hit.atClockMs = view.timeRemainingMs - hit.holdMs; hit.aliveAtStage = alive; }
+    const enemies = view.knownEnemyAliveCount;
+    return view.timeRemainingMs <= hit.atClockMs || alive < hit.aliveAtStage || (enemies != null && enemies < alive);
+  }
+
+  /**
    * ATTACK slow play: with no site named, the team takes forward lanes on both sides, HOLDS them
    * (stationary and pre-aimed — a defender who over-extends walks into a set-up gun) and burns
    * clock while information comes in. It commits to a site when
@@ -1624,7 +1709,9 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     const mid = plan.mid;
     const midHeld = !!mid && mid.call.stance === "contest" && !mid.abandoned && mid.heldAtMs !== null
       && this.midOwn(plan) >= DEFAULT_MID_CONTROL_TUNING.holdThreshold && mid.heldAtMs - view.timeRemainingMs >= MID_COMMIT_AFTER_MS;
-    if (!up && !late && !midHeld) return;
+    // Hit timing: the IGL's call came up (slow-play call hazard, paceHit).
+    const called = plan.hit?.called === true;
+    if (!up && !late && !midHeld && !called) return;
     const site = (letter: "A" | "B" | "C"): ZoneId | null =>
       this.spatial.zonesByType("site").find((z) => this.spatial.isPlantableZone(z) && siteLetter(this.spatial, z) === letter) ?? null;
     const a = site("A");
@@ -1652,7 +1739,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     plan.executeGo = false;
     plan.revisions.push({
       atMs: view.timeRemainingMs, from: `${plan.strategy} (slow)`, to: `commit ${siteLetter(this.spatial, plan.objective)}`,
-      reason: up ? `player advantage ${alive}v${enemies} — hit while they are short` : midHeld && !late ? "mid is held — hit before the defence adjusts" : "clock — commit with the information gathered",
+      reason: up ? `player advantage ${alive}v${enemies} — hit while they are short` : midHeld && !late ? "mid is held — hit before the defence adjusts" : called && !late ? "the call — enough read to commit" : "clock — commit with the information gathered",
     });
     // With mid held and no read of where the defence is thin, the mid party can sell the other
     // site first: it stands between the two and its noise is believable on either. An IGL does
@@ -1812,7 +1899,8 @@ export class TeamDecisionPolicy implements DecisionPolicy {
         if (pz !== objective && pz !== (midStage ?? this.stagingZone(pz, objective))) staged = false;
         slowest = Math.max(slowest, this.routeCost(this.planRoute(pz, objective).route, () => false).travelMs);
       }
-      if (staged || view.timeRemainingMs <= slowest + PLANT_DURATION_MS + EXECUTE_TIME_MARGIN_MS) plan.executeGo = true;
+      const clockForced = view.timeRemainingMs <= slowest + PLANT_DURATION_MS + EXECUTE_TIME_MARGIN_MS;
+      if (clockForced || (staged && this.hitReady(view, plan))) plan.executeGo = true;
     }
 
     return commands.map((c) => {
@@ -2113,6 +2201,58 @@ export class TeamDecisionPolicy implements DecisionPolicy {
       const tm = view.teammates.find((p) => String(p.id) === String(c.playerId) && p.alive);
       const r = range(String(tm?.weapon?.weaponId ?? ""));
       return r !== undefined && r <= CLOSE_GUN_MAX_RANGE_M ? { ...c, holdClose: true } : c;
+    });
+  }
+
+  /**
+   * Giving the site (tuning.siteGiveMinWinChance; formula on the tuning key). Off → unchanged.
+   * The defenders on a given site — and anyone ordered onto it — fall back to the first zone off
+   * that site's side on the way to spawn, facing the site: the plant goes down, the retake comes.
+   */
+  private commitSiteGive(view: PolicyView, plan: StandingPlan, commands: readonly ActionCommand[]): ActionCommand[] {
+    const min = this.tuning.siteGiveMinWinChance ?? 0;
+    if (min <= 0 || view.side !== "defense") return commands.slice();
+    const phase = view.spike.phase;
+    if (phase !== "carried" && phase !== "dropped") return commands.slice();
+    const sites = this.siteZones();
+    const alive = view.teammates.filter((p) => p.alive);
+    const sideOfPlayer = (p: PolicyView["teammates"][number]) => this.sideOf(this.spatial.nearestZone({ x: p.position.x, y: p.position.y }), sites);
+    const given = plan.given ??= new Map<string, ZoneId>();
+    for (const [site, zone] of sites) {
+      if (given.has(site)) continue;
+      const ev = plan.evidence[site];
+      const a = ev ? Math.max(ev.runners, ev.seen) : 0;
+      const onSite = alive.filter((p) => sideOfPlayer(p) === site);
+      const d = onSite.length;
+      if (a < 2 || d === 0) continue;
+      const pHold = lanchesterWinChance(d, a, 1 / Math.max(1e-6, this.tuning.postPlantHolderEdge));
+      if (pHold >= min) continue;
+      const path = this.spatial.findPath(zone, SAVE_FALLBACK_ZONE as ZoneId, "run")?.path ?? [];
+      const fall = path.find((z, i) => i > 0 && this.sideOf(z, sites) !== site) ?? path[Math.min(2, path.length - 1)];
+      if (!fall) continue;
+      given.set(site, fall);
+      plan.revisions.push({ atMs: view.timeRemainingMs, from: plan.strategy, to: `give ${site}`, reason: `${d}v${a} on ${site}: hold chance ${pHold.toFixed(2)} < ${min} — fall back and retake` });
+    }
+    if (given.size === 0) return commands.slice();
+    return commands.map((c) => {
+      if (c.kind === "useAbility") return c;
+      const tm = alive.find((p) => String(p.id) === String(c.playerId));
+      if (!tm) return c;
+      const here = sideOfPlayer(tm);
+      const there = c.targetZone ? this.sideOf(c.targetZone, sites) : null;
+      const site = here && given.has(here) ? here : there && given.has(there) ? there : null;
+      if (!site) return c;
+      const prof = profileFor(tm.id, this.profiles);
+      const ev = plan.evidence[site];
+      const a = ev ? Math.max(ev.runners, ev.seen) : 0;
+      const d = alive.filter((p) => sideOfPlayer(p) === site).length;
+      if (here === site && prof.aggression >= HERO_AGGRESSION && lanchesterWinChance(d, a, 1 / Math.max(1e-6, this.tuning.postPlantHolderEdge)) >= this.tuning.heroMinWinChance) return c;
+      const fall = given.get(site)!;
+      const pz = this.spatial.nearestZone({ x: tm.position.x, y: tm.position.y });
+      const aim = sites.get(site);
+      return pz === fall
+        ? { playerId: c.playerId, kind: "hold", ...(aim ? { aimZone: aim } : {}), executeAtMs: 0, sourceActionId: "site-give:hold" }
+        : { playerId: c.playerId, kind: "move", targetZone: fall, ...(aim ? { aimZone: aim } : {}), moveMode: "run", executeAtMs: 0, sourceActionId: "site-give:fall-back" };
     });
   }
 
@@ -2965,6 +3105,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     } else {
       commands = planUtility(view, strategy, commands, this.spatial, this.options.abilityEffect,
         this.options.plantTactics ? { groundReserve: this.groundReserve(view, plan.objective), denyDefuse: true } : {});
+      this.paceHit(view, plan, rng);
       this.commitSlowPlan(view, plan, rng);
       commands = this.commitPlanMovement(view, plan, commands, roleOf);
       commands = this.commitSpikeCarrier(view, strategy, commands, plan.objective, plan.executeGo && !plan.uncommitted);
@@ -2974,6 +3115,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     commands = this.commitDefenseMid(view, plan, commands);
     commands = this.closeGunHolds(view, commands);
     if (!ordered) commands = this.commitDefenseRotation(view, plan, commands);
+    commands = this.commitSiteGive(view, plan, commands);
     commands = this.commitDefenseChase(view, plan, commands, rng);
     commands = this.commitDefuser(view, commands, rng);
 
