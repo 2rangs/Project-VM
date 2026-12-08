@@ -89,6 +89,28 @@ main/game-assets.ts ── net.fetch ── valorant-api.com/v1/{agents,weapons,
 `apps/desktop/.capture/game-assets/`(gitignore). `PV_CAPTURE_OFFLINE=1`이면 폴백 화면. 각 샷마다 `data-art` real/fallback 개수와
 깨진 `pvart:` 이미지 수를 출력한다.
 
-## 6. 검증 결과
+## 6. 검증 결과 (2026-12-08, `origin/main` `f55f6f3` 머지 후)
 
-(아래 채움)
+| 명령 | 결과 |
+|---|---|
+| `npx tsc --noEmit` | 통과 (워크트리에 `@pv/player-humanity` 링크가 없어 생기는 환경 오류 5건 제외 — 코드 무관) |
+| `npm run test:unit` | 89/89 |
+| `npm run test:matchday` | 237/237 (신규 game-assets 7, 아이콘 폴백 1) |
+| `npm run build` | 통과 |
+| `npm run test:engine` | 11/11 (첫 실행 9건 실패는 워크트리의 `packages/match-runner/node_modules`에 player-humanity 링크가 없어서 — 링크 후 통과, 코드 무관) |
+| `npm run test:e2e:series` | `SERIES E2E OK` |
+| `npm run test:e2e:career` | `CAREER E2E OK` |
+| `npm run test:e2e` | `E2E OK` (오프라인 `PV_GAME_ASSETS=off`, 최종 빌드) · `PV_GAME_ASSETS=on`(실제 아트)으로도 `E2E OK` |
+
+**e2e에서 잡은 버그:** 처음 off 모드는 카탈로그 요청에 404를 돌려줬고, 렌더러가 60초마다 다시 물었다. 이 상태에서
+`test:e2e`가 3번 모두 능력 데모 경기 직후 "page closed"로 실패했다(같은 테스트 파일, main 소스로는 통과, `on`으로도 통과).
+→ off 모드는 **빈 카탈로그(200)** 를 주고 렌더러는 한 번에 폴백으로 정착, 실패 응답은 빈 본문. 이후 `test:e2e` 통과.
+정확한 닫힘 원인(Electron 쪽)은 확인하지 못했다 — 실제 오프라인(`on`인데 네트워크·캐시 없음)은 여전히 503 + 60초 재시도이므로
+오프라인 사용자 환경에서 장시간 경기 중 같은 증상이 보이면 이 경로부터 볼 것.
+series/career e2e는 이 마지막 수정 **전** 빌드로 통과(수정은 off 모드 응답만 바꿈).
+
+캡처(네트워크, 실제 아트): `capture-game-assets.mjs` — 모든 샷에서 `data-art="fallback"` 0, 깨진 `pvart:` 이미지 0.
+카탈로그: 요원 30, 역할 4. 눈으로 확인: 카드·로딩·리포트·조합 선택기·선수단·프로필의 요원 이미지는 모두 **머리 초상화**,
+역할 아이콘은 **실제 역할군 이미지**(로딩 화면 역할 줄, 선수단 역할 열, 프로필 적합도, 조합 타일 모서리).
+
+수정한 것: 킬피드에서 `killfeedPortrait`가 행 높이를 무시하고 크게 그려져 이름을 가림 → 둥근 머리 초상화(18px)로 교체.
