@@ -1,0 +1,645 @@
+{
+  "priorId": "map_flow",
+  "description": "How a VCT map unfolds round to round (momentum, pistol follow-ups, third-round buys, buy-tier upsets, win runs, half and final scores, overtime, comebacks) and how a series ends. Definitions: tools/data-validator/src/pv_data_validator/flow.py (the same code measures the sim).",
+  "source": {
+    "sourceId": "vct-reference",
+    "sourceUrl": "https://vct-reference.com/dataset/vct.duckdb",
+    "sourceVersion": "daily build fetched 2026-12-08 by datasets/raw/vct-reference/download.sh",
+    "sha256": "fa192307683d87af32d690b5a3e31724eb392dcd68393e9dd2f49de53273f442",
+    "filters": {
+      "international": true,
+      "winnerKnown": true,
+      "completeMapsOnly": true,
+      "era": "all",
+      "maps": 1208,
+      "matches": 474,
+      "note": "economy-dependent measures (momentum:gun, thrifty, round3_full:*) use maps with loadouts; momentum:after_clutch uses maps with the notables block"
+    }
+  },
+  "method": {
+    "statistic": "binomial success rate per measure (team view; see flow.py)",
+    "wilsonZ": 1.959963984540054,
+    "bootstrap": {
+      "unit": "match",
+      "iterations": 2000,
+      "seed": 20300000
+    },
+    "buyThresholds": {
+      "ecoMaxCredits": 5000,
+      "fullMinCredits": 20000,
+      "pistolRounds": [
+        1,
+        13
+      ]
+    },
+    "notes": [
+      "Runs span the half (a 5-round run across rounds 11-15 counts as 5).",
+      "Overtime rounds count in runs, scores and comebacks; momentum and buy measures are regulation only."
+    ]
+  },
+  "groupingUnit": "match_id",
+  "generatedAt": "2026-12-08T05:10:01+00:00",
+  "estimates": [
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "comeback:down_3"
+      },
+      "n": 1397,
+      "successes": 319,
+      "rate": 0.2283464566929134,
+      "wilsonLow": 0.20709704752383137,
+      "wilsonHigh": 0.2510857502361891,
+      "bootstrapLow": 0.21029731689630166,
+      "bootstrapHigh": 0.24686192468619247,
+      "matches": 474,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "comeback:down_5"
+      },
+      "n": 914,
+      "successes": 96,
+      "rate": 0.1050328227571116,
+      "wilsonLow": 0.0867822070337895,
+      "wilsonHigh": 0.12658956533343907,
+      "bootstrapLow": 0.08728448275862069,
+      "bootstrapHigh": 0.12416107382550336,
+      "matches": 456,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "comeback:down_7"
+      },
+      "n": 536,
+      "successes": 25,
+      "rate": 0.04664179104477612,
+      "wilsonLow": 0.03178952823669048,
+      "wilsonHigh": 0.06794615886357969,
+      "bootstrapLow": 0.03018867924528302,
+      "bootstrapHigh": 0.06463878326996197,
+      "matches": 370,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "comeback:half_down_4"
+      },
+      "n": 686,
+      "successes": 95,
+      "rate": 0.13848396501457727,
+      "wilsonLow": 0.11464324230598816,
+      "wilsonHigh": 0.16635097215029038,
+      "bootstrapLow": 0.11304347826086956,
+      "bootstrapHigh": 0.16358463726884778,
+      "matches": 417,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "comeback:half_down_6"
+      },
+      "n": 369,
+      "successes": 29,
+      "rate": 0.07859078590785908,
+      "wilsonLow": 0.055274913605501824,
+      "wilsonHigh": 0.11059038210571023,
+      "bootstrapLow": 0.051490514905149054,
+      "bootstrapHigh": 0.10810810810810811,
+      "matches": 288,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "half:10-2+"
+      },
+      "n": 1208,
+      "successes": 165,
+      "rate": 0.13658940397350994,
+      "wilsonLow": 0.11837218424835255,
+      "wilsonHigh": 0.1571105997336154,
+      "bootstrapLow": 0.11716171617161716,
+      "bootstrapHigh": 0.1552999178307313,
+      "matches": 474,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "half:6-6"
+      },
+      "n": 1208,
+      "successes": 181,
+      "rate": 0.1498344370860927,
+      "wilsonLow": 0.13081904800188948,
+      "wilsonHigh": 0.17106983041353746,
+      "bootstrapLow": 0.13072439633638636,
+      "bootstrapHigh": 0.16928158546655656,
+      "matches": 474,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "half:7-5"
+      },
+      "n": 1208,
+      "successes": 341,
+      "rate": 0.28228476821192056,
+      "wilsonLow": 0.2576232762581706,
+      "wilsonHigh": 0.30832654649184665,
+      "bootstrapLow": 0.2571669477234401,
+      "bootstrapHigh": 0.30847457627118646,
+      "matches": 474,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "half:8-4"
+      },
+      "n": 1208,
+      "successes": 317,
+      "rate": 0.26241721854304634,
+      "wilsonLow": 0.23838885238193883,
+      "wilsonHigh": 0.2879518287178897,
+      "bootstrapLow": 0.23801652892561984,
+      "bootstrapHigh": 0.2866611433305717,
+      "matches": 474,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "half:9-3"
+      },
+      "n": 1208,
+      "successes": 204,
+      "rate": 0.16887417218543047,
+      "wilsonLow": 0.14880462970943734,
+      "wilsonHigh": 0.191043009454087,
+      "bootstrapLow": 0.14802354920100924,
+      "bootstrapHigh": 0.19082719082719082,
+      "matches": 474,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "half:leader_wins_map"
+      },
+      "n": 1027,
+      "successes": 816,
+      "rate": 0.7945472249269717,
+      "wilsonLow": 0.7687609187270413,
+      "wilsonHigh": 0.8181382545872854,
+      "bootstrapLow": 0.7710960232783706,
+      "bootstrapHigh": 0.8186180422264875,
+      "matches": 467,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "map:margin_2"
+      },
+      "n": 1059,
+      "successes": 152,
+      "rate": 0.14353163361661944,
+      "wilsonLow": 0.12370201316357804,
+      "wilsonHigh": 0.16593804205431711,
+      "bootstrapLow": 0.12155745489078823,
+      "bootstrapHigh": 0.1655933762649494,
+      "matches": 472,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "map:margin_3_4"
+      },
+      "n": 1059,
+      "successes": 266,
+      "rate": 0.251180358829084,
+      "wilsonLow": 0.2259909121101513,
+      "wilsonHigh": 0.278168437690949,
+      "bootstrapLow": 0.22511627906976744,
+      "bootstrapHigh": 0.27850467289719627,
+      "matches": 472,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "map:margin_5_8"
+      },
+      "n": 1059,
+      "successes": 463,
+      "rate": 0.437204910292729,
+      "wilsonLow": 0.40760936946955256,
+      "wilsonHigh": 0.4672543753569111,
+      "bootstrapLow": 0.40458015267175573,
+      "bootstrapHigh": 0.4696969696969697,
+      "matches": 472,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "map:margin_9plus"
+      },
+      "n": 1059,
+      "successes": 178,
+      "rate": 0.1680830972615675,
+      "wilsonLow": 0.14676975697475747,
+      "wilsonHigh": 0.19179575139369326,
+      "bootstrapLow": 0.14629451395572665,
+      "bootstrapHigh": 0.1902071563088512,
+      "matches": 472,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "map:ot"
+      },
+      "n": 1208,
+      "successes": 149,
+      "rate": 0.12334437086092716,
+      "wilsonLow": 0.10598592276427973,
+      "wilsonHigh": 0.14309076678422913,
+      "bootstrapLow": 0.10500410172272355,
+      "bootstrapHigh": 0.14226633581472292,
+      "matches": 474,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "momentum:all"
+      },
+      "n": 22731,
+      "successes": 13925,
+      "rate": 0.612599533676477,
+      "wilsonLow": 0.6062480475081424,
+      "wilsonHigh": 0.6189129684273313,
+      "bootstrapLow": 0.6068043111284249,
+      "bootstrapHigh": 0.6184157439368808,
+      "matches": 474,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "momentum:gun"
+      },
+      "n": 2666,
+      "successes": 1370,
+      "rate": 0.5138784696174044,
+      "wilsonLow": 0.4948998147539998,
+      "wilsonHigh": 0.5328171868512892,
+      "bootstrapLow": 0.4939759036144578,
+      "bootstrapHigh": 0.5328410415856977,
+      "matches": 439,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "ot:ge_4_rounds"
+      },
+      "n": 149,
+      "successes": 79,
+      "rate": 0.5302013422818792,
+      "wilsonLow": 0.45031543996943135,
+      "wilsonHigh": 0.6085691066021788,
+      "bootstrapLow": 0.4527027027027027,
+      "bootstrapHigh": 0.6026490066225165,
+      "matches": 131,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "pistol:round2"
+      },
+      "n": 2414,
+      "successes": 2122,
+      "rate": 0.8790389395194698,
+      "wilsonLow": 0.8654252438293977,
+      "wilsonHigh": 0.8914482034861204,
+      "bootstrapLow": 0.8658333333333333,
+      "bootstrapHigh": 0.8920148944973108,
+      "matches": 474,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "pistol:round3_after_2_0"
+      },
+      "n": 2105,
+      "successes": 899,
+      "rate": 0.4270783847980998,
+      "wilsonLow": 0.4060988907290428,
+      "wilsonHigh": 0.4483235464267211,
+      "bootstrapLow": 0.40599714421703953,
+      "bootstrapHigh": 0.44877344877344877,
+      "matches": 474,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "pistol:round3_after_split"
+      },
+      "n": 291,
+      "successes": 241,
+      "rate": 0.8281786941580757,
+      "wilsonLow": 0.7806330587296886,
+      "wilsonHigh": 0.8671727171742876,
+      "bootstrapLow": 0.7845117845117845,
+      "bootstrapHigh": 0.8694158075601375,
+      "matches": 224,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "pistol:round4_after_0_3"
+      },
+      "n": 880,
+      "successes": 242,
+      "rate": 0.275,
+      "wilsonLow": 0.24652449953464697,
+      "wilsonHigh": 0.30543134498029456,
+      "bootstrapLow": 0.24804469273743016,
+      "bootstrapHigh": 0.30260047281323876,
+      "matches": 427,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "round3_full:0-2"
+      },
+      "n": 1959,
+      "successes": 1458,
+      "rate": 0.7442572741194488,
+      "wilsonLow": 0.7244728165973777,
+      "wilsonHigh": 0.7630856643483941,
+      "bootstrapLow": 0.7211634904714143,
+      "bootstrapHigh": 0.7688008130081301,
+      "matches": 446,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "round3_full:2-0"
+      },
+      "n": 1959,
+      "successes": 336,
+      "rate": 0.17151607963246554,
+      "wilsonLow": 0.15547025633889022,
+      "wilsonHigh": 0.1888476485961066,
+      "bootstrapLow": 0.15272727272727274,
+      "bootstrapHigh": 0.19211576846307385,
+      "matches": 446,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "round3_full:lost_pistol_won_r2"
+      },
+      "n": 274,
+      "successes": 164,
+      "rate": 0.5985401459854015,
+      "wilsonLow": 0.5395225117487786,
+      "wilsonHigh": 0.6548329319247629,
+      "bootstrapLow": 0.5402298850574713,
+      "bootstrapHigh": 0.6591760299625468,
+      "matches": 210,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "round3_full:won_pistol_lost_r2"
+      },
+      "n": 274,
+      "successes": 0,
+      "rate": 0.0,
+      "wilsonLow": 8.673617379884035e-19,
+      "wilsonHigh": 0.01382608210091937,
+      "bootstrapLow": 0.0,
+      "bootstrapHigh": 0.0,
+      "matches": 210,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "streak:max_ge_4"
+      },
+      "n": 1208,
+      "successes": 1161,
+      "rate": 0.9610927152317881,
+      "wilsonLow": 0.9486460291740807,
+      "wilsonHigh": 0.9706161332907118,
+      "bootstrapLow": 0.9491803278688524,
+      "bootstrapHigh": 0.9717057396928052,
+      "matches": 474,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "streak:max_ge_5"
+      },
+      "n": 1208,
+      "successes": 909,
+      "rate": 0.7524834437086093,
+      "wilsonLow": 0.727371615383223,
+      "wilsonHigh": 0.7759945597545899,
+      "bootstrapLow": 0.7271255060728745,
+      "bootstrapHigh": 0.7772357723577236,
+      "matches": 474,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "streak:max_ge_6"
+      },
+      "n": 1208,
+      "successes": 607,
+      "rate": 0.5024834437086093,
+      "wilsonLow": 0.4743248289889872,
+      "wilsonHigh": 0.5306263137172864,
+      "bootstrapLow": 0.475020475020475,
+      "bootstrapHigh": 0.5287356321839081,
+      "matches": 474,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "streak:max_ge_8"
+      },
+      "n": 1208,
+      "successes": 205,
+      "rate": 0.1697019867549669,
+      "wilsonLow": 0.14958889818332496,
+      "wilsonHigh": 0.19190912188229056,
+      "bootstrapLow": 0.1488833746898263,
+      "bootstrapHigh": 0.19063545150501673,
+      "matches": 474,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "streak:run_ge_3"
+      },
+      "n": 10901,
+      "successes": 3502,
+      "rate": 0.32125493074029904,
+      "wilsonLow": 0.3125533828911031,
+      "wilsonHigh": 0.3300824119789084,
+      "bootstrapLow": 0.3133859680602907,
+      "bootstrapHigh": 0.32985979537703675,
+      "matches": 474,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "streak:run_ge_5"
+      },
+      "n": 10901,
+      "successes": 1178,
+      "rate": 0.10806348041464085,
+      "wilsonLow": 0.10237291486874135,
+      "wilsonHigh": 0.11403018165788155,
+      "bootstrapLow": 0.10242463353922744,
+      "bootstrapHigh": 0.11405759908753921,
+      "matches": 474,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "thrifty"
+      },
+      "n": 21182,
+      "successes": 3512,
+      "rate": 0.16580115192144274,
+      "wilsonLow": 0.1608535042527757,
+      "wilsonHigh": 0.1708699947869409,
+      "bootstrapLow": 0.15983528966300645,
+      "bootstrapHigh": 0.17171907362078703,
+      "matches": 446,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "momentum:after_clutch"
+      },
+      "n": 3281,
+      "successes": 1982,
+      "rate": 0.6040841206949101,
+      "wilsonLow": 0.5872379220472947,
+      "wilsonHigh": 0.6206868769307379,
+      "bootstrapLow": 0.5870233702337023,
+      "bootstrapHigh": 0.6206566783551164,
+      "matches": 448,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "series:bo3_decider"
+      },
+      "n": 440,
+      "successes": 188,
+      "rate": 0.42727272727272725,
+      "wilsonLow": 0.3818763890612719,
+      "wilsonHigh": 0.47392797817821325,
+      "bootstrapLow": 0.3795454545454545,
+      "bootstrapHigh": 0.47045454545454546,
+      "matches": 440,
+      "smallSample": false
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "series:bo5_3_0"
+      },
+      "n": 34,
+      "successes": 9,
+      "rate": 0.2647058823529412,
+      "wilsonLow": 0.14601190677211745,
+      "wilsonHigh": 0.43117141282944665,
+      "bootstrapLow": 0.11764705882352941,
+      "bootstrapHigh": 0.4117647058823529,
+      "matches": 34,
+      "smallSample": true
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "series:bo5_3_1"
+      },
+      "n": 34,
+      "successes": 12,
+      "rate": 0.35294117647058826,
+      "wilsonLow": 0.21487920594879492,
+      "wilsonHigh": 0.5208603688021826,
+      "bootstrapLow": 0.20588235294117646,
+      "bootstrapHigh": 0.5294117647058824,
+      "matches": 34,
+      "smallSample": true
+    },
+    {
+      "dims": {
+        "scope": "all_maps",
+        "measure": "series:bo5_3_2"
+      },
+      "n": 34,
+      "successes": 13,
+      "rate": 0.38235294117647056,
+      "wilsonLow": 0.23900183324508897,
+      "wilsonHigh": 0.549589826555693,
+      "bootstrapLow": 0.23529411764705882,
+      "bootstrapHigh": 0.5294117647058824,
+      "matches": 34,
+      "smallSample": true
+    }
+  ],
+  "provenance": {
+    "sourceId": "vct-reference",
+    "sourceUrl": "https://vct-reference.com/dataset/vct.duckdb",
+    "sourceVersion": "fa192307683d",
+    "gamePatch": null,
+    "retrievedAt": "2026-12-08T05:10:01+00:00",
+    "evidenceType": "derived",
+    "confidence": null,
+    "verified": true,
+    "verificationLevel": 2,
+    "synthetic": false,
+    "sha256": "fa192307683d87af32d690b5a3e31724eb392dcd68393e9dd2f49de53273f442",
+    "notes": [
+      "Aggregate statistic derived from VCT Reference rounds/notables/matches."
+    ]
+  }
+}
