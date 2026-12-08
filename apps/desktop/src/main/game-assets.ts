@@ -7,13 +7,13 @@
 // ever written into the repository: the art is Riot's, used under its fan-content policy, cached
 // locally only (docs/THIRD_PARTY_NOTICES.md).
 //
-// PV_GAME_ASSETS=off    → no network, no cache: every request 404s (tests; the UI's text fallback).
+// PV_GAME_ASSETS=off    → no network, no cache: an empty catalogue, every image 404s (tests; the UI's text fallback).
 // PV_GAME_ASSETS=cache  → cache only, never the network.
 import { app, net, protocol } from 'electron';
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
-  ASSET_SCHEME, RAW_CATALOG_PATHS, buildGameCatalog, mediaRemoteUrl, toCachedMediaUrl,
+  ASSET_SCHEME, EMPTY_CATALOG, RAW_CATALOG_PATHS, buildGameCatalog, mediaRemoteUrl, toCachedMediaUrl,
   type GameCatalog, type RawCatalogs,
 } from '../shared/game-assets.ts';
 
@@ -123,17 +123,19 @@ async function mediaBytes(mediaPath: string): Promise<Buffer | null> {
 
 const TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 const HEADERS = { 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=86400' };
-const miss = (status = 404) => new Response(null, { status, headers: HEADERS });
+const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { ...HEADERS, 'content-type': 'application/json' } });
+const miss = (status = 404) => new Response('', { status, headers: HEADERS });
 
 /** Install the `pvart://` handler on the default session (after `app.whenReady()`). */
 export function installGameAssetProtocol(): void {
   protocol.handle(ASSET_SCHEME, async (req) => {
-    if (mode() === 'off') return miss();
     let u: URL;
     try { u = new URL(req.url); } catch { return miss(400); }
+    // off: an empty catalogue (200) so the renderer settles on its text fallback once and never re-asks
+    if (mode() === 'off') return u.hostname === 'catalog' ? json(EMPTY_CATALOG) : miss();
     if (u.hostname === 'catalog') {
       const c = await gameCatalog();
-      return c ? new Response(JSON.stringify(c), { headers: { ...HEADERS, 'content-type': 'application/json' } }) : miss(503);
+      return c ? json(c) : miss(503);
     }
     if (u.hostname === 'media') {
       const p = decodeURIComponent(u.pathname);
