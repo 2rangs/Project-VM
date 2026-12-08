@@ -488,7 +488,7 @@
 .mdx-killmark { color: var(--mx-dim); display: inline-flex; align-items: center; }
 .mdx-killmark .ga-weapon { filter: brightness(2) saturate(0); opacity: .9; }
 .mdx-feed-agent { opacity: .95; }
-.mdx-feed-agent.victim img { transform: scaleX(-1); }
+.mdx-feed-agent.victim { opacity: .75; }
 .mdx-agent .ga-agent { flex: none; }
 .mdx-intel li .mdx-icon { color: var(--mx-enemy); }
 .mdx-intel li.sound .mdx-icon { color: var(--mx-sound); }

@@ -283,12 +283,12 @@ export function KillFeed({ t, frame, nameOf, zoneName, limit = 6 }: { t: TFn; fr
     tMs: k.tMs, key: `k${i}`,
     node: (
       <>
-        {agentOf(k.killerId) && <AgentPortrait slug={agentOf(k.killerId)} size={18} shape="killfeed" className="mdx-feed-agent" />}
+        {agentOf(k.killerId) && <AgentPortrait slug={agentOf(k.killerId)} size={18} shape="round" className="mdx-feed-agent" />}
         <b className={k.killerTeam === team ? 'ally' : 'enemy'}>{k.killerId ? nameOf(k.killerId) : '—'}</b>
         {weaponOf(k.killerId)
           ? <span className="mdx-killmark" title={t('mdx.feed.killed')}><WeaponIcon name={weaponOf(k.killerId)} height={13} flip={false} /></span>
           : <Icon name="kill" size={12} className="mdx-killmark" title={t('mdx.feed.killed')} />}
-        {agentOf(k.victimId) && <AgentPortrait slug={agentOf(k.victimId)} size={18} shape="killfeed" className="mdx-feed-agent victim" />}
+        {agentOf(k.victimId) && <AgentPortrait slug={agentOf(k.victimId)} size={18} shape="round" className="mdx-feed-agent victim" />}
         <b className={k.victimTeam === team ? 'ally' : 'enemy'}>{nameOf(k.victimId)}</b>
         {k.zone && <span className="mdx-feed-zone">{zoneName(k.zone)}</span>}
       </>

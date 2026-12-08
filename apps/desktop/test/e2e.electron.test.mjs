@@ -47,6 +47,11 @@ async function main() {
   });
   const page = await app.firstWindow();
   page.on('pageerror', (e) => console.log(`[pageerror] ${e.message}`));
+  if (process.env.PV_E2E_VERBOSE) {
+    app.process().stderr?.on('data', (d) => process.stdout.write(`[main] ${d}`));
+    page.on('console', (m) => { if (m.type() === 'error') console.log(`[console] ${m.text()}`); });
+    page.on('crash', () => console.log('[page] renderer crashed'));
+  }
 
   // shell + Match Day (default route). The language persists in localStorage across
   // launches, so pin the default (Korean) first — screenshots and docs are Korean.
