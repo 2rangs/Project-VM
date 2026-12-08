@@ -537,7 +537,13 @@
   - 에코 수비: `holdClose`가 셋업 자리에서 발동하지 않음.
   - 수정(k = 1.165, 피스톨 200 + 4,000)은 지표를 맞추지만 게이트 실패(14/15 · 12/15, 13/15 · 12/15) → **커밋 안 함**.
 - 커밋한 것: compSelection 팀 고유 취향 항(`compTasteSpread` 0.12, Gumbel 랜덤 효용) — Ascent 최다 조합 점유 1.00 → 0.24(VCT 0.28). `undefined` 튜닝 키 덮기 수정. compSelection 게이트 14/15 · 14/15(elim 0.758 / 0.756) → 옵트인. 기본값 불변(15/15 · 15/15). 진단 스크립트 `recal2-probe/trace/econ.mts`, `comp-diversity.mts`(`handoff/recal2.md`).
-- 진행 중: `claude/pv7-vct-flow`(VCT 흐름 지표), `claude/pv7-game-assets`(valorant-api 요원 초상·역할 아이콘).
+
+### 44차 main 머지 (2026-12-08) — VCT 흐름 지표 + 문서 정리
+- `claude/pv7-vct-flow` @ `4c251f7`: 국제 경기 1,208맵(474경기)에서 맵 흐름 기준 35개(`datasets/derived/priors/map_flow.json`, 95 % 구간) — 모멘텀 0.613, 2R 전환 0.879, 0-2 뒤 3R 풀바이 0.744, 5연승+ 0.108, 13-4 이하 0.168, 연장 0.123, 3점 역전 0.228 등. 하네스(`flow.py`·`flow_table.py`)에 보고 전용 행으로. 가장 큰 차이: 0-2 뒤 3R 풀바이 0.40–0.44, 2-0 뒤 0.38–0.40, 일방적 맵 0.30, 연장 0.06–0.09.
+  - 옵트인 메커니즘(team-engine `policy.ts`): 실행 대기 `hitHoldMeanMs`, 기본 결정 해저드 `slowCommitHazardPerSec`, 사이트 포기 `siteGiveMinWinChance`. 대기+해저드 40경기 15/15(설치율 0.585) — 160경기 게이트 전이라 기본 OFF.
+  - 기본 경로 동일성: 40경기 라운드 해시가 새 `teams` 필드를 빼면 동일(`efdcfe97…`). pytest 70, team-engine 204, match-runner 183, desktop engine 11.
+- `claude/pv7-docs`: HANDOFF 12-08 기준 재작성, 39–43차 기록, 세션 규칙(§8), 문서 지도.
+- 진행 중: `claude/pv7-game-assets`(valorant-api 요원 초상·역할 아이콘).
 
 ## 6. 다음 단계
 
