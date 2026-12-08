@@ -275,8 +275,8 @@ export interface PolicyTuning extends IglTuning {
   /**
    * Giving the site (docs/STAT_OUTCOME_MATRIX.md §10.3). Before the plant, the defenders on a site
    * that the attack is hitting weigh holding it with the same Lanchester square law as the retake:
-   *     P_hold = d² / (d² + a²/κ)     d = defenders on the site's side, a = attackers heard / seen
-   *                                   there (max of the two), κ = postPlantHolderEdge
+   *     P_hold = d² / (d² + a²/κ)     d = defenders on the site's side, a = attackers SEEN
+   *                                   there (sightings, not footsteps), κ = postPlantHolderEdge
    * and below siteGiveMinWinChance (with a ≥ 2) they fall back off the site toward spawn to play the
    * retake together — a hero (aggression ≥ 0.75) stays while P_hold ≥ heroMinWinChance. Sticky for
    * the round. 0 = off (every site is held to the last man — the old path).
@@ -2221,7 +2221,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     for (const [site, zone] of sites) {
       if (given.has(site)) continue;
       const ev = plan.evidence[site];
-      const a = ev ? Math.max(ev.runners, ev.seen) : 0;
+      const a = ev ? ev.seen : 0;
       const onSite = alive.filter((p) => sideOfPlayer(p) === site);
       const d = onSite.length;
       if (a < 2 || d === 0) continue;
@@ -2244,7 +2244,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
       if (!site) return c;
       const prof = profileFor(tm.id, this.profiles);
       const ev = plan.evidence[site];
-      const a = ev ? Math.max(ev.runners, ev.seen) : 0;
+      const a = ev ? ev.seen : 0;
       const d = alive.filter((p) => sideOfPlayer(p) === site).length;
       if (here === site && prof.aggression >= HERO_AGGRESSION && lanchesterWinChance(d, a, 1 / Math.max(1e-6, this.tuning.postPlantHolderEdge)) >= this.tuning.heroMinWinChance) return c;
       const fall = given.get(site)!;
