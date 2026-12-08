@@ -24,6 +24,10 @@ import type { OpponentReportView, PrematchRequest } from '../shared/manager.ts';
 // [career]
 import { registerCareerIpc } from './career-host.ts';
 import { EngineWorker, engineDataRoot } from './engine-worker.ts';
+import { installGameAssetProtocol, registerGameAssetScheme } from './game-assets.ts';
+
+// [game-assets] pvart:// — the cached in-game art (valorant-api.com, downloaded at run time, never in git)
+registerGameAssetScheme();
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 // electron-vite lays out: out/main/index.js, out/main/sim-worker.js, out/preload/index.mjs
@@ -469,6 +473,7 @@ ipcMain.handle(IPC.traceLoad, async (_e, id: string): Promise<unknown> => {
 });
 
 app.whenReady().then(() => {
+  installGameAssetProtocol();
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });

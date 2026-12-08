@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import type { MasteryView, SeriesTeam, SeriesView } from '../../../shared/series.ts';
 import { useT, type TFn } from '../../i18n/index.tsx';
+import { MapImage } from '../../game-assets/GameArt.tsx';
 import { certaintyLevel, latestAction, mapCards, pct, recommendationReason, score100, stepInfo, vetoBriefing, vetoLogLine, type MapCard } from '../../series/view.ts';
 
 interface Props {
@@ -123,6 +124,7 @@ export function VetoBoard({ view, busy, onChoose }: Props) {
           return (
             <div key={c.map} className={`ser-card st-${c.status} ${c.recommended ? 'rec' : ''} ${selected === c.map ? 'sel' : ''} ${latest && latest.map === c.map && latest.kind !== 'side' ? 'latest' : ''}`}
               onClick={() => setSelected(c.map)} data-testid={`veto-card-${c.map}`} data-status={c.status}>
+              <MapImage map={c.map} kind="list" className="ser-cardart" alt="" />
               <div className="ser-cardhead">
                 <b className="ser-mapname">{c.map}</b>
                 {c.recommended && <span className="ser-recdot" title={t('ser.rec.tag')}>★</span>}

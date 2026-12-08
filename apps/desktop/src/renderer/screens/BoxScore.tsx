@@ -5,6 +5,7 @@
 // here. Used by the series screen (per map + aggregate) and the player view (season total).
 import { deriveRates, type PlayerMatchStats } from '../../../../../packages/match-runner/src/box-score.ts';
 import { useT } from '../i18n/index.tsx';
+import { AgentPortrait } from '../game-assets/GameArt.tsx';
 import './box-score.css';
 
 const pct = (x: number | null): string => (x === null ? '—' : `${Math.round(x * 100)}%`);
@@ -73,7 +74,7 @@ export function BoxScore({ players, nameOf, highlightTeam, caption = true, testI
               <tr key={s.playerId} className={`${highlightTeam && s.teamId === highlightTeam ? 'me' : ''} ${i === 0 ? 'bx-mvp' : ''}`} data-testid={`box-row-${s.playerId}`}>
                 <td className="bx-rank">{i === 0 ? <span className="bx-mvpbadge" title={t('box.mvp')}>MVP</span> : i + 1}</td>
                 <td className="bx-name"><b>{name(s.playerId)}</b></td>
-                <td className="muted">{cap(s.agentId)}</td>
+                <td className="muted"><span className="bx-agent"><AgentPortrait slug={s.agentId} size={18} shape="round" />{cap(s.agentId)}</span></td>
                 <td className="bx-n bx-acs">{num(r.acsApprox)}</td>
                 <td className="bx-n"><b>{s.kills}</b></td>
                 <td className="bx-n muted">{s.deaths}</td>

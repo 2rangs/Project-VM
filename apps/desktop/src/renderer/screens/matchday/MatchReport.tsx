@@ -6,6 +6,7 @@ import { useT } from '../../i18n/index.tsx';
 import { boxScore, keyMoments, playerRatings, slotOfKey, trainingTips, type InsightInput } from '../../matchday/insight.ts';
 import { compOf } from '../../matchday/comps.ts';
 import { agentOfSlot } from '../../matchday/roster.ts';
+import { AgentPortrait } from '../../game-assets/GameArt.tsx';
 import { nameFn, type Names } from './InsightPanel.tsx';
 import './insight.css';
 
@@ -35,7 +36,7 @@ export function MatchReport({ input, names, teams, onSeek }: {
             {ratings.filter((r) => r.team === team).map((r) => (
               <div key={r.key} className="rep-row" data-testid={`rep-rating-${r.key}`} data-rating={r.rating}>
                 <span className={`rep-score b-${band(r.rating)}`}>{r.rating.toFixed(1)}</span>
-                <span className="rep-who"><b>{name(r.key)}</b><span className="muted small">{agentOfSlot(slotOfKey(r.key), compOf(input.match.comps, r.team))?.name ?? ''}</span></span>
+                <span className="rep-who"><AgentPortrait slug={compOf(input.match.comps, r.team)[slotOfKey(r.key) - 1] ?? null} size={22} shape="round" className="rep-face" /><b>{name(r.key)}</b><span className="muted small">{agentOfSlot(slotOfKey(r.key), compOf(input.match.comps, r.team))?.name ?? ''}</span></span>
                 <span className="rep-why small">
                   {r.reasons.map((x, i) => <span key={i} className={`why-term ${x.sign > 0 ? 'pos' : 'neg'}`}>{t(`rep.r.${x.id}`, rv(x.vars))}</span>)}
                 </span>

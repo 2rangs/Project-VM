@@ -1,12 +1,13 @@
-// Icon set for the live match view. ORIGINAL glyphs — drawn for this project, not traced or
-// copied from any game's icons.
+// UI chrome icon set (navigation, transport, match state). ORIGINAL glyphs — drawn for this project,
+// not traced or copied from any game's icons. Anything the game itself has an icon for — agents,
+// roles, abilities, weapons, armour, maps — is NOT drawn here: it comes from the cached in-game asset
+// catalogue (renderer/game-assets/GameArt.tsx), with a text fallback offline.
 //
 // The construction rules follow the kind of iconography guide tactical-shooter UIs use, so the
 // set reads as one family:
 //   · a 24 × 24 grid with its two diagonals; shapes are built from the grid lines and 45° cuts
 //   · solid fills only (no outlines), one colour (`currentColor`) — colour carries team / state
-//   · sharp terminals, cut at 45°; no rounded corners (the one exception is the "controller"
-//     role, a ring, the way a guide allows round forms only in its abstract grid)
+//   · sharp terminals, cut at 45°; no rounded corners
 //   · a "function" modifier (a small × / + / ! in the lower-right quarter) may be combined with
 //     a primary glyph, never drawn alone at that size
 // Every icon is decorative next to a text label unless a `title` is passed.
@@ -63,11 +64,6 @@ const PATHS = {
   debug: 'M9 1h6v3h4v4h3v3h-3v2h3v3h-3v4h-4v3H9v-3H5v-4H2v-3h3v-2H2V8h3V4h4z M9 8v8h6V8z',
   warn: 'M12 1l11 21H1z M11 8h2v7h-2z M11 17h2v2h-2z',
   check: 'M2 12l3-3 4 4 10-10 3 3-13 13z',
-  // ── roles (our own glyphs: blade / pulse / ring / wall) ──
-  duelist: 'M19 2h3v3L9 18l-3-3z M2 17l3-3 5 5-3 3z M4 4l5 5-2 2-3-4z',
-  initiator: 'M12 1l3 6-3 3-3-3z M23 12l-6 3-3-3 3-3z M12 23l-3-6 3-3 3 3z M1 12l6-3 3 3-3 3z',
-  controller: 'M12 2a10 10 0 1 0 10 10h-4a6 6 0 1 1-6-6z M14 2v8h8z',
-  sentinel: 'M2 3h20v4H2z M4 9h7v12H4z M13 9h7v12h-7z',
 } as const;
 
 export type IconName = keyof typeof PATHS;
@@ -84,10 +80,6 @@ export function Icon({ name, size = 14, className, title, style }: { name: IconN
 /** Icon for a monitor / roster state. */
 export const STATE_ICON: Record<string, IconName> = {
   holding: 'hold', moving: 'move', fighting: 'fight', planting: 'spike', defusing: 'spike', dead: 'dead',
-};
-
-export const ROLE_ICON: Record<string, IconName> = {
-  Duelist: 'duelist', Initiator: 'initiator', Controller: 'controller', Sentinel: 'sentinel',
 };
 
 /** Shell navigation route → icon (the left nav draws these instead of text glyphs / emoji). */

@@ -32,7 +32,7 @@
 .mr-mvp.s-B { flex-direction: row-reverse; }
 .mr-mvp-art { position: relative; flex: none; width: 92px; height: 92px; background: linear-gradient(180deg, #16212c, #0b131b); border: 1px solid var(--mr-line); overflow: hidden; }
 .mr-mvp-art img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
-.mr-mvp-art .mdx-icon { position: absolute; inset: 0; margin: auto; color: var(--mr-dim); }
+.mr-mvp-art .ga-agent { width: 100% !important; height: 100% !important; clip-path: none; }
 .mr-mvp-badge { position: absolute; left: 0; bottom: 0; padding: 1px 6px; font-family: var(--mr-font); font-size: 12px; letter-spacing: .14em; color: #0b131b; background: var(--mr-gold); }
 .mr-mvp-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .mr-mvp.s-B .mr-mvp-id { text-align: right; }
@@ -60,7 +60,7 @@
 .mr-player.empty { opacity: 0; }
 .mr-player-ic { flex: none; width: 30px; height: 30px; background: #05090d; border: 1px solid var(--mr-line); display: grid; place-items: center; overflow: hidden; }
 .mr-player-ic img { width: 100%; height: 100%; object-fit: cover; }
-.mr-player-ic .mdx-icon { color: var(--mr-dim); }
+.mr-player-ic .ga-agent { width: 100% !important; height: 100% !important; clip-path: none; }
 .mr-player-id { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .mr-player-id b { font-family: var(--mr-font); font-size: 15px; letter-spacing: .03em; text-transform: uppercase; line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mr-player-id span { font-size: 10px; text-transform: uppercase; color: var(--mr-muted); }

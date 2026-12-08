@@ -35,7 +35,7 @@ async function main() {
     cwd: appDir,
     env: {
       ...process.env,
-      PV_TRACES_DIR: path.join(appDir, 'test/fixtures/traces'),
+      PV_TRACES_DIR: path.join(appDir, 'test/fixtures/traces'), PV_GAME_ASSETS: process.env.PV_GAME_ASSETS ?? 'off',
       // optional local assets (real map mesh, banners) are never present in CI: keep runs independent of them
       PV_MAP_ASSETS_DIR: path.join(appDir, 'test/fixtures/no-local-assets'),
       PV_BANNER_ASSETS_DIR: path.join(appDir, 'test/fixtures/no-local-assets'),
@@ -47,6 +47,11 @@ async function main() {
   });
   const page = await app.firstWindow();
   page.on('pageerror', (e) => console.log(`[pageerror] ${e.message}`));
+  if (process.env.PV_E2E_VERBOSE) {
+    app.process().stderr?.on('data', (d) => process.stdout.write(`[main] ${d}`));
+    page.on('console', (m) => { if (m.type() === 'error') console.log(`[console] ${m.text()}`); });
+    page.on('crash', () => console.log('[page] renderer crashed'));
+  }
 
   // shell + Match Day (default route). The language persists in localStorage across
   // launches, so pin the default (Korean) first — screenshots and docs are Korean.

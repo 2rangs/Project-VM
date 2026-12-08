@@ -18,3 +18,8 @@ assets/models/*
 assets/user-models/*
 !assets/user-models/README.md
 !assets/user-models/pack.example.json
+# in-game 2D art cache (valorant-api.com, runtime download only — never commit; src/main/game-assets.ts
+# caches in userData; this covers PV_GAME_ASSETS_DIR pointed here)
+assets/game-assets/
+# capture scratch
+.capture/

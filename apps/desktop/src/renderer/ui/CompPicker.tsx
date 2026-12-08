@@ -10,8 +10,7 @@ import { bridge, runtime } from '../platform.ts';
 import { useT } from '../i18n/index.tsx';
 import { AGENT_KITS } from '../matchday/agent-kits.ts';
 import { flatAgent, sameComp } from '../matchday/comps.ts';
-import { useBroadcastArt } from '../screens/matchday/broadcast-art.tsx';
-import { Icon, ROLE_ICON } from '../screens/matchday/Icons.tsx';
+import { AgentPortrait, RoleIcon } from '../game-assets/GameArt.tsx';
 import './comp-picker.css';
 
 export interface CompPickerProps {
@@ -33,13 +32,13 @@ const kitOf = (slug: string) => AGENT_KITS[flatAgent(slug)];
 const nameOf = (slug: string): string => kitOf(slug)?.name ?? slug;
 const pct = (x: number): string => `${Math.round(x * 100)}%`;
 
-/** One agent tile: portrait (valorant-api, runtime) or the role glyph, the name and the role. */
-function AgentTile({ slug, seat, art }: { slug: string; seat?: string; art: ReturnType<typeof useBroadcastArt> }) {
+/** One agent tile like the agent-select screen: the head portrait with the real role icon in the
+ *  corner, the name and the seat (all game art via renderer/game-assets; offline → text). */
+function AgentTile({ slug, seat }: { slug: string; seat?: string }) {
   const kit = kitOf(slug);
-  const icon = art.agentIcon(slug);
   return (
     <span className={`cp-agent r-${(kit?.role ?? '').toLowerCase()}`} title={kit ? `${kit.name} · ${kit.role}` : slug} data-agent={flatAgent(slug)}>
-      <span className="cp-face">{icon ? <img src={icon} alt="" /> : kit ? <Icon name={ROLE_ICON[kit.role]} size={18} /> : null}</span>
+      <span className="cp-face"><AgentPortrait slug={slug} size={40} />{kit && <RoleIcon role={kit.role} size={12} className="cp-role" />}</span>
       <span className="cp-aname">{nameOf(slug)}</span>
       {seat && <span className="cp-seat">{seat}</span>}
     </span>
@@ -48,7 +47,6 @@ function AgentTile({ slug, seat, art }: { slug: string; seat?: string; art: Retu
 
 export function CompPicker({ request, seats, value, onChange, disabled, compact, testId = 'comp-picker' }: CompPickerProps) {
   const t = useT();
-  const art = useBroadcastArt();
   const [opts, setOpts] = useState<CompOptionsView | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -93,7 +91,7 @@ export function CompPicker({ request, seats, value, onChange, disabled, compact,
         <span className="vl-label">{t('comp.current')}</span>
         {current ? (
           <>
-            <span className="cp-five" data-testid={`${testId}-current`}>{current.map((a, i) => <AgentTile key={i} slug={a} seat={seats[i]} art={art} />)}</span>
+            <span className="cp-five" data-testid={`${testId}-current`}>{current.map((a, i) => <AgentTile key={i} slug={a} seat={seats[i]} />)}</span>
             <button className="ord-cancel" onClick={() => void onChange(null)} disabled={lock} data-testid={`${testId}-engine`}>{t('comp.toEngine')}</button>
           </>
         ) : (
@@ -110,7 +108,7 @@ export function CompPicker({ request, seats, value, onChange, disabled, compact,
             const chosen = !!current && sameComp(c.agents, current);
             return (
               <li key={k} className={`cp-cand ${chosen ? 'on' : ''} ${isPick(c.agents) ? 'ai' : ''}`} data-testid={`${testId}-cand-${k}`}>
-                <span className="cp-five">{c.agents.map((a, i) => <AgentTile key={i} slug={a} seat={compact ? undefined : seats[i]} art={art} />)}</span>
+                <span className="cp-five">{c.agents.map((a, i) => <AgentTile key={i} slug={a} seat={compact ? undefined : seats[i]} />)}</span>
                 <span className="cp-meta">
                   <span className="cp-prob" title={t('comp.prob.hint')}><span style={{ width: pct(c.probability) }} /></span>
                   <b className="vl-num">{pct(c.probability)}</b>

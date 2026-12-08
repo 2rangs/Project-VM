@@ -51,7 +51,7 @@ async function main() {
     cwd: appDir,
     env: {
       ...process.env,
-      PV_TRACES_DIR: path.join(appDir, 'test/fixtures/traces'),
+      PV_TRACES_DIR: path.join(appDir, 'test/fixtures/traces'), PV_GAME_ASSETS: process.env.PV_GAME_ASSETS ?? 'off',
       PV_MAP_ASSETS_DIR: path.join(appDir, 'test/fixtures/no-local-assets'),
       PV_BANNER_ASSETS_DIR: path.join(appDir, 'test/fixtures/no-local-assets'),
       PV_MEDIA_ASSETS_DIR: path.join(appDir, 'test/fixtures/no-local-assets'),

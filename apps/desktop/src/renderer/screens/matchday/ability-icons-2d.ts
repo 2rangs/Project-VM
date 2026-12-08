@@ -1,18 +1,17 @@
-// Real per-skill ability icons for the 2D tactical map (PixiJS side). The 3D cams load these as
-// three.js textures (icons-valorant-api.ts); the 2D map uses PixiJS, so it needs its own textures from
-// the same source — valorant-api.com /v1/agents → abilities[].displayIcon. Nothing is stored in git:
-// the URL map is fetched once and each icon is lazily loaded (and browser-cached) on first use. Offline
-// or on any failure the map simply has no texture for a skill, and the 2D layer draws its glyph instead.
+// Real in-game icons for the 2D tactical map (PixiJS side): each agent's per-skill ability icons, the
+// agent head icons for the player tokens and the real role-class icons. The 3D cams load the same art
+// as three.js textures (icons-valorant-api.ts); both read the one cached in-game asset catalogue
+// (renderer/game-assets — valorant-api.com, cached on disk by the main process, never in the repo).
+// Each icon is lazily loaded on first use. Offline or on any failure the map simply has no texture,
+// and the 2D layer draws text (role initial) / its plain effect shape instead.
 import { Assets, type Texture } from 'pixi.js';
-import { abilityIconKey } from './icons-valorant-api.ts';
-
-interface AbilityRow { slot: string; displayIcon: string | null }
-interface AgentRow { displayName: string; abilities?: AbilityRow[] | null }
+import { abilityIconKey, normName } from './icons-valorant-api.ts';
+import { loadGameCatalog, roleIconUrl } from '../../game-assets/catalog.ts';
 
 /**
- * Lazily-loaded PixiJS textures for agent ability icons, keyed by "agentSlug:slot" (abilityIconKey).
- * `prime()` fetches the URL catalogue once; `textureFor()` returns a ready texture or null (kicking off
- * the load so a later frame has it). Never throws; a failed fetch/load just yields null forever.
+ * Lazily-loaded PixiJS textures keyed by "agentSlug:slot" (abilityIconKey), "agent:<slug>" and
+ * "role:<role>". `prime()` reads the catalogue once; the getters return a ready texture or null
+ * (kicking off the load so a later frame has it). Never throws; a failed load just yields null forever.
  */
 export class AbilityIcons2D {
   private urls = new Map<string, string>();
@@ -20,27 +19,25 @@ export class AbilityIcons2D {
   private loading = new Set<string>();
   private primed = false;
 
-  /** Fetch the agent→ability-icon URL map. URLs are kept for every agent (textures still load lazily,
-   *  on first use), so a comp that changes after the stage was built — or the opponent's agents — still
-   *  find their icons (`_agentSlugs` is ignored, kept for callers). Safe to call more than once. */
+  /** Read the icon URLs for every agent (textures still load lazily, on first use), so a comp that
+   *  changes after the stage was built — or the opponent's agents — still find their icons
+   *  (`_agentSlugs` is ignored, kept for callers). Safe to call more than once. */
   async prime(_agentSlugs: readonly string[] = []): Promise<boolean> {
     if (this.primed) return this.urls.size > 0;
     this.primed = true;
     try {
-      const res = await fetch('https://valorant-api.com/v1/agents?isPlayableCharacter=true');
-      const json = (await res.json()) as { data?: AgentRow[] };
-      for (const a of json.data ?? []) {
-        for (const ab of a.abilities ?? []) {
-          if (ab.displayIcon && ab.slot) this.urls.set(abilityIconKey(a.displayName, ab.slot), ab.displayIcon);
-        }
+      const cat = await loadGameCatalog();
+      for (const [slug, a] of Object.entries(cat.agents)) {
+        if (a.icon) this.urls.set(`agent:${slug}`, a.icon);
+        for (const [slot, ab] of Object.entries(a.abilities)) this.urls.set(abilityIconKey(slug, slot), ab.icon);
       }
-    } catch { /* offline: leave the map empty, the 2D layer falls back to glyphs */ }
+      for (const r of ['duelist', 'initiator', 'controller', 'sentinel']) { const u = roleIconUrl(cat, r); if (u) this.urls.set(`role:${r}`, u); }
+    } catch { /* offline: leave the map empty, the 2D layer falls back to text */ }
+    if (!this.urls.size) this.primed = false; // nothing cached yet: a later prime may find it
     return this.urls.size > 0;
   }
 
-  /** A ready texture for (agent, slot), or null. On a miss with a known URL, starts loading for later. */
-  textureFor(agentSlug: string, slot: string): Texture | null {
-    const key = abilityIconKey(agentSlug, slot);
+  private get(key: string): Texture | null {
     const hit = this.textures.get(key);
     if (hit) return hit;
     const url = this.urls.get(key);
@@ -48,10 +45,17 @@ export class AbilityIcons2D {
     this.loading.add(key);
     void Assets.load({ src: url, loadParser: 'loadTextures' })
       .then((t) => { this.textures.set(key, t as Texture); })
-      .catch(() => { /* leave it absent; the glyph fallback stays */ })
+      .catch(() => { /* leave it absent; the fallback stays */ })
       .finally(() => this.loading.delete(key));
     return null;
   }
+
+  /** A ready ability texture for (agent, slot), or null. */
+  textureFor(agentSlug: string, slot: string): Texture | null { return this.get(abilityIconKey(agentSlug, slot)); }
+  /** A ready agent head-icon texture, or null. */
+  agentTexture(agentSlug: string | null | undefined): Texture | null { return agentSlug ? this.get(`agent:${normName(agentSlug)}`) : null; }
+  /** A ready real role-class icon texture ('duelist' …), or null. */
+  roleTexture(role: string): Texture | null { return this.get(`role:${role.toLowerCase()}`); }
 
   get ready(): boolean { return this.urls.size > 0; }
 }

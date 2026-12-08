@@ -5,16 +5,18 @@
 // normal, right column mirrored) so both line-ups face the map, the way a broadcast frames them.
 //
 // Low-spec: memoised so only cards whose values changed repaint (ten cards, per playback frame).
-// Offline: the portrait, ability and weapon art fall back to our own glyphs (no network needed).
+// All art is the game's own (renderer/game-assets: agent head portrait, ability icons, the agent's
+// ultimate icon, armour, weapon kill-feed silhouette). Offline with nothing cached: text / colour.
 import { memo, type ReactNode } from 'react';
 import type { PlayerCard } from '../../matchday/cards.ts';
 import type { BroadcastArt } from './broadcast-art.tsx';
-import { Icon, ROLE_ICON } from './Icons.tsx';
+import { Icon } from './Icons.tsx';
+import { ArmorIcon } from '../../game-assets/GameArt.tsx';
 
 const API_SLOT: Record<string, 'Ability1' | 'Ability2' | 'Grenade'> = { Ability1: 'Ability1', Ability2: 'Ability2', Grenade: 'Grenade' };
 
 /** The circular ultimate meter: a dashed track while charging, a bright solid ring when ready. */
-function UltRing({ points, required, ready, label }: { points: number; required: number; ready: boolean; label: string }) {
+function UltRing({ points, required, ready, label, icon }: { points: number; required: number; ready: boolean; label: string; icon: string | null }) {
   const r = 13, c = 2 * Math.PI * r;
   const frac = required > 0 ? Math.max(0, Math.min(1, points / required)) : 0;
   return (
@@ -24,16 +26,18 @@ function UltRing({ points, required, ready, label }: { points: number; required:
         {!ready && <circle className="bc-ult-arc" cx="16" cy="16" r={r} strokeDasharray={`${c * frac} ${c}`} transform="rotate(-90 16 16)" />}
         {ready && <circle className="bc-ult-full" cx="16" cy="16" r={r} />}
       </svg>
-      <span className="bc-ult-mark" aria-hidden><Icon name="ult" size={14} /></span>
+      {icon && <span className="bc-ult-mark" aria-hidden><img src={icon} alt="" /></span>}
       {!ready && <b className="bc-ult-pts">{points}</b>}
     </span>
   );
 }
 
-function SkillCell({ icon, name, charges, max }: { icon: string | null; name: string; charges: number; max: number }) {
+const SLOT_KEY: Record<string, string> = { Ability1: 'Q', Ability2: 'E', Grenade: 'C' };
+
+function SkillCell({ icon, name, charges, max, slot }: { icon: string | null; name: string; charges: number; max: number; slot: string }) {
   return (
     <span className={`bc-skill ${charges <= 0 ? 'spent' : ''}`} title={name}>
-      <span className="bc-skill-ic">{icon ? <img src={icon} alt="" /> : <i className="bc-skill-glyph" aria-hidden />}</span>
+      <span className="bc-skill-ic">{icon ? <img src={icon} alt="" /> : <i className="bc-skill-key" aria-hidden>{SLOT_KEY[slot] ?? ''}</i>}</span>
       <span className="bc-skill-pips" aria-label={`${charges}/${max}`}>
         {Array.from({ length: max }, (_, i) => <i key={i} className={i < charges ? 'on' : ''} />)}
       </span>
@@ -59,7 +63,7 @@ export interface PlayerCardViewProps {
 }
 
 function CardInner({ card, name, art, side, mirror, focused, onPick, sub, progress, testId }: PlayerCardViewProps) {
-  const portrait = art.agentPortrait(card.agentSlug) ?? art.agentIcon(card.agentSlug);
+  const portrait = art.agentIcon(card.agentSlug); // the square head portrait, never the full body
   const weaponIcon = art.weaponIcon(card.weapon);
   return (
     <li
@@ -69,7 +73,7 @@ function CardInner({ card, name, art, side, mirror, focused, onPick, sub, progre
     >
       <span className="bc-top">
         <span className="bc-portrait">
-          {portrait ? <img src={portrait} alt={card.agentName} /> : <Icon name={card.role ? ROLE_ICON[card.role] : 'squad'} size={22} />}
+          {portrait ? <img src={portrait} alt={card.agentName} data-art="real" /> : <b className={`bc-portrait-text r-${(card.role ?? '').toLowerCase()}`} data-art="fallback">{card.agentName.slice(0, 3)}</b>}
         </span>
         <span className="bc-id">
           <b className="bc-name">{name}</b>
@@ -77,7 +81,7 @@ function CardInner({ card, name, art, side, mirror, focused, onPick, sub, progre
         </span>
         <span className="bc-vitals">
           <span className={`bc-shield s${card.shield}`} title={`${card.shield}`}>
-            <Icon name="shield" size={14} />{card.shield > 0 && <i>{card.shield}</i>}
+            {card.shield > 0 && <ArmorIcon kind={card.shield >= 50 ? 'heavy' : 'light'} size={14} />}{card.shield > 0 && <i>{card.shield}</i>}
           </span>
           <b className="bc-hp">{card.hp}</b>
         </span>
@@ -85,14 +89,14 @@ function CardInner({ card, name, art, side, mirror, focused, onPick, sub, progre
       <span className="bc-hpbar" aria-hidden><i style={{ width: `${card.hp}%` }} /></span>
       {sub && <span className="bc-sub">{sub}</span>}
       <span className="bc-bottom">
-        <UltRing points={card.ultPoints} required={card.ultRequired} ready={card.ultReady} label={`${card.ultPoints}/${card.ultRequired}`} />
+        <UltRing points={card.ultPoints} required={card.ultRequired} ready={card.ultReady} label={`${card.ultPoints}/${card.ultRequired}`} icon={art.abilityIcon(card.agentSlug, 'Ultimate')} />
         <span className="bc-skills">
           {card.skills.map((s) => (
-            <SkillCell key={s.slot} icon={art.abilityIcon(card.agentSlug, API_SLOT[s.slot])} name={s.name} charges={s.charges} max={s.max} />
+            <SkillCell key={s.slot} icon={art.abilityIcon(card.agentSlug, API_SLOT[s.slot])} name={s.name} charges={s.charges} max={s.max} slot={s.slot} />
           ))}
         </span>
         <span className="bc-gun">
-          <span className="bc-gun-ic">{card.alive ? (weaponIcon ? <img src={weaponIcon} alt={card.weapon} /> : <Icon name="weapon" size={16} />) : <Icon name="dead" size={14} />}</span>
+          <span className="bc-gun-ic">{card.alive ? (weaponIcon ? <img src={weaponIcon} alt={card.weapon} /> : <span className="bc-gun-text">{card.weapon}</span>) : <Icon name="dead" size={14} />}</span>
           <span className="bc-credits"><Icon name="credits" size={9} />{card.credits.toLocaleString()}</span>
         </span>
       </span>

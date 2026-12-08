@@ -56,9 +56,24 @@ PROJECT V(루트 LICENSE: MIT, © 2026 Kim Yi Rang)가 포함·파생·의존하
 | **valorant-api.com** `/v1/maps` (10개 맵 콜아웃·미니맵 변환, 2026-11-19) | 라이선스 **불명확** | Ascent와 동일하게 맵별 원본 콜아웃 JSON만 커밋 (`datasets/spatial/<map>/valorant-api-<map>.raw.json`) |
 | **사용자 제공 VALORANT Blender 맵** (Riot Games 지오메트리) | 재배포 라이선스 **미확인** | 원본·추출 메시·워크 그리드 **미커밋**. 커밋되는 것은 측정 수치(JSON), 그래프 도식 PNG (`docs/research/MAPS_DATA.md`), 그리고 사용자 결정(2026-11-20)에 따른 내비게이션 로드맵(`<map>.nav.json`: 점·선분)과 지점 간 시야 표(`<map>.vis.json`: 쌍당 1비트) — 표면 지오메트리는 없음 (`docs/LICENSE_AUDIT.md` §2.0b) |
 
+### 인게임 2D 아트 (요원 초상화·역할 아이콘·스킬/무기/방어구 아이콘·맵 이미지) — 실행 시 다운로드만
+- **출처:** [valorant-api.com](https://valorant-api.com) (`/v1/agents`, `/v1/weapons`, `/v1/maps`, `/v1/gear`,
+  `/v1/competitivetiers`; 이미지는 `media.valorant-api.com`). valorant-api.com은 Riot Games와 무관한 커뮤니티
+  서비스이며, 이미지 자체의 저작권은 **Riot Games**에 있다.
+- **조건:** [Riot Games "Legal Jibber Jabber" 팬 콘텐츠 정책](https://www.riotgames.com/en/legal) 범위의 비상업 팬
+  프로젝트로서 사용. 라이선스로 재배포 권리를 받은 것이 아니다.
+- **저장소 반영:** 이미지·카탈로그 **미커밋**. 데스크톱 앱 메인 프로세스(`apps/desktop/src/main/game-assets.ts`)가
+  처음 실행 때 내려받아 사용자 PC의 `userData/game-assets/`에만 캐시한다(`pvart://` 스킴으로 화면에 제공).
+  저장소에는 코드와 이 고지(텍스트)만 있다. Riot 글꼴·로고도 커밋하지 않는다. 게임 인접 아트로 커밋된 것은
+  사용자가 받은 Kingdom Archives 선수 카드(`apps/desktop/assets/playercards/`)뿐이다.
+- 끄기: `PV_GAME_ASSETS=off`(네트워크·캐시 모두 사용 안 함 → 화면은 텍스트·색으로 대체).
+
 ## 4. 비제휴 고지
 PROJECT V is not affiliated with, endorsed by, or sponsored by Riot Games. VALORANT and related
 assets are trademarks/property of Riot Games, Inc.
+PROJECT V was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games.
+Riot Games does not endorse or sponsor this project. In-game art is downloaded at run time from
+valorant-api.com and cached locally only; it is not part of this repository.
 
 ---
 *Finalized at integration (PV-3 integration lead, 2026-11-18) from PV-1 PRE_MERGE_AUDIT; items [A]-[F] processed. License texts below.*

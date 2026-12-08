@@ -7,7 +7,8 @@ import { FIT_ROLES, devPoints, mySquad, profileGroups, roleFits, type AttrView, 
 import { scoutedAbility, type CareerState, type WorldPlayer } from '../../career/world.ts';
 import { usd } from '../../career/club.ts';
 import { agentRole } from '../../matchday/roster.ts';
-import { Icon, ROLE_ICON } from '../matchday/Icons.tsx';
+import { Icon } from '../matchday/Icons.tsx';
+import { AgentPortrait, RoleIcon } from '../../game-assets/GameArt.tsx';
 import { ContractPanel } from '../club/ContractPanel.tsx';
 import { SeasonBox } from '../SquadScreen.tsx';
 import { Flag } from '../../ui.tsx';
@@ -70,6 +71,7 @@ export function PlayerProfile({ c, playerId, onBack }: { c: CareerState; playerI
     <div className="pad sq-profile" data-testid="player-profile">
       <button className="ord-cancel" onClick={onBack} data-testid="profile-back"><Icon name="back" size={11} /> {t('sq.back')}</button>
       <section className="sq-hero vl-panel vl-bracket">
+        {p.agentPool.length > 0 && <AgentPortrait slug={p.agentPool[0]} size={84} className="sq-hero-face" testId="profile-main-agent" />}
         <div className="sq-hero-id">
           <div className="vl-kicker">{row?.academy ? t('sq.academy') : row?.inLineup ? t('sq.starter') : own ? t('sq.squad') : t('sq.other')}</div>
           <div className="sq-hero-handle" data-testid="profile-handle">{p.handle ?? p.playerId}</div>
@@ -115,7 +117,7 @@ export function PlayerProfile({ c, playerId, onBack }: { c: CareerState; playerI
               const role = agentRole(a);
               return (
                 <span key={a} className={`sq-agent ${i < 3 ? 'main' : ''}`} title={role ? t(`mdx.role.${role}`) : undefined}>
-                  {role && <Icon name={ROLE_ICON[role]!} size={13} />}<b>{a}</b>
+                  <AgentPortrait slug={a} size={22} shape="round" />{role && <RoleIcon role={role} size={12} />}<b>{a}</b>
                 </span>
               );
             })}
@@ -221,7 +223,7 @@ export function MySquadScreen() {
                   <b className="sq-handle">{r.handle}</b>
                   {r.inLineup && <span className="sq-tag lead">{t('sq.tag.start')}</span>}
                   {r.academy && <span className="sq-tag">{t('sq.tag.academy')}</span>}
-                  <div className="muted small">{t('career.age', { n: r.age })}</div>
+                  <div className="muted small sq-sub">{t('career.age', { n: r.age })}<span className="sq-mains" aria-hidden>{r.player.agentPool.slice(0, 3).map((a) => <AgentPortrait key={a} slug={a} size={18} shape="round" />)}</span></div>
                 </td>
                 <td><RoleChip role={r.role} label={r.role !== '—' ? t(`sq.role.${r.role}`) : '—'} /></td>
                 <td><Stars value={r.fit} title={t('sq.fit.best', { role: t(`sq.role.${r.bestRole}`) })} /></td>

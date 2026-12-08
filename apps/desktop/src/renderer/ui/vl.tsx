@@ -2,6 +2,7 @@
 // theme/valorant.css). Screens compose these instead of carrying their own look.
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '../screens/matchday/Icons.tsx';
+import { RoleIcon } from '../game-assets/GameArt.tsx';
 
 /** Screen header: a red kicker, a condensed title, an optional line under it and actions on the right. */
 export function VlHead({ kicker, title, sub, children, testId }: { kicker?: ReactNode; title: ReactNode; sub?: ReactNode; children?: ReactNode; testId?: string }) {
@@ -62,10 +63,11 @@ export function Meter({ value, label, testId }: { value: number; label?: string;
   );
 }
 
-const ROLE_GLYPH: Record<string, IconName> = { duelist: 'duelist', initiator: 'initiator', controller: 'controller', sentinel: 'sentinel' };
+const ROLES = new Set(['duelist', 'initiator', 'controller', 'sentinel']);
+/** Role label with the game's own role-class icon in front (renderer/game-assets; offline → its initial). */
 export function RoleChip({ role, label }: { role: string | null | undefined; label?: string }) {
   const key = (role ?? '').toLowerCase();
-  return <span className="vl-role">{ROLE_GLYPH[key] && <Icon name={ROLE_GLYPH[key]!} size={13} />}{label ?? role ?? '—'}</span>;
+  return <span className="vl-role">{ROLES.has(key) && <RoleIcon role={key} size={14} title={label ?? role ?? undefined} />}{label ?? role ?? '—'}</span>;
 }
 
 /** 0..5 stars in halves (role fit). */

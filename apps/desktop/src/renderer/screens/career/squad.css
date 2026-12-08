@@ -28,7 +28,7 @@
 .sq-lower { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .sq-span2 { grid-column: 1 / -1; }
 .sq-agents { display: flex; flex-wrap: wrap; gap: 6px; }
-.sq-agent { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; background: var(--vl-bg2); border: 1px solid var(--vl-line); clip-path: var(--vl-bevel-sm); font-size: 12px; }
+.sq-agent { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; background: var(--vl-bg2); border: 1px solid var(--vl-line); clip-path: var(--vl-bevel-sm); font-size: 12px; }
 .sq-agent.main { border-color: var(--vl-ink); }
 .sq-fit { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid #1e2b37; }
 .sq-fit.own .vl-role { color: var(--vl-ink); }
@@ -42,3 +42,10 @@
 .sq-cmp td.best .vl-tier { box-shadow: 0 0 0 1px var(--vl-ink) inset; }
 .sq-cmp-group td { font-family: var(--vl-display); letter-spacing: .16em; text-transform: uppercase; color: var(--vl-red); padding-top: 10px; }
 @media (max-width: 1300px) { .sq-hero { grid-template-columns: 1fr 1fr; } .sq-attrgrid { grid-template-columns: 1fr 1fr; } }
+
+/* [game-assets] the player's main agents: head portraits (in-game art, cached at run time) */
+.sq-hero:has(.sq-hero-face) { grid-template-columns: auto minmax(240px, 1.4fr) auto auto auto; }
+@media (max-width: 1300px) { .sq-hero:has(.sq-hero-face) { grid-template-columns: auto 1fr 1fr; } }
+.sq-hero-face { width: 84px; height: 84px; align-self: center; border: 1px solid var(--vl-line2); }
+.sq-sub { display: flex; align-items: center; gap: 8px; }
+.sq-mains { display: inline-flex; gap: 2px; }

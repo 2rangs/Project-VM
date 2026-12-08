@@ -10,7 +10,7 @@
 // navgraph blockout; a mesh that cannot be parsed is 'failed' and the blockout is used with a note.
 import { useSyncExternalStore } from 'react';
 import { Assets } from 'pixi.js';
-import { valorantApiMinimap } from '@pv/replay-viewer';
+import { minimapUrl } from '../../game-assets/catalog.ts';
 import { bridge } from '../../platform.ts';
 import { mapDisplayName, toMapId } from '../../../shared/maps.ts';
 import { loadMapGeometry } from './map-geometry.ts';
@@ -63,7 +63,7 @@ async function loadMesh(mapId: string): Promise<void> {
 async function loadMinimap(mapId: string): Promise<void> {
   if (store.minimapOk) return;
   try {
-    const url = await valorantApiMinimap(mapDisplayName(mapId));
+    const url = await minimapUrl(mapDisplayName(mapId)); // the game's own minimap, from the cached catalogue
     if (!url) { store.minimapOk = false; emit(); return; }
     await Assets.load({ src: url, loadParser: 'loadTextures' }); // cached: MatchStage.setMap(url) resolves instantly
     store.minimapUrl = url; store.minimapOk = true;
