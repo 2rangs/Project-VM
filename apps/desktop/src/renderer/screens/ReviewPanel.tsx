@@ -4,6 +4,7 @@
 // (labelled "경기 후 전체 시점") — unlike the live Match Day fog view.
 import { useMemo, type ReactNode } from 'react';
 import { ReplayViewer } from '@pv/replay-viewer';
+import { minimapUrl } from '../game-assets/catalog.ts';
 import type { Replay } from '@pv/replay-engine';
 import type { MatchSummary, TeamOrder, TimeoutLogEntry } from '../../shared/ipc.ts';
 import { computeMvp, economySeries } from '../review.ts';
@@ -176,7 +177,7 @@ export function ReviewPanel({ match, replay, timeoutLog = [], names, roundExtra,
       {replay && (
         <section className="rev-card">
           <div className="attr-grouplabel">{t('rev.truth')} <span className="muted small">{t('rev.truth.sub')}</span></div>
-          <ReplayViewer replay={replay} size={560} />
+          <ReplayViewer replay={replay} size={560} minimapResolver={minimapUrl} />
         </section>
       )}
     </div>

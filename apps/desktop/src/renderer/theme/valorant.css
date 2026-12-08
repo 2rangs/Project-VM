@@ -198,7 +198,7 @@ select:focus, input:focus { border-color: var(--vl-ink); outline: none; }
 
 /* role glyph chip */
 .vl-role { display: inline-flex; align-items: center; gap: 5px; font-family: var(--vl-display); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--vl-dim); }
-.vl-role svg { color: var(--vl-ink); }
+.vl-role svg, .vl-role .ga-role { color: var(--vl-ink); }
 
 /* stars (role fit) */
 .vl-stars { color: var(--vl-gold); letter-spacing: 1px; font-size: 12px; white-space: nowrap; }

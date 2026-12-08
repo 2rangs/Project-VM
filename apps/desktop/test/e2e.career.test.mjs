@@ -52,7 +52,7 @@ async function main() {
     cwd: appDir,
     env: {
       ...process.env,
-      PV_TRACES_DIR: path.join(appDir, 'test/fixtures/traces'),
+      PV_TRACES_DIR: path.join(appDir, 'test/fixtures/traces'), PV_GAME_ASSETS: process.env.PV_GAME_ASSETS ?? 'off',
       PV_REPO_ROOT: path.resolve(appDir, '..', '..'),
       PV_MATCH_SCRIPT: path.join(appDir, 'scripts', 'run-match.mts'),
       PV_SESSION_SCRIPT: path.join(appDir, 'scripts', 'match-session.mts'),

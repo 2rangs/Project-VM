@@ -13,6 +13,7 @@ import {
 } from '../../matchday/insight.ts';
 import { agentOfSlot } from '../../matchday/roster.ts';
 import { compOf } from '../../matchday/comps.ts';
+import { AgentPortrait } from '../../game-assets/GameArt.tsx';
 import { agentSkills } from '../../matchday/cards.ts';
 import { parseAbilityId } from './ability-data.ts';
 import { preparedMinimapUrl } from './assets.ts';
@@ -133,7 +134,7 @@ function BoxTable({ t, input, name, teams }: { t: TFn; input: InsightInput; name
                   const r = ratesOf(l);
                   return (
                     <tr key={l.key} data-testid={`ins-box-row-${l.key}`}>
-                      <td className="ins-who"><b>{name(l.key)}</b> <span className="muted small">{agentOfSlot(l.slot, compOf(input.match.comps, l.team))?.name ?? ''}</span></td>
+                      <td className="ins-who"><AgentPortrait slug={compOf(input.match.comps, l.team)[l.slot - 1] ?? null} size={18} shape="round" className="ins-face" /><b>{name(l.key)}</b> <span className="muted small">{agentOfSlot(l.slot, compOf(input.match.comps, l.team))?.name ?? ''}</span></td>
                       <td className="n strong">{fmt0(r.acs)}</td>
                       <td className="n">{l.kills}</td><td className="n muted">{l.deaths}</td><td className="n muted">{box.hasUtility ? l.assists : '—'}</td>
                       <td className="n">{fmt0(r.adr)}</td><td className="n">{Math.round(r.kast * 100)}%</td>

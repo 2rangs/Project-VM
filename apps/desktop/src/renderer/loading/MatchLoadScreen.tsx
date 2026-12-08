@@ -3,37 +3,18 @@
 // in the centre, the two five-player line-ups facing each other with their side (attack /
 // defense), a VS between them, and the progress underneath.
 //
-// Agent portraits and the map splash come from valorant-api.com at runtime (the same source the app
-// already uses for the minimap); nothing is stored in git. Without network the tiles fall back to
-// our role glyphs and the plain gradient.
+// Agent head portraits, the real role icons and the map splash come from the one cached in-game asset
+// catalogue (renderer/game-assets — valorant-api.com, cached on disk by the main process, never in
+// git). Offline with nothing cached the tiles show the agent's name on its role colour and the plain
+// gradient — no invented art.
 import { useEffect, useState } from 'react';
 import { useT } from '../i18n/index.tsx';
 import { rosterHandles, agentOfSlot } from '../matchday/roster.ts';
 import { hashStr, mediaManifest, mediaUrl } from '../matchday/media.ts';
-import { Icon, ROLE_ICON } from '../screens/matchday/Icons.tsx';
+import { AgentPortrait, RoleIcon } from '../game-assets/GameArt.tsx';
+import { mapArt, useGameCatalog } from '../game-assets/catalog.ts';
 import { LoadingBanner, useLoadingBanner, type BannerStage } from './StreakBanner.tsx';
 import './loading.css';
-
-interface GameArt { agents: Record<string, string>; splash: Record<string, string> }
-let artPromise: Promise<GameArt> | null = null;
-/** Agent portraits (by display name, lower-case) and map splashes (by name), fetched once. */
-function loadGameArt(): Promise<GameArt> {
-  if (!artPromise) {
-    artPromise = Promise.all([
-      fetch('https://valorant-api.com/v1/agents?isPlayableCharacter=true').then((r) => r.json()).catch(() => ({ data: [] })),
-      fetch('https://valorant-api.com/v1/maps').then((r) => r.json()).catch(() => ({ data: [] })),
-    ]).then(([a, m]) => ({
-      agents: Object.fromEntries(((a.data ?? []) as Array<{ displayName: string; displayIcon: string | null }>).filter((x) => x.displayIcon).map((x) => [x.displayName.toLowerCase(), x.displayIcon!])),
-      splash: Object.fromEntries(((m.data ?? []) as Array<{ displayName: string; splash: string | null }>).filter((x) => x.splash).map((x) => [x.displayName.toLowerCase(), x.splash!])),
-    }));
-  }
-  return artPromise;
-}
-function useGameArt(): GameArt | null {
-  const [art, setArt] = useState<GameArt | null>(null);
-  useEffect(() => { let alive = true; void loadGameArt().then((a) => { if (alive) setArt(a); }); return () => { alive = false; }; }, []);
-  return art;
-}
 
 /** Player cards the user fetched from Kingdom Archives (scripts/fetch-playercards.mjs): one per player, stable. */
 function useCardPool(): Array<{ id: string }> {
@@ -56,7 +37,7 @@ export interface MatchLoadTeam {
   comp?: readonly string[] | null;
 }
 
-function Lineup({ team, tone, art }: { team: MatchLoadTeam; tone: 'ally' | 'enemy'; art: GameArt | null }) {
+function Lineup({ team, tone }: { team: MatchLoadTeam; tone: 'ally' | 'enemy' }) {
   const t = useT();
   const handles = rosterHandles(team.id);
   const pool = useCardPool();
@@ -68,15 +49,13 @@ function Lineup({ team, tone, art }: { team: MatchLoadTeam; tone: 'ally' | 'enem
           const agent = team.comp === null ? null : agentOfSlot(i + 1, team.comp ?? undefined);
           return (
             <li key={i}>
-              <span className="pvm-tile">{agent && (art?.agents[agent.name.toLowerCase()]
-                ? <img src={art.agents[agent.name.toLowerCase()]} alt={agent.name} />
-                : <Icon name={ROLE_ICON[agent.role]} size={26} />)}</span>
+              <span className="pvm-tile">{agent && <AgentPortrait slug={agent.name} size={64} />}</span>
               <CardArt id={pool.length ? pool[hashStr(`${team.id}:${handle}`) % pool.length].id : null}>
                 <i>{String(i + 1).padStart(2, '0')}</i><em>{agent?.name ?? ''}</em>
                 <span className="pvm-lv" title={t('load.match.level')}><small>LV</small>{playerLevel(handle)}</span>
               </CardArt>
               <b className="pvm-name">{handle}</b>
-              <span className="pvm-agent">{agent ? `${t(`mdx.role.${agent.role}`)} · ${agent.name}` : ''}</span>
+              <span className="pvm-agent">{agent ? <><RoleIcon role={agent.role} size={12} title={t(`mdx.role.${agent.role}`)} />{`${t(`mdx.role.${agent.role}`)} · ${agent.name}`}</> : ''}</span>
             </li>
           );
         })}
@@ -91,14 +70,15 @@ export function MatchLoadScreen({ map, mode, ally, enemy, progress, steps, testI
   progress: number | null; steps: string | null; testId?: string;
 }) {
   const banner = useLoadingBanner();
-  const art = useGameArt();
-  const splash = art?.splash[map.toLowerCase()] ?? null;
+  const cat = useGameCatalog();
+  const splash = mapArt(cat, map)?.splash ?? null;
+  const hasArt = Object.keys(cat.agents).length > 0;
   const pct = progress == null ? null : Math.round(Math.min(1, Math.max(0, progress)) * 100);
   const stage: BannerStage = pct == null ? 'loop' : (Math.min(5, Math.floor(pct / 20) + 1) as BannerStage);
   return (
-    <div className="pvm" role="status" aria-live="polite" aria-busy="true" data-testid={testId} data-banner={banner} data-layout="match" data-art={art ? 'game' : 'none'}>
+    <div className="pvm" role="status" aria-live="polite" aria-busy="true" data-testid={testId} data-banner={banner} data-layout="match" data-art={hasArt ? 'game' : 'none'}>
       {splash && <img className="pvm-splash" src={splash} alt="" />}
-      <Lineup team={ally} tone="ally" art={art} />
+      <Lineup team={ally} tone="ally" />
       <div className="pvm-mid">
         <h1>{map}</h1>
         <p>{mode}</p>
@@ -106,7 +86,7 @@ export function MatchLoadScreen({ map, mode, ally, enemy, progress, steps, testI
         <div className={`pvl-bar ${pct == null ? 'indeterminate' : ''}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct ?? undefined}><i style={pct == null ? undefined : { width: `${pct}%` }} /></div>
         <span className="pvl-steps" data-testid="loading-steps">{steps ?? (pct != null ? `${pct}%` : ' ')}</span>
       </div>
-      <Lineup team={enemy} tone="enemy" art={art} />
+      <Lineup team={enemy} tone="enemy" />
     </div>
   );
 }

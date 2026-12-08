@@ -1,9 +1,8 @@
 // FM-style readability overlays for the team cams: a team-colour ring and small glyph badges over
-// each operator (role glyph + held-weapon silhouette), and a glyph on each ability prop. Everything
-// here is ORIGINAL art drawn procedurally into ONE shared atlas texture — no game character, agent
-// portrait or UI icon is reproduced. The atlas is a pluggable IconProvider: a licensed icon set (or
-// the app's existing valorant-api cache) can supply real icons by implementing the same region API,
-// but the committed default draws our own glyphs so the demo is self-contained and copyright-safe.
+// each operator (agent head icon + held-weapon silhouette), and an icon on each ability prop. The real
+// icons come from the cached in-game asset catalogue (icons-valorant-api.ts, swapped in by
+// CamStage3D); this module's atlas is only the OFFLINE fallback and holds plain text labels (role
+// initial, weapon short name, ability kind) — no invented pictograms, and no game art in the repo.
 //
 // Draw-call budget: all badges share one atlas texture (one GPU upload). Each figure adds a ring + a
 // couple of sprites, attached to the figure group so they inherit the cam's per-monitor visibility.
@@ -165,67 +164,36 @@ function drawGlyph(ctx: CanvasRenderingContext2D, key: GlyphKey, x: number, y: n
   ctx.restore();
 }
 
-/** Role emblem: four distinct abstract marks (controller=hex, initiator=upward chevrons,
- *  sentinel=shield, duelist=blade). White on a soft dark disc so any team tint reads over the map. */
-function drawRole(ctx: CanvasRenderingContext2D, role: Role, s: number): void {
-  const c = s / 2, r = s * 0.42;
-  ctx.fillStyle = 'rgba(16,22,30,0.82)';
-  ctx.beginPath(); ctx.arc(c, c, r, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.fillStyle = '#fff';
-  ctx.lineWidth = s * 0.06;
-  const u = s * 0.26;
-  ctx.beginPath();
-  switch (role) {
-    case 'controller': { // hexagon
-      for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; const px = c + Math.cos(a) * u, py = c + Math.sin(a) * u; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
-      ctx.closePath(); ctx.stroke(); break;
-    }
-    case 'initiator': { // stacked chevrons pointing up
-      for (const dy of [0.12, -0.12]) { ctx.moveTo(c - u, c + u * 0.4 + s * dy); ctx.lineTo(c, c - u * 0.5 + s * dy); ctx.lineTo(c + u, c + u * 0.4 + s * dy); }
-      ctx.stroke(); break;
-    }
-    case 'sentinel': { // shield
-      ctx.moveTo(c, c - u); ctx.lineTo(c + u * 0.82, c - u * 0.5); ctx.lineTo(c + u * 0.7, c + u * 0.4);
-      ctx.quadraticCurveTo(c, c + u * 1.1, c - u * 0.7, c + u * 0.4); ctx.lineTo(c - u * 0.82, c - u * 0.5); ctx.closePath(); ctx.stroke(); break;
-    }
-    case 'duelist': { // upward blade
-      ctx.moveTo(c, c - u); ctx.lineTo(c + u * 0.34, c + u * 0.7); ctx.lineTo(c, c + u * 0.45); ctx.lineTo(c - u * 0.34, c + u * 0.7); ctx.closePath();
-      ctx.fill(); break;
-    }
-  }
-}
-
-/** Weapon mark: a simple side-silhouette bar whose length/features hint the class (our own shapes). */
-function drawWeapon(ctx: CanvasRenderingContext2D, cls: WeaponClass, s: number): void {
+/** Offline fallback only (the real role / weapon / ability icons come from the cached in-game asset
+ *  catalogue, icons-valorant-api.ts): plain text on a dark disc — no invented pictograms. */
+function drawLabel(ctx: CanvasRenderingContext2D, text: string, s: number): void {
   const c = s / 2;
   ctx.fillStyle = 'rgba(16,22,30,0.82)';
   ctx.beginPath(); ctx.arc(c, c, s * 0.44, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = s * 0.05;
-  const long = /rifle|carbine|sniper|marksman|lmg|shotgun|pump/.test(cls);
-  const len = long ? s * 0.6 : s * 0.3;
-  const x0 = c - len / 2, x1 = c + len / 2, y = c + s * 0.02;
-  ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();        // barrel line
-  // grip
-  ctx.beginPath(); ctx.moveTo(x0 + len * 0.28, y); ctx.lineTo(x0 + len * 0.2, y + s * 0.14); ctx.stroke();
-  if (/sniper|marksman/.test(cls)) { ctx.strokeRect(c - s * 0.06, y - s * 0.16, s * 0.12, s * 0.08); } // scope
-  if (/lmg/.test(cls)) { ctx.fillRect(x0 + len * 0.3, y + s * 0.02, s * 0.14, s * 0.12); }              // box mag
-  if (/shotgun|pump|sawnoff/.test(cls)) { ctx.lineWidth = s * 0.08; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); } // thick
-  if (/pistol|autopistol|handcannon/.test(cls)) { ctx.beginPath(); ctx.moveTo(x1 - len * 0.1, y); ctx.lineTo(x1 - len * 0.18, y + s * 0.16); ctx.stroke(); }
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const px = text.length <= 1 ? s * 0.46 : text.length <= 3 ? s * 0.3 : s * 0.22;
+  ctx.font = `700 ${Math.round(px)}px "DIN Condensed", "PV Barlow Condensed", "Arial Narrow", sans-serif`;
+  ctx.fillText(text, c, c + s * 0.02);
 }
 
-/** Ability pictogram: cloud (smoke), slab (wall), hazard ring (area), burst (flash), orb. */
+/** Role: its initial (D / I / C / S). */
+function drawRole(ctx: CanvasRenderingContext2D, role: Role, s: number): void {
+  drawLabel(ctx, role.charAt(0).toUpperCase(), s);
+}
+
+/** The representative weapon's short name per class (the real silhouettes replace these online). */
+const WEAPON_LABEL: Readonly<Record<WeaponClass, string>> = {
+  rifle: 'VAN', carbine: 'PHA', sniper: 'OP', marksman: 'OUT', smg: 'SPE', shotgun: 'JUD', pump: 'BUC',
+  sawnoff: 'SHO', lmg: 'ODN', pistol: 'GHO', autopistol: 'FRZ', handcannon: 'SHE',
+};
+function drawWeapon(ctx: CanvasRenderingContext2D, cls: WeaponClass, s: number): void {
+  drawLabel(ctx, WEAPON_LABEL[cls] ?? cls.slice(0, 3).toUpperCase(), s);
+}
+
+/** Ability kind as a word (the casting agent's real skill icon replaces it online). */
 function drawAbility(ctx: CanvasRenderingContext2D, kind: AbilityKind, s: number): void {
-  const c = s / 2, r = s * 0.28;
-  ctx.fillStyle = 'rgba(16,22,30,0.82)';
-  ctx.beginPath(); ctx.arc(c, c, s * 0.44, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = s * 0.05;
-  switch (kind) {
-    case 'smoke': for (const [dx, dy, rr] of [[-0.12, 0.04, 0.6], [0.12, 0.04, 0.6], [0, -0.08, 0.7], [0, 0.12, 0.8]] as const) { ctx.beginPath(); ctx.arc(c + s * dx, c + s * dy, r * rr, 0, Math.PI * 2); ctx.stroke(); } break;
-    case 'wall': ctx.strokeRect(c - s * 0.22, c - s * 0.22, s * 0.44, s * 0.44); ctx.beginPath(); ctx.moveTo(c - s * 0.22, c); ctx.lineTo(c + s * 0.22, c); ctx.moveTo(c, c - s * 0.22); ctx.lineTo(c, c + s * 0.22); ctx.stroke(); break;
-    case 'area': ctx.beginPath(); ctx.arc(c, c, r, 0, Math.PI * 2); ctx.stroke(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; ctx.beginPath(); ctx.moveTo(c + Math.cos(a) * r, c + Math.sin(a) * r); ctx.lineTo(c + Math.cos(a) * r * 1.4, c + Math.sin(a) * r * 1.4); ctx.stroke(); } break;
-    case 'flash': for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(c + Math.cos(a) * r * 0.4, c + Math.sin(a) * r * 0.4); ctx.lineTo(c + Math.cos(a) * r * 1.3, c + Math.sin(a) * r * 1.3); ctx.stroke(); } break;
-    case 'orb': ctx.beginPath(); ctx.arc(c, c, r * 0.8, 0, Math.PI * 2); ctx.fill(); break;
-  }
+  drawLabel(ctx, kind.toUpperCase(), s);
 }
 
 /** A sprite for an icon handle (its own texture view so UVs are independent). */

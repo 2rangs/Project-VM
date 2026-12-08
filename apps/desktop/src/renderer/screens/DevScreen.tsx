@@ -3,6 +3,7 @@
 // The GROUND-TRUTH replay view (every real position) lives here, Dev-only, by
 // design: Match Day shows only each team's fog-of-war perception (DECISION-004).
 import { ReplayViewer } from '@pv/replay-viewer';
+import { minimapUrl } from '../game-assets/catalog.ts';
 import type { Replay } from '@pv/replay-engine';
 import type { ScreenCtx } from '../App.tsx';
 import { useState } from 'react';
@@ -34,7 +35,7 @@ export function DevScreen({ ctx }: { ctx: ScreenCtx }) {
             {t('dev.groundTruth')} <span className="muted small">{t('dev.groundTruth.sub')}</span>
           </div>
           {/* perceptionPovTeamIdx defaults to null → full ground-truth render */}
-          <ReplayViewer replay={ctx.replay} size={620} />
+          <ReplayViewer replay={ctx.replay} size={620} minimapResolver={minimapUrl} />
         </section>
       )}
       <ModelImportWizard onApplied={() => setViewerKey((k) => k + 1)} />

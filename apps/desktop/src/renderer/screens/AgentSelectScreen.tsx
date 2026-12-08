@@ -2,6 +2,7 @@ import type { DetailPanel } from '../App.tsx';
 import { comps } from '../data.ts';
 import { SourceTag, Disclaimer } from '../ui.tsx';
 import { useT } from '../i18n/index.tsx';
+import { AgentChip } from '../game-assets/GameArt.tsx';
 
 interface Comp {
   comp: string[]; roles: Record<string, number>; maps: number;
@@ -38,7 +39,7 @@ export function AgentSelectScreen({ setDetail }: { setDetail: (d: DetailPanel) =
           const singleDuelist = (c.roles.Duelist ?? 0) >= 1;
           return (
             <button key={i} className="compcard" onClick={() => setDetail({ title: c.comp.join(' · '), body: <CompDetail c={c} /> })} data-testid={`comp-${i}`}>
-              <div className="compcard-agents">{c.comp.map((a) => <span key={a} className="chip">{a}</span>)}</div>
+              <div className="compcard-agents">{c.comp.map((a) => <span key={a} className="chip"><AgentChip slug={a} size={20} /></span>)}</div>
               <div className="compcard-stats">
                 <span>{t('ag.wr')} <b>{pct(c.mapWinRate)}</b> <span className="muted small">±CI</span></span>
                 <span className="muted small">{t('ag.maps', { n: c.maps })}</span>

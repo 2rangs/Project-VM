@@ -1,8 +1,8 @@
 // VCT-broadcast map (set) result: the two teams with their score and WIN/LOSS, a central MVP band
-// (one MVP per team, full-body agent portrait, agent + player name, three stat lines facing across
+// (one MVP per team, the agent's head portrait, agent + player name, three stat lines facing across
 // a centred label column), and the rest of the line-ups in facing rows under the map splash, with
 // an original tournament mark. Black field, gold rules. Our own tokens; only the agent art and the
-// map splash come from valorant-api at runtime (offline → our glyphs and a plain panel).
+// map splash are the game's own (renderer/game-assets, cached at run time; offline → text and a plain panel).
 //
 // Reused by the series screen (per played map) and career match results. The engine box score is
 // the only input (MatchResult.boxScore); the full table stays available as a "details" view.
@@ -10,7 +10,7 @@ import { useMemo, type ReactNode } from 'react';
 import { deriveRates, type PlayerMatchStats } from '../../../../../../packages/match-runner/src/box-score.ts';
 import { useT, type TFn } from '../../i18n/index.tsx';
 import { useBroadcastArt, type BroadcastArt } from './broadcast-art.tsx';
-import { Icon } from './Icons.tsx';
+import { AgentPortrait } from '../../game-assets/GameArt.tsx';
 import './map-result.css';
 
 type Slot = 'A' | 'B';
@@ -57,11 +57,10 @@ function statRows(t: TFn, s: PlayerMatchStats, acs: number): Array<{ label: stri
 }
 
 function Mvp({ t, row, art, side }: { t: TFn; row: Row; art: BroadcastArt; side: Slot }) {
-  const portrait = art.agentPortrait(row.s.agentId) ?? art.agentIcon(row.s.agentId);
   return (
     <div className={`mr-mvp s-${side}`} data-testid={`map-result-mvp-${side}`}>
       <div className="mr-mvp-art">
-        {portrait ? <img src={portrait} alt={row.s.agentId} /> : <Icon name="squad" size={48} />}
+        <AgentPortrait slug={row.s.agentId} size={92} className="mr-mvp-face" />
         <span className="mr-mvp-badge">MVP</span>
       </div>
       <div className="mr-mvp-id">
@@ -159,10 +158,9 @@ export function MapResult({ teams, map, score, winner, box, nameOf, details, tes
 
 function PlayerCell({ row, art, side }: { row: Row | undefined; art: BroadcastArt; side: Slot }) {
   if (!row) return <span className={`mr-player s-${side} empty`} />;
-  const icon = art.agentIcon(row.s.agentId);
   return (
     <span className={`mr-player s-${side}`}>
-      <span className="mr-player-ic">{icon ? <img src={icon} alt="" /> : <Icon name="squad" size={16} />}</span>
+      <span className="mr-player-ic"><AgentPortrait slug={row.s.agentId} size={30} /></span>
       <span className="mr-player-id"><b>{row.name}</b><span>{cap(row.s.agentId)}</span></span>
     </span>
   );

@@ -9,13 +9,14 @@ import type { MonitorStatus } from '../../matchday/monitor.ts';
 import { formatClock, planOf, roundMarks } from '../../matchday/monitor.ts';
 import { duelCards } from '../../matchday/duels.ts';
 import { parseCall, type CallLabel } from '../../decisions.ts';
-import { isAlive, teamPlayers, type MatchTimeline, type RoundTimeline, type TeamSlot } from '../../matchday/timeline.ts';
+import { findPlayer, isAlive, teamPlayers, type MatchTimeline, type RoundTimeline, type TeamSlot } from '../../matchday/timeline.ts';
 import { TEMPOS, HIGHLIGHT_LEVELS, type Tempo, type ViewMode, type HighlightLevel } from '../../matchday/prefs.ts';
 import { keyRoundReasons } from '../../matchday/highlights.ts';
 import type { SwingMoment } from '../../matchday/winprob.ts';
 import { agentOfSlot } from '../../matchday/roster.ts';
 import { buyReason, dropsOf } from '../../matchday/economy.ts';
-import { Icon, ROLE_ICON, STATE_ICON, type IconName } from './Icons.tsx';
+import { Icon, STATE_ICON, type IconName } from './Icons.tsx';
+import { AgentPortrait, WeaponIcon } from '../../game-assets/GameArt.tsx';
 import { useBroadcastArt } from './broadcast-art.tsx';
 import { PlayerCardView } from './BroadcastCards.tsx';
 import { playerCard } from '../../matchday/cards.ts';
@@ -37,12 +38,13 @@ export function statusText(t: TFn, s: MonitorStatus, zoneName: ZoneName, nameOf:
   }
 }
 
-/** Role glyph + agent name for engine slot `slot` of `team` (default: our team A) — the team's real
- *  comp from CompsContext (identity label; the role name is the tooltip). */
+/** Agent head portrait + agent name for engine slot `slot` of `team` (default: our team A) — the
+ *  team's real comp from CompsContext (identity label; the role name is the tooltip). */
 export function AgentTag({ slot, t, team = 'A' }: { slot: number; t: TFn; team?: TeamSlot }) {
-  const agent = agentOfSlot(slot, useTeamComp(team));
+  const comp = useTeamComp(team);
+  const agent = agentOfSlot(slot, comp);
   if (!agent) return null;
-  return <span className="mdx-agent" title={t(`mdx.role.${agent.role}`)}><Icon name={ROLE_ICON[agent.role]} size={11} />{agent.name}</span>;
+  return <span className="mdx-agent" title={t(`mdx.role.${agent.role}`)}><AgentPortrait slug={comp[slot - 1] ?? agent.name} size={14} shape="round" title={agent.name} />{agent.name}</span>;
 }
 
 // ── top bar ────────────────────────────────────────────────────────────────────────────────
@@ -270,15 +272,23 @@ export function EnemyPanel({ t, frame, teamName, nameOf, zoneName, bank, childre
 }
 
 export function KillFeed({ t, frame, nameOf, zoneName, limit = 6 }: { t: TFn; frame: Frame | null; nameOf: NameOf; zoneName: ZoneName; limit?: number }) {
+  const comps = { A: useTeamComp('A'), B: useTeamComp('B') };
   if (!frame) return <div className="mdx-feed" data-testid="event-feed"><div className="mdx-feedhead"><i>//</i>{t('mdx.feed')}</div><p className="mdx-empty">{t('mdx.feed.empty')}</p></div>;
   const { round, tMs, team } = frame;
   type Item = { tMs: number; node: ReactNode; key: string };
+  // the in-game kill feed: killer's agent head · killer · the gun's kill-feed silhouette · victim's head · victim
+  const agentOf = (id: string | null): string | null => { const p = findPlayer(round, id); return p ? comps[p.team][p.slot - 1] ?? null : null; };
+  const weaponOf = (id: string | null): string => { const p = findPlayer(round, id); return p ? playerCard(frame, p.team, p.slot, true, 0, p.id, comps[p.team]).weapon : ''; };
   const items: Item[] = frame.kills.map((k, i) => ({
     tMs: k.tMs, key: `k${i}`,
     node: (
       <>
+        {agentOf(k.killerId) && <AgentPortrait slug={agentOf(k.killerId)} size={18} shape="killfeed" className="mdx-feed-agent" />}
         <b className={k.killerTeam === team ? 'ally' : 'enemy'}>{k.killerId ? nameOf(k.killerId) : '—'}</b>
-        <Icon name="kill" size={12} className="mdx-killmark" title={t('mdx.feed.killed')} />
+        {weaponOf(k.killerId)
+          ? <span className="mdx-killmark" title={t('mdx.feed.killed')}><WeaponIcon name={weaponOf(k.killerId)} height={13} flip={false} /></span>
+          : <Icon name="kill" size={12} className="mdx-killmark" title={t('mdx.feed.killed')} />}
+        {agentOf(k.victimId) && <AgentPortrait slug={agentOf(k.victimId)} size={18} shape="killfeed" className="mdx-feed-agent victim" />}
         <b className={k.victimTeam === team ? 'ally' : 'enemy'}>{nameOf(k.victimId)}</b>
         {k.zone && <span className="mdx-feed-zone">{zoneName(k.zone)}</span>}
       </>

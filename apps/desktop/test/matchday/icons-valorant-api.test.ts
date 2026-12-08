@@ -35,6 +35,20 @@ test('provider uses loaded textures and falls back to the glyphs for anything mi
   assert.equal(p.ability('smoke').texture, glyph);
 });
 
+test('an agent without a head icon shows the real role-class icon before the offline fallback', () => {
+  const glyph = new THREE.Texture();
+  const fb: IconProvider = {
+    agent: (): IconHandle => ({ texture: glyph, uv: { offset: [0, 0], repeat: [0.1, 0.1] } }),
+    weapon: (): IconHandle => ({ texture: glyph, uv: { offset: [0, 0], repeat: [0.1, 0.1] } }),
+    ability: (): IconHandle => ({ texture: glyph, uv: { offset: [0, 0], repeat: [0.1, 0.1] } }),
+  };
+  const controller = new THREE.Texture(), jett = new THREE.Texture();
+  const p = new ValorantApiIcons(fb, new Map([['jett', jett]]), new Map(), new Map(), new Map([['controller', controller]]));
+  assert.equal(p.agent('jett', 'duelist').texture, jett);
+  assert.equal(p.agent('omen', 'controller').texture, controller);
+  assert.equal(p.agent('sage', 'sentinel').texture, glyph);
+});
+
 test('abilityIconKey normalises the agent slug (KAY/O ↔ kay-o) and keeps the game-data slot', () => {
   assert.equal(abilityIconKey('omen', 'Ability2'), 'omen:Ability2');
   assert.equal(abilityIconKey('KAY/O', 'Grenade'), 'kayo:Grenade');

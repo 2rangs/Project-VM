@@ -2,6 +2,7 @@ import type { DetailPanel } from '../App.tsx';
 import { players, toScale20, ATTR_GROUPS, RATINGS_DISCLAIMER, type JoinedPlayer } from '../data.ts';
 import { DataTable, Rating, Flag, SourceTag, Disclaimer, type Column } from '../ui.tsx';
 import { useT } from '../i18n/index.tsx';
+import { AgentChip } from '../game-assets/GameArt.tsx';
 import { useWorld } from '../career/store.ts';
 import { scoutedAbility, type World, type WorldPlayer } from '../career/world.ts';
 import { ContractPanel } from './club/ContractPanel.tsx';
@@ -130,7 +131,7 @@ export function PlayerDetail({ p, w }: { p: SquadRow; w: World }) {
       <SeasonBox playerId={p.playerId} />
       <div className="agentpool">
         <div className="muted small">{t('squad.agentPool', { n: p.agentPool.length })}</div>
-        <div className="chips">{p.agentPool.slice(0, 14).map((a) => <span key={a} className="chip">{a}</span>)}{p.agentPool.length > 14 && <span className="chip muted">+{p.agentPool.length - 14}</span>}</div>
+        <div className="chips">{p.agentPool.slice(0, 14).map((a) => <span key={a} className="chip"><AgentChip slug={a} size={18} /></span>)}{p.agentPool.length > 14 && <span className="chip muted">+{p.agentPool.length - 14}</span>}</div>
       </div>
       {Object.entries(ATTR_GROUPS).map(([group, keys]) => (
         <div key={group} className="attr-group">
@@ -180,7 +181,7 @@ function FoggedDetail({ p, w }: { p: SquadRow; w: World }) {
       <DevChart w={w} p={p.world} own={own} />
       <div className="agentpool">
         <div className="muted small">{t('squad.agentPool', { n: p.agentPool.length })}</div>
-        <div className="chips">{p.agentPool.slice(0, 14).map((a) => <span key={a} className="chip">{a}</span>)}</div>
+        <div className="chips">{p.agentPool.slice(0, 14).map((a) => <span key={a} className="chip"><AgentChip slug={a} size={18} /></span>)}</div>
       </div>
       {Object.entries(ATTR_GROUPS).map(([group, keys]) => (
         <div key={group} className="attr-group">

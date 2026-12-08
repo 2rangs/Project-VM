@@ -116,10 +116,11 @@ class ViewNode {
   }
 
   /** Place a pooled ability icon sprite (shares the texture; one display object per ability instance). */
-  abilityIcon(key: string, texture: Texture, x: number, y: number, size: number, alpha: number): void {
+  abilityIcon(key: string, texture: Texture, x: number, y: number, size: number, alpha: number, tint = 0xffffff): void {
     let s = this.sprites.get(key);
     if (!s) { s = new Sprite(texture); s.anchor.set(0.5); this.sprites.set(key, s); this.abilityIconLayer.addChild(s); }
     if (s.texture !== texture) s.texture = texture;
+    if (s.tint !== tint) s.tint = tint;
     const w = texture.width || 1;
     s.scale.set(size / w);
     s.position.set(Math.round(x), Math.round(y));
@@ -164,6 +165,7 @@ export class MatchStage {
   /** Both teams' agents (matchday/comps.ts): a token's role glyph is its agent's real role. */
   private comps: MatchComps | null = null;
   setTeamComps(comps: MatchComps | null): void { this.comps = comps; }
+  private agentOf(team: 'A' | 'B', slot: number): string | null { return compOf(this.comps, team)[slot - 1] ?? null; }
   private roleOf(team: 'A' | 'B', slot: number): Role {
     const r = AGENT_KITS[flatAgent(compOf(this.comps, team)[slot - 1] ?? '')]?.role;
     return r ? (r.toLowerCase() as Role) : roleForSlot(slot);
@@ -522,7 +524,14 @@ export class MatchStage {
           over.circle(p.x, p.y, r + 5).stroke({ color: C.ink, width: 2, alpha: 0.95 });
         }
         over.circle(p.x, p.y, r).fill(follow && !me ? C.allyDeep : C.ally).stroke({ color: C.bg, width: 2 });
-        this.roleMark(over, this.roleOf(frame.team, u.slot), p.x, p.y, r * 0.62, C.bg, 0.9); // original role glyph (the agent's real role) in the token
+        // the agent's in-game head icon in the token (like the game's minimap), else the real role-class
+        // icon, else (offline, nothing cached) the role's initial — never an invented mark
+        const role = this.roleOf(frame.team, u.slot);
+        const face = this.abilityIcons?.agentTexture(this.agentOf(frame.team, u.slot)) ?? null;
+        const roleTex = face ? null : this.abilityIcons?.roleTexture(role) ?? null;
+        if (face) node.abilityIcon(`tok:${u.id}`, face, p.x, p.y, r * 1.85, 1);
+        else if (roleTex) node.abilityIcon(`tok:${u.id}`, roleTex, p.x, p.y, r * 1.2, 0.95, C.bg);
+        else if (!me) node.label(`tr:${u.id}`, role.charAt(0).toUpperCase(), p.x, p.y, Math.max(8, Math.round(r * 1.1)), C.bg, 0.9);
         if (u.pose.hopProgress != null && u.pose.toZone) {
           // On the way to another zone (zone-hop engine): no path is drawn — the destination is
           // ringed, and an arc around the player shows how far along they are.
@@ -538,7 +547,7 @@ export class MatchStage {
         if ((u.status.state === 'planting' || u.status.state === 'defusing') && u.status.progress != null) {
           this.arc(over, p.x, p.y, r + 5, -Math.PI / 2, -Math.PI / 2 + u.status.progress * Math.PI * 2).stroke({ color: C.sound, width: 3 });
         }
-        if (me) node.label(`s:${u.id}`, String(u.slot), p.x, p.y, 13, C.bg); // the followed player keeps a number; others read by role glyph
+        if (me && !face && !roleTex) node.label(`s:${u.id}`, String(u.slot), p.x, p.y, 13, C.bg); // offline: the followed player keeps a number
         if (!compact || me) node.label(`n:${u.id}`, opts.nameOf(u.id), p.x, p.y + r + 10, compact ? 10 : 12, C.ally);
         relevant.add(u.pose.zone);
       }
@@ -1004,15 +1013,4 @@ export class MatchStage {
     g.moveTo(x + r, y - r).lineTo(x - r, y + r).stroke({ color, width: 2.5, alpha });
   }
 
-  /** Original role emblem inside a player token (controller=hex, initiator=chevrons, sentinel=shield,
-   *  duelist=blade) — our own abstract marks, not a game's agent art. Matches the 3D overlay glyphs. */
-  private roleMark(g: Graphics, role: Role, x: number, y: number, r: number, color: number, alpha = 1): void {
-    const w = Math.max(1, r * 0.28);
-    switch (role) {
-      case 'controller': { const pts: number[] = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; pts.push(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.poly(pts).stroke({ color, width: w, alpha }); break; }
-      case 'initiator': for (const dy of [r * 0.28, -r * 0.28]) g.moveTo(x - r, y + r * 0.35 + dy).lineTo(x, y - r * 0.4 + dy).lineTo(x + r, y + r * 0.35 + dy).stroke({ color, width: w, alpha }); break;
-      case 'sentinel': g.moveTo(x, y - r).lineTo(x + r * 0.85, y - r * 0.45).lineTo(x + r * 0.7, y + r * 0.4).lineTo(x, y + r).lineTo(x - r * 0.7, y + r * 0.4).lineTo(x - r * 0.85, y - r * 0.45).closePath().stroke({ color, width: w, alpha }); break;
-      case 'duelist': g.poly([x, y - r, x + r * 0.42, y + r * 0.7, x, y + r * 0.4, x - r * 0.42, y + r * 0.7]).fill({ color, alpha }); break;
-    }
-  }
 }
