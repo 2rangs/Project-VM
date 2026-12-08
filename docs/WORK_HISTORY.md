@@ -543,7 +543,9 @@
   - 옵트인 메커니즘(team-engine `policy.ts`): 실행 대기 `hitHoldMeanMs`, 기본 결정 해저드 `slowCommitHazardPerSec`, 사이트 포기 `siteGiveMinWinChance`. 대기+해저드 40경기 15/15(설치율 0.585) — 160경기 게이트 전이라 기본 OFF.
   - 기본 경로 동일성: 40경기 라운드 해시가 새 `teams` 필드를 빼면 동일(`efdcfe97…`). pytest 70, team-engine 204, match-runner 183, desktop engine 11.
 - `claude/pv7-docs`: HANDOFF 12-08 기준 재작성, 39–43차 기록, 세션 규칙(§8), 문서 지도.
-- 진행 중: `claude/pv7-game-assets`(valorant-api 요원 초상·역할 아이콘).
+
+### 45차 main 머지 (2026-12-08) — 실제 인게임 에셋
+- `claude/pv7-game-assets`: 사용자 지시 "요원 초상화 써. 전신사진 말고 … 실제 역할군 이미지 … 임의로 만든거 쓰지마". 모든 요원 이미지를 머리 초상(valorant-api `displayIcon`)으로, 역할 아이콘을 실제 타격대·척후대·전략가·감시자 이미지로, 궁극기·방어구·무기 킬피드 실루엣·맵 이미지도 실제 에셋으로. 메인 프로세스 `pvart://` 리졸버가 런타임에 받아 `userData/game-assets`에 캐시(주 1회 갱신) — 게임 이미지는 커밋하지 않는다. 오프라인·캐시 없음은 글자·역할색 대체. e2e는 `PV_GAME_ASSETS=off`. 상세 `handoff/game-assets.md`.
 
 ## 6. 다음 단계
 

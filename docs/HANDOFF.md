@@ -101,7 +101,7 @@
 
 ## 2. 진행 중 (main 미머지)
 
-- `claude/pv7-game-assets` — valorant-api의 실제 요원 초상·역할 아이콘(진행 중).
+없음 — 2026-12-08 기준 모든 세션 브랜치가 main에 머지됐다.
 
 ## 3. 실행 방법
 
@@ -169,7 +169,7 @@ cd apps/desktop && npm ci && npm run dev
 
 **절대 커밋하지 않는 것:** 맵 지오메트리(메시·.blend·.glb·보행 격자), 인게임 맵 파일(open-aim 레이아웃의 게임 파생 GLB·라이트맵), 게임 모델(사용자 모델 팩·덤프 `valorant_models/`), **vis-pawn 시야표**(`*.vis-pawn.json`, 게임 충돌 메시 파생 — 로컬 `~/ProjectV-assets/vis-pawn/`), 게임 이미지, Riot 글꼴·로고.
 
-- **게임 이미지는 런타임에 valorant-api.com에서 받아 캐시**한다(요원 초상·아이콘, 스킬 아이콘, 미니맵, 맵 스플래시) — git에 넣지 않는다. valorant-api 라이선스 미확인.
+- **게임 이미지는 런타임에 valorant-api.com에서 받아 캐시**한다(요원 머리 초상, 실제 역할 아이콘, 스킬·궁극기·방어구·무기·맵 이미지) — 메인 프로세스 `pvart://` 리졸버가 `userData/game-assets`에 캐시하고(`handoff/game-assets.md`), git에 넣지 않는다. 임의로 그린 대체 아이콘은 쓰지 않는다(사용자 지시 2026-12-08). valorant-api 라이선스 미확인.
 - **예외: Kingdom Archives 플레이어 카드** — 사용자 결정(2026-11-24)으로 `apps/desktop/assets/playercards/`에 커밋(공개 배포본, 원본 게임 파일 아님). 음성 라인은 폐기. 다른 자산으로 확장하지 않는다.
 - 커밋된 맵 파생물(허용): `<map>.nav.json`(점·선분), `<map>.vis.json`(쌍당 1비트), `<map>.objects.json`, 구역 JSON — 출시 전 재검토(`LICENSE_AUDIT.md` §2.0b).
 - 글꼴: 번들한 것은 **Barlow Condensed(SIL OFL 1.1)**뿐, 전문은 `THIRD_PARTY_NOTICES.md`. macOS는 시스템 DIN.

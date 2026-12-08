@@ -19,6 +19,7 @@
 |---|---|
 | [`recalibrate.md`](handoff/recalibrate.md) | 재보정(12-07): 팀 관점 경제 판정, 3,900 규칙, 설치 후 가드 크로스헤어 0.55, drawnWeapon·iglUtility·playerHumanity 기본 ON(15/15 두 구간) |
 | [`recal2.md`](handoff/recal2.md) | 재보정 2(12-08): 설치율·3라운드·에코 수비 원인 진단(수정은 게이트 실패로 미커밋), compSelection 팀 취향 항 |
+| [`vct-flow.md`](handoff/vct-flow.md) | VCT 맵 흐름 기준 35개(1,208맵), 흐름 지표, 실행 대기·결정 해저드·사이트 포기(옵트인) |
 | [`validation-metrics.md`](handoff/validation-metrics.md) | 검증 지표·측정 묶음(`sim:suite`) |
 | [`engine-truth.md`](handoff/engine-truth.md) | 시야·스모크·설치·피크 모델과 정책 상수(`ENGINE_TRUTH.md`의 인수인계) |
 | [`stats.md`](handoff/stats.md) | 경기 후 박스스코어, 보고 전용 검증 지표 |
@@ -58,6 +59,7 @@
 |---|---|
 | [`agent-comps.md`](handoff/agent-comps.md) | 맵별 조합 선택 CC(`compSelection`), 감독 지정 조합, 실제 요원 배관 |
 | [`comps-ui.md`](handoff/comps-ui.md) | 경기 화면 팀별 실제 조합, 조합 피커, 엔진 플래그 localStorage 키 |
+| [`game-assets.md`](handoff/game-assets.md) | 실제 인게임 에셋(머리 초상·역할 아이콘·무기·맵) — `pvart://` 런타임 캐시, 오프라인 대체 |
 
 ### 커리어·구단
 | 문서 | 한 줄 |
