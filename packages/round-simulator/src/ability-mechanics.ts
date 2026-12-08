@@ -18,6 +18,11 @@
 // Determinism: every draw is a hash of (seed, label, tick, player) — no RNG stream is touched.
 
 import {
+  concussPenaltyMs,
+  smokeWatchConeRad,
+  displacementResetMs,
+  experiencedBlindMs,
+  flashTurnAwayProbability,
   deviceDestroyChance,
   distanceToSegment2d,
   gaussianOffset,
@@ -142,9 +147,76 @@ export class AbilityMechanicsRuntime {
   private pending: Array<{ side: Side; enemyId: string | null; zoneId: string; atMs: number; deliverAt: number; confidence: number; clearZones?: readonly string[] }> = [];
   /** Players steering a device: weapon-down until. */
   readonly busyUntil = new Map<string, number>();
+  /** v2: the round clock as of the current tick (set by the simulator before movement). */
+  clock = 0;
+  /** v2: the round's ability engine (concussions slow the body). */
+  engine: AbilityEngine | null = null;
+  /** v2: a player's run-speed boost (dash / sprint) — until, × scale. */
+  /** FR: until when a holder that turned from a flash is still re-finding its angle. */
+  readonly unsettled = new Map<string, number>();
+  readonly boosts = new Map<string, { until: number; scale: number }>();
+  /** v2: a dash in progress — opponents' tracking load (DE) applies until. */
+  readonly dashing = new Map<string, number>();
 
   constructor(private readonly data: AbilityMechanicsData, private readonly hooks: MechanicsHooks, tuning?: Partial<AbilityMechanicsTuning> | null) {
     this.tuning = mechanicsTuning(tuning ?? null);
+  }
+
+  /** Is a v2 part on (tuning.abilityMechanics.disabled lists the ones switched off)? */
+  part(name: string): boolean {
+    return !this.tuning.disabled.includes(name);
+  }
+
+  /**
+   * A concussion (stun line, dog / wingman bite, concuss utility): v2 keeps the victim's sight and
+   * slows it instead (CZ); with the part off it is the old blind.
+   */
+  stun(abilityEngine: AbilityEngine, playerId: string, now: number, durationMs: number, src: { instanceId: string; abilityId: string }): void {
+    if (this.part("concuss")) abilityEngine.applyConcuss(playerId, now, durationMs, { ...src, effectType: "concuss" });
+    else abilityEngine.applyBlind(playerId, now, durationMs, { ...src, effectType: "concuss" });
+  }
+
+  /**
+   * FT + FB for one flashed player: does it turn away before the pop (reaction race against the
+   * ability's telegraph), and how long is it really blind? Seeded per (ability, target, tick).
+   */
+  flashOutcome(target: SimPlayer, abilityId: string, nominalMs: number, tick: number): { turned: boolean; blindMs: number } {
+    const telegraph = this.record(abilityId)?.flash?.telegraphMs ?? this.tuning.flashTelegraphMs;
+    const reaction = 260 + (140 - 260) * Math.max(0, Math.min(1, target.skills.reaction ?? 0.6)); // combat params slow 260 → fast 140
+    const pTurn = flashTurnAwayProbability(telegraph, reaction, target.traits?.gameSense ?? 0.6);
+    const turned = this.hooks.uniform(`flashturn:${abilityId}`, target.id, tick) < pTurn;
+    // FR: a holder that turned away has left its angle — it turns back and re-places its crosshair
+    // over DS = displaceResetMs · (1.4 − 0.8 · positioning) from the pop.
+    if (turned) this.unsettled.set(target.id, Math.max(this.unsettled.get(target.id) ?? 0, this.clock + displacementResetMs(target.traits?.positioning ?? 0.6, this.tuning)));
+    return { turned, blindMs: experiencedBlindMs(nominalMs, turned, this.tuning) };
+  }
+
+  /** FR: what is left of a turned-away holder's re-settle window (ms; 0 when settled or the part is off). */
+  unsettledPenalty(p: SimPlayer): number {
+    if (!this.part("flash")) return 0;
+    return Math.max(0, (this.unsettled.get(p.id) ?? 0) - this.clock);
+  }
+
+  /**
+   * Run-speed multiplier of a body this tick (v2): a dash / sprint boost, × concuss slow. The mover
+   * multiplies its run speed by it (with the drawn-weapon scale).
+   */
+  speedScale(p: SimPlayer): number {
+    let k = 1;
+    const b = this.boosts.get(p.id);
+    if (b && b.until > this.clock) k *= b.scale;
+    if (this.engine && this.part("concuss") && this.engine.concussRemainingMs(p.id, this.clock) > 0) k *= this.tuning.concussSpeedScale;
+    return k;
+  }
+
+  /** CZ: the extra reaction a concussed player pays in a duel (0 when not concussed or the part is off). */
+  /** SW: the smoke-edge watch cone of a holder (rad), or null when the part is off (legacy: the whole field of view). */
+  smokeWatchCone(p: SimPlayer): number | null {
+    return this.part("smokeEdge") ? smokeWatchConeRad(p.skills.crosshairPlacement ?? 0.6, this.tuning) : null;
+  }
+
+  concussPenalty(p: SimPlayer, remainingMs: number): number {
+    return this.part("concuss") ? concussPenaltyMs(remainingMs, p.traits?.clutch ?? 0.6, this.tuning) : 0;
   }
 
   record(abilityId: string): AbilityMechanicRecord | undefined {
@@ -374,7 +446,8 @@ export class AbilityMechanicsRuntime {
         const kind = m.contact.effect === "flash" ? "flash" : "concuss";
         const targets: AbilityVisualTarget[] = [];
         for (const e of reach) {
-          abilityEngine.applyBlind(e.id, now, m.contact.durationMs, { instanceId: dev.instanceId, abilityId: dev.abilityId, effectType: kind });
+          if (kind === "concuss") this.stun(abilityEngine, e.id, now, m.contact.durationMs, { instanceId: dev.instanceId, abilityId: dev.abilityId });
+          else abilityEngine.applyBlind(e.id, now, m.contact.durationMs, { instanceId: dev.instanceId, abilityId: dev.abilityId, effectType: kind });
           targets.push({ playerId: e.id, position: { ...e.position }, effect: m.contact.effect === "flash" ? "nearsighted" : "concussed", durationMs: m.contact.durationMs });
         }
         this.events.push({ ...this.baseEvent(dev.owner, null, dev.instanceId, now, dev.abilityId), kind: "contact", landing: { ...dev.position }, zoneId: dev.zoneId, radiusUnits: m.contact.radiusUnits, durationMs: m.contact.durationMs, targets });
@@ -394,7 +467,7 @@ export class AbilityMechanicsRuntime {
       // inside the strip: within half its width of the segment, and not behind its start
       const along = ((e.position.x - a.x) * (b.x - a.x) + (e.position.y - a.y) * (b.y - a.y)) / len;
       if (along < 0 || along > len || distanceToSegment2d(e.position, a, b) > m.widthUnits / 2) continue;
-      abilityEngine.applyBlind(e.id, now, m.durationMs, { instanceId: dev.instanceId, abilityId: dev.abilityId, effectType: "concuss" });
+      this.stun(abilityEngine, e.id, now, m.durationMs, { instanceId: dev.instanceId, abilityId: dev.abilityId });
       targets.push({ playerId: e.id, position: { ...e.position }, effect: "concussed", durationMs: m.durationMs });
     }
     this.events.push({ ...this.baseEvent(dev.owner, null, dev.instanceId, now, dev.abilityId), kind: "lineFire", line: { a, b, widthUnits: m.widthUnits }, durationMs: m.durationMs, ...(targets.length ? { targets } : {}) });

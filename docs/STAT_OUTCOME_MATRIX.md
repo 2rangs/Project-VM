@@ -741,6 +741,20 @@ B(수비 2) 1v2 0.05 · 2v2 0.46 · 3v2 0.74 · 4v2 0.90 · 5v2 1.00. 페이크�
 - 맵 지정형(Omen·Brimstone·Astra·Harbor Cove·Clove 연막)은 오차 × 0.35.
 
 결정성: 모든 추첨은 `deriveSeed(seed, "mech:…")` 해시, RNG 스트림 불변. OFF면 런타임이 생성되지 않아 결과 바이트 동일.
+
+### 8.2 v2 — 섬광·기절·충전·스모크 가장자리 (2026-12-07, `claude/pv7-abilities2`, 인수인계 `docs/handoff/abilities2.md`)
+
+`abilityMechanics` ON일 때만. 부품별 끄기: `tuning.abilityMechanics.disabled` ∋ `"flash" | "concuss" | "charges" | "smokeEdge"`.
+
+| 이름 | 공식 | 속성 → 결과 | 튜너블 (기본) |
+|---|---|---|---|
+| **FT** 섬광 고개 돌리기 | P = 1 − exp(−W / (RT·(1.6 − gameSense))), RT = lerp(260, 140, reaction) ms, W = 스킬 예고(`flash.telegraphMs`) | 반응·게임 센스 → 섬광을 피함 | `flashTelegraphMs` (400, 표에 없을 때) |
+| **FB** 체감 실명 | 돌림 min(명목, 250); 못 돌림 명목 + 1000·0.5. 실명이 끝나면 놀람 지연(`SURPRISE_DELAY_MS`·(1 − 정보)) 후 사격 — 결투 내내 명중 ×0.15 규칙은 v2에서 안 씀 | 섬광 결투가 확정 패배가 아님 | `flashTurnedBlindMs` (250), `flashFadeMs` (1000), `flashFadeBlindShare` (0.5) |
+| **FR** 돌린 뒤 재조준 | 팝부터 DS = `displaceResetMs`·(1.4 − 0.8·positioning) 창, 결투 반응에 남은 창 시간 추가 | 포지셔닝 → 각을 빨리 되찾음 | `displaceResetMs` (300, 시드 1–40 맞춤) |
+| **CZ** 기절 | 시야 유지; 반응 + `concussReactionMs`·min(1, 남은/1000)·(1.3 − 0.5·clutch); 이동 × `concussSpeedScale` | 침착 → 덜 손해 | `concussReactionMs` (400), `concussSpeedScale` (0.5) |
+| **CB** 충전·구매 | 무료(시그니처 1, 가격 0 전부) + `PlayerBuy.utility`로 1개씩: 모든 스킬 1개(섬광 → 연막 → 화염/감속 → 정찰 → 기타, 같으면 싼 것) → 2번째 충전 | 경제 → 유틸 양 | — (`ability-mechanics.json buy`) |
+| **SW** 스모크 가장자리 감시 | 감시 = 정지·비실명 + 나오는 사람이 반각 `smokeWatchConeDeg`·(0.5 + crosshairPlacement) 안 (v1: 시야 ±51.5°) | 크로스헤어 → 지키는 가장자리 폭 | `smokeWatchConeDeg` (12) |
+
 ## Estimated attributes (FM rule: no holes) — 2026-12-03
 
 The dataset measures ten attributes; twelve more were `null` for every player and clutch was a flat 0.6. Like

@@ -17,7 +17,7 @@ function IglBlock({ t, choice, team }: { t: TFn; choice: IglChoice; team: string
   return (
     <div className="why-igl" data-testid="why-igl">
       <div className="ins-kicker">{t('why.igl.title', { team })} <span className="muted small">{t('why.igl.read', { rho: Math.round(choice.read * 100) })}</span></div>
-      <table className="dt ins-table">
+      <div className="why-tablewrap"><table className="dt ins-table">
         <thead><tr><th>{t('why.igl.call')}</th><th className="n">{t('why.igl.prob')}</th><th className="n">{t('why.igl.pwin')}</th><th>{t('why.igl.terms')}</th></tr></thead>
         <tbody>
           {choice.candidates.slice(0, 5).map((c) => {
@@ -32,7 +32,7 @@ function IglBlock({ t, choice, team }: { t: TFn; choice: IglChoice; team: string
             );
           })}
         </tbody>
-      </table>
+      </table></div>
     </div>
   );
 }
@@ -72,44 +72,52 @@ export function RoundWhy({ round, input, names, teams }: { round: RoundTimeline;
       )}
       {why.igl[our === 'A' ? 'B' : 'A'] && <IglBlock t={t} choice={why.igl[our === 'A' ? 'B' : 'A']!} team={teams[our === 'A' ? 'B' : 'A'].name} />}
 
-      {/* key duels */}
-      <div className="ins-kicker">{t('why.duels')}</div>
-      {why.duels.length === 0 ? <p className="muted small" data-testid="why-duels-none">{t('why.duels.none')}</p> : (
-        <ul className="why-duels" data-testid="why-duels">
-          {why.duels.map((d, i) => (
-            <li key={i} className={d.won ? 'w' : 'l'} data-testid="why-duel">
-              <span className="why-duelhead">
-                {d.first && <span className="ins-pick">{t('why.duel.first')}</span>}
-                <b>{name(d.ours)}</b> {d.won ? '▸' : '◂'} <b>{name(d.theirs)}</b>
-                <span className="muted small"> {d.zone.toUpperCase()} · {d.distanceM}m · {Math.round((d.tMs - round.startMs) / 1000)}s</span>
-              </span>
-              <span className="why-terms small">
-                {d.terms.length === 0 ? <span className="muted">{t('why.duel.even')}</span> : d.terms.slice(0, 3).map((x, j) => (
-                  <span key={j} className={`why-term ${x.favours === 'ours' ? 'pos' : 'neg'}`} title={t(`why.attr.${x.attr}`)}>
-                    {termText(t, x)} <i>({t(`why.attr.${x.attr}`)})</i>
+      <div className="why-split">
+        {/* key duels */}
+        <section className="why-sec">
+          <div className="ins-kicker">{t('why.duels')}</div>
+          {why.duels.length === 0 ? <p className="muted small" data-testid="why-duels-none">{t('why.duels.none')}</p> : (
+            <ul className="why-duels" data-testid="why-duels">
+              {why.duels.map((d, i) => (
+                <li key={i} className={d.won ? 'w' : 'l'} data-testid="why-duel">
+                  <span className="why-duelhead">
+                    {d.first && <span className="ins-pick">{t('why.duel.first')}</span>}
+                    <b>{name(d.ours)}</b> {d.won ? '▸' : '◂'} <b>{name(d.theirs)}</b>
+                    <span className="muted small"> {d.zone.toUpperCase()} · {d.distanceM}m · {Math.round((d.tMs - round.startMs) / 1000)}s</span>
                   </span>
-                ))}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+                  <span className="why-terms small">
+                    {d.terms.length === 0 ? <span className="muted">{t('why.duel.even')}</span> : d.terms.slice(0, 3).map((x, j) => (
+                      <span key={j} className={`why-term ${x.favours === 'ours' ? 'pos' : 'neg'}`} title={t(`why.attr.${x.attr}`)}>
+                        {termText(t, x)} <i>({t(`why.attr.${x.attr}`)})</i>
+                      </span>
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-      {/* ability events */}
-      <div className="ins-kicker">{t('why.util')}</div>
-      {why.abilities.length === 0 ? <p className="muted small" data-testid="why-util-none">{t('why.util.none')}</p> : (
-        <ul className="why-util small" data-testid="why-util">
-          {why.abilities.map((a, i) => (
-            <li key={i} className={teamOfKey(a.caster) === our ? 'us' : 'them'}>
-              <span className="muted">{Math.max(0, Math.round((a.tMs - round.startMs) / 1000))}s</span> <b>{name(a.caster)}</b> {abilityLabel(a.abilityId)}
-              {a.blinded.length > 0 && <span className="why-term pos">{t('why.util.blind', { who: a.blinded.map(name).join(', ') })}</span>}
-              {a.selfBlinded.length > 0 && <span className="why-term neg">{t('why.util.self', { who: a.selfBlinded.map(name).join(', ') })}</span>}
-              {a.revealed.length > 0 && <span className="why-term pos">{t('why.util.reveal', { who: a.revealed.map(name).join(', ') })}</span>}
-              {a.lineup && <span className={`why-term ${a.lineup.known ? 'pos' : ''}`}>{t(a.lineup.known ? 'why.util.lineup' : 'why.util.improv', { e: Math.round(a.lineup.errorUnits / 100 * 10) / 10 })}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
+        {/* ability events */}
+        <section className="why-sec">
+          <div className="ins-kicker">{t('why.util')}</div>
+          {why.abilities.length === 0 ? <p className="muted small" data-testid="why-util-none">{t('why.util.none')}</p> : (
+            <ul className="why-util small" data-testid="why-util">
+              {why.abilities.map((a, i) => (
+                <li key={i} className={teamOfKey(a.caster) === our ? 'us' : 'them'}>
+                  <span className="why-ut muted">{Math.max(0, Math.round((a.tMs - round.startMs) / 1000))}s</span>
+                  <span className="why-ubody"><b>{name(a.caster)}</b> {abilityLabel(a.abilityId)}
+                  {a.blinded.length > 0 && <span className="why-term pos">{t('why.util.blind', { who: a.blinded.map(name).join(', ') })}</span>}
+                  {a.selfBlinded.length > 0 && <span className="why-term neg">{t('why.util.self', { who: a.selfBlinded.map(name).join(', ') })}</span>}
+                  {a.revealed.length > 0 && <span className="why-term pos">{t('why.util.reveal', { who: a.revealed.map(name).join(', ') })}</span>}
+                  {a.lineup && <span className={`why-term ${a.lineup.known ? 'pos' : ''}`}>{t(a.lineup.known ? 'why.util.lineup' : 'why.util.improv', { e: Math.round(a.lineup.errorUnits / 100 * 10) / 10 })}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
 
       {/* economy */}
       <div className="ins-kicker">{t('why.econ')}</div>

@@ -56,6 +56,7 @@ const browserBridge: PvBridge = {
   async sessionSetStrategy() { throw new Error('interactive session requires Electron'); },
   async sessionTeamTalk() { throw new Error('interactive session requires Electron'); },
   async prematchReport() { throw new Error('the pre-match report requires Electron'); },
+  async compOptions() { throw new Error('comp options require Electron'); },
   async loadMapMesh() { return null; }, // browser fallback: the cams use the navgraph blockout
   async loadMapInGame() { return null; },
   async loadMapData() { return null; }, // browser fallback: the view uses the bundled Ascent geometry

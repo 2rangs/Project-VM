@@ -1,0 +1,39 @@
+/* [comps] Per-map comp picker (ui/CompPicker.tsx) — agent-select tiles in the VALORANT tokens. */
+.cp { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cp-current { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid var(--vl-line); }
+.cp-current .ord-cancel { font-size: 12px; padding: 3px 10px; }
+.cp-engine { font-family: var(--vl-display); letter-spacing: .12em; text-transform: uppercase; font-size: 14px; color: var(--vl-teal); }
+.cp-five { display: inline-flex; gap: 4px; flex-wrap: wrap; min-width: 0; }
+.cp-agent { position: relative; display: inline-flex; flex-direction: column; align-items: center; width: 64px; padding: 4px 2px 3px; background: var(--vl-panel2); border-bottom: 2px solid var(--vl-line2); clip-path: var(--vl-bevel-sm, none); }
+.cp-agent.r-duelist { border-bottom-color: #ff4655; }
+.cp-agent.r-initiator { border-bottom-color: #f2d95c; }
+.cp-agent.r-controller { border-bottom-color: #8a7cff; }
+.cp-agent.r-sentinel { border-bottom-color: #4be3c9; }
+.cp-face { display: grid; place-items: center; width: 40px; height: 40px; background: #0b131b; color: var(--vl-dim); overflow: hidden; }
+.cp-face img { width: 100%; height: 100%; object-fit: cover; }
+.cp-aname { margin-top: 3px; max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--vl-display); font-size: 13px; letter-spacing: .05em; text-transform: uppercase; color: var(--vl-ink); }
+.cp-seat { max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: var(--vl-muted); }
+.cp-cands { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cp-cand { display: grid; grid-template-columns: minmax(0, auto) minmax(150px, 1fr) auto; align-items: center; gap: 12px; padding: 6px 8px; background: #121c26; border-left: 3px solid transparent; transition: background .12s, border-color .12s; }
+.cp-cand:hover { background: var(--vl-red-wash); }
+.cp-cand.on { border-left-color: var(--vl-red); background: var(--vl-red-wash); }
+.cp-cand.ai { border-left-color: var(--vl-teal); }
+.cp-cand.on.ai { border-left-color: var(--vl-red); }
+.cp-meta { display: grid; grid-template-columns: 1fr 44px; align-items: center; gap: 4px 8px; min-width: 0; }
+.cp-prob { position: relative; height: 8px; background: #0b131b; border: 1px solid var(--vl-line); }
+.cp-prob > span { position: absolute; inset: 0 auto 0 0; background: var(--vl-red); }
+.cp-meta .vl-num { text-align: right; font-size: 15px; }
+.cp-tags { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.cp-kind { font-family: var(--vl-display); letter-spacing: .1em; text-transform: uppercase; font-size: 11px; padding: 1px 6px; border: 1px solid var(--vl-line2); color: var(--vl-dim); }
+.cp-kind.proven { color: var(--vl-gold); border-color: #6b5f2a; }
+.cp-aitag { font-family: var(--vl-display); letter-spacing: .1em; text-transform: uppercase; font-size: 11px; padding: 1px 6px; background: var(--vl-teal-deep); color: var(--vl-ink); }
+.cp-cand .md-run, .cp-cand .ord-cancel { font-size: 12px; padding: 4px 12px; white-space: nowrap; }
+.cp-custom { display: flex; flex-direction: column; gap: 8px; }
+.cp-seats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.cp-seatpick { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cp-seatpick select { min-width: 0; }
+.cp-foot { margin: 0; }
+.cp.compact .cp-agent { width: 52px; }
+.cp.compact .cp-face { width: 32px; height: 32px; }
+.cp.compact .cp-aname { font-size: 11px; max-width: 50px; }
+@media (max-width: 1100px) { .cp-cand { grid-template-columns: 1fr; } .cp-seats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

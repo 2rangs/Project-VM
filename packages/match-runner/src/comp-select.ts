@@ -206,8 +206,9 @@ function buildFromPools(template: Readonly<Record<string, number>>, picks: Map<s
 
 /** Score every candidate comp for a team on a map (best utility first) and the IGL temperature. */
 export function scoreComps(req: Omit<CompChoiceRequest, "seed" | "salt">): { candidates: CompCandidate[]; temperature: number } {
-  // Only the keys the caller set: an explicit `undefined` (match.ts passes every comp* key) must not
-  // wipe a default — it made every utility NaN and every team field the last candidate (recal2).
+  // Unset tuning keys (undefined, as match.ts passes MatchConfig.tuning through) keep the default —
+  // spreading them as-is overwrote the weights with undefined → NaN utilities → every team fell back
+  // to the last candidate (chamber/neon/omen/sage/sova on Ascent). Found by abilities2, 2026-12-07.
   const t = { ...COMP_CHOICE_DEFAULTS, ...Object.fromEntries(Object.entries(req.tuning ?? {}).filter(([, v]) => v !== undefined)) } as typeof COMP_CHOICE_DEFAULTS;
   const comps = getMapComps(req.map);
   const picks = agentPicks(comps);

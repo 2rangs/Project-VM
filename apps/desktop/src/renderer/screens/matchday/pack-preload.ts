@@ -8,7 +8,7 @@
 // fills the same cache lazily, exactly as before.
 import type * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { COMP_SLUGS } from '../../matchday/roster.ts';
+import { FIXED_COMP } from '../../matchday/comps.ts';
 import { parsePackGltf, loadAnimationClips, setPackTextureFetcher, setPackTextureBudget } from './model-pack-loader.ts';
 import { loadUserPack, fetchPackFile } from './model-pack-source.ts';
 import { characterFor, firstPersonFor, packHasContent, type ModelPack } from './model-packs.ts';
@@ -64,7 +64,7 @@ export function propKeysInPlay(pack: ModelPack, agents: readonly string[]): stri
  * motion files (which guns get bought is not known until rounds play), and the skill models in play.
  * Never rejects. Does nothing at "low" (the cams are off) or without a pack.
  */
-export async function preloadPackForMatch(quality: GraphicsQuality, agents: readonly string[] = COMP_SLUGS): Promise<void> {
+export async function preloadPackForMatch(quality: GraphicsQuality, agents: readonly string[] = FIXED_COMP): Promise<void> {
   if (quality === 'low') return;
   try {
     const { pack } = await loadUserPack();

@@ -31,6 +31,13 @@
 - 투척 비행시간: 엔진은 시전 틱에 바로 착지 → 비행을 시전 **전**으로 당겨 그림(착지=엔진 시야차단 시점 일치). 하늘 연막 형성 지연은 게임 값의 절반.
 - 리콘은 엔진상 시전 순간 스냅샷, 캠은 공개 시간 동안 **현재 위치**로 표시. 드론/개의 이동 경로 없음 → 착지점 장치로.
 
+### 2.1 v2 필드 (abilities2, `abilityMechanics` ON일 때)
+- `abilityCast.targets[].durationMs`: 이제 **대상별 체감 실명**(고개 돌린 대상은 ≤ 250 ms, 못 돌린 대상은 명목 + 0.5 s).
+- `abilityCast.targets[].turnedAway?: boolean`: 팝 전에 고개를 돌려 섬광을 피한 대상. 렌더러 제안 — 실명 비네트 대신 짧은 흰 테두리.
+- `abilityUsed.blindMs`: 대상 중 최대 체감 실명.
+- 기절 전용(Fault Line·Relay Bolt 등) 대상은 `effect: "concussed"`이고 실명이 아님(시야 유지, 느린 사격·이동).
+- 엔진 `flashApplied` 이벤트에 `effectType: "concuss"`(기절 시작)가 생김. 상세: `docs/handoff/abilities2.md` §2.2.
+
 ## 3. 성능
 
 - 공유 지오메트리, 사용별 머티리얼(같은 프로그램), 프레임당 할당 없음. 셰이더는 `warmUp`에서 전부 컴파일.

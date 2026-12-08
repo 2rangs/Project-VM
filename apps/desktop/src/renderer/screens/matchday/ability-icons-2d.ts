@@ -4,7 +4,7 @@
 // the URL map is fetched once and each icon is lazily loaded (and browser-cached) on first use. Offline
 // or on any failure the map simply has no texture for a skill, and the 2D layer draws its glyph instead.
 import { Assets, type Texture } from 'pixi.js';
-import { abilityIconKey, normName } from './icons-valorant-api.ts';
+import { abilityIconKey } from './icons-valorant-api.ts';
 
 interface AbilityRow { slot: string; displayIcon: string | null }
 interface AgentRow { displayName: string; abilities?: AbilityRow[] | null }
@@ -20,16 +20,16 @@ export class AbilityIcons2D {
   private loading = new Set<string>();
   private primed = false;
 
-  /** Fetch the agent→ability-icon URL map for the given agent slugs. Safe to call more than once. */
-  async prime(agentSlugs: readonly string[]): Promise<boolean> {
+  /** Fetch the agent→ability-icon URL map. URLs are kept for every agent (textures still load lazily,
+   *  on first use), so a comp that changes after the stage was built — or the opponent's agents — still
+   *  find their icons (`_agentSlugs` is ignored, kept for callers). Safe to call more than once. */
+  async prime(_agentSlugs: readonly string[] = []): Promise<boolean> {
     if (this.primed) return this.urls.size > 0;
     this.primed = true;
     try {
       const res = await fetch('https://valorant-api.com/v1/agents?isPlayableCharacter=true');
       const json = (await res.json()) as { data?: AgentRow[] };
-      const wanted = new Set(agentSlugs.map(normName));
       for (const a of json.data ?? []) {
-        if (!wanted.has(normName(a.displayName))) continue;
         for (const ab of a.abilities ?? []) {
           if (ab.displayIcon && ab.slot) this.urls.set(abilityIconKey(a.displayName, ab.slot), ab.displayIcon);
         }

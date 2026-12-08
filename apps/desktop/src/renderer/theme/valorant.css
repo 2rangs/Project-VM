@@ -5,13 +5,20 @@
    speaks this language; the tokens below are the same values (matchday/theme.ts).
 
    Tokens   ink #ECE8E1 on navy #0F1923 · accent red #FF4655 · ally teal #4BE3C9 · 1px rules #2C3A47
-   Type     display = condensed caps (DIN Condensed / Bahnschrift SC / Oswald / Barlow Condensed /
-            Roboto Condensed — system or OFL lookalikes, never the game's font files);
+   Type     display = condensed caps: DIN Condensed on macOS, else the BUNDLED Barlow Condensed
+            (OFL 1.1, theme/fonts, licence in docs/THIRD_PARTY_NOTICES.md) so Windows / Linux look the
+            same; never the game's font files. Korean glyphs fall through to the system faces.
             text = system sans with the Korean system faces.
    Shape    beveled corners (clip-path), 1px rules, corner brackets on key panels, red tick on the
             active / hovered item, a faint scanline texture on the field. Transitions 120 ms.
    No game logos or art are used.
    ════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* Bundled OFL display face (Latin only; Korean falls through to Apple SD Gothic Neo / Malgun Gothic).
+   A private family name so an installed Barlow never shadows it. Vite fingerprints and ships the files. */
+@font-face { font-family: "PV Barlow Condensed"; src: url("./fonts/BarlowCondensed-Medium.ttf") format("truetype"); font-weight: 400 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "PV Barlow Condensed"; src: url("./fonts/BarlowCondensed-SemiBold.ttf") format("truetype"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "PV Barlow Condensed"; src: url("./fonts/BarlowCondensed-Bold.ttf") format("truetype"); font-weight: 700 900; font-style: normal; font-display: swap; }
 
 :root {
   --vl-bg: #0f1923; --vl-bg2: #0b131b; --vl-panel: #16212c; --vl-panel2: #1c2a37; --vl-raise: #223241;
@@ -19,7 +26,7 @@
   --vl-ink: #ece8e1; --vl-dim: #a9b3ba; --vl-muted: #7e8a94;
   --vl-red: #ff4655; --vl-red-deep: #8f1f2b; --vl-red-wash: #ff465514;
   --vl-teal: #4be3c9; --vl-teal-deep: #147a6c; --vl-gold: #f2d95c;
-  --vl-display: "DIN Condensed", "Bahnschrift SemiCondensed", "Oswald", "Barlow Condensed", "Roboto Condensed", "Arial Narrow", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --vl-display: "DIN Condensed", "PV Barlow Condensed", "Bahnschrift SemiCondensed", "Oswald", "Barlow Condensed", "Roboto Condensed", "Arial Narrow", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --vl-text: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
   --vl-cut: 10px;
   --vl-bevel: polygon(0 0, calc(100% - var(--vl-cut)) 0, 100% var(--vl-cut), 100% 100%, var(--vl-cut) 100%, 0 calc(100% - var(--vl-cut)));

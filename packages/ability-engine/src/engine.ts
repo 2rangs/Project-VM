@@ -37,6 +37,7 @@ export class AbilityEngine {
   private readonly effects = new Map<string, ActiveEffect>();
   private readonly blinds = new Map<string, number>(); // playerId -> blind expiry (ms)
   private readonly suppressions = new Map<string, number>(); // playerId -> ability-silence expiry (ms)
+  private readonly concussions = new Map<string, number>(); // playerId -> concuss expiry (ms) — v2: sees, but slowed (abilities2)
   private readonly log: AbilityEvent[] = [];
 
   constructor(private readonly spatial: SpatialEngine) {}
@@ -122,6 +123,22 @@ export class AbilityEngine {
     this.emit({ kind: "suppressApplied", timeMs: atMs, instanceId: source.instanceId, abilityId: source.abilityId, effectType: source.effectType, targetId: playerId });
   }
 
+  /**
+   * Concuss a player (v2 mechanics, docs/handoff/abilities2.md): unlike a blind, a concussed player
+   * still sees — it is slowed and its fire is slow and inaccurate (round-simulator CZ formula).
+   */
+  applyConcuss(playerId: string, atMs: number, durationMs: number, source: { instanceId: string; abilityId: string; effectType: ActiveEffect["effectType"] }): void {
+    if (durationMs <= 0) return;
+    this.concussions.set(playerId, Math.max(this.concussions.get(playerId) ?? 0, atMs + durationMs));
+    this.emit({ kind: "flashApplied", timeMs: atMs, instanceId: source.instanceId, abilityId: source.abilityId, effectType: "concuss", targetId: playerId });
+  }
+
+  /** Remaining concuss (ms) for a player (v2). */
+  concussRemainingMs(playerId: string, nowMs: number): number {
+    const exp = this.concussions.get(playerId);
+    return exp != null && exp > nowMs ? exp - nowMs : 0;
+  }
+
   /** Remove an effect before its time (a device shot off). Emits effectDestroyed. */
   destroy(instanceId: string, nowMs: number): boolean {
     const e = this.effects.get(instanceId);
@@ -146,6 +163,9 @@ export class AbilityEngine {
     }
     for (const [pid, exp] of this.suppressions) {
       if (nowMs >= exp) this.suppressions.delete(pid);
+    }
+    for (const [pid, exp] of this.concussions) {
+      if (nowMs >= exp) this.concussions.delete(pid);
     }
   }
 

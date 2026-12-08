@@ -6,10 +6,11 @@
 import { useState } from 'react';
 import type { AttackStrategy, DefenseStrategy, MatchPlan, OpponentReportView } from '../../../shared/manager.ts';
 import { useT, type TFn } from '../../i18n/index.tsx';
-import { setMapPlan, useCareer } from '../../career/session.ts';
-import { nextUserFixture } from '../../career/world.ts';
+import { setMapComp, setMapPlan, useCareer } from '../../career/session.ts';
+import { lineupFor, matchRoster, nextUserFixture, seriesRequest } from '../../career/world.ts';
+import { CompPicker } from '../../ui/CompPicker.tsx';
 import { opponentOf, teamName } from '../../career/view.ts';
-import { ALL_MAPS, BOOK_ATTACK, BOOK_DEFENSE, TACTICS_MAP_POOL, bookShares, leverCount, planForMap, tacticsOf } from '../../career/tactics.ts';
+import { ALL_MAPS, BOOK_ATTACK, BOOK_DEFENSE, TACTICS_MAP_POOL, bookShares, leverCount, mapCompOf, planForMap, seriesComps, tacticsOf } from '../../career/tactics.ts';
 import { bridge, runtime } from '../../platform.ts';
 import { reportHeadlines } from '../../matchday/manager.ts';
 import { RoleChip, VlHead, VlPanel, VlTabs } from '../../ui/vl.tsx';
@@ -63,6 +64,11 @@ export function CareerTacticsScreen() {
   const squad = [...team.roster, ...team.academy].map((id) => c.world.players[id]!).filter(Boolean);
   const next = nextUserFixture(c);
   const opp = next ? opponentOf(c, next) : null;
+  // [comps] today's five in lineup order (seat i = lineup player i) and the engine's view of them
+  const lineup = lineupFor(c, c.userTeamId);
+  const seats = lineup.map((id) => c.world.players[id]?.handle ?? id);
+  const compSeed = next ? seriesRequest(c, next).seed : c.seed;
+  const compsSet = Object.keys(seriesComps(c)).length;
 
   async function buildReport() {
     if (!opp) return;
@@ -91,13 +97,14 @@ export function CareerTacticsScreen() {
     </select>
   );
 
-  const tabs = [{ id: ALL_MAPS, label: t('tx.map.all'), dot: !!plans[ALL_MAPS] }, ...TACTICS_MAP_POOL.map((m) => ({ id: m as string, label: m, dot: !!plans[m] }))];
+  const tabs = [{ id: ALL_MAPS, label: t('tx.map.all'), dot: !!plans[ALL_MAPS] }, ...TACTICS_MAP_POOL.map((m) => ({ id: m as string, label: m, dot: !!plans[m] || !!mapCompOf(c, m) }))];
 
   return (
     <div className="pad tx" data-testid="career-tactics">
       <VlHead kicker={t('tx.kicker')} title={t('tx.title')}
         sub={next && opp ? t('tx.sub.next', { team: teamName(c, opp), date: next.date }) : t('tx.sub.none')}>
         <span className="tx-count vl-label" data-testid="tx-maps-set">{t('tx.mapsSet', { n: Object.keys(plans).length })}</span>
+        <span className="tx-count vl-label" data-testid="tx-comps-set">{t('tx.comp.set', { n: compsSet })}</span>
       </VlHead>
       <VlTabs tabs={tabs} value={map} onChange={(m) => { setMap(m); setReport(null); }} testId="tx-map" />
       <div className="tx-status small" data-testid="tx-source">
@@ -110,6 +117,14 @@ export function CareerTacticsScreen() {
       </div>
 
       <div className="tx-grid">
+        <VlPanel title={t('tx.comp')} note={map === ALL_MAPS ? undefined : `${t('tx.comp.note')} · ${map}`} bracket className="tx-span" testId="tx-panel-comp">
+          {map === ALL_MAPS ? <p className="muted small" data-testid="tx-comp-allhint">{t('tx.comp.allHint')}</p> : (
+            <CompPicker key={map} testId="tx-comp"
+              request={{ teamId: c.userTeamId, map, roster: matchRoster(c, lineup), seed: compSeed, salt: 'A' }}
+              seats={seats} value={mapCompOf(c, map)} onChange={(agents) => setMapComp(map, agents)} />
+          )}
+          <EngineNote k="comp" t={t} />
+        </VlPanel>
         <VlPanel title={t('tx.book.attack')} note={t('tx.book.note')} bracket testId="tx-panel-attack">
           <Book side="attack" keys={BOOK_ATTACK} weights={plan.strategyBook?.attack} t={t}
             onChange={(w) => set({ strategyBook: { ...plan.strategyBook, attack: w as Partial<Record<AttackStrategy, number>> } })} />

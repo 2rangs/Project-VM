@@ -5,9 +5,97 @@
  "units": "uu (1 m = 100), ms",
  "attribution": "Values from the VALORANT Wiki (valorant.fandom.com, CC BY-SA 3.0) and Riot patch notes (facts); see docs/SOURCES.md §9.",
  "abilities": {
+  "astra:Ability1": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 0
+   },
+   "abilityId": "astra:Ability1",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
   "astra:Ability2": {
    "mapPlaced": true,
-   "abilityId": "astra:Ability2"
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 0,
+    "freeCharges": 1
+   },
+   "abilityId": "astra:Ability2",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "astra:Grenade": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 0
+   },
+   "abilityId": "astra:Grenade",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "breach:Ability1": {
+   "flash": {
+    "telegraphMs": 500.0
+   },
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 250,
+    "freeCharges": 0
+   },
+   "abilityId": "breach:Ability1",
+   "provenance": {
+    "flash.telegraphMs": {
+     "from": "windupAfterWall",
+     "value": 0.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Flashpoint",
+     "confidence": "high",
+     "patch": "1.07"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      250
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
   },
   "breach:Ability2": {
    "mechanic": {
@@ -17,6 +105,11 @@
     "delayMs": 1000.0,
     "effect": "concuss",
     "durationMs": 2500.0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
    },
    "abilityId": "breach:Ability2",
    "provenance": {
@@ -51,16 +144,594 @@
      "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
      "confidence": "high",
      "patch": "11.08"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "breach:Grenade": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "breach:Grenade",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "brimstone:Ability1": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 250,
+    "freeCharges": 0
+   },
+   "abilityId": "brimstone:Ability1",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      250
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
     }
    }
   },
   "brimstone:Ability2": {
    "mapPlaced": true,
-   "abilityId": "brimstone:Ability2"
+   "buy": {
+    "maxCharges": 3,
+    "costPerCharge": 100,
+    "freeCharges": 1
+   },
+   "abilityId": "brimstone:Ability2",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      3,
+      100
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "brimstone:Grenade": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "brimstone:Grenade",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "chamber:Ability1": {
+   "buy": {
+    "maxCharges": 8,
+    "costPerCharge": 100,
+    "freeCharges": 0
+   },
+   "abilityId": "chamber:Ability1",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      8,
+      100
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "chamber:Ability2": {
+   "movement": {
+    "kind": "teleport",
+    "rangeUnits": 1800.0,
+    "durationMs": 1300.0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
+   },
+   "abilityId": "chamber:Ability2",
+   "provenance": {
+    "movement.rangeUnits": {
+     "from": "anchorRadius",
+     "value": 18,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Rendezvous",
+     "confidence": "high",
+     "patch": "9.05"
+    },
+    "movement.durationMs": {
+     "from": "teleportDuration",
+     "value": 1.3,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Rendezvous",
+     "confidence": "high",
+     "patch": null
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "chamber:Grenade": {
+   "trap": {
+    "triggerUnits": 1000.0,
+    "needsSight": true,
+    "armMs": 2000.0,
+    "revealMs": 1000,
+    "effect": "slow",
+    "effectMs": 4000.0,
+    "hp": 20,
+    "lifeMs": 0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "chamber:Grenade",
+   "provenance": {
+    "trap.triggerUnits": {
+     "from": "searchRadius",
+     "value": 10,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Trademark",
+     "confidence": "high",
+     "patch": null
+    },
+    "trap.armMs": {
+     "from": "deployTime",
+     "value": 2,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Trademark",
+     "confidence": "high",
+     "patch": "6.11"
+    },
+    "trap.revealMs": {
+     "value": 1000,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "the trap's alert"
+    },
+    "trap.effectMs": {
+     "from": "slowDuration",
+     "value": 4,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Trademark",
+     "confidence": "high",
+     "patch": "5.12"
+    },
+    "trap.hp": {
+     "value": 20,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "small device"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "clove:Ability1": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 250,
+    "freeCharges": 0
+   },
+   "abilityId": "clove:Ability1",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      250
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
   },
   "clove:Ability2": {
    "mapPlaced": true,
-   "abilityId": "clove:Ability2"
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 150,
+    "freeCharges": 1
+   },
+   "abilityId": "clove:Ability2",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      150
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "clove:Grenade": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "clove:Grenade",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "cypher:Ability1": {
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 100,
+    "freeCharges": 0
+   },
+   "abilityId": "cypher:Ability1",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      100
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "cypher:Ability2": {
+   "trap": {
+    "triggerUnits": 2000.0,
+    "needsSight": true,
+    "armMs": 1000,
+    "revealMs": 1000,
+    "effect": "none",
+    "effectMs": 0,
+    "hp": 1.0,
+    "lifeMs": 0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
+   },
+   "abilityId": "cypher:Ability2",
+   "provenance": {
+    "trap.triggerUnits": {
+     "from": "maxDeployDistance",
+     "value": 20,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Spycam",
+     "confidence": "med",
+     "patch": null
+    },
+    "trap.armMs": {
+     "value": 1000,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "placement"
+    },
+    "trap.revealMs": {
+     "value": 1000,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "a glimpse through the camera"
+    },
+    "trap.hp": {
+     "from": "hp",
+     "value": 1,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Spycam",
+     "confidence": "med",
+     "patch": null
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "cypher:Grenade": {
+   "trap": {
+    "triggerUnits": 300.0,
+    "needsSight": false,
+    "armMs": 700.0,
+    "revealMs": 1000.0,
+    "effect": "slow",
+    "effectMs": 1250.0,
+    "hp": 20.0,
+    "lifeMs": 0
+   },
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "cypher:Grenade",
+   "provenance": {
+    "trap.triggerUnits": {
+     "from": "detectionDistance",
+     "value": 3,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Trapwire",
+     "confidence": "med",
+     "patch": null
+    },
+    "trap.armMs": {
+     "from": "windup",
+     "value": 0.7,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-00/",
+     "confidence": "high",
+     "patch": "13.00"
+    },
+    "trap.revealMs": {
+     "from": "zapRevealDuration",
+     "value": 1,
+     "unit": "s",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "confidence": "high",
+     "patch": "11.08"
+    },
+    "trap.effectMs": {
+     "from": "triggeredSlowDuration",
+     "value": 1.25,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Trapwire",
+     "confidence": "high",
+     "patch": "8.08"
+    },
+    "trap.hp": {
+     "from": "hp",
+     "value": 20,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Trapwire",
+     "confidence": "high",
+     "patch": "5.12"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "deadlock:Ability1": {
+   "trap": {
+    "triggerUnits": 450.0,
+    "needsSight": false,
+    "armMs": 1750.0,
+    "revealMs": 1000,
+    "effect": "concuss",
+    "effectMs": 2500.0,
+    "hp": 20.0,
+    "lifeMs": 0
+   },
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "deadlock:Ability1",
+   "provenance": {
+    "trap.triggerUnits": {
+     "from": "areaLength",
+     "value": 9,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Sonic_Sensor",
+     "confidence": "high",
+     "patch": null
+    },
+    "trap.armMs": {
+     "from": "deployTime",
+     "value": 1.75,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Sonic_Sensor",
+     "confidence": "high",
+     "patch": null
+    },
+    "trap.revealMs": {
+     "value": 1000,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "the sensor's alert"
+    },
+    "trap.effectMs": {
+     "from": "concussDuration",
+     "value": 2.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Sonic_Sensor",
+     "confidence": "high",
+     "patch": "11.08"
+    },
+    "trap.hp": {
+     "from": "hp",
+     "value": 20,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Sonic_Sensor",
+     "confidence": "high",
+     "patch": null
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "deadlock:Ability2": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
+   },
+   "abilityId": "deadlock:Ability2",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "deadlock:Grenade": {
+   "barrier": {
+    "lengthUnits": 1000.0,
+    "durationMs": 30000.0,
+    "hp": 1200.0,
+    "opaque": false,
+    "blocksMovement": true
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 300,
+    "freeCharges": 0
+   },
+   "abilityId": "deadlock:Grenade",
+   "provenance": {
+    "barrier.lengthUnits": {
+     "from": "length",
+     "value": 10,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Barrier_Mesh",
+     "confidence": "high",
+     "patch": "8.0"
+    },
+    "barrier.durationMs": {
+     "from": "duration",
+     "value": 30,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Barrier_Mesh",
+     "confidence": "high",
+     "patch": null
+    },
+    "barrier.hp": {
+     "from": "centerHpFortified",
+     "value": 1200,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Barrier_Mesh",
+     "confidence": "high",
+     "patch": null
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      300
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "fade:Ability1": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "fade:Ability1",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
   },
   "fade:Ability2": {
    "mechanic": {
@@ -73,6 +744,11 @@
     "needsSight": true,
     "destroyable": true,
     "hp": 1.0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
    },
    "abilityId": "fade:Ability2",
    "provenance": {
@@ -113,6 +789,16 @@
      "source": "https://valorant.fandom.com/wiki/Haunt",
      "confidence": "med",
      "patch": null
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
     }
    }
   },
@@ -130,6 +816,11 @@
      "radiusUnits": 250.0,
      "durationMs": 2750.0
     }
+   },
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 250,
+    "freeCharges": 0
    },
    "abilityId": "fade:Grenade",
    "provenance": {
@@ -180,6 +871,16 @@
      "source": "https://valorant.fandom.com/wiki/Prowler",
      "confidence": "high",
      "patch": "5.10"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      250
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
     }
    }
   },
@@ -197,6 +898,11 @@
      "radiusUnits": 600.0,
      "durationMs": 2500.0
     }
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 300,
+    "freeCharges": 0
    },
    "abilityId": "gekko:Ability1",
    "provenance": {
@@ -247,6 +953,67 @@
      "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
      "confidence": "high",
      "patch": "11.08"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      300
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "gekko:Ability2": {
+   "flash": {
+    "telegraphMs": 350.0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
+   },
+   "abilityId": "gekko:Ability2",
+   "provenance": {
+    "flash.telegraphMs": {
+     "from": "targetWindup",
+     "value": 0.35,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Dizzy",
+     "confidence": "high",
+     "patch": "7.12"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "gekko:Grenade": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 250,
+    "freeCharges": 0
+   },
+   "abilityId": "gekko:Grenade",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      250
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
     }
    }
   },
@@ -256,6 +1023,11 @@
     "lengthUnits": 6000.0,
     "thicknessUnits": 150,
     "durationMs": 15000.0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 300,
+    "freeCharges": 0
    },
    "abilityId": "harbor:Ability1",
    "provenance": {
@@ -280,12 +1052,312 @@
      "source": "https://valorant.fandom.com/wiki/High_Tide",
      "confidence": "high",
      "patch": "5.12"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      300
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
     }
    }
   },
   "harbor:Ability2": {
    "mapPlaced": true,
-   "abilityId": "harbor:Ability2"
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
+   },
+   "abilityId": "harbor:Ability2",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "harbor:Grenade": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "harbor:Grenade",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "hush:Ability1": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 250,
+    "freeCharges": 0
+   },
+   "abilityId": "hush:Ability1",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      250
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "hush:Ability2": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
+   },
+   "abilityId": "hush:Ability2",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "hush:Grenade": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "hush:Grenade",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "iso:Ability1": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 300,
+    "freeCharges": 0
+   },
+   "abilityId": "iso:Ability1",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      300
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "iso:Ability2": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
+   },
+   "abilityId": "iso:Ability2",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "iso:Grenade": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "iso:Grenade",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "jett:Ability1": {
+   "movement": {
+    "kind": "dash",
+    "distanceUnits": 500.0,
+    "durationMs": 600.0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 150,
+    "freeCharges": 0
+   },
+   "abilityId": "jett:Ability1",
+   "provenance": {
+    "movement.distanceUnits": {
+     "from": "dashDistance",
+     "value": 5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Updraft",
+     "confidence": "med",
+     "patch": null
+    },
+    "movement.durationMs": {
+     "from": "duration",
+     "value": 0.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Updraft",
+     "confidence": "high",
+     "patch": null
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      150
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "jett:Ability2": {
+   "movement": {
+    "kind": "dash",
+    "distanceUnits": 1100.0,
+    "durationMs": 450.0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
+   },
+   "abilityId": "jett:Ability2",
+   "provenance": {
+    "movement.distanceUnits": {
+     "from": "dashDistance",
+     "value": 11,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Tailwind",
+     "confidence": "med",
+     "patch": null
+    },
+    "movement.durationMs": {
+     "from": "dashDuration",
+     "value": 0.45,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Tailwind",
+     "confidence": "high",
+     "patch": null
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "jett:Grenade": {
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "jett:Grenade",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "kay-o:Ability1": {
+   "flash": {
+    "telegraphMs": 300.0
+   },
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 250,
+    "freeCharges": 0
+   },
+   "abilityId": "kay-o:Ability1",
+   "provenance": {
+    "flash.telegraphMs": {
+     "from": "popWindupTelegraph",
+     "value": 0.3,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/FLASH/DRIVE",
+     "confidence": "high",
+     "patch": "3.06"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      250
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
   },
   "kay-o:Ability2": {
    "mechanic": {
@@ -299,6 +1371,11 @@
     "destroyable": true,
     "hp": 20.0,
     "suppressMs": 8000.0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
    },
    "abilityId": "kay-o:Ability2",
    "provenance": {
@@ -333,12 +1410,27 @@
      "source": "https://valorant.fandom.com/wiki/ZERO/POINT",
      "confidence": "med",
      "patch": null
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
     }
    }
   },
   "kay-o:Grenade": {
    "fill": {
     "radiusUnits": 400.0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 200,
+    "freeCharges": 0
    },
    "abilityId": "kay-o:Grenade",
    "provenance": {
@@ -349,12 +1441,827 @@
      "source": "https://valorant.fandom.com/wiki/FRAG/MENT",
      "confidence": "high",
      "patch": "5.01"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "killjoy:Ability1": {
+   "trap": {
+    "triggerUnits": 550.0,
+    "needsSight": true,
+    "armMs": 1000.0,
+    "revealMs": 4000.0,
+    "effect": "none",
+    "effectMs": 0,
+    "hp": 20.0,
+    "lifeMs": 0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "killjoy:Ability1",
+   "provenance": {
+    "trap.triggerUnits": {
+     "from": "detectRange",
+     "value": 5.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Alarmbot",
+     "confidence": "med",
+     "patch": null
+    },
+    "trap.armMs": {
+     "from": "windupMin",
+     "value": 1,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Alarmbot",
+     "confidence": "med",
+     "patch": null
+    },
+    "trap.revealMs": {
+     "from": "vulnerableDuration",
+     "value": 4,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Alarmbot",
+     "confidence": "low",
+     "patch": null
+    },
+    "trap.hp": {
+     "from": "hp",
+     "value": 20,
+     "unit": "HP",
+     "source": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-11-08/",
+     "confidence": "high",
+     "patch": "11.08"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "killjoy:Ability2": {
+   "trap": {
+    "triggerUnits": 2500,
+    "needsSight": true,
+    "armMs": 2700.0,
+    "revealMs": 1500,
+    "effect": "slow",
+    "effectMs": 1000,
+    "hp": 100.0,
+    "lifeMs": 0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
+   },
+   "abilityId": "killjoy:Ability2",
+   "provenance": {
+    "trap.triggerUnits": {
+     "value": 2500,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "40 m active range; a corner turret's open sightline is ~25 m"
+    },
+    "trap.armMs": {
+     "from": "deployTime",
+     "value": 2.7,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Turret",
+     "confidence": "med",
+     "patch": null
+    },
+    "trap.revealMs": {
+     "value": 1500,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "turret keeps firing while it sees"
+    },
+    "trap.effectMs": {
+     "value": 1000,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "tagging slow while shot"
+    },
+    "trap.hp": {
+     "from": "hp",
+     "value": 100,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Turret",
+     "confidence": "high",
+     "patch": "6.03"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "killjoy:Grenade": {
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "killjoy:Grenade",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "miks:Ability1": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "miks:Ability1",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "miks:Ability2": {
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 100,
+    "freeCharges": 1
+   },
+   "abilityId": "miks:Ability2",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      100
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "miks:Grenade": {
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 250,
+    "freeCharges": 0
+   },
+   "abilityId": "miks:Grenade",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      250
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "neon:Ability1": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "neon:Ability1",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "neon:Ability2": {
+   "movement": {
+    "kind": "sprint",
+    "speedScale": 1.35,
+    "durationMs": 6000,
+    "distanceUnits": 700.0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
+   },
+   "abilityId": "neon:Ability2",
+   "provenance": {
+    "movement.sprintSpeed": {
+     "from": "sprintSpeed",
+     "value": 9.11,
+     "unit": "m/s",
+     "source": "https://valorant.fandom.com/wiki/High_Gear",
+     "confidence": "high",
+     "patch": "8.11"
+    },
+    "movement.durationMs": {
+     "value": 6000,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "High Gear fuel: no published duration in the stats table"
+    },
+    "movement.slideDistanceUnits": {
+     "from": "slideDistance",
+     "value": 7,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/High_Gear",
+     "confidence": "med",
+     "patch": null
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "neon:Grenade": {
+   "barrier": {
+    "lengthUnits": 4650.0,
+    "durationMs": 4000.0,
+    "hp": null,
+    "opaque": true,
+    "blocksMovement": false
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 300,
+    "freeCharges": 0
+   },
+   "abilityId": "neon:Grenade",
+   "provenance": {
+    "barrier.lengthUnits": {
+     "from": "length",
+     "value": 46.5,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Fast_Lane",
+     "confidence": "high",
+     "patch": null
+    },
+    "barrier.durationMs": {
+     "from": "duration",
+     "value": 4,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Fast_Lane",
+     "confidence": "high",
+     "patch": "8.11"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      300
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "omen:Ability1": {
+   "flash": {
+    "telegraphMs": 625
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 250,
+    "freeCharges": 0
+   },
+   "abilityId": "omen:Ability1",
+   "provenance": {
+    "flash.travelLength": {
+     "from": "travelLength",
+     "value": 25,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Paranoia",
+     "confidence": "high",
+     "patch": "11.08"
+    },
+    "flash.velocity": {
+     "from": "velocity",
+     "value": 20,
+     "unit": "m/s",
+     "source": "https://valorant.fandom.com/wiki/Paranoia",
+     "confidence": "high",
+     "patch": "11.08"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      250
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
     }
    }
   },
   "omen:Ability2": {
    "mapPlaced": true,
-   "abilityId": "omen:Ability2"
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 150,
+    "freeCharges": 1
+   },
+   "abilityId": "omen:Ability2",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      150
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "omen:Grenade": {
+   "movement": {
+    "kind": "teleport",
+    "rangeUnits": 1500.0,
+    "durationMs": 1200.0
+   },
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 100,
+    "freeCharges": 0
+   },
+   "abilityId": "omen:Grenade",
+   "provenance": {
+    "movement.rangeUnits": {
+     "from": "maxCastDistance",
+     "value": 15,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Shrouded_Step",
+     "confidence": "high",
+     "patch": null
+    },
+    "movement.windup": {
+     "from": "teleportWindup",
+     "value": 0.7,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Shrouded_Step",
+     "confidence": "high",
+     "patch": "4.04"
+    },
+    "movement.arrival": {
+     "from": "teleportArrival",
+     "value": 0.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Shrouded_Step",
+     "confidence": "med",
+     "patch": null
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      100
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "phoenix:Ability1": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "phoenix:Ability1",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "phoenix:Ability2": {
+   "flash": {
+    "telegraphMs": 600.0
+   },
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 250,
+    "freeCharges": 1
+   },
+   "abilityId": "phoenix:Ability2",
+   "provenance": {
+    "flash.telegraphMs": {
+     "from": "windup",
+     "value": 0.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Curveball",
+     "confidence": "high",
+     "patch": "11.00"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      250
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "phoenix:Grenade": {
+   "barrier": {
+    "lengthUnits": 2100.0,
+    "durationMs": 8000.0,
+    "hp": null,
+    "opaque": true,
+    "blocksMovement": false
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 150,
+    "freeCharges": 0
+   },
+   "abilityId": "phoenix:Grenade",
+   "provenance": {
+    "barrier.lengthUnits": {
+     "from": "length",
+     "value": 21,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Blaze",
+     "confidence": "med",
+     "patch": null
+    },
+    "barrier.durationMs": {
+     "from": "duration",
+     "value": 8,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Blaze",
+     "confidence": "high",
+     "patch": "1.0"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      150
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "raze:Ability1": {
+   "movement": {
+    "kind": "dash",
+    "distanceUnits": 900,
+    "durationMs": 600
+   },
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "raze:Ability1",
+   "provenance": {
+    "movement.distanceUnits": {
+     "value": 900,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "satchel boost: no published launch distance (≈ a Tailwind's reach in the air)"
+    },
+    "movement.durationMs": {
+     "value": 600,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "satchel flight"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "raze:Ability2": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
+   },
+   "abilityId": "raze:Ability2",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "raze:Grenade": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 300,
+    "freeCharges": 0
+   },
+   "abilityId": "raze:Grenade",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      300
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "reyna:Ability1": {
+   "heal": {
+    "amount": 50.0,
+    "durationMs": 3000.0,
+    "target": "self",
+    "rangeUnits": 0
+   },
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "reyna:Ability1",
+   "provenance": {
+    "heal.amount": {
+     "from": "heal",
+     "value": 50,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Devour",
+     "confidence": "high",
+     "patch": null
+    },
+    "heal.durationMs": {
+     "from": "duration",
+     "value": 3,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Devour",
+     "confidence": "high",
+     "patch": null
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "reyna:Ability2": {
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 200,
+    "freeCharges": 1
+   },
+   "abilityId": "reyna:Ability2",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "reyna:Grenade": {
+   "flash": {
+    "telegraphMs": 400.0
+   },
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 250,
+    "freeCharges": 0
+   },
+   "abilityId": "reyna:Grenade",
+   "provenance": {
+    "flash.telegraphMs": {
+     "from": "arrivalWindup",
+     "value": 0.4,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Leer",
+     "confidence": "high",
+     "patch": "5.07"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      250
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "sage:Ability1": {
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "sage:Ability1",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "sage:Ability2": {
+   "heal": {
+    "amount": 100.0,
+    "durationMs": 5000.0,
+    "target": "ally",
+    "rangeUnits": 1000
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
+   },
+   "abilityId": "sage:Ability2",
+   "provenance": {
+    "heal.amount": {
+     "from": "heal",
+     "value": 100,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Healing_Orb",
+     "confidence": "high",
+     "patch": "9.10"
+    },
+    "heal.durationMs": {
+     "from": "duration",
+     "value": 5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Healing_Orb",
+     "confidence": "high",
+     "patch": "9.10"
+    },
+    "heal.rangeUnits": {
+     "value": 1000,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "orb thrown at an ally in reach"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "sage:Grenade": {
+   "barrier": {
+    "lengthUnits": 1040.0,
+    "durationMs": 40000.0,
+    "hp": 1200.0,
+    "opaque": true,
+    "blocksMovement": true
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 300,
+    "freeCharges": 0
+   },
+   "abilityId": "sage:Grenade",
+   "provenance": {
+    "barrier.lengthUnits": {
+     "from": "length",
+     "value": 10.4,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Barrier_Orb",
+     "confidence": "high",
+     "patch": null
+    },
+    "barrier.durationMs": {
+     "from": "duration",
+     "value": 40,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Barrier_Orb",
+     "confidence": "high",
+     "patch": "1.07"
+    },
+    "barrier.hp": {
+     "from": "segmentHpFortified",
+     "value": 600,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Barrier_Orb",
+     "confidence": "high",
+     "patch": null
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      300
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
   },
   "skye:Ability1": {
    "mechanic": {
@@ -370,6 +2277,11 @@
      "radiusUnits": 350.0,
      "durationMs": 4000.0
     }
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 300,
+    "freeCharges": 0
    },
    "abilityId": "skye:Ability1",
    "provenance": {
@@ -418,12 +2330,30 @@
      "source": "https://valorant.fandom.com/wiki/Trailblazer",
      "confidence": "high",
      "patch": "3.0"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      300
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
     }
    }
   },
   "skye:Ability2": {
    "mechanic": {
     "kind": "hitFeedback"
+   },
+   "flash": {
+    "telegraphMs": 300.0
+   },
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 250,
+    "freeCharges": 1
    },
    "abilityId": "skye:Ability2",
    "provenance": {
@@ -434,12 +2364,93 @@
      "source": "https://valorant.fandom.com/wiki/Guiding_Light",
      "confidence": "med",
      "patch": null
+    },
+    "flash.telegraphMs": {
+     "from": "popWindup",
+     "value": 0.3,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Guiding_Light",
+     "confidence": "high",
+     "patch": "3.06"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      250
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "skye:Grenade": {
+   "heal": {
+    "amount": 100.0,
+    "durationMs": 5000,
+    "target": "allies",
+    "rangeUnits": 1800.0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 150,
+    "freeCharges": 0
+   },
+   "abilityId": "skye:Grenade",
+   "provenance": {
+    "heal.amount": {
+     "from": "healPool",
+     "value": 100,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Regrowth",
+     "confidence": "high",
+     "patch": null
+    },
+    "heal.pool": {
+     "from": "healPool",
+     "value": 100,
+     "unit": "HP",
+     "source": "https://valorant.fandom.com/wiki/Regrowth",
+     "confidence": "high",
+     "patch": null
+    },
+    "heal.rate": {
+     "from": "healRate",
+     "value": 20,
+     "unit": "HP/s",
+     "source": "https://valorant.fandom.com/wiki/Regrowth",
+     "confidence": "high",
+     "patch": null
+    },
+    "heal.rangeUnits": {
+     "from": "radius",
+     "value": 18,
+     "unit": "m",
+     "source": "https://valorant.fandom.com/wiki/Regrowth",
+     "confidence": "high",
+     "patch": null
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      150
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
     }
    }
   },
   "sova:Ability1": {
    "fill": {
     "radiusUnits": 400.0
+   },
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 150,
+    "freeCharges": 0
    },
    "abilityId": "sova:Ability1",
    "provenance": {
@@ -450,6 +2461,16 @@
      "source": "https://valorant.fandom.com/wiki/Shock_Bolt",
      "confidence": "med",
      "patch": null
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      150
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
     }
    }
   },
@@ -464,6 +2485,11 @@
     "needsSight": true,
     "destroyable": true,
     "hp": 20.0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
    },
    "abilityId": "sova:Ability2",
    "provenance": {
@@ -512,6 +2538,16 @@
      "source": "https://valorant.fandom.com/wiki/Recon_Bolt",
      "confidence": "high",
      "patch": "5.12"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
     }
    }
   },
@@ -525,6 +2561,11 @@
     "hp": 100.0,
     "controlled": true,
     "tagRevealMs": 600.0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 400,
+    "freeCharges": 0
    },
    "abilityId": "sova:Grenade",
    "provenance": {
@@ -563,6 +2604,156 @@
      "source": "https://valorant.fandom.com/wiki/Owl_Drone",
      "confidence": "low",
      "patch": null
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      400
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "tejo:Ability1": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "tejo:Ability1",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "tejo:Ability2": {
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 150,
+    "freeCharges": 1
+   },
+   "abilityId": "tejo:Ability2",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      150
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "tejo:Grenade": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 400,
+    "freeCharges": 0
+   },
+   "abilityId": "tejo:Grenade",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      400
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "veto:Ability1": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "veto:Ability1",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "veto:Ability2": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
+   },
+   "abilityId": "veto:Ability2",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "veto:Grenade": {
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "veto:Grenade",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "viper:Ability1": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "viper:Ability1",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
     }
    }
   },
@@ -572,6 +2763,11 @@
     "lengthUnits": 6000.0,
     "thicknessUnits": 150,
     "durationMs": 12000.0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
    },
    "abilityId": "viper:Ability2",
    "provenance": {
@@ -596,6 +2792,276 @@
      "source": "https://valorant.fandom.com/wiki/Passive_Effects",
      "confidence": "high",
      "patch": "8.08"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "viper:Grenade": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 300,
+    "freeCharges": 0
+   },
+   "abilityId": "viper:Grenade",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      300
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "vyse:Ability1": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "vyse:Ability1",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "vyse:Ability2": {
+   "flash": {
+    "telegraphMs": 500.0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
+   },
+   "abilityId": "vyse:Ability2",
+   "provenance": {
+    "flash.telegraphMs": {
+     "from": "windup",
+     "value": 0.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Arc_Rose",
+     "confidence": "high",
+     "patch": null
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "vyse:Grenade": {
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 150,
+    "freeCharges": 0
+   },
+   "abilityId": "vyse:Grenade",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      150
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "waylay:Ability1": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 300,
+    "freeCharges": 0
+   },
+   "abilityId": "waylay:Ability1",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      300
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "waylay:Ability2": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 0,
+    "freeCharges": 1
+   },
+   "abilityId": "waylay:Ability2",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      0
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "waylay:Grenade": {
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 300,
+    "freeCharges": 0
+   },
+   "abilityId": "waylay:Grenade",
+   "provenance": {
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      300
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "yoru:Ability1": {
+   "flash": {
+    "telegraphMs": 600.0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 250,
+    "freeCharges": 0
+   },
+   "abilityId": "yoru:Ability1",
+   "provenance": {
+    "flash.telegraphMs": {
+     "from": "windup",
+     "value": 0.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Blindside",
+     "confidence": "high",
+     "patch": "2.06"
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      250
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "yoru:Ability2": {
+   "movement": {
+    "kind": "teleport",
+    "rangeUnits": 2000,
+    "durationMs": 1200.0
+   },
+   "buy": {
+    "maxCharges": 2,
+    "costPerCharge": 150,
+    "freeCharges": 1
+   },
+   "abilityId": "yoru:Ability2",
+   "provenance": {
+    "movement.rangeUnits": {
+     "value": 2000,
+     "source": "manual-approx",
+     "confidence": "low",
+     "why": "the tether walks ahead for up to 20 s; a typical send-off of ~20 m"
+    },
+    "movement.windup": {
+     "from": "teleportWindup",
+     "value": 0.5,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Gatecrash",
+     "confidence": "high",
+     "patch": null
+    },
+    "movement.arrival": {
+     "from": "teleportArrival",
+     "value": 0.7,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Gatecrash",
+     "confidence": "high",
+     "patch": null
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      2,
+      150
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
+    }
+   }
+  },
+  "yoru:Grenade": {
+   "flash": {
+    "telegraphMs": 600.0
+   },
+   "buy": {
+    "maxCharges": 1,
+    "costPerCharge": 200,
+    "freeCharges": 0
+   },
+   "abilityId": "yoru:Grenade",
+   "provenance": {
+    "flash.telegraphMs": {
+     "from": "flashWindup",
+     "value": 0.6,
+     "unit": "s",
+     "source": "https://valorant.fandom.com/wiki/Fakeout",
+     "confidence": "high",
+     "patch": null
+    },
+    "buy": {
+     "from": "ability_facts.json charges/cost",
+     "value": [
+      1,
+      200
+     ],
+     "source": "https://wiki.playvalorant.com/en-us/Abilities",
+     "confidence": "high",
+     "patch": "release-13.10"
     }
    }
   }

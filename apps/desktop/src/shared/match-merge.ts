@@ -41,6 +41,8 @@ export interface RawMatch {
   map: string; seed: number; winner: string; score: { A: number; B: number };
   wentToOvertime: boolean; rounds: RawRound[];
   options?: MatchOptions;
+  /** The five agents each team fielded (lineup order); absent from engines that predate per-map comps. */
+  comps?: { A: string[]; B: string[] };
 }
 
 export interface MergedMatch {
@@ -110,6 +112,7 @@ export function mergeMatch(raw: RawMatch): MergedMatch {
       ...(r.combat && Object.keys(r.combat).length ? { combat: r.combat } : {}),
     })),
     ...(raw.options ? { options: raw.options } : {}),
+    ...(raw.comps ? { comps: { A: [...raw.comps.A], B: [...raw.comps.B] } } : {}),
   };
 
   const perception: PerceptionTrack[] | undefined = sawPerception
