@@ -1,4 +1,17 @@
 # PROJECT V
+
+> **지금 이 저장소의 상태를 보려면:** [`docs/HANDOFF.md`](docs/HANDOFF.md)(현재 상태의 정본 — 기본값·플래그·게이트·남은 일) →
+> [`docs/README.md`](docs/README.md)(문서 지도) → [`docs/DEVELOPMENT_PROCESS.md`](docs/DEVELOPMENT_PROCESS.md)(작업 규칙).
+> 아래 본문은 2026-11-18의 **최초 마스터 프롬프트**(설계 의도)이며 현재 상태를 설명하지 않는다.
+>
+> 실행(이 저장소 기준):
+> ```bash
+> nvm use 22.13.1                                    # 엔진·도구: Node 22
+> npx -y pnpm@10.28.0 install --frozen-lockfile      # corepack pnpm은 서명 오류
+> cd apps/desktop && npm ci && npm run dev           # 데스크톱(Electron): Node 24 + npm, pnpm 워크스페이스 밖
+> ```
+> 테스트·검증 배치는 무거운 실행 잠금 아래서 하나씩 — `docs/HANDOFF.md` §3·§4, `docs/DEVELOPMENT_PROCESS.md` §8.
+
 # VALORANT ESPORTS TACTICAL SIMULATION ENGINE
 ## 실제 경기 데이터 수집부터 상황 기반 의사결정 AI, 전술 시뮬레이션 엔진까지 구축하기 위한 통합 개발 마스터 프롬프트
 

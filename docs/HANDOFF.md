@@ -1,132 +1,192 @@
-# PROJECT V — HANDOFF (2026-11-26, 3차 작업 묶음 통합 — 30차 머지)
+# PROJECT V — HANDOFF (2026-12-08, recal2 머지 `c05d6ec` 기준)
 
 > 이 문서가 **현재 상태의 정본**이다. 문서 지도는 `docs/README.md`.
-> 만든 과정·게이트는 `docs/DEVELOPMENT_PROCESS.md`, 머지별 수치는 `docs/WORK_HISTORY.md`,
+> 일하는 방식·게이트·세션 규칙은 `docs/DEVELOPMENT_PROCESS.md`, 머지별 수치는 `docs/WORK_HISTORY.md`,
 > 영역별 상세(무엇이 켜져 있고 무엇이 플래그 뒤에 있는지, 다음 한 걸음)는 `docs/handoff/<영역>.md`.
+> 여기 숫자는 모두 해당 핸드오프의 게이트 표에서 옮겼다. 출처를 괄호로 단다.
 
 > **제품 원칙(사용자, 2026-11-26): FM·OOTP처럼 사양을 타면 안 된다.** 기준 PC: 내장 그래픽·4코어·8GB·1366×768.
 > **목표(사용자, 2026-11-30): 비수익 데모를 "기깔나게".** IP는 VALORANT 그대로(실명 선수·팀·요원·맵), 상업 출시·스팀 판매 없음.
-> 엔진 행동 변경은 `round-simulator/test/perf.test.ts` ms/round를 main 대비로 보고(+10% 넘으면 원인 필수), UI는 저 품질에서 2D만·30fps.
+> **UI(사용자): 모든 화면을 VALORANT 시각 언어로**(공용 토큰 `theme/valorant.css`, `ui/vl.tsx`).
+> 엔진 행동 변경은 `round-simulator/test/perf.test.ts` ms/round를 main 대비로 보고(+10% 넘으면 원인 필수).
 
 ---
 
 ## 1. 한눈에
 
+### 1.1 기본으로 켜져 있는 것 (게이트 통과)
+
+**기본 경로 게이트: 시드 1–160 15/15, 161–320 15/15** (Ascent, 실제 로스터 46팀, 160경기, 팀 관점 `economy_matchup` 판정 — `handoff/recalibrate.md` §3, `recal2.md` §2 g0에서 같은 값 재확인).
+
+| 구간 | elim | 해체 | 공격 승 | 오프닝 | 피스톨 | semi/eco | eco/full | full/semi | 설치율(보고) | 설치 후 공격 승(보고) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1–160 | 0.747 | 0.162 | 0.509 | 0.431 | 0.497 | 0.932 | 0.055 | 0.682 | 0.529 | 0.694 |
+| 161–320 | 0.752 | 0.150 | 0.533 | 0.438 | 0.487 | 0.917 | 0.057 | 0.688 | 0.546 | 0.724 |
+| VCT | 0.714 ±0.04 (상한 0.754) | 0.160 | 0.509 | 0.437 | 0.500 | 0.928 | 0.040 | 0.681 | 0.601 | 0.738 |
+
+기본 ON인 엔진 기능:
+- 2026-12-07 재보정으로 켠 것: `drawnWeapon`(칼/총 든 것이 달리기 속도를 정함), `iglUtility`(IGL 효용 기반 오프닝 콜, 포그 준수 안티 전략),
+  `playerHumanity`(요원 숙련·샷 의존·압박 실수), `tuning.guardCrosshairPost` **0.55**(설치 후 정지 가드가 피커스 어드밴티지를 일부만 냄),
+  에코 남길 돈 **3,900 규칙**(`economy.ts nextBuyReserve`), 하네스 `economy_matchup` 팀 관점 판정(`recalibrate.md` §2).
+- 그 전부터: `movementStyle`·`weaponModes`(28차), `saverHunt`(own 지형에서만 자동 ON, Ascent OFF — 34차), 박스스코어 집계(경기 후, 틱 비용 0).
+- 성능: 엔진 단일 스레드 −23 %, perf 픽스처 39.2 → 31.3 ms/round, sim-batch 워커 풀(`--workers`, 기본 `min(2, 코어/2)`) — 결과 바이트 동일(`sim-perf.md`).
+- 앱은 비 Ascent 맵을 own 지형으로 플레이(엔진 기본값은 Ascent 지형, 호출부가 지정 — 32차).
+
+### 1.2 플래그 뒤에 있는 것 (기본 OFF — 이유와 최신 수치)
+
+| 무엇 | 최신 게이트 | 왜 꺼져 있나 | 출처 |
+|---|---|---|---|
+| `compSelection` (맵별 요원 조합 선택 + 팀 취향 `compTasteSpread` 0.12) | **14/15 · 14/15** (elim 0.758 / 0.756) | elim 상한 0.754 초과 | `recal2.md` §2 g5 |
+| `compTactics` (조합 유틸 예산 → IGL 가중, 맵 사이트 선호) | 1–160 **14/15** (elim 0.755) | elim 상한 초과 | `recalibrate.md` §3 |
+| `tuning.attrHooks` (능력치마다 엔진 항 1개) | **14/15 · 13/15** (elim 0.755 / 0.758, 161–320 공격 0.552) | elim 상한 초과 | `recalibrate.md` §3, `attr-hooks.md` |
+| `PV_ENGINE_ESTIMATES=1` (엔진이 추정 능력치를 읽음) | attrHooks와 함께 1–160 **14/15** (elim 0.764); 단독은 3,900 규칙 위 14/15(해체 0.202) | elim·해체 상한 초과 | `recalibrate.md` §3 |
+| `enableAbilities` + `abilityMechanics` (v2: 섬광 고개 돌리기·체감 실명·기절·충전 구매·스모크 가장자리) | 고정 조합 **13/15 · 13/15** (full vs eco 0.898 / 0.888 한 칸) · +compSelection **11/15 · 10/15** (공격 0.558 / 0.569, elim 초과) | "모든 지표에서 OFF보다 나쁘지 않다"가 아님. `recal2.md` §2의 8/15 · 8/15(공격 0.698 / 0.680)는 abilities2 병합 전 v1 메커닉 수치 | `abilities2.md` §5 |
+| `wallSight` (실좌표 선분 시야, 벽관통 11.8 % → 0 %) | **5/15** (공격 0.329 / 0.325) | 엔진 상수가 버그 있는 시야로 보정됨. 홀더 자세 이점 + 유틸 부재 | `pv7-wall-sight.md` §3·§9 |
+| `attackPreaim`·`entryTrade` (wallSight 보완) | wallSight ON 공격 갭의 26 %만 회복 | wallSight 전용 | `pv7-wall-sight.md` §9 |
+| `sightTable: "pawn"` (인게임 충돌 메시 시야표) | Ascent 15/15 · 14/15(재보정 전 기준), own 지형 Icebox·Bind 공격 −3.9 / −1.9 pp | 지형별 재보정 필요. 표 자체는 커밋 금지(로컬 `~/ProjectV-assets/vis-pawn/`) | `sim-perf.md` §4.2 |
+| `midControl` | 30차: 두 구간 8/8(14/15 · 13/15) | 재보정 이후 기본값 위 재측정 안 함 | `mid-info.md` |
+| `informationLayer` | 12/15 (재보정 전) | 새 기본값 위 재측정 필요 | `information-layer.md` |
+| `plantTactics` + `gaze` (+`mapAwareRetake`) | 최선 6/6 핵심, 해체 0.214 / 0.217 | 둘은 결합돼 따로 게이트 불가 | `plant-gaze.md`, `map-aware-retake.md` |
+| `forwardHolds` | 14/15 · 15/15 (재보정 전) | 기본 ON 보류 | `forward-holds.md` |
+| `utilityIntel` | 스킬 OFF에서 바이트 동일, steer는 스킬 ON에서만 의미 | 스킬 결정과 묶음 | `utility-intel.md` |
+| `abilityLanding` | 출력 전용(결정 안 읽음) | 데스크톱이 스킬 데모 토글과 함께 켬 | `ability-visuals.md` §2 |
+| `ecoDefenseStack` · `ultOrbs` · `soundDetail` | 음성 / 위치 미검증 / 보정 안 됨 | — | `attack-closing.md` §5, `maps-own-geometry.md`, `engine-truth.md` |
+| `CLUB_FLAGS.moraleInMatch` · `moodEffects/aiManager/timeoutsPerHalf` | 측정상 효과 없음 / 게이트 미실행 | — | `club-ops.md`, `match-management.md` |
+
+옵트인 플래그 넷(compSelection·compTactics·attrHooks·ESTIMATES)이 모두 **같은 이유(elim 상한)**로 걸린다. 원인은 설치 전 사이트 전멸(§5 P0-1)이다 — 그걸 고치기 전에는 다음 플래그를 켤 수 없다.
+
+### 1.3 플래그 켜고 끄기
+
+엔진 = `MatchConfig` 필드(match-runner), sim-batch = `tools/data-validator/scripts/sim-batch.mts` 인자(옵션 목록은 파일 머리 주석 — `--help` 금지),
+데스크톱 = 이 PC의 개발자 토글 localStorage(`apps/desktop/src/renderer/engine-flags.ts`; Match Day·시리즈·커리어 시리즈·커리어 백그라운드 경기가 모두 같은 값을 보냄).
+`—`는 그 경로에 스위치가 없다는 뜻(엔진 기본값을 따름).
+
+| 플래그 | 기본 | 엔진 | sim-batch | 데스크톱 localStorage |
+|---|---|---|---|---|
+| drawnWeapon | **ON** | `drawnWeapon: false`로 끔(파라미터 객체도 받음) | `--no-drawn-weapon` (`--drawn-weapon '<JSON>'`로 파라미터) | `pv-drawn-weapon` = `'0'`이면 끔 |
+| iglUtility | **ON** | `iglUtility: false` | `--no-igl-utility` | `pv-igl-utility` = `'0'`이면 끔 |
+| playerHumanity | **ON** | `playerHumanity: false` | `--no-humanity` | — |
+| 설치 후 가드 크로스헤어 | **0.55** | `tuning.guardCrosshairPost: 1` = 끔 | `--tuning '{"guardCrosshairPost":1}'` | — |
+| movementStyle · weaponModes | **ON** | `movementStyle: false` · `weaponModes: false` | `--no-style`(`--style-off <부분>`) · `--no-weapon-modes` | — |
+| saverHunt | own 지형 ON, Ascent OFF | `saverHunt: true/false`로 강제 | `--saver-hunt` / `--no-saver-hunt` | — |
+| compSelection | OFF | `compSelection: true`, 취향 `tuning.compTasteSpread`(0.12, 0 = 끔), 감독 지정 `comps[slot]`은 항상 | `--comp-select` (`--comp-a/--comp-b <요원,…>`로 조합 고정) | `pv-comp-select` = `'1'`이면 켬 |
+| compTactics | OFF | `compTactics: true` | `--comp-tactics` | — |
+| attrHooks | OFF | `tuning.attrHooks: true`(또는 계수 객체) | `--tuning '{"attrHooks":true}'` | — |
+| 엔진 추정 능력치 | OFF | 환경 변수 `PV_ENGINE_ESTIMATES=1`(또는 `setEngineEstimates(true)`); `PV_ATTR_ESTIMATES=0`은 표시까지 원본 데이터로 | 같은 환경 변수 | — |
+| enableAbilities | OFF | `enableAbilities: true` | `--abilities` | `pv-demo-abilities` = `'1'`(데스크톱은 `abilityLanding`도 같이 켬) |
+| abilityMechanics | OFF | `abilityMechanics: true` + `tuning.abilityMechanics`(부품별 `disabled`) — 스킬 ON 필요 | `--ability-mechanics` | `pv-ability-mechanics` = `'1'`(스킬 ON일 때만) |
+| abilityLanding | OFF | `abilityLanding: true`(출력 전용) | — | 스킬 데모 토글과 함께 |
+| wallSight · attackPreaim · entryTrade | OFF | `wallSight` · `attackPreaim` · `entryTrade: true` | `--wall-sight` · `--attack-preaim` · `--entry-trade` | — |
+| 시야표 pawn | `"art"` | `sightTable: "pawn"`(로컬 vis-pawn 없으면 art로 폴백) | `--sight-table pawn` | — |
+| midControl · informationLayer | OFF | `midControl` · `informationLayer: true` | `--mid-control` · `--information` | — |
+| plantTactics · gaze · mapAwareRetake | OFF | 각 `true` | `--plant-tactics` · `--gaze` · `--map-aware-retake` | — |
+| forwardHolds · ecoDefenseStack · ultOrbs · soundDetail | OFF | 각 `true` | `--forward-holds` · `--eco-stack` · `--ult-orbs` · `--sound` | — |
+| utilityIntel | OFF | `utilityIntel: true` | `--utility-intel` | 라이브 경기 세션(`engine/match-session.ts`)은 항상 ON(가설 패널용 쇼케이스) |
+| 맵 자기 지형 | Ascent 지형 | `geometry: "own"` | `--geometry own --map <맵>` | 앱은 비 Ascent 맵을 항상 own |
+
+### 1.4 영역별 상태
+
 | 영역 | 상태 | 한 줄 |
 |---|---|---|
-| 라운드·경기·시리즈 엔진 | 작동, **실제 로스터 8/8** | 공식(능력치 × 상황 × 결정)으로 결과를 낸다. 검증 수치 §3 |
-| 개인 경제 | 작동(v1.2) | 선수별 크레딧·무기 유지·드랍·라운드 중 줍기·궁극기 포인트, 2라운드 SMG |
-| 이동·바이 페이즈 | 작동 | 30초 바이 페이즈 + **라운드 중 선수별 이동 스타일 기본 ON**(28차, `weaponModes`와 함께) |
-| 설치 위치·설치 후·리테이크 | 플래그 뒤 | `plantTactics`: 설치 지점 선택, 위치별 설치 후 대형·리테이크 계획, 감독 설정 |
-| 미드 주도권 | 플래그 뒤(**기본 ON 후보**) | `midControl`: 30차 측정에서 두 구간 기존 8개 8/8. 비용(off/on ms/round ≤10%) 확인 후 켠다(`mid-info.md`) |
-| 선수별 정보·보고·IGL | 플래그 뒤 | `informationLayer`: 선수별 지식 → 보고(지연·오류) → IGL 융합, 럴커·앵커 클리어 콜 |
-| 시야·시선 | 위치 기반 LOS 기본, 시선 모델은 플래그 뒤 | `gaze` 단독은 공격 0.337로 붕괴, `gaze`+`plantTactics`는 공격 0.514지만 5/8(전멸·해체·첫 교전) — 둘을 함께 재보정해야 함 |
-| 스킬 | 기본 OFF | 켜면 4/8, 공격 0.474(이전 3/8, 0.281) |
-| 커리어(FM식) | 작동 | 4개 지역 리그, 국제 대회, 챔피언스 포인트, 뉴스 + **기자회견·선수 1:1 대화·스카우트 지식 감쇠·튜토리얼·난이도**(30차, `career-depth.md`) |
-| 구단 운영 | 작동 | 에이전트·보너스·바이아웃·셀온·재계약 거부, 보드(목표·신뢰·경질), 스태프 시장(피지오 포함) |
-| 생성 선수·스카우팅 | 작동 | 능력치 안개(스카우팅 지식만큼 범위), 잠재력·나이 곡선·은퇴, 아카데미·임대 |
-| 경기 중 관리 | 작동(효과 플래그 뒤) | 타임아웃·지시·전략 변경·팀 토크·경기 전 상대 보고서와 계획 화면 |
-| 3D 모델·맵 비주얼 | 작동(31차) | 오퍼레이터 "고" 디테일, 팀색 링·요원 아이콘·무기 배지 오버레이, 사용자 모델 팩(3인칭 캐릭터·무기·상호작용 경기 중 스왑, 1인칭 팩 팔·무기, **요원별 스킬 모델 경기 중 스왑**), **모델 가져오기 마법사**(개발 도구 — GLB 드롭 → 종류·본·클립 자동 매핑 → 미리보기 → 저장, 재시작 없이 적용)와 모델 팩 검사 화면, 맵 팔레트·실내/실외 bake·그림자 해상도 티어(`models-asset-pipeline.md`, `map-visuals` 핸드오프) |
-| 경기 화면 | 작동 | 전술 맵·3D 팀 캠, **하이라이트 재생(결과/핵심/확장/전체)·라이브 라운드 승률·스윙 모먼트·밴픽 연출**(30차, `spectate.md`), 그래픽 품질 저/중/고 자동 감지(저=2D만·30fps, `lowspec.md`), **요원별 스킬 비주얼**(연막·벽·장판을 game-data로 식별해 요원·스킬별 색·질감·반경·지속으로, 2D·3D + valorant-api 스킬 아이콘 런타임 로드, `pv6-utility-visuals.md`) |
-| 데스크톱 패키징 | 작동(내부용) | 엔진을 앱 안 워커로 번들(tsx 하위 프로세스 제거), macOS 앱 빌드(서명·공증 없음) |
-| 배포 형태 | 비수익 데모 | 사용자 결정(2026-11-30): VALORANT IP 그대로, 판매 없음(§6) |
+| 라운드·경기·시리즈 엔진 | 작동, 15/15 · 15/15 | 공식(능력치 × 상황 × 결정). 공식 정본 `STAT_OUTCOME_MATRIX.md`(§8 스킬 메커닉, §9 재보정) |
+| 능력치 | 작동 | 모든 선수에 FM식 추정 능력치(UI·커리어는 항상 표시, 엔진은 `PV_ENGINE_ESTIMATES=1`일 때만 읽음). 능력치 훅은 `attrHooks` 뒤 |
+| 요원 조합 | 엔진 옵트인, UI 작동 | 감독 지정 조합은 플래그와 무관하게 항상 사용. 경기 화면·캠·카드·HUD가 팀별 실제 조합(`comps-ui.md`). 전술 화면·시리즈 경기 전 조합 피커 |
+| 스킬 | 기본 OFF | v2 메커닉(`abilities2.md`), 라인업 109개·정보 스킬 공개(`ability-mechanics.md`), 팀캠·2D 스킬 비주얼과 모니터별 섬광 화이트아웃(`ability-visuals.md`) |
+| 경기 인사이트 | 작동(엔진 결과 불변) | 경기 중 통계 시트, 포그 준수 어시스턴트, 라운드 "왜"(IGL 대안·결정 듀얼 항), 경기 후 1–10 리포트(`match-insight.md`) |
+| FM급 관리 화면 | 작동 | 엔진이 읽는 전술 화면(전략 북·역할·풀바이 불가 정책), 내 스쿼드·프로필·비교, 홈 대시보드, 가짜 픽스처 제거(`fm-ui.md`) |
+| 커리어 루프 | 작동 | 주요 라운드 관전 + 자동 진행(기본), 주간 정지·위임, 비시즌 장(`career-loop.md`) |
+| 구단 운영 깊이 | 작동 | 다회차 이적·계약 협상(성격), 선수단 역학·약속, 유스 인테이크·트라이아웃, AI 구단 의도(`career-depth.md`) |
+| 이전부터 | 작동 | 4개 지역 리그·국제 대회, 보드·스태프, 생성 선수·스카우팅 안개, 경기 중 관리, 하이라이트·승률, 저사양 모드, 3D 모델 팩·가져오기 마법사, 인게임 맵(로컬 자산, `ingame-maps.md`) |
+| 데스크톱 패키징 | 내부용 | 엔진을 앱 안 워커로 번들, macOS 앱 빌드(서명·공증 없음) |
 
-## 2. 실행 방법
+## 2. 진행 중 (main 미머지)
+
+- `claude/pv7-vct-flow` — VCT 흐름 지표(진행 중).
+- `claude/pv7-game-assets` — valorant-api의 실제 요원 초상·역할 아이콘(진행 중).
+
+## 3. 실행 방법
 
 ```bash
 nvm use 22.13.1
 npx -y pnpm@10.28.0 install --frozen-lockfile     # corepack pnpm은 서명 오류
-cd apps/desktop && npm install && npm run dev      # 데스크톱(Electron). apps/desktop는 pnpm 워크스페이스 밖(npm)
+# 데스크톱(Electron): pnpm 워크스페이스 밖, Node 24 + npm
+export PATH=$HOME/.nvm/versions/node/v24.13.1/bin:$PATH
+cd apps/desktop && npm ci && npm run dev
 ```
 
 - 시작 메뉴: 새 커리어 / 계속 / 불러오기 / 설정 / 빠른 경기(엔진·시리즈·개발 도구) / 종료.
-- 검증(실제 로스터, 기본): `npx tsx tools/data-validator/scripts/sim-batch.mts --matches 160 --out <a> --report <b>` (`--out`과 `--report`는 다른 경로, `PYTHON=`에 jsonschema가 있는 venv — 없으면 이제 바로 알려 준다).
-  정기 측정 묶음: `pnpm sim:suite`(기본 160 → 시드 161–320 → 스킬 on → 맵별 자기 지형, 이전 실행과 비교표).
-- 무거운 실행(배치·e2e·캡처·성능·Blender)은 **하나씩**: `/Users/yi-rang/ProjectV-assets/tools/heavy-run.sh "<label>" -- <cmd>`. 이제 **먼저 줄 선 순서대로** 돈다. `heavy-run.sh --status`로 실행 중·대기 순서 확인. 단위 테스트·타입체크는 잠금 없이.
-- e2e: `PLAYWRIGHT_REQUIRE_BASE=<playwright가 있는 node_modules의 상위>`. 끝나면 `git checkout -- apps/desktop/docs; git clean -fq apps/desktop/docs`.
-- 맵 원본(Blender, .glb, 메시)은 저장소 밖 `/Users/yi-rang/ProjectV-assets/`. **절대 커밋하지 않는다.**
+- 엔진 테스트: 루트 `npx vitest run`은 코어 패키지만. round-simulator·match-runner·spatial-engine 등은 패키지 안에서 `npx vitest run --maxWorkers=1 --minWorkers=1`.
+- 데스크톱 테스트는 vitest가 아니라 node 테스트 스크립트: `npm run test:unit` / `test:matchday` / `test:engine`(**번들 빌드가 먼저** — `npm run build`), e2e `test:e2e`·`test:e2e:series`·`test:e2e:career`·`test:e2e:club` 등.
+  e2e는 `PLAYWRIGHT_REQUIRE_BASE=<playwright가 있는 node_modules의 상위>`, 끝나면 `git checkout -- apps/desktop/docs; git clean -fq apps/desktop/docs`.
+- 검증 배치: `PYTHON=<jsonschema venv>/bin/python npx tsx tools/data-validator/scripts/sim-batch.mts --matches 160 --seed-start {1,161} --workers 2 --out <a>.json --report <b>`
+  (`--out`과 `--report`는 다른 이름). 정기 측정 묶음 `pnpm sim:suite`.
+- **모든 테스트·시뮬·e2e는 무거운 실행 잠금 아래서, 하나씩**: `/Users/yi-rang/ProjectV-assets/tools/heavy-run.sh "<label>" -- nice -n 15 <cmd>` — 세부 규칙은 `DEVELOPMENT_PROCESS.md` §8.
+- 맵 원본·인게임 맵·모델 덤프·vis-pawn은 저장소 밖 `/Users/yi-rang/ProjectV-assets/`(또는 gitignore된 로컬 폴더). **절대 커밋하지 않는다**(§6).
 
-## 3. 검증 상태
+## 4. 검증 게이트
 
-기준: Ascent, 실제 로스터(46팀), 시드당 160경기, 기존 8개 판정 지표(전멸·폭발·해체·시간 초과·공격 승률·첫 교전·피스톨·풀 대 풀) + 경제 대결 셀(전체 15개 판정).
-
-| 조건 | 기존 8개 | 공격 | 전체 판정 | 비고 |
-|---|---|---|---|---|
-| **28차 통합 트리, 시드 1–160** | **8/8** | 0.515 | **15/15** | 피스톨 0.487, 전멸 0.704, 해체 0.192, 폭발 0.087, 시간 초과 0.017, 첫 교전 0.450 |
-| **28차 통합 트리, 시드 161–320** | **8/8** | 0.515 | 13/15 | 피스톨 0.484 ✅(이전 0.397). 실패: 세미 대 에코 0.990, 에코 대 풀 0.091(소표본) |
-| main `889ebef`(27차), 시드 1–160 / 161–320 | 8/8 / 7/8 | 0.508 / 0.483 | 13/15 / 14/15 | 피스톨 161–320 0.397 |
-
-- 28차에서 바뀐 기본값: `movementStyle`·`weaponModes` 기본 ON(**둘을 함께 켰을 때만** 두 구간 8/8 — 단독은 각각 실패, `docs/handoff/pistol-movement.md`), 공격 마무리 수정(설치 중 사망 시 스파이크 드랍, 인원 우위 시간 초과 정체 제거, `docs/handoff/attack-closing.md`).
-- 피스톨 원인(측정): 엔진 버그 아님 — 움직이는 공격수 vs 멈춘 수비수(교전 61%). 이동 스타일 + 클래식 이동 사격이 함께 들어가며 회복.
-- 남은 실패 셀(161–320): 세미 대 에코 0.990(VCT 0.928) — 에코 수비 스틸이 ~2–3%(VCT ~7%). 구역 단위 재배치로는 안 됨(`ecoDefenseStack` 측정상 음성) → 서브존 근접 배치 모델 필요. `weaponModes`의 에코 샷건 이동 사격도 이 셀을 악화시킨다.
-- 맵 자기 지형(`geometry: "own"`, 28차 측정): 공격 승률은 6개 맵에서 범위 안, 공통 실패는 **폭발률 0.16–0.40**(Ascent 0.078). 원인은 리테이크 실행 로직이 Ascent 기준(순차 듀얼·스텝아웃). Bind는 중앙 로테이터 수비 배치로 폭발 0.257→0.174(`docs/handoff/maps-own-geometry.md`).
-- 30차: 기본 시뮬 결과는 28차와 동일(두 구간 판정·수치 일치, 성능 개선은 바이트 동일). 성능 테스트는 28–33초로 상한(60초)에 여유.
-
-## 4. 플래그 뒤에 있는 것 (기본 OFF — 켜기 전에 실제 로스터 게이트 필요)
-
-| 플래그 | 무엇 | 마지막 측정 | 상세 |
-|---|---|---|---|
-| `MatchConfig.plantTactics` (`--plant-tactics`) | 설치 지점 선택(기본·안전·노출·엄폐·근접), 스파이크 위치별 설치 후 경계, 리테이크 계획, 감독 설정(`teamInputs.plantPreference/postPlantPlans/retakePlans`) | 28차: 1–160 7/8(전멸 0.644), 161–320 4/8. 가드 홀드가 폭발 과다, pointSight 리테이크가 수비 과강화 | `plant-gaze.md`, `engine-truth.md` §12 |
-| `MatchConfig.midControl` (`--mid-control`) | 미드 주도권 상태·미드 파티·스플릿·로테이션, 감독 설정(`teamInputs.midPlans`) | 게이트 미실행(꺼짐은 기존과 동일 확인) | `maps-tactics.md`, `research/MID_CONTROL.md` |
-| `MatchConfig.informationLayer` (`--information`) | 선수별 지식 → 보고 → IGL 융합, 클리어 콜 | 12/15(전멸 0.672 < 0.674), 공격 0.536 | `information-layer.md`, `INFORMATION_LAYER.md` |
-| `MatchConfig.gaze` (`--gaze`) | 시선 상태, Fitts 조준 시간, 피크 기법, 양방향 추적 | 28차: 단독 공격 0.337, `plantTactics`와 함께 0.514·5/8. 설치 후 가드 오프셋 38° | `plant-gaze.md`, `engine-truth.md` §7–11 |
-| `MatchConfig.soundDetail` (`--sound`) | 착지음·총성 마스킹·로프·짚라인·텔레포터 소리 | 보정 안 됨 | `engine-truth.md` |
-| ~~`movementStyle`·`weaponModes`~~ | **28차부터 기본 ON**. 끄기: `movementStyle: false`(`--no-style`), `weaponModes: false`(`--no-weapon-modes`) | 함께 켜야 두 구간 8/8 | `pistol-movement.md` |
-| `MatchConfig.ecoDefenseStack` (`--eco-stack`) | 에코 수비가 접촉 전 읽은 사이트로 스택 | 음성: 세미 대 에코 0.991→0.986, 풀 대 세미 악화 | `attack-closing.md` §5 |
-| `MatchConfig.ultOrbs` (`--ult-orbs`) | 라운드 중 궁극기 오브 줍기(11개 맵 위치, 미검증) | 바이 결정(`ultHold`)을 바꿔 결과가 달라짐 → 위치 검증 전까지 OFF | `maps-own-geometry.md` |
-| `geometry: "own"` (`--geometry own`) | 맵별 자기 지형 | 폭발 0.16–0.40 과다 | `maps-own-geometry.md` |
-| `MatchConfig.enableAbilities` (`--abilities`) | 스킬 | 4/8, 공격 0.474 | `ability-realism.md` |
-| `CLUB_FLAGS.moraleInMatch` | 사기가 커리어 경기 로스터에 반영 | 측정상 효과 없음 | `club-ops.md` |
-| `ManagedSessionOptions.moodEffects / aiManager / timeoutsPerHalf` | 감독 개입의 경기 효과, AI 감독, 하프당 타임아웃 | 게이트 미실행 | `match-management.md` |
+- 기준: Ascent, 실제 로스터 46팀, 시드당 160경기, **두 구간(1–160, 161–320)**. 판정 15개 = 라운드 종료 4(전멸·폭발·해체·시간 초과) + 공격 승률 + 오프닝 듀얼 + 경제 대결 칸(피스톨·full/full·semi/eco·eco/full·full/semi 등).
+- `economy_matchup`은 2026-12-07부터 VCT 기준값과 같은 **팀 관점**(대각선만 공격 관점). 공격 관점 값은 `economy_matchup_attacker`(보고 전용). 이전 수치(13/15 등)와 직접 비교하지 말 것(`recalibrate.md` §1.1).
+- **플래그 기본값을 ON으로 바꾸는 조건: 두 구간 모두 통과**(그리고 다른 지표가 OFF보다 나빠지지 않음). 한 구간이라도 실패면 플래그 뒤, 기본 OFF로 머지.
+- 기본 OFF로 들어가는 변경은 **OFF 경로 바이트 동일**을 증명: 같은 시드 번들을 `node tools/data-validator/scripts/bundle-hash.mjs A.json B.json`으로 비교.
+- 상수를 지표에 맞춰 조정했다면 보지 않은 구간(321–)에서도 확인. 보고 전용 지표(설치율, 설치 후 공격 승 등)는 판정에 안 들어가지만 원인 진단의 1차 자료.
 
 ## 5. 부족한 점 (우선순위 순)
 
-### P0 — 엔진 정합성
-1. ~~피스톨 161–320~~ — 28차 해결(0.484). ~~라운드 중 이동 스타일~~ — 28차 기본 ON.
-2. **에코 수비 스틸**(세미 대 에코 161–320만 0.990, 1–160은 0.976 통과): 30차 측정 — 원인은 총이 아니라 **접촉 시점 수적 열세**(선제조준 에코 수비는 1v1에서 소총을 ~0.6로 이기지만 오프닝 듀얼 0.236). 로테이션 스택·바이 페이즈 스택·전원 근접 홀드 모두 효과 없음. `weaponModes`는 에코 셀을 **돕는다**(끄면 0.976→0.990, 28차 기록 정정). 다음 레버: **공격적 에코 픽**(수비 1명이 통제된 러크로 집행 전 5v4) — 새 행동 시스템(`eco-defense.md`).
-3. **`plantTactics`+`gaze` 묶음 재보정**: 둘은 결합돼 따로 게이트 불가. gaze ON 상태에서 설치 후 가드 듀얼(홀더 위치 우위 vs 리테이커 스윙)을 폭발·해체 밴드에 맞춰 함께 보정. 피스톨 1–160이 최대 제약.
-4. **(32차: 세이버 사냥 구현, `MatchConfig.saverHunt` 기본 OFF — 맵별 own-geometry 게이트 표가 다음 걸음)** **큰 맵 폭발 과다 = 공격이 세이버를 사냥하지 않음**(30차 세션 D 측정, 맵당 40경기): 폭발은 **전부 수비 세이브 라운드**에서 나온다(리테이크한 라운드는 해체 또는 전멸). 세이브 라운드가 전멸로 끝나는 비율 Ascent 61% vs Split 11%·Fracture 5%·Bind 20%·Haven 16%·Pearl 33%. 리테이크 강제 반례: Ascent 폭발 0.087→~0.006(게이트 붕괴), Split은 수비가 총 들고 죽음 → **리테이커·세이브 로직은 레버가 아님(Ascent에 맞게 튜닝돼 있음)**. 다음 레버: 설치 후 공격 `postPlantDecision`에 "리테이크 포기 감지 → 홀더 일부 수색" (C 영역과 함께, 경제 손해 없음). 세션 D 측정 문서는 마감 전 push 실패 — 수치는 여기와 WORK_HISTORY 30차.
+### P0 — 엔진 정합성 (모든 옵트인 플래그를 막는 것)
+1. **설치 전 사이트 전멸 → 설치율 0.529 / 0.546 (VCT 0.601), elim 0.747 / 0.752 (상한 0.754).** 설치 없는 공격 전멸승 13–15 % vs VCT 6.5 %:
+   공격이 아직 메인에 있을 때 사이트 수비 3–5명이 12–22 m에서 1–3초 안에 전부 죽는다(교전이 틱마다 즉시 판정되고 사이트 수비가 메인 한 줄에서 동시에 보임).
+   다음 걸음: 사이트 수비의 동시 노출(동시에 보이는 수비 수, 후퇴/교차 각)·교전 즉시 판정. drawnWeapon 칼 배수 수정(`k = 1.165`, 칼 든 달리기 비율 실측 0.29)은 이것을 먼저 고친 뒤 재시도(`recal2.md` §1.1·§4).
+2. **에코 수비 스틸**: 2라운드 에코 수비 승 0.008 vs VCT 0.069. 에코 수비 교전은 17–19 m, 샷건 0/66 — 사이트 먼 끝에서 라이플과 원거리 교전.
+   `holdClose`는 `move` 명령의 자리 선택에만 쓰여 셋업 자리에서 `hold`하는 에코 수비엔 발동하지 않는다 → 구매 단계 셋업 자리(`buy-phase.ts`/라운드 시작 배치)가 든 총을 알아야 한다(`recal2.md` §1.3).
+3. **3라운드 구매**: 두 판 진 팀 3라운드 semi 0.49 / full 0.45 (VCT 0.28 / 0.70). 피스톨 은행 200 + 남길 돈 4,000이면 VCT와 같아지지만 공격 승 0.538 / 0.555, elim 0.762 / 0.768로 게이트 실패 — P0-1 뒤 재시도, 진영별 3R 티어·승률을 나눠 볼 것(`recal2.md` §1.2).
+4. time_expired 0.024 vs VCT 0.043 — elim 초과의 일부(`recal2.md` §4).
 
 ### P1 — 켜야 할 시스템
-5. `midControl`: 두 구간 8/8 통과 — 비용 확인 후 기본 ON. `informationLayer`: 새 기본값 위 재측정 필요. `plantTactics`+`gaze`: 30차 세션 C 마감 전 push 실패, 재착수(P0-3·P0-4와 같은 묶음).
-6. 맵 자기 지형: 32차부터 **앱은 비 Ascent 맵을 own 지형으로 플레이**(엔진 기본값은 그대로, 호출부에서 지정). 폭발 과다는 `saverHunt` 게이트 통과 후 해소 예정.
-7. 스킬 기본 ON: **보류(사용자, 2026-11-30)** — 켜면 4/8·0.474. 커뮤니티·VOD 쪽 스킬 사용 분석(타이밍·셋업/실행 비율·궁 빈도)을 먼저 모은 뒤 판단.
-8. 궁극기 오브: 28차에 11개 맵 위치 완비(미검증) — 위치 검증 후 `ultOrbs` 게이트.
+5. **스킬 기본 ON의 막힘**(`abilities2.md` §6, `agent-comps.md` §5):
+   - full vs eco 한 칸: 수비 eco가 풀바이 공격을 7/61 이김(OFF 1/49). 무료 연막으로 진입로를 막고 공격이 그 연막을 그냥 통과하다 권총에 잡히는 것으로 추정.
+   - **스모크 밀고 나오기**: 공격이 적 연막을 통과 대신 우회·대기·섬광으로 다뤄야 함. 연막 앞 대기는 설치율 0.43 → 0.25로 무너져 되돌림 → 경로 계획(team-engine/route-intent)에서 적 연막을 통과 비용으로.
+   - **설치 후 수비 유틸 ≈ 0**: `team-engine policy.ts commitDefuser`가 수비 5명 명령을 덮어써 계획된 스킬이 사라짐. 리테이크 전용 유틸 판단과 함께 고쳐야 함.
+   - **엔진이 안 읽는 스킬 유형**: movement(대시는 여전히 순간이동), trap, heal, barrier(벽은 시야만 차단), 몰리 변위·디코이·궁극기 대부분. 데이터는 `ability-mechanics.json`에 있음.
+   - 조합 선택 + 스킬이면 공격 0.56–0.57로 기움(섬광 수 증가 + 수비 유틸 부재).
+6. 옵트인 넷(compSelection·compTactics·attrHooks·ESTIMATES): P0-1 뒤 재게이트. `iglUtility` 게이트는 추정 능력치 트리에서 쟀던 것 — 기본 ON 이후로는 재보정 게이트 값이 기준.
+7. `midControl`·`informationLayer`·`forwardHolds`: 재보정 이후 기본값 위에서 재측정. `plantTactics`+`gaze` 묶음 재보정(해체 바닥 = 리테이크 강도).
+8. `wallSight` 기본화: 홀더 자세 수준 프리에임 + 스킬 ON + 재적합이 함께 가야 함. vis 재생성은 메시 보강이 전제(Icebox·Lotus 층 슬래브, Bind·Split 동일층 벽 — 메시는 사용자 로컬).
 
-### P2 — 품질·깊이
-9. ~~빠른 시뮬 보정~~ — 29차: 28차 엔진 1,100시리즈 재적합 적용(라운드 기울기 10.57, ECE 0.055→0.011). 엔진이 바뀌면 `bash tools/career/refit-quick-sim.sh`로 다시 적합.
-10. ~~사기 통합~~ — 28차: `developmentMorale`이 추적 사기가 있으면 `moraleOf` 사용(`career-quicksim-morale.md`).
-11. 데이터: 30차 커뮤니티 수집(`docs/research/COMMUNITY_DATA.md`, `datasets/community/`, 40개 값) — 첫 5v4 승률 0.703(n=1349), 첫킬→라운드 0.70–0.71(2개 대회 일치), 맵별 공수(Champions 2025: Sunset 수비 0.604, Abyss·Haven 공격 ~0.58), 설치 시각. 공개 분석 생태계는 거의 vlr 스크래핑 → 제외. 위치·이벤트는 **GRID Open Access 무료 키**(VALORANT 지원 확인, `GRID_ACCESS.md`, 사용자 신청) 또는 `.vrf`/VOD 경로.
-12. ~~틱 성능~~ — 30차: 지각 패스 위치 캐시로 **48.84→32.40 ms/round(−33.6%)**, 결과 바이트 동일. 남은 것: 기본 리그 깊이로 시즌 ~10.8분(저사양 목표 제안·자기 리그 외 quick 기본화·세이브 gzip은 결과/기본값 변경이라 미적용, `perf.md`).
-13. 고도화 백로그(`docs/research/UPGRADE_BACKLOG.md`): 박스스코어(KAST·ADR·클러치)·검증 지표 확장 — 30차 세션 H 마감 전 push 실패, 재착수 필요. WP 가중치 엔진 데이터 적합(`apps/desktop/scripts/fit-winprob.mts`). 데이터 에디터·모드(IP 결정 대기).
+### P2 — UI·제품 후속
+9. **조합 UI**(`comps-ui.md` §6): 원샷 경기 로딩 화면이 조합을 모름(경기 전 `comp.options`로 미리 계산 가능), Match Day 샌드박스에 조합 피커 없음, 상대 감독 AI의 조합 선택 레이어 없음, `agent-kits.ts` 충전 수는 표시용 추정(game-data `buy.maxCharges`로 교체), 가져오기 마법사 ★ 타깃이 고정 조합 5요원뿐.
+10. 경기 인사이트(`match-insight.md` §8): 피해 어시스트 미모델(A·KAST 낮음), 시리즈·커리어 경기에 IGL 대안·스킬 이벤트가 안 나옴, 평점 가중치·어시스턴트 문턱 미보정.
+11. 커리어(`career-depth.md` §9, `career-loop.md` §4): AI 대 AI 이적은 단발 응답, 사기의 경기 반영 OFF, 월간 부분 성장(LOOP-4) 없음, 시즌마다 주전 CA 평균 약 −2.5 하락, AI 구단 임금 예산 초과, 로스터 락 없음.
+12. FM_GRADE_PLAN 남은 항목: ENG-4(선수별 지식 기본 경로·상대 경제 관측 추정), ENG-9(트레이드·러크 타이밍), ENG-13, LOOP-4/5/6, UX-10–13(`research/FM_GRADE_PLAN.md` §4).
 
 ### P3 — 제품화
-13. ~~IP 방향~~ — VALORANT 그대로, 비수익 데모(2026-11-30). 데이터 에디터·모드(#10)는 우선순위 하락. 14. 데모 배포용 Windows/macOS 빌드(서명·공증은 선택), 튜토리얼은 30차에 1차 도입. Steam·상업 라이선스는 범위 밖.
+13. 데모 배포용 Windows/macOS 빌드(서명·공증 선택). 데이터 에디터·모드는 우선순위 낮음. Steam·상업 라이선스는 범위 밖.
 
 ## 6. 라이선스·자산 (비수익 데모 기준)
-- 커밋된 맵 파생물: 11개 `<map>.nav.json`(점·선분), `<map>.vis.json`(쌍당 1비트), `<map>.objects.json`, 구역 JSON. 사용자 결정으로 커밋, 출시 전 재검토(`docs/LICENSE_AUDIT.md` §2.0b). 메시·.blend·.glb는 커밋 금지.
-- 런타임 게임 자산(gitignore, 내부 개발용): valorant-api.com 미니맵·요원 초상·맵 스플래시, kingdomarchives.com 킬 배너, VCT 로고. valorant-api 라이선스 미확인.
-- **Kingdom Archives 플레이어 카드**: 사용자 결정(2026-11-24)으로 공개 배포본(원본 게임 파일 아님)을 `apps/desktop/assets/playercards/`에 커밋. 파일이 없어도 기본 화면으로 동작. **음성 라인은 사용자 결정으로 폐기**. 출시 전 재검토 대상.
-- 요원·무기·오퍼레이터 3D 모델과 애니메이션은 오리지널. 생성 선수 이름은 오리지널, 실존 핸들 1,227개와 충돌 검사.
-- **자산 기준(2026-11-30, 31차):** VALORANT **2D 아이콘·이미지는 사용**(valorant-api.com 런타임 로드 — 요원 아이콘·무기 실루엣이 팀 캠 오버레이에, 로딩 화면 초상·맵 스플래시, 미니맵; git 미저장). **3D 원본 모델·맵 메시는 저장소에 넣지 않는다.** 대신 FM 페이스팩식 **사용자 로컬 모델 팩**(`docs/MODEL_PACKS.md`, `mods/models/` 또는 `apps/desktop/assets/user-models/`, gitignore) — 사용자가 직접 설치, 앱은 받거나 배포하지 않음.
-- **사용자 결정(2026-11-30): VALORANT IP 그대로 사용, 수익화하지 않는 데모.** 판매·스팀 출시 시에는 이 절 전체를 다시 검토해야 한다(Riot 팬 콘텐츠 정책: 비상업 조건).
-- 데이터: IEEE DataPort는 쓰지 않는다(사용자 결정). vlr.gg 스크래핑과 vlr 파생 데이터셋 금지는 그대로. GRID Open Access(무료·비상업)는 데모 목적과 맞음 — 신청은 사용자.
 
-## 7. 테스트 상태 (30차 통합 트리)
+**절대 커밋하지 않는 것:** 맵 지오메트리(메시·.blend·.glb·보행 격자), 인게임 맵 파일(open-aim 레이아웃의 게임 파생 GLB·라이트맵), 게임 모델(사용자 모델 팩·덤프 `valorant_models/`), **vis-pawn 시야표**(`*.vis-pawn.json`, 게임 충돌 메시 파생 — 로컬 `~/ProjectV-assets/vis-pawn/`), 게임 이미지, Riot 글꼴·로고.
 
-| 묶음 | 결과 |
-|---|---|
-| 루트 vitest(코어·team-engine·decision-engine) | 307 통과, 4 todo |
-| round-simulator / match-runner | 166 통과(1 skip, perf 28.3 ms/round) / 136 통과 |
-| spatial-engine | 442 통과, 22 skip |
-| combat / perception / economy / ability-engine | 36 / 32 / 38 / 21 통과 |
-| replay-engine / game-data | 15 / 7 통과 |
-| career | 128 통과, 1 skip |
-| data-validator pytest | 65 통과 |
-| 데스크톱 typecheck·build | 통과 |
-| 데스크톱 test:unit / test:matchday / test:engine | 80 / 76 / 10 통과 |
-| e2e / series / career / club | 세션 측 통과(E: electron·series·club, I: career·club, G: series·main) — 통합 트리 재실행은 안 함 |
+- **게임 이미지는 런타임에 valorant-api.com에서 받아 캐시**한다(요원 초상·아이콘, 스킬 아이콘, 미니맵, 맵 스플래시) — git에 넣지 않는다. valorant-api 라이선스 미확인.
+- **예외: Kingdom Archives 플레이어 카드** — 사용자 결정(2026-11-24)으로 `apps/desktop/assets/playercards/`에 커밋(공개 배포본, 원본 게임 파일 아님). 음성 라인은 폐기. 다른 자산으로 확장하지 않는다.
+- 커밋된 맵 파생물(허용): `<map>.nav.json`(점·선분), `<map>.vis.json`(쌍당 1비트), `<map>.objects.json`, 구역 JSON — 출시 전 재검토(`LICENSE_AUDIT.md` §2.0b).
+- 글꼴: 번들한 것은 **Barlow Condensed(SIL OFL 1.1)**뿐, 전문은 `THIRD_PARTY_NOTICES.md`. macOS는 시스템 DIN.
+- open-aim: 코드 MIT(`datasets/external/open-aim/LICENSE` 동봉). 맵 파일은 게임 파생이라 로컬 클론(`~/ProjectV-assets/open-aim/`)에서만 읽는다.
+- 커뮤니티 수치: VALORANT Wiki(CC BY-SA 3.0) 등 값마다 출처(`datasets/community/`). vlr.gg 스크래핑·vlr 파생 데이터셋 금지, IEEE DataPort 미사용.
+- 요원·무기 3D 모델과 애니메이션은 사용자 로컬 모델 팩(FM 페이스팩 방식, `MODEL_PACKS.md`) — 앱은 받거나 배포하지 않는다. 생성 선수 이름은 오리지널, 실존 핸들과 충돌 검사.
+- 판매·스팀 출시 시 이 절 전체 재검토(Riot 팬 콘텐츠 정책: 비상업 조건).
+
+## 7. 테스트 상태 (가장 최근 세션 보고)
+
+| 묶음 | 결과 | 출처 |
+|---|---|---|
+| round-simulator / match-runner vitest | 205 / 181 통과 | `recalibrate.md` §5 |
+| career vitest | 148 통과(1 skip) | `career-depth.md` §8 |
+| spatial-engine | 457 통과 | `pv7-wall-sight.md` §8 |
+| 데스크톱 tsc·build | 통과 | `comps-ui.md` §5 |
+| 데스크톱 test:unit / test:matchday / test:engine | 89 / 229 / 11 통과 | `comps-ui.md` §5 |
+| 데스크톱 e2e / series / career | 통과 | `comps-ui.md` §5 |
 
 ## 8. 운영 메모
-- 세션 15개가 동시에 돌면 무거운 실행 대기열이 60–90분까지 늘었다. 다음 묶음은 세션 수를 줄이거나, 세션별 게이트 대신 통합 게이트 한 번으로 묶는다(이번 마감에서 그렇게 했다).
-- 브랜치를 합칠 때 겹친 곳은 대부분 "양쪽이 같은 자리에 기능 추가"였다. 같은 함수를 두 세션이 동시에 고친 경우(리테이크 경로, `moraleOf`, 데스크톱 엔진 호스트)는 맡은 세션이 직접 포팅하는 편이 안전했다.
+- 세션 규칙(무거운 실행 잠금, `/tmp` 금지, 머지 워크트리 `~/ProjectV-assets/main-wt`, 기본 OFF 원칙, 바이트 동일 검사)은 `DEVELOPMENT_PROCESS.md` §8.
+- 같은 버그를 두 세션이 따로 고치는 일이 있었다(comp-select `undefined` 튜닝 키 → NaN: abilities2·recal2 둘 다). 브리핑에 서로의 영역(policy/economy vs ability-mechanics)을 적어 둘 것.
+- 새 기본값이 바뀌면 `bash tools/career/refit-quick-sim.sh`로 빠른 시뮬 재적합.

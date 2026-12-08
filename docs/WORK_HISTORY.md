@@ -499,7 +499,49 @@
 - 오케스트레이터: comp-tactics·humanity 충돌 해결(MatchConfig 양쪽 필드, makeRoster 인자 둘 다, sim-batch 플래그 둘 다). 기본 경로 main과 8경기 결과 동일 확인. 루트 324, match-runner 158, 데스크톱 엔진 10 통과.
 - 남은 결정(사용자): 스킬 ON 재추진(벽 시야 기본화의 전제), 맵 메시 보강 후 vis 재생성.
 
+### 39차 main 머지 (2026-12-03) — 인게임 맵 팀캠, 손에 든 무기(플래그)
+- `claude/pv7-ingame-maps` @ `d3459d3`: 팀캠이 open-aim 레이아웃의 텍스처 GLB + 베이크 라이트맵 + 충돌 보행 메시로 맵을 그림(맵 파일은 게임 파생이라 커밋 안 함 — `~/ProjectV-assets/open-aim/`에서 읽고 없으면 정점색 GLB → 블록아웃). 캠 월 프레임당 CPU 16.8 → 7.3 ms(60 fps), 하늘에 뜬 콜아웃·큰 이름표 정리(`handoff/ingame-maps.md`).
+- `claude/pv7-drawn-weapon` @ `df34395`: 칼/총 든 것이 달리기 속도를 정하고 총을 꺼내는 시간을 접촉 전에 냄(`drawnWeapon`, 기본 OFF, OFF 바이트 동일). 게이트 1–160 15/15(off 14/15), 161–320 12/15(off 13/15) — 공격 승 0.507 / 0.503은 유지, 설치율 0.638 → 0.558(`ENGINE_TRUTH.md` §13).
+
+### 40차 main 머지 (2026-12-07) — 8차 묶음: 추정 능력치·능력치 훅·IGL 효용·스킬 메커닉/비주얼·조합 선택·성능·FM급 UI·커리어 (엔진 기능은 모두 플래그, 기본 OFF)
+- `claude/pv7-attr-fill` @ `70290b9`: 모든 선수에 FM식 추정 능력치(`game-data/src/estimates.ts`). UI·커리어는 항상 표시, 엔진은 `PV_ENGINE_ESTIMATES=1`일 때만 읽음. 게이트 OFF 14/15 · 13/15, ON 14/15 · 13/15(semi/eco·eco/full 실패를 해체 0.208 / 0.200 실패와 맞바꿈) → OFF(`STAT_OUTCOME_MATRIX.md` "Estimated attributes").
+- `claude/pv7-attr-hooks` @ `6b2051a`: 읽지 않던 능력치마다 엔진 항 1개(포지셔닝 엄폐·오프앵글, 러킹, 앵커링, 유틸 반경, 숙련 윈드업, 스프레이, 다리 비율, 카운터스트레이프), 리그 평균 0.6에서 0으로 중심화. `tuning.attrHooks`, OFF 바이트 동일(`handoff/attr-hooks.md`).
+- `claude/pv7-igl-utility` @ `e70ca94`: IGL 오프닝 콜을 효용 softmax로(플레이북 사전값 + 란체스터 기대 승리 − 섞기 − 위험 + 숙련), 포그 준수 안티 전략. 추정 능력치 트리에서 ON 15/15 · 14/15(OFF 14/15 · 13/15; 161–320 semi/eco 0.990) → OFF(`handoff/igl-utility.md`).
+- `claude/pv7-ability-visuals` @ `f13ca41`: 팀캠·2D 스킬 비주얼(연막 셰이더·벽 선분·장판·리콘), 선수 자신의 모니터만 섬광 화이트아웃, 리콘 공개 실루엣. 엔진 출력 플래그 `abilityLanding`(결정 안 읽음, 기본 OFF)(`handoff/ability-visuals.md`).
+- `claude/pv7-ability-mechanics` @ `4c8959b`: 정보 스킬 공개 → 선수·팀 지식, 라인업 라이브러리 109개, 커뮤니티 스킬 상수(`abilityMechanics`, 스킬 ON 필요). 스킬 ON 기준 11/15 · 7/15 → +메커닉 14/15 · 14/15, 남은 실패 eco/full → 스킬 자체가 OFF라 기본 OFF(`handoff/ability-mechanics.md` §6).
+- `claude/pv7-fm-ui` @ `61d03fe`: 엔진이 읽는 커리어 전술 화면(맵별 전략 북·역할·풀바이 불가 정책), 내 스쿼드·FM식 프로필·비교, 홈 대시보드·할 일, 가짜 픽스처 제거, VALORANT 시각 언어(`handoff/fm-ui.md`).
+- `claude/pv7-career-loop` @ `db3766c`: 주요 라운드 관전 + 자동 진행 기본, 주간 정지·위임, 비시즌 장. 엔진 불변(`handoff/career-loop.md`). 후속 `256b340`: 단계별 e2e가 자동 진행을 끔.
+- `claude/pv7-sim-perf` @ `a955af1`: 결과 바이트 동일 최적화(엔진 단일 스레드 −23 %, perf 39.2 → 31.3 ms/round), sim-batch 워커 풀(160경기 ~296 s → 118 s), 커리어 백그라운드 워커(최대 2), `sightTable:"pawn"` 플래그(Ascent 15/15 · 14/15지만 own 지형 Icebox·Bind 공격 악화 → OFF; vis-pawn 표는 커밋 안 함). 동일성: 두 구간 번들 해시 일치(`bundle-hash.mjs`)(`handoff/sim-perf.md`).
+- `claude/pv7-agent-comps` @ `cc94227`: 맵별 요원 조합 선택 CC(`compSelection`, 기본 OFF) — 검증된 조합 + 선수 풀 조합, 숙련 × 메타 × IGL softmax. 감독 지정 조합은 항상 사용. 스킬 카탈로그·휴머니티·박스스코어·스파이크 운반자가 실제 요원을 따름, 시리즈·커리어에 스킬/조합 배관. 게이트 OFF 14/15 · 13/15 → ON 13/15 · 13/15 → OFF(`handoff/agent-comps.md`).
+- `claude/pv7-match-insight` @ `465e751`: 경기 중 통계 시트, 포그 준수 어시스턴트(9개 규칙 → 감독 레버), 라운드 "왜"(IGL 대안·결정 듀얼 항), 경기 후 1–10 리포트. 엔진은 기록 배관만, 결과 바이트 동일(`handoff/match-insight.md`).
+- `claude/pv7-career-depth` @ `21d0b25`: 다회차 이적·계약 협상(성격·인내심·마감일), 선수단 위계·약속, 유스 인테이크·트라이아웃, AI 구단 의도. 매치 엔진 불변, career 148 통과(`handoff/career-depth.md`).
+
+### 41차 main 머지 (2026-12-07) — 엔진 재보정: drawnWeapon·iglUtility·playerHumanity 기본 ON
+- `claude/pv7-recalibrate` @ `f98185b`: 기준선이 걸리던 세 지표를 원인부터.
+  - semi/eco·eco/full: 하네스가 VCT 기준값(팀 관점)과 다른 공격 관점으로 재고 있었음 → `economy_matchup` 팀 관점(공격 관점은 `economy_matchup_attacker`, 보고 전용).
+  - 2라운드 에코 장비: 남길 돈 4,000 → **3,900 규칙**(라이플 + 중방패 − 다음 패배 보너스).
+  - 해체 과다: 설치 후 정지 가드가 피커스 어드밴티지 180 ms를 전부 냄 → `tuning.guardCrosshairPost` **0.55**.
+  - 새 기본값(+ drawnWeapon·iglUtility·playerHumanity ON) **15/15 · 15/15**: elim 0.747 / 0.752, 해체 0.162 / 0.150, 공격 0.509 / 0.533, 설치율 0.529 / 0.546. 이 위에서 compTactics 14/15(elim 0.755), attrHooks 14/15 · 13/15(elim 0.755 / 0.758), attrHooks + ESTIMATES 14/15(elim 0.764), compSelection 14/15 · 14/15(elim 0.758 / 0.757) → 옵트인 유지.
+  - origin/main 병합 후 같은 기본값이 두 구간 바이트 동일(`handoff/recalibrate.md`, `STAT_OUTCOME_MATRIX.md` §9).
+- `claude/pv7-fm-grade-plan` @ `c3dfc8d`: UI/UX·매치 엔진·플레이 시간 루프 FM급 분석과 로드맵(문서만, `research/FM_GRADE_PLAN.md`).
+
+### 42차 main 머지 (2026-12-07) — 팀별 실제 조합 UI, 스킬 v2(플래그)
+- `claude/pv7-comps-ui` @ `c480c11`: 모든 경기 화면(캠·2D·카드·HUD·로딩·리포트)이 팀별 실제 조합, 전술 화면·시리즈 경기 전 맵별 조합 피커(엔진 `teamCompOptions`·`validateComp`), 커리어 호스트가 엔진 플래그를 보냄(`engine-flags.ts`), 리뷰 열 잘림·내비 아이콘·Barlow Condensed(OFL) 번들. 데스크톱 unit 89 · matchday 229 · engine 11 · e2e/series/career 통과(`handoff/comps-ui.md`).
+- 후속 `a2ca34d`: 데스크톱의 맵별 조합 선택이 엔진 기본값(OFF)을 따름(`pv-comp-select='1'`로 켬, 게이트를 두 구간 통과할 때까지 옵트인). 감독 지정 조합은 항상 사용.
+- `claude/pv7-abilities2` @ `f55f6f3`: 섬광 = 확정 패배(401/401)를 고개 돌리기 경쟁(FT) → 체감 실명(FB) → 재조준(FR)으로, 기절(CZ), 충전·라운드별 유틸 구매(CB), 스모크 가장자리 감시 원뿔(SW), comp-select NaN 수정, 스킬 상수 29개 추가. 스킬 ON + 메커닉 **13/15 · 13/15**(full vs eco 0.898 / 0.888 한 칸), + compSelection 11/15 · 10/15 → 기본 OFF, OFF 경로 바이트 동일(`handoff/abilities2.md`, `STAT_OUTCOME_MATRIX.md` §8.2).
+
+### 43차 main 머지 (2026-12-08) — 재보정 2: 팀별 조합 취향
+- `claude/pv7-recal2` @ `c05d6ec`: 남은 불일치 셋의 원인 진단.
+  - 설치율: 칼 든 달리기 비율 실측 0.29(가정 0.5). 더 깊은 원인은 설치 전 사이트 전멸 — 설치 없는 공격 전멸승 13–15 % vs VCT 6.5 %.
+  - 3라운드 semi 0.49: 피스톨 은행 0 + 남길 돈 3,900.
+  - 에코 수비: `holdClose`가 셋업 자리에서 발동하지 않음.
+  - 수정(k = 1.165, 피스톨 200 + 4,000)은 지표를 맞추지만 게이트 실패(14/15 · 12/15, 13/15 · 12/15) → **커밋 안 함**.
+- 커밋한 것: compSelection 팀 고유 취향 항(`compTasteSpread` 0.12, Gumbel 랜덤 효용) — Ascent 최다 조합 점유 1.00 → 0.24(VCT 0.28). `undefined` 튜닝 키 덮기 수정. compSelection 게이트 14/15 · 14/15(elim 0.758 / 0.756) → 옵트인. 기본값 불변(15/15 · 15/15). 진단 스크립트 `recal2-probe/trace/econ.mts`, `comp-diversity.mts`(`handoff/recal2.md`).
+- 진행 중: `claude/pv7-vct-flow`(VCT 흐름 지표), `claude/pv7-game-assets`(valorant-api 요원 초상·역할 아이콘).
+
 ## 6. 다음 단계
+
+> 2026-11-18 당시의 목록이다(기록으로 남김). 현재 남은 일은 `docs/HANDOFF.md` §5.
 
 1. PV-4 라운드 엔진 개선분과 PV-2 시나리오 v2를 통합 브랜치에 반영.
 2. 공격 실행·포스트플랜트·세이브 정책 보강 → `sim:validate`로 실측 기준선 대비 개선 확인.
