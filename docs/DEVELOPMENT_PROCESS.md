@@ -1,4 +1,4 @@
-# PROJECT V — 개발 과정 (2026-11-18 ~ 2026-11-23)
+# PROJECT V — 개발 과정 (2026-11-18 ~ 2026-12-08)
 
 이 문서는 **어떻게 만들었는지**를 기록한다. 무엇이 있고 무엇이 없는지는 `docs/HANDOFF.md`,
 머지별 상세 수치는 `docs/WORK_HISTORY.md`, 브랜치별 초기 차수는 `docs/archive/DEVELOPMENT_LOG.md`가 정본이다.
@@ -51,7 +51,7 @@ main에 올리는 조건(모두 충족해야 함):
 - `sim:validate`는 Python `jsonschema` 필요 → venv를 `PYTHON=`으로 지정.
 - `file:` 의존성 사본이 오래되면 이상한 오류(`spikeBlastRadiusUnits is not a function`) → `pnpm install` 재실행.
 - 데스크톱 e2e는 Playwright를 의존성으로 두지 않음 → `PLAYWRIGHT_REQUIRE_BASE`에 playwright가 있는 디렉터리. e2e가 `apps/desktop/docs/*.png`를 다시 그리므로 머지 전 되돌림.
-- **무거운 실행은 한 번에 하나**(사용자 지시, 11-23): 시뮬 배치·e2e·앱 캡처·성능 테스트는 공용 잠금 `/Users/yi-rang/ProjectV-assets/tools/heavy-run.sh "<label>" -- <command>`로 실행. 동시에 돌리면 머신이 버거워지고 e2e 스크린샷 타임아웃·성능 테스트 실패가 났음.
+- **무거운 실행은 한 번에 하나**(사용자 지시, 11-23): 시뮬 배치·e2e·앱 캡처·성능 테스트는 공용 잠금 `/Users/yi-rang/ProjectV-assets/tools/heavy-run.sh "<label>" -- <command>`로 실행. 동시에 돌리면 머신이 버거워지고 e2e 스크린샷 타임아웃·성능 테스트 실패가 났음. **지금은 모든 테스트가 잠금 대상 — §8.1.**
 - zsh: 따옴표 없는 변수는 단어 분리 안 됨(`${=cfg}`), 매치 없는 glob은 줄 전체 중단.
 - `sim-batch`의 `--out`과 `--report`는 서로 다른 경로여야 함(같으면 즉시 종료).
 
@@ -94,3 +94,33 @@ main에 올리는 조건(모두 충족해야 함):
 ## 7. 11-24 마감
 - 사용자 요청으로 이번 묶음을 마감: 14개 세션에 마무리 지시(실험 중단, 미검증 변경은 기본 OFF, 영역 handoff, 커밋) → 통합 브랜치에서 모두 합침 → 실제 로스터 160경기 두 구간 + e2e 4종을 한 번에 → main(25차, `docs/WORK_HISTORY.md`).
 - 정리: 끝난 일회성 문서를 `docs/archive/`로, 문서 지도 `docs/README.md`, 합쳐진 로컬 브랜치·작업 폴더 삭제.
+
+## 8. 현재 세션 규칙 (2026-12-08 기준 — 모든 세션 브리핑에 넣는다)
+
+### 8.1 무거운 실행 잠금 — 모든 테스트·시뮬·e2e
+- **테스트·시뮬·e2e·캡처·성능 측정은 전부** 공용 잠금 아래서, `nice -n 15`로, 한 번에 하나:
+  `/Users/yi-rang/ProjectV-assets/tools/heavy-run.sh "<label>" -- nice -n 15 <cmd>` (선착순, `heavy-run.sh --status`로 대기 순서 확인).
+  예전 규칙(단위 테스트·타입체크는 잠금 밖)은 폐기 — 세션이 많을 때 vitest 여러 개가 동시에 돌아 머신이 버거워졌다.
+- vitest는 `--maxWorkers=1 --minWorkers=1`(**둘 다** 준다. `--maxWorkers`만 주면 tinypool 오류).
+- sim-batch는 `--workers 2`(잠금 안에서 2개 이하).
+- **`sim-batch --help`를 부르지 않는다** — 도움말 옵션이 없어 인자를 무시하고 기본 배치를 시작한다. 옵션은 `tools/data-validator/scripts/sim-batch.mts` 머리 주석을 읽는다.
+- 내가 띄운 테스트 프로세스(vitest·electron·sim-batch 워커·dev 서버)는 끝나면 반드시 종료를 확인하고 남은 것은 kill한다.
+
+### 8.2 작업 위치
+- **머지 워크트리·스크래치를 `/tmp`에 두지 않는다** — 정리 작업이 지운다(2026-12-08 테스트 도중 스크래치패드 사본이 사라졌다).
+  내구 머지 워크트리는 `~/ProjectV-assets/main-wt`(설치: `npx -y pnpm@10.28.0 install --frozen-lockfile`, `apps/desktop`은 `npm ci`).
+- 세션은 자기 worktree·브랜치에서 커밋만 한다. push·main 머지는 메인 세션만(`git merge --no-ff`, "Merge <무엇> (<브랜치>)").
+- 다른 세션과 스크래치 파일을 공유하지 않는다(같은 세션 id를 쓰는 에이전트가 `gate.sh`·로그를 덮어쓴 일이 있었다, `handoff/agent-comps.md` §7).
+
+### 8.3 데스크톱 테스트
+- 데스크톱(`apps/desktop`)은 pnpm 워크스페이스 밖, **Node 24 + npm**. 테스트는 vitest가 아니라 node 테스트 스크립트:
+  `npm run test:unit` / `test:matchday` / `test:engine`. **`test:engine`은 엔진 번들을 읽으므로 `npm run build`를 먼저**(오래된 번들이면 엉뚱하게 통과·실패한다).
+- e2e(`test:e2e`, `:series`, `:career`, `:club`, `:maps`, `:pack`, `:fp`, `:real`)는 `PLAYWRIGHT_REQUIRE_BASE` 필요, 실행 후 `apps/desktop/docs`를 되돌린다.
+
+### 8.4 기본값과 동일성
+- **플래그는 기본 OFF.** 기본 ON은 실제 로스터 160경기 게이트를 **두 구간(1–160, 161–320) 모두** 통과하고 다른 지표가 OFF보다 나빠지지 않을 때만(`docs/HANDOFF.md` §4).
+  게이트를 못 넘은 변경도 플래그 뒤 기본 OFF로 머지할 수 있다. 지표를 맞추지만 게이트를 깨는 수정은 커밋하지 않고 핸드오프에 수식·수치로 남긴다(예: `handoff/recal2.md` §1).
+- **기본 OFF 변경은 바이트 동일을 증명**: 같은 시드로 기준/변경 번들을 만들고 `node tools/data-validator/scripts/bundle-hash.mjs A.json B.json`(번들 `{engine, rounds}` SHA-256)으로 비교. 리포트는 생성 시각 외에 같아야 한다.
+- 엔진 튜닝 키를 받는 곳은 **정의된 키만** 기본값 위에 덮는다(`{...DEFAULTS, ...tuning}`에 `undefined`가 섞이면 NaN — comp-select에서 두 번 고쳤다).
+- 맵 지오메트리·게임 모델·vis-pawn·게임 이미지·Riot 글꼴/로고는 커밋하지 않는다(`docs/HANDOFF.md` §6).
+
