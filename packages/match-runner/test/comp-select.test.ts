@@ -46,6 +46,28 @@ describe("comp choice formula", () => {
     expect(sharp).toBeGreaterThan(weak);
   });
 
+  it("team taste: identical players on two teams rank comps differently, and each team keeps its own order", () => {
+    const req = { map: "Ascent", mastery: Array.from({ length: 5 }, () => () => 0.7), decisionMaking: 0.6 };
+    const order = (teamId?: string) => scoreComps({ ...req, ...(teamId ? { teamId } : {}) }).candidates.map((c) => [...c.agents].sort().join(","));
+    expect(order("t1")).toEqual(order("t1"));
+    expect(order("t1")).not.toEqual(order("t2"));
+    // no team → no taste term (the formula as before)
+    expect(order()[0]).toBe(["jett", "kay-o", "killjoy", "omen", "sova"].join(","));
+    // σ = 0 switches it off
+    expect(scoreComps({ ...req, teamId: "t1", tuning: { compTasteSpread: 0 } }).candidates.map((c) => [...c.agents].sort().join(","))).toEqual(order());
+  });
+
+  it("real teams differ on a map: across the simulatable teams no one comp takes more than half", () => {
+    const counts = new Map<string, number>();
+    for (const t of teams) {
+      const c = teamCompOptions({ teamId: t.id, map: "Ascent", seed: 1, salt: "A" })!;
+      const k = [...c.agents].sort().join(",");
+      counts.set(k, (counts.get(k) ?? 0) + 1);
+    }
+    expect(Math.max(...counts.values()) / teams.length).toBeLessThan(0.5);
+    expect(counts.size).toBeGreaterThan(3);
+  });
+
   it("maps without comp data still get a fieldable comp (league picks, standard template)", () => {
     const c = teamCompOptions({ teamId: teams[0]!.id, map: "Icebox", seed: 1, salt: "A" })!;
     expect(c.agents).toHaveLength(5);

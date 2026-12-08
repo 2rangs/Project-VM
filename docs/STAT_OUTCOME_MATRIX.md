@@ -606,7 +606,8 @@ U(c) = w_fit·fit(c) + w_meta·meta(c) + w_proven·proven(c) + w_wr·(wr̃(c) �
   meta(c)   = 요원 맵 픽률 평균
   proven(c) = ln(1 + maps(c)) / ln(1 + 맵 최다 조합 maps)        (선수 풀 조합 = 0)
   wr̃(c)     = (wins + κ/2)/(maps + κ), κ = 20                   (선수 풀 조합 = 0.5)
-P(c) = softmax(U / T),   T = T₀ · (1.4 − decisionMaking̅)   — 판단력 높은 팀은 최선 조합에 집중, 낮으면 습관대로 흩어진다
+U'(c) = U(c) + σ·ε(team, map, c)   ε ~ Gumbel(0,1), (팀, 맵, 조합)마다 해시로 고정 — 팀의 습관·정체성 (recal2, σ = compTasteSpread 0.12)
+P(c) = softmax(U' / T),   T = T₀ · (1.4 − decisionMaking̅)   — 판단력 높은 팀은 최선 조합에 집중, 낮으면 습관대로 흩어진다
 추첨 = mulberry32(deriveSeed(seed, "comp-A"|"comp-B")) 한 번 → 시드마다 결정적
 좌석 배정: 고른 조합을 최적 배정 순서로 → 좌석 i(엔진 슬롯 i+1)의 선수가 agents[i]
 ```
@@ -618,6 +619,7 @@ P(c) = softmax(U / T),   T = T₀ · (1.4 − decisionMaking̅)   — 판단력 
 | `compProvenWeight` | 0.15 | 실제로 쓰인 조합 선호 |
 | `compWinRateWeight` | 0.5 | 조합 승률(수축) 비중 |
 | `compTemperature` (T₀) | 0.05 | 0 = 항상 최고 효용 조합 |
+| `compTasteSpread` (σ) | 0.12 | 팀 고유 취향의 크기. 최다 조합 점유율이 국제전 팀-맵 분포에 가깝게(Ascent 0.24 vs 실제 0.28; σ 0이면 46팀 전부 같은 다섯). 0 = 끔 |
 
 조합이 바뀌면 스킬 OFF에서도 결과가 움직인다: 요원별 **유틸 킷 가격**(`utilityKitCost`)과 **궁 비용**이
 경제(구매·궁 보유 판단)에 들어간다. 스킬 ON이면 카탈로그는 두 팀 요원의 합집합, 휴머니티는 실제 배정 요원을 읽는다.
@@ -904,3 +906,18 @@ F ≥ 1 = 끔 (설치 전, 수비 쪽 홀더는 이 항 없음 — 180 ms 그대
 (`GUARD_CROSSHAIR_POST`, match-runner). 각각 `false` / 1로 끈다. 게이트: 160경기 × 시드 1–160 · 161–320 모두 15/15
 (표: `docs/handoff/recalibrate.md` §3). compTactics · attrHooks · PV_ENGINE_ESTIMATES · compSelection은 이 위에서 제거율이 상한(0.754)을
 넘어 옵트인으로 남는다.
+
+### 9.5 재보정 2 (2026-12-08, `claude/pv7-recal2`) — 원인은 찾았고, 게이트를 통과한 것은 조합 취향뿐
+
+상세 `docs/handoff/recal2.md`.
+
+- **설치율 0.53–0.55 (VCT 0.601)**: drawnWeapon의 칼 배수 k가 칼 든 달리기 비율 s = ½을 가정(k = 10/9). 측정 s = 0.29(공격 0.26,
+  수비 0.35) → 공격의 총 든 진입이 맞춘 속도보다 느렸다(공격의 총 든 달리기만 속도 1로 하면 설치율 0.64). k = 1/(s + 0.8(1−s)) = 1.165는
+  설치율 +0.01에 그치고 공격 승·제거율을 올려 게이트 실패 — 커밋 안 함. 더 깊은 원인: 설치 없는 공격 전멸승(13–15% vs VCT 6.5%)은
+  공격이 메인에 있을 때 사이트 수비 3–5명이 1–3초 안에 전부 죽는 라운드다.
+- **3라운드 semi 49% (VCT 28%)**: 피스톨에 800을 다 쓰고(VCT는 평균 200 남김) 남길 돈이 3,900이라 3라운드에 정확히 라이플 + 중방패,
+  팀 19,500. 피스톨 은행 200 + 남길 돈 4,000이면 semi 0.28 / full 0.72로 VCT와 같아지지만 공격 승 0.538/0.555, 제거율 0.762/0.768로
+  게이트 실패 — 커밋 안 함.
+- **에코 수비**: 교전 17–19 m, 샷건 0/66. `holdClose`는 `move` 명령의 자리 선택에만 쓰여 셋업 자리에서 `hold`하는 에코 수비에는 발동하지 않는다.
+- **compSelection**: 팀 취향 항(§5.3) + `undefined` 덮기 버그 수정. 게이트 elim 0.758/0.756 → 옵트인 유지.
+

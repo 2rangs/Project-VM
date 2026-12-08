@@ -764,7 +764,7 @@ export class MatchEngine {
     this.playerIdsBySlot = { A: rosterPlayerIds(config.teamA.id, 5, ro.A), B: rosterPlayerIds(config.teamB.id, 5, ro.B) };
     this.matchId = `${config.teamA.id}-vs-${config.teamB.id}`;
     // comp* keys are read by compChoiceFor, not by the policy
-    const { crossfireMsPerBit, infoHalfLifeMs, formSigmaMax, damageCarryover, movingStopScale, peekerAdvantageMs, defuseHalfwayMs, guardCrosshairPost, attrHooks, abilityMechanics: mechTuning, compFitWeight: _cf, compMetaWeight: _cm, compProvenWeight: _cp, compWinRateWeight: _cw, compTemperature: _ct, ...policyTuning } = config.tuning ?? {};
+    const { crossfireMsPerBit, infoHalfLifeMs, formSigmaMax, damageCarryover, movingStopScale, peekerAdvantageMs, defuseHalfwayMs, guardCrosshairPost, attrHooks, abilityMechanics: mechTuning, compFitWeight: _cf, compMetaWeight: _cm, compProvenWeight: _cp, compWinRateWeight: _cw, compTemperature: _ct, compTasteSpread: _cs, ...policyTuning } = config.tuning ?? {};
     this.policies.attack.setTuning(policyTuning);
     this.policies.defense.setTuning(policyTuning);
     this.simTuning = {
@@ -836,7 +836,8 @@ export class MatchEngine {
         decisionMaking: profiles.reduce((s, p) => s + p.decisionMaking, 0) / Math.max(1, profiles.length),
         seed: config.seed,
         salt: slot,
-        tuning: { compFitWeight: t.compFitWeight, compMetaWeight: t.compMetaWeight, compProvenWeight: t.compProvenWeight, compWinRateWeight: t.compWinRateWeight, compTemperature: t.compTemperature },
+        teamId: team.id,
+        tuning: { compFitWeight: t.compFitWeight, compMetaWeight: t.compMetaWeight, compProvenWeight: t.compProvenWeight, compWinRateWeight: t.compWinRateWeight, compTemperature: t.compTemperature, compTasteSpread: t.compTasteSpread },
       });
       if (choice) return choice;
     }
