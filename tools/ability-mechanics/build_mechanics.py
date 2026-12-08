@@ -106,6 +106,82 @@ for a in ["omen:Ability2", "brimstone:Ability2", "astra:Ability2", "harbor:Abili
 out["sova:Ability1"] = {"fill": {"radiusUnits": val("sova:Ability1", "outerRadius", M, "fill.radiusUnits")}}
 out["kay-o:Grenade"] = {"fill": {"radiusUnits": val("kayo:Grenade", "outerRadius", M, "fill.radiusUnits", pkey="kay-o:Grenade")}}
 
+# ── v2 (docs/handoff/abilities2.md) ────────────────────────────────────────────────────────────
+
+def rec(aid):
+    return out.setdefault(aid, {})
+
+
+# Flash pop telegraph (the turn-away race FT): the sourced pop / windup the target can react to.
+for aid, src, field in [
+    ("kay-o:Ability1", "kayo:Ability1", "popWindupTelegraph"),
+    ("breach:Ability1", "breach:Ability1", "windupAfterWall"),
+    ("skye:Ability2", "skye:Ability2", "popWindup"),
+    ("gekko:Ability2", "gekko:Ability2", "targetWindup"),
+    ("phoenix:Ability2", "phoenix:Ability2", "windup"),
+    ("yoru:Ability1", "yoru:Ability1", "windup"),
+    ("yoru:Grenade", "yoru:Grenade", "flashWindup"),
+    ("vyse:Ability2", "vyse:Ability2", "windup"),
+    ("reyna:Grenade", "reyna:Grenade", "arrivalWindup"),
+]:
+    rec(aid)["flash"] = {"telegraphMs": val(src, field, S, "flash.telegraphMs", pkey=aid)}
+# Paranoia is a slow orb you see coming down the lane: telegraph = time it is in view before it
+# reaches a player mid-way down its 25 m path at 20 m/s (12.5 m / 20 m/s = 0.625 s).
+rec("omen:Ability1")["flash"] = {"telegraphMs": round(val("omen:Ability1", "travelLength", 1, "flash.travelLength") / 2 / val("omen:Ability1", "velocity", 1, "flash.velocity") * 1000)}
+
+# Self-movement.
+rec("jett:Ability2")["movement"] = {"kind": "dash", "distanceUnits": val("jett:Ability2", "dashDistance", M, "movement.distanceUnits"), "durationMs": val("jett:Ability2", "dashDuration", S, "movement.durationMs")}
+rec("jett:Ability1")["movement"] = {"kind": "dash", "distanceUnits": val("jett:Ability1", "dashDistance", M, "movement.distanceUnits"), "durationMs": val("jett:Ability1", "duration", S, "movement.durationMs")}
+rec("raze:Ability1")["movement"] = {"kind": "dash", "distanceUnits": approx("raze:Ability1", "movement.distanceUnits", 900, "satchel boost: no published launch distance (≈ a Tailwind's reach in the air)"), "durationMs": approx("raze:Ability1", "movement.durationMs", 600, "satchel flight")}
+rec("neon:Ability2")["movement"] = {"kind": "sprint", "speedScale": round(val("neon:Ability2", "sprintSpeed", 1, "movement.sprintSpeed") / 6.75, 3), "durationMs": approx("neon:Ability2", "movement.durationMs", 6000, "High Gear fuel: no published duration in the stats table"), "distanceUnits": val("neon:Ability2", "slideDistance", M, "movement.slideDistanceUnits")}
+rec("omen:Grenade")["movement"] = {"kind": "teleport", "rangeUnits": val("omen:Grenade", "maxCastDistance", M, "movement.rangeUnits"), "durationMs": val("omen:Grenade", "teleportWindup", S, "movement.windup") + val("omen:Grenade", "teleportArrival", S, "movement.arrival")}
+rec("yoru:Ability2")["movement"] = {"kind": "teleport", "rangeUnits": approx("yoru:Ability2", "movement.rangeUnits", 2000, "the tether walks ahead for up to 20 s; a typical send-off of ~20 m"), "durationMs": val("yoru:Ability2", "teleportWindup", S, "movement.windup") + val("yoru:Ability2", "teleportArrival", S, "movement.arrival")}
+rec("chamber:Ability2")["movement"] = {"kind": "teleport", "rangeUnits": val("chamber:Ability2", "anchorRadius", M, "movement.rangeUnits"), "durationMs": val("chamber:Ability2", "teleportDuration", S, "movement.durationMs")}
+
+# Traps / alarms (placed by the defense, they wait for an enemy).
+a = "killjoy:Ability1"  # Alarmbot: sees an enemy within 5.5 m, chases, makes it Vulnerable 4 s and tells Killjoy
+rec(a)["trap"] = {"triggerUnits": val(a, "detectRange", M, "trap.triggerUnits"), "needsSight": True, "armMs": val(a, "windupMin", S, "trap.armMs"),
+                  "revealMs": val(a, "vulnerableDuration", S, "trap.revealMs"), "effect": "none", "effectMs": 0, "hp": val(a, "hp", 1, "trap.hp"), "lifeMs": 0}
+a = "killjoy:Ability2"  # Turret: locks on within its cone, tags (slows) and reveals the target to Killjoy
+rec(a)["trap"] = {"triggerUnits": approx(a, "trap.triggerUnits", 2500, "40 m active range; a corner turret's open sightline is ~25 m"), "needsSight": True, "armMs": val(a, "deployTime", S, "trap.armMs"),
+                  "revealMs": approx(a, "trap.revealMs", 1500, "turret keeps firing while it sees"), "effect": "slow", "effectMs": approx(a, "trap.effectMs", 1000, "tagging slow while shot"), "hp": val(a, "hp", 1, "trap.hp"), "lifeMs": 0}
+a = "cypher:Grenade"  # Trapwire: a body crossing within 3 m is tethered (slowed), revealed 1 s
+rec(a)["trap"] = {"triggerUnits": val(a, "detectionDistance", M, "trap.triggerUnits"), "needsSight": False, "armMs": val(a, "windup", S, "trap.armMs"),
+                  "revealMs": val(a, "zapRevealDuration", S, "trap.revealMs"), "effect": "slow", "effectMs": val(a, "triggeredSlowDuration", S, "trap.effectMs"), "hp": val(a, "hp", 1, "trap.hp"), "lifeMs": 0}
+a = "cypher:Ability2"  # Spycam: Cypher watches through it; enemies in its sight are called
+rec(a)["trap"] = {"triggerUnits": val(a, "maxDeployDistance", M, "trap.triggerUnits"), "needsSight": True, "armMs": approx(a, "trap.armMs", 1000, "placement"),
+                  "revealMs": approx(a, "trap.revealMs", 1000, "a glimpse through the camera"), "effect": "none", "effectMs": 0, "hp": val(a, "hp", 1, "trap.hp"), "lifeMs": 0}
+a = "deadlock:Ability1"  # Sonic Sensor: a noise in its 9 × 8 m area concusses 2.5 s
+rec(a)["trap"] = {"triggerUnits": val(a, "areaLength", M / 2, "trap.triggerUnits"), "needsSight": False, "armMs": val(a, "deployTime", S, "trap.armMs"),
+                  "revealMs": approx(a, "trap.revealMs", 1000, "the sensor's alert"), "effect": "concuss", "effectMs": val(a, "concussDuration", S, "trap.effectMs"), "hp": val(a, "hp", 1, "trap.hp"), "lifeMs": 0}
+a = "chamber:Grenade"  # Trademark: sees an enemy within 10 m → slow field 6 m, 4 s
+rec(a)["trap"] = {"triggerUnits": val(a, "searchRadius", M, "trap.triggerUnits"), "needsSight": True, "armMs": val(a, "deployTime", S, "trap.armMs"),
+                  "revealMs": approx(a, "trap.revealMs", 1000, "the trap's alert"), "effect": "slow", "effectMs": val(a, "slowDuration", S, "trap.effectMs"), "hp": approx(a, "trap.hp", 20, "small device"), "lifeMs": 0}
+
+# Heals.
+rec("sage:Ability2")["heal"] = {"amount": val("sage:Ability2", "heal", 1, "heal.amount"), "durationMs": val("sage:Ability2", "duration", S, "heal.durationMs"), "target": "ally", "rangeUnits": approx("sage:Ability2", "heal.rangeUnits", 1000, "orb thrown at an ally in reach")}
+rec("skye:Grenade")["heal"] = {"amount": val("skye:Grenade", "healPool", 1, "heal.amount"), "durationMs": round(val("skye:Grenade", "healPool", 1, "heal.pool") / val("skye:Grenade", "healRate", 1, "heal.rate") * 1000), "target": "allies", "rangeUnits": val("skye:Grenade", "radius", M, "heal.rangeUnits")}
+rec("reyna:Ability1")["heal"] = {"amount": val("reyna:Ability1", "heal", 1, "heal.amount"), "durationMs": val("reyna:Ability1", "duration", S, "heal.durationMs"), "target": "self", "rangeUnits": 0}
+
+# Barriers across a doorway.
+rec("sage:Grenade")["barrier"] = {"lengthUnits": val("sage:Grenade", "length", M, "barrier.lengthUnits"), "durationMs": val("sage:Grenade", "duration", S, "barrier.durationMs"),
+                                  "hp": val("sage:Grenade", "segmentHpFortified", 2, "barrier.hp"), "opaque": True, "blocksMovement": True}
+rec("deadlock:Grenade")["barrier"] = {"lengthUnits": val("deadlock:Grenade", "length", M, "barrier.lengthUnits"), "durationMs": val("deadlock:Grenade", "duration", S, "barrier.durationMs"),
+                                      "hp": val("deadlock:Grenade", "centerHpFortified", 1, "barrier.hp"), "opaque": False, "blocksMovement": True}
+rec("neon:Grenade")["barrier"] = {"lengthUnits": val("neon:Grenade", "length", M, "barrier.lengthUnits"), "durationMs": val("neon:Grenade", "duration", S, "barrier.durationMs"), "hp": None, "opaque": True, "blocksMovement": False}
+rec("phoenix:Grenade")["barrier"] = {"lengthUnits": val("phoenix:Grenade", "length", M, "barrier.lengthUnits"), "durationMs": val("phoenix:Grenade", "duration", S, "barrier.durationMs"), "hp": None, "opaque": True, "blocksMovement": False}
+
+# Charges and per-charge price for every ability (official wiki Abilities table, PV-1 ability_facts.json,
+# the same table game-rules prices the kit from). The signature (Ability2) has one free charge a round.
+facts = json.loads((root / "tools/catalog-builder/data/ability_facts.json").read_text())
+FACTS_SRC = "https://wiki.playvalorant.com/en-us/Abilities"
+for aid, fct in facts.items():
+    if fct.get("charges") is None or aid.endswith(":Ultimate"):
+        continue
+    free = 1 if aid.endswith(":Ability2") else 0
+    rec(aid)["buy"] = {"maxCharges": int(fct["charges"]), "costPerCharge": int(fct.get("cost") or 0), "freeCharges": free}
+    prov.setdefault(aid, {})["buy"] = {"from": "ability_facts.json charges/cost", "value": [fct["charges"], fct.get("cost")], "source": FACTS_SRC, "confidence": "high", "patch": "release-13.10"}
+
 for k, v in out.items():
     v["abilityId"] = k
     if k in prov:

@@ -136,10 +136,10 @@ describe("Fault Line: a strip through walls after its charge", () => {
     const s = rt.runtimeSpec(spec("breach:Ability2", ["concuss"]));
     rt.onCast(st, breach, s, "f1", { x: 3000, y: 0, z: 0 }, "z3", { targets: [] }, new Map() as never);
     runTo(rt, st, eng, new Map() as never, 900);
-    expect(eng.blindRemainingMs("in", 900)).toBe(0);
+    expect(eng.concussRemainingMs("in", 900)).toBe(0);
     runTo(rt, st, eng, new Map() as never, 1100);
-    expect(eng.blindRemainingMs("in", 1100)).toBeGreaterThan(0);
-    expect(eng.blindRemainingMs("out", 1100)).toBe(0);
+    expect(eng.concussRemainingMs("in", 1100)).toBeGreaterThan(0);
+    expect(eng.concussRemainingMs("out", 1100)).toBe(0);
     const fire = rt.events.find((e) => e.kind === "lineFire")!;
     expect(fire.line?.widthUnits).toBe(800);
   });
