@@ -1,4 +1,4 @@
-# PROJECT V — HANDOFF (2026-12-08, recal2 머지 `c05d6ec` 기준)
+# PROJECT V — HANDOFF (2026-12-22, 흐름 재보정 기본 ON 기준 — §1.1·§4·§5 P0-1)
 
 > 이 문서가 **현재 상태의 정본**이다. 문서 지도는 `docs/README.md`.
 > 일하는 방식·게이트·세션 규칙은 `docs/DEVELOPMENT_PROCESS.md`, 머지별 수치는 `docs/WORK_HISTORY.md`,
@@ -16,15 +16,18 @@
 
 ### 1.1 기본으로 켜져 있는 것 (게이트 통과)
 
-**기본 경로 게이트: 시드 1–160 15/15, 161–320 15/15** (Ascent, 실제 로스터 46팀, 160경기, 팀 관점 `economy_matchup` 판정 — `handoff/recalibrate.md` §3, `recal2.md` §2 g0에서 같은 값 재확인).
+**기본 경로 게이트: 시드 1–160 15/15, 161–320 15/15** (Ascent, 실제 로스터 46팀, 160경기, 팀 관점 `economy_matchup` 판정). **2026-12-22 흐름 재보정으로 elim이 천장(0.747–0.768)에서 VCT 수준(0.71)으로 내려왔다** — 미지 구간 321–640에서 OFF가 elim으로 깨지던 것도 해소(`vct-flow.md` §4.5).
 
 | 구간 | elim | 해체 | 공격 승 | 오프닝 | 피스톨 | semi/eco | eco/full | full/semi | 설치율(보고) | 설치 후 공격 승(보고) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1–160 | 0.747 | 0.162 | 0.509 | 0.431 | 0.497 | 0.932 | 0.055 | 0.682 | 0.529 | 0.694 |
-| 161–320 | 0.752 | 0.150 | 0.533 | 0.438 | 0.487 | 0.917 | 0.057 | 0.688 | 0.546 | 0.724 |
+| 1–160 | 0.716 | 0.162 | 0.513 | 0.426 | 0.475 | 0.931 | 0.074 | 0.688 | 0.576 | 0.720 |
+| 161–320 | 0.712 | 0.154 | 0.543 | 0.436 | 0.531 | 0.931 | 0.067 | 0.702 | 0.599 | 0.744 |
 | VCT | 0.714 ±0.04 (상한 0.754) | 0.160 | 0.509 | 0.437 | 0.500 | 0.928 | 0.040 | 0.681 | 0.601 | 0.738 |
 
+> 이전 기본(흐름 재보정 전): 1–160 elim 0.747·공격 0.509·설치율 0.529 / 161–320 elim 0.752·공격 0.533·설치율 0.546. 재보정은 설치율·폭발·시간 초과를 VCT 쪽으로 올리고 elim을 내렸다(공격 승은 ±0.01 내 유지).
+
 기본 ON인 엔진 기능:
+- **2026-12-22 흐름 재보정으로 켠 것(`vct-flow.md` §4): `tuning.hitHoldMeanMs` 15000**(실행 콜이 스테이징에서 hold = H·Exp(1), H=15 s·e^(−2(Ā−0.5))), **`slowCommitHazardPerSec` 0.03**(디폴트/미드가 25 s 이후 결정 해저드로 사이트 커밋 — 라운드가 한 번의 20 s 실행으로 안 끝남), **`attackSaveMinWinChance` 0.09→0.15**(수비 리테이크와 대칭 — 명백히 지는 수적 열세는 스폰 세이브로 클럭을 흘려 시간 초과(수비 승)로, 전멸 대신). 셋이 함께 elim을 VCT로 내리고 설치율·폭발·시간 초과를 VCT 쪽으로 올린다. 끄려면 각 0·0·0.09(OFF 경로 바이트 동일).
 - 2026-12-07 재보정으로 켠 것: `drawnWeapon`(칼/총 든 것이 달리기 속도를 정함), `iglUtility`(IGL 효용 기반 오프닝 콜, 포그 준수 안티 전략),
   `playerHumanity`(요원 숙련·샷 의존·압박 실수), `tuning.guardCrosshairPost` **0.55**(설치 후 정지 가드가 피커스 어드밴티지를 일부만 냄),
   에코 남길 돈 **3,900 규칙**(`economy.ts nextBuyReserve`), 하네스 `economy_matchup` 팀 관점 판정(`recalibrate.md` §2).
@@ -55,8 +58,7 @@
 | `ecoDefenseStack` · `ultOrbs` · `soundDetail` | 음성 / 위치 미검증 / 보정 안 됨 | — | `attack-closing.md` §5, `maps-own-geometry.md`, `engine-truth.md` |
 | `CLUB_FLAGS.moraleInMatch` · `moodEffects/aiManager/timeoutsPerHalf` | 측정상 효과 없음 / 게이트 미실행 | — | `club-ops.md`, `match-management.md` |
 
-옵트인 플래그 넷(compSelection·compTactics·attrHooks·ESTIMATES)이 모두 **같은 이유(elim 상한)**로 걸린다. 원인은 설치 전 사이트 전멸(§5 P0-1)이다 — 그걸 고치기 전에는 다음 플래그를 켤 수 없다.
-(2026-12-22: 히트 타이밍 `hitHoldMeanMs`+`slowCommitHazardPerSec` 해저드 0.03이 elim을 0.737/0.731로 내려 여유를 만들지만 공격 승을 올려 기본 ON은 보류 — §5 P0-1·`vct-flow.md` §4.1. elim을 공격 승 상승 없이 내리는 구조적 레버가 선결.)
+옵트인 플래그 넷(compSelection·compTactics·attrHooks·ESTIMATES)은 모두 **같은 이유(elim 상한)**로 걸려 있었다. **2026-12-22 흐름 재보정(§1.1)으로 elim이 VCT 수준(0.71, 상한 0.754 아래 ~0.04 여유)으로 내려와 그 벽이 열렸다** — 위 넷의 게이트 수치(elim 0.755–0.764)는 모두 옛 기본(elim 0.747/0.752) 위에서 쟀으므로, **새 기본 위에서 두 구간 재게이트가 필요**하다(§5 P1-6, `vct-flow.md` §4.5). `postKillReacquire`는 공격 승을 완벽히 잡지만 elim을 올려(새 기본에선 불필요) 옵트인으로 남는다.
 
 ### 1.3 플래그 켜고 끄기
 
@@ -70,6 +72,7 @@
 | iglUtility | **ON** | `iglUtility: false` | `--no-igl-utility` | `pv-igl-utility` = `'0'`이면 끔 |
 | playerHumanity | **ON** | `playerHumanity: false` | `--no-humanity` | — |
 | 설치 후 가드 크로스헤어 | **0.55** | `tuning.guardCrosshairPost: 1` = 끔 | `--tuning '{"guardCrosshairPost":1}'` | — |
+| 흐름 재보정 (실행 hold · 느린플레이 해저드 · 공격 세이브) | **15000 · 0.03 · 0.15** | `tuning` `hitHoldMeanMs:0` · `slowCommitHazardPerSec:0` · `attackSaveMinWinChance:0.09` = 재보정 전 경로 | `--tuning '{"hitHoldMeanMs":0,"slowCommitHazardPerSec":0,"attackSaveMinWinChance":0.09}'` | — |
 | movementStyle · weaponModes | **ON** | `movementStyle: false` · `weaponModes: false` | `--no-style`(`--style-off <부분>`) · `--no-weapon-modes` | — |
 | saverHunt | own 지형 ON, Ascent OFF | `saverHunt: true/false`로 강제 | `--saver-hunt` / `--no-saver-hunt` | — |
 | compSelection | OFF | `compSelection: true`, 취향 `tuning.compTasteSpread`(0.12, 0 = 끔), 감독 지정 `comps[slot]`은 항상 | `--comp-select` (`--comp-a/--comp-b <요원,…>`로 조합 고정) | `pv-comp-select` = `'1'`이면 켬 |
@@ -106,7 +109,7 @@
 
 ## 2. 진행 중 (main 미머지)
 
-- `claude/pv8-flow-gate` (2026-12-22): P0-1 흐름 게이트 + 구조 레버. 히트 타이밍 조합을 세 구간 게이트로 쟀고(§4.1, 기본 OFF 유지), 이어 **구조 레버 `postKillReacquire`를 구현·게이트**(`vct-flow.md` §4.3). 새 옵트인 플래그(기본 OFF, OFF 바이트 동일), 조합이 공격 승을 완벽히 교정하나 elim 상한 초과로 기본 ON 보류. 다음 레버는 공격 디스인게이지(policy, §5-1C). 병렬 세션 `claude/pv8-eco-defense`(에코 수비 셋업)와 진행.
+- `claude/pv8-flow-gate` (2026-12-22): **P0-1 완료 — 흐름 재보정 기본 ON 승격**(`hitHoldMeanMs` 15000·`slowCommitHazardPerSec` 0.03·`attackSaveMinWinChance` 0.15; elim 천장 해소, §1.1·§4·§5 P0-1). 과정에서 `postKillReacquire`(옵트인 머지됨)·`attackGiveMinWinChance`(반증, 미커밋)·레버 B(반증) 측정. 오케스트레이터 머지 대기(게이트·테스트·데스크톱 통과). 이어서 P1-6 옵트인 넷 재게이트(보고만) 예정.
 - `claude/pv8-comps-ui2` (2026-12-22): **P2-9 조합 UI 완료**(§5-9, `comps-ui.md` §7). 원샷 로딩 화면 조합 미리 계산·표시, Match Day 샌드박스 조합 피커, 상대 감독 AI 조합 레이어(엔진엔 `comps.B`, 바이트 동일), `agent-kits.ts` 충전 수 → game-data `buy.maxCharges`(생성 스크립트), 가져오기 마법사 ★ → 현재/선택 조합. 데스크톱 전용, 기본값 변경 없음. 검증: tsc·build·test:unit/matchday/engine·e2e/e2e:series 통과(§7).
 
 ## 3. 실행 방법
@@ -138,21 +141,11 @@ cd apps/desktop && npm ci && npm run dev
 
 ## 5. 부족한 점 (우선순위 순)
 
-### P0 — 엔진 정합성 (모든 옵트인 플래그를 막는 것)
-1. **설치 전 사이트 전멸 → 설치율 0.529 / 0.546 (VCT 0.601), elim 0.747 / 0.752 (상한 0.754).** 설치 없는 공격 전멸승 13–15 % vs VCT 6.5 %:
-   공격이 아직 메인에 있을 때 사이트 수비 3–5명이 12–22 m에서 1–3초 안에 전부 죽는다(교전이 틱마다 즉시 판정되고 사이트 수비가 메인 한 줄에서 동시에 보임).
-   **흐름 측정 결과(`vct-flow.md`)**: 공격 계획이 "실행 콜(19–27 s 설치)"과 "기본(70–90 s 설치)" 두 덩어리뿐이라 50–60 s 설치가 없다.
-   옵트인 `tuning.hitHoldMeanMs`(실행 대기 H·Exp(1), H = 15 s·e^(−2(Ā−0.5))) + `slowCommitHazardPerSec`(25 s 이후 결정 해저드·e^(2(Ā−0.5)))를 함께 켜면
-   40경기 15/15, 설치율 0.490 → 0.585, 설치 없는 공격 전멸승 0.148 → 0.093.
-   **160경기 게이트 완료(2026-12-22, `pv8-flow-gate`, `vct-flow.md` §4.1)** — 해저드 0.05는 161–320에서 깨지고(공격 승 0.561, semi/semi 0.568),
-   해저드 **0.03**은 두 본 구간(1–160·161–320)을 **15/15**로 통과하며 설치율 0.59–0.62·무설치 전멸승 0.096·elim 0.737/0.731(상한 아래 ~0.02 여유)로 목표를 전부 맞춘다.
-   **그러나 기본 ON은 보류** — 공격 승이 OFF보다 두 구간 다 올라(0.509→0.517, 0.533→0.548) "다른 지표가 OFF보다 나빠지지 않음"을 못 지키고, 미지 구간 321–480에선 OFF(elim 0.768로 14/15)·해저드0.03(eco 매치업 노이즈로 13/15) 둘 다 깨끗이 못 넘는다.
-   **원리(핵심)**: hold+해저드는 사이트 싸움의 **타이밍만** 바꿔 "설치 전 전멸승"을 "설치 후 승"으로 옮길 뿐, 공격의 전환 효율은 안 바꾼다(느린 커밋이 얇은 사이트를 골라 오히려 공격 승 +0.02). 진짜 레버는 ① **교전 즉시 판정**(round-simulator, 틱마다 전원 동시 판정 → 순차·재조준) ② 사이트 수비 동시 노출.
-   **구조 레버 구현·게이트 완료(2026-12-22, `vct-flow.md` §4.3): `postKillReacquire`(옵트인, 기본 OFF, OFF 바이트 동일).** 측정 근거: 같은 공격수 연속 킬 간격 p50 **200 ms**·<300 ms 51 %(open-aim 재조준 0.15–0.35 s·트레이드 0.3–1.0 s의 절반 이하). 킬 직후 살해자는 시신→새 표적으로 Fitts 플릭(엔진 조준 모델 + 실제 각, 상수 피팅 없음)만큼 늦게 반응 → 트레이더가 선제권. **조합(postKill + hold15×h0.03)은 공격 승을 세 구간 모두 0.49로 완벽히 교정**하고 무설치 전멸승 0.14→0.08·설치율 0.53→0.57을 고치지만, **elim만 상한(0.754)에 0.002~0.013 초과해 14/15 × 3구간** → 기본 ON 보류, 옵트인 머지.
-   **왜 elim이 안 내려가나**: postKill이 공격의 쓸기 효율을 깎으면 그 라운드가 설치가 아니라 **수비 전멸승**으로 전환된다(공격이 사이트를 못 이기면 그냥 죽음). 페이싱↔postKill은 (elim, 공격 승) 쌍에서 길항적(둘 다 상한 아래 불가).
-   **공격 디스인게이지(§5-1C) 시도·반증(커밋 안 함)**: `attackGiveMinWinChance`(공격이 수적 열세면 사이트에서 후퇴)를 postKill+h0.03 위에서 160경기 측정 → elim 0.756→**0.813**, 설치율 0.570→0.497, 공격 승 0.464(11/15). 가설 정반대 — 공격이 후퇴하면 설치를 포기하고 수비에게 사냥당해 전멸만 는다(포스트플랜트 공격 우위 0.78 → 지면서도 설치가 후퇴보다 낫다). **elim의 진짜 레버는 설치 전 공격 결정이 아니라 포스트플랜트/리테이크 결과 분포**(리테이크가 해체 대신 전멸로 끝나는 비율; plant-gaze·map-aware-retake 영역) — `vct-flow.md` §5-1C. elim 천장은 구조적.
-   `siteGiveMinWinChance`(란체스터 사이트 포기, 수비)는 '본' 공격만 세도록 고친 뒤 미측정(postKill 위에서 재측정 — 단 공격 설치 자유↑ 방향이라 주의).
-   그 밖의 걸음: 사이트 수비의 동시 노출(동시에 보이는 수비 수, 후퇴/교차 각)·교전 즉시 판정. drawnWeapon 칼 배수 수정(`k = 1.165`, 칼 든 달리기 비율 실측 0.29)은 이것을 먼저 고친 뒤 재시도(`recal2.md` §1.1·§4).
+### P0 — 엔진 정합성
+1. **[완료 2026-12-22] 설치 전 사이트 전멸 / elim 천장.** 증상: elim 0.747/0.752(미지 321–640에선 0.768로 상한 초과), 설치율 0.529/0.546(VCT 0.601), 설치 없는 공격 전멸승 13–15 %(VCT 6.5 %) — 모든 옵트인 플래그가 같은 elim 상한에 걸려 있었다.
+   **분해로 원인 특정(`vct-flow.md` §4.4): elim 초과(+0.033)는 전적으로 "설치 전 공격 전멸"(+0.07) 한 곳**이고, 그 나머지 = 폭발 부족(설치율 부족) + 시간 초과 부족(무설치 라운드가 p50 19 s에 결판, 클럭 미사용). 포스트플랜트·리테이크·해체 분포는 이미 VCT 일치.
+   **해결(§4.5, 기본 ON으로 승격): 흐름 재보정 셋**(§1.1) — `hitHoldMeanMs` 15000 + `slowCommitHazardPerSec` 0.03(라운드가 한 번의 20 s 실행으로 안 끝나게) + `attackSaveMinWinChance` 0.09→0.15(명백히 지는 수적 열세는 스폰 세이브로 시간 초과(수비 승)로, 전멸 대신). **게이트: 1–160·161–320 15/15, elim 세 구간 모두 VCT 수준(0.712–0.716), 공격 승 ±0.01 내(0.513/0.543). 미지 481–640에서 새 기본 판정 수 ≥ OFF 확인.** 설치율 0.576/0.599·폭발·시간 초과 전부 VCT 쪽. 321–480·481–640은 eco/semi-semi 경계 칸(VCT CI가 매우 넓은 최저 n, 모든 config 공통)으로 13–14/15.
+   **반증 기록(커밋 안 함, `vct-flow.md`)**: `postKillReacquire`(킬 직후 Fitts 스윙 지연 — 공격 승은 완벽히 잡으나 elim↑, 옵트인으로 머지 §4.3); `attackGiveMinWinChance`(공격 디스인게이지 — 후퇴가 사냥당해 elim↑ §5-1C); 레버 B(수비 동시 노출 — 설치 전 전멸을 설치 후 전멸로 옮길 뿐 elim 중립). **핵심 레버는 "시간 초과(수비 승)"로 질 라운드를 전멸 대신 끝내는 것**.
 2. **에코 수비 스틸**: 2라운드 에코 수비 승 0.008 vs VCT 0.069. 에코 수비 교전은 17–19 m, 샷건 0/66 — 사이트 먼 끝에서 라이플과 원거리 교전.
    **PV8(2026-12-22)**: 구매 단계 셋업 자리가 든 총을 알게 하는 `ecoCloseHold` 플래그(기본 OFF)를 넣었다 — 근거리 계열(샷건·SMG·권총)
    에코 수비가 전손 사거리 안 엄폐 자리를 잡는다(거리는 무기 데미지 감쇠에서 유도). 교전은 실제로 가까워졌으나(샷건 Bucky 19.7→9.1 m,
@@ -170,7 +163,7 @@ cd apps/desktop && npm ci && npm run dev
    - **설치 후 수비 유틸 ≈ 0**: `team-engine policy.ts commitDefuser`가 수비 5명 명령을 덮어써 계획된 스킬이 사라짐. 리테이크 전용 유틸 판단과 함께 고쳐야 함.
    - **엔진이 안 읽는 스킬 유형**: movement(대시는 여전히 순간이동), trap, heal, barrier(벽은 시야만 차단), 몰리 변위·디코이·궁극기 대부분. 데이터는 `ability-mechanics.json`에 있음.
    - 조합 선택 + 스킬이면 공격 0.56–0.57로 기움(섬광 수 증가 + 수비 유틸 부재).
-6. 옵트인 넷(compSelection·compTactics·attrHooks·ESTIMATES): P0-1 뒤 재게이트. `iglUtility` 게이트는 추정 능력치 트리에서 쟀던 것 — 기본 ON 이후로는 재보정 게이트 값이 기준.
+6. **옵트인 넷(compSelection·compTactics·attrHooks·ESTIMATES): P0-1 완료로 벽(elim 상한)이 열렸으니 이제 새 기본(흐름 재보정) 위에서 두 구간 재게이트**. 이전 수치(elim 0.755–0.764)는 옛 기본에서 쟀고, 새 기본은 elim 여유 ~0.04 — 다시 재면 통과 가능성(진행 중, PV8-A가 보고만, 기본 변경은 오케스트레이터 판단). `iglUtility` 게이트는 추정 능력치 트리에서 쟀던 것 — 기본 ON 이후로는 재보정 게이트 값이 기준.
 7. `midControl`·`informationLayer`·`forwardHolds`: 재보정 이후 기본값 위에서 재측정. `plantTactics`+`gaze` 묶음 재보정(해체 바닥 = 리테이크 강도).
 8. `wallSight` 기본화: 홀더 자세 수준 프리에임 + 스킬 ON + 재적합이 함께 가야 함. vis 재생성은 메시 보강이 전제(Icebox·Lotus 층 슬래브, Bind·Split 동일층 벽 — 메시는 사용자 로컬).
 

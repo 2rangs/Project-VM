@@ -31,14 +31,23 @@ const forced = (strategy: TeamStrategy) => { const p = new TeamDecisionPolicy(sp
 /** Team movement only: where the non-lurker, non-ability commands send players. */
 const targets = (cmds: readonly ActionCommand[]) => cmds.filter((c) => c.sourceActionId?.startsWith("plan:") || c.sourceActionId?.startsWith("carrier-commit")).map((c) => `${c.sourceActionId}→${c.targetZone ?? c.aimZone ?? ""}`);
 
-/** A policy whose own opening call is `strategy` (searching seeds; no coach order involved). */
-function policyOpening(strategy: TeamStrategy, view: PolicyView): { policy: TeamDecisionPolicy; seed: number } {
+/**
+ * A policy whose own opening call is `strategy` (searching seeds; no coach order involved).
+ * `tuning` overrides policy tuning from construction — the staging / slow-commit mechanism tests pass
+ * `{ hitHoldMeanMs: 0, slowCommitHazardPerSec: 0 }` to isolate the stage→go and clock-commit contract
+ * from the flow-recalibration pacing that is ON by default (docs/handoff/vct-flow.md §4); pacing's
+ * random hold / decision hazard is validated by the 160-match gate, not these deterministic tests.
+ */
+function policyOpening(strategy: TeamStrategy, view: PolicyView, tuning?: Record<string, number>): { policy: TeamDecisionPolicy; seed: number } {
   for (let seed = 0; seed < 200; seed++) {
     const policy = new TeamDecisionPolicy(spatial);
+    if (tuning) policy.setTuning(tuning);
     if (policy.decideWithTrace(view, rng(seed)).trace.plan.opening === strategy) return { policy, seed };
   }
   throw new Error(`no seed opens ${strategy}`);
 }
+/** Pacing off (flow-recal default is on): isolate the plan mechanism these tests document. */
+const NO_PACING = { hitHoldMeanMs: 0, slowCommitHazardPerSec: 0 };
 
 describe("the plan decides where the team goes (counterfactual: same state, different call)", () => {
   it("an A execute and a B execute send the same team to different sites", () => {
@@ -78,7 +87,7 @@ describe("the plan decides where the team goes (counterfactual: same state, diff
 describe("execution phases: stage together, then go", () => {
   it("does not send anyone onto the site before the team is staged, then everyone goes", () => {
     const far = attackView(ZONE.spawn);
-    const { policy, seed } = policyOpening("aExecute", far);
+    const { policy, seed } = policyOpening("aExecute", far, NO_PACING);
     const staging = policy.decide({ ...far, timeRemainingMs: 94_000 }, rng(seed)).commands;
     expect(staging.some((c) => c.kind === "move" && c.targetZone === "a-site")).toBe(false);
     expect(staging.some((c) => c.sourceActionId === "plan:stage-move")).toBe(true);
@@ -95,7 +104,7 @@ describe("execution phases: stage together, then go", () => {
   });
 
   it("once the execute is called, enemies seen on the site do not make the team leave it", () => {
-    const { policy, seed } = policyOpening("aExecute", attackView(ZONE.spawn));
+    const { policy, seed } = policyOpening("aExecute", attackView(ZONE.spawn), NO_PACING);
     policy.decide(attackView(ZONE.aMain, { timeRemainingMs: 80_000 }), rng(seed)); // staged → go
     const base = attackView(ZONE.aMain, { timeRemainingMs: 79_500 });
     const enemy = (i: number) => ({ playerId: base.teammates[i]!.id, agentId: null, lastSeenPosition: ZONE.aSite, lastSeenAtMs: base.observation.timestampMs, healthBand: "unknown" as const, observedWeaponId: null, currentlyVisible: true });
@@ -127,7 +136,7 @@ describe("slow play: hold, burn clock, commit on evidence", () => {
 
   it("without a pick it still commits when the clock runs down — but not before", () => {
     const view = attackView(ZONE.spawn);
-    const { policy, seed } = policyOpening("midControl", view);
+    const { policy, seed } = policyOpening("midControl", view, NO_PACING);
     expect(policy.decideWithTrace({ ...view, timeRemainingMs: 60_000 }, rng(seed)).trace.plan.objective).toBeNull();
     const t = policy.decideWithTrace({ ...view, timeRemainingMs: 39_000 }, rng(seed)).trace;
     expect(t.plan.objective).not.toBeNull();

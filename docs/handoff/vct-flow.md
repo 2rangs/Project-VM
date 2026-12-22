@@ -116,7 +116,7 @@ hold만은 스테이징에서 버티다 오프닝 듀얼을 잃는다(0.379) —
 
 ## 4. 기본값 / 게이트
 
-**바뀐 기본값 없음.** `GATED_FLOW` 비어 있음(승격 없음). 기준선 두 구간 15/15 그대로.
+**2026-12-22 흐름 재보정으로 기본값 변경(기본 ON 승격, §4.5):** `hitHoldMeanMs` 0→15000, `slowCommitHazardPerSec` 0→0.03, `attackSaveMinWinChance` 0.09→0.15 (`DEFAULT_POLICY_TUNING`). elim이 세 구간 모두 VCT 수준(0.71)으로 내려와 P0-1 해소·옵트인 넷 재게이트 가능. 아래 §4.1–4.4는 그 과정의 측정·반증 기록.
 
 ### 4.1 hold + 해저드 160경기 게이트 (2026-12-22, 브랜치 `claude/pv8-flow-gate`, 출발 main `2d2c414`)
 
@@ -173,8 +173,8 @@ OFF 번들을 라운드별로 (설치여부 × 승자 × 종료사유)로 분해
 
 - **페이싱 + save 0.15: elim이 세 구간 모두 VCT 수준(.712–.716)으로 내려 천장이 열린다**(OFF .747–.768 → 상한 .754 아래 ~.04 여유 = P1-6 옵트인 넷을 막던 벽). 공격 승은 OFF와 사실상 같다(+.004 / +.010 / −.010 — VCT .509 중심). time·폭발·설치율 전부 VCT 방향. **두 본 구간 15/15.**
 - 321–480은 OFF의 elim 실패(.768)를 **고치지만**(.716), full/eco(.904, ≥.91 필요)·eco/full(.092, ≤.09 필요) 경계로 13/15. 이 두 eco 칸은 **페이싱 단독·조합·완전 묶음 전부 트리는** 321–480 아티팩트(VCT CI가 [.805,.993]·[.007,.195]로 매우 넓은 최저 n 칸, 고정 허용폭 ±.05엔 걸림). 세이브가 추가한 게 아니다.
-- 완전 묶음(+postKill)은 공격 승을 OFF 이하로 확실히 내리나 161–320 full/full .439(<.46)로 깨진다(공격이 짝바이에서 과약) — 페이싱+save보다 나쁘다. **추천: 페이싱 + save 0.15**(postKill 없이).
-- 기본 ON 제안 여부는 오케스트레이터 판단. 승격 시 기본값: `hitHoldMeanMs` 0→15000, `slowCommitHazardPerSec` 0→0.03, `attackSaveMinWinChance` 0.09→0.15.
+- 완전 묶음(+postKill)은 공격 승을 OFF 이하로 확실히 내리나 161–320 full/full .439(<.46)로 깨진다(공격이 짝바이에서 과약) — 페이싱+save보다 나쁘다. **채택: 페이싱 + save 0.15**(postKill 없이).
+- **기본 ON 승격 완료(2026-12-22):** `DEFAULT_POLICY_TUNING`에 `hitHoldMeanMs` 15000·`slowCommitHazardPerSec` 0.03·`attackSaveMinWinChance` 0.09→0.15. 미지 481–640에서 OFF(elim 0.756로 14/15)·새 기본(elim 0.709, 14/15) 판정 수 동일 확인. 새 기본(튜닝 없음)이 옵트인 config와 바이트 동일(해시 확인). 검증: 루트 342·round-sim 210·match-runner 183·career 158·데스크톱 build+test:engine 11 통과, quick-sim 재보정 불필요(calibration 테스트 통과 = 시리즈 승률 보존). team-engine 테스트 6개는 새 기본에 맞게 갱신(페이싱 OFF 명시로 메커니즘 테스트 격리, save 임계 0.15 기대). ms/round 영향: OFF 경로 바이트 동일(0 %), ON 라운드당 비용 노이즈 내(합성 perf −5 %).
 
 ### 4.2 원리: 왜 페이싱만으로는 부족한가
 
