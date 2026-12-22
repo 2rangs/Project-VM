@@ -252,6 +252,13 @@ export interface MatchConfig {
    */
   readonly entryTrade?: boolean;
   /**
+   * Post-kill re-acquire (round-simulator SimConfig.postKillReacquire; docs/handoff/vct-flow.md §4.3):
+   * after a kill the killer must physically swing onto a NEW target before it threatens it (perception +
+   * Fitts flick over the real angle), so one entry gun can no longer win several 1v1s in successive
+   * ticks and a trader with eyes on it gets the jump. Grounded in combat-engine's aim model; default OFF.
+   */
+  readonly postKillReacquire?: boolean;
+  /**
    * Ability mechanics (round-simulator ability-mechanics.ts; docs/handoff/ability-mechanics.md): lineups
    * and throw scatter from utility skill, info devices (recon pulses, drone, knife, dogs) that can be
    * shot off, reveals reaching the revealer first and the team by voice, Fault Line strips, Viper walls.
@@ -1175,7 +1182,7 @@ export class MatchEngine {
       mapId: config.map,
       matchId: this.matchId,
       roundId: `r${roundNumber}`,
-      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.utilityIntel ? { utilityIntel: true } : {}), ...(config.collectStats ? { collectStats: true } : {}), ...(config.boxScore ? { collectBoxScore: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.wallSight ? { wallSight: true } : {}), ...(config.attackPreaim ? { attackPreaim: true } : {}), ...(config.entryTrade ? { entryTrade: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), ...(config.mapAwareRetake ? { mapAwareRetake: true } : {}), ...(config.ecoCloseHold ? { ecoCloseHold: true } : {}), ...(config.abilityLanding ? { abilityLanding: true } : {}), ...(config.drawnWeapon !== false ? { drawnWeapon: config.drawnWeapon ?? true } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...(config.playerHumanity !== false ? { playerHumanity: true } : {}), ...(this.mechanics ? { abilityMechanics: this.mechanics.tuning ?? true } : {}), ...this.simTuning },
+      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.utilityIntel ? { utilityIntel: true } : {}), ...(config.collectStats ? { collectStats: true } : {}), ...(config.boxScore ? { collectBoxScore: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.wallSight ? { wallSight: true } : {}), ...(config.attackPreaim ? { attackPreaim: true } : {}), ...(config.entryTrade ? { entryTrade: true } : {}), ...(config.postKillReacquire ? { postKillReacquire: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), ...(config.mapAwareRetake ? { mapAwareRetake: true } : {}), ...(config.ecoCloseHold ? { ecoCloseHold: true } : {}), ...(config.abilityLanding ? { abilityLanding: true } : {}), ...(config.drawnWeapon !== false ? { drawnWeapon: config.drawnWeapon ?? true } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...(config.playerHumanity !== false ? { playerHumanity: true } : {}), ...(this.mechanics ? { abilityMechanics: this.mechanics.tuning ?? true } : {}), ...this.simTuning },
     });
     // Clear orders so they do not leak into the next round (the session re-sets them each round).
     this.policies.attack.setOrder(null);

@@ -125,6 +125,26 @@ function reacquireMs(p: SimPlayer): number {
   return COMBAT_PARAMS.aim.perceptionSlowMs + (COMBAT_PARAMS.aim.perceptionFastMs - COMBAT_PARAMS.aim.perceptionSlowMs) * k + COMBAT_PARAMS.aim.fittsA;
 }
 
+/**
+ * Post-kill re-acquire (cfg.postKillReacquire): ms a killer needs to swing its crosshair off the body
+ * it just killed onto a DIFFERENT target — the Fitts flick over the real angle between the two, with
+ * the target's angular width from the range (Fitts 1954; combat-engine's own fittsA + fittsB by aim
+ * skill). No fresh perception RT: at the site the next target was already in view, so this is the
+ * mechanical swing, not a cold acquisition. A near-straight next target (angle ≈ 0) costs ≈ fittsA;
+ * a wide swing costs the full flick. No fitted constant — only the existing aim model and geometry.
+ */
+export function postKillSwingMs(killer: SimPlayer, deadPos: { x: number; y: number }, target: SimPlayer): number {
+  const a1 = Math.atan2(deadPos.y - killer.position.y, deadPos.x - killer.position.x);
+  const a2 = Math.atan2(target.position.y - killer.position.y, target.position.x - killer.position.x);
+  const D = Math.abs(Math.atan2(Math.sin(a2 - a1), Math.cos(a2 - a1)));
+  const distM = Math.max(1, dist3(killer.position, target.position) / 100);
+  const W = 2 * Math.atan(COMBAT_PARAMS.aim.bodyHalfWidthM / distM);
+  const bits = Math.log2(D / Math.max(1e-6, W) + 1);
+  const aim = Math.max(0, Math.min(1, killer.skills.aim));
+  const fittsB = COMBAT_PARAMS.aim.fittsBSlowMs + (COMBAT_PARAMS.aim.fittsBFastMs - COMBAT_PARAMS.aim.fittsBSlowMs) * aim;
+  return COMBAT_PARAMS.aim.fittsA + fittsB * Math.max(0, bits);
+}
+
 /** Combat parameters of the legacy (gaze-off) model: its calibrated stop time (types.ts LEGACY_STOP_MS). */
 const LEGACY_COMBAT_PARAMS = { ...COMBAT_PARAMS, accuracy: { ...COMBAT_PARAMS.accuracy, stopMs: LEGACY_STOP_MS } };
 
@@ -452,6 +472,7 @@ export class RoundSimulator {
     this.peekCount = { walkIn: 0, swing: 0, slice: 0, jiggle: 0, rePeek: 0, disengage: 0 };
     this.rePeekOf.clear();
     this.prevPos.clear();
+    this.lastKill.clear();
     // one persistent RNG stream per side (deterministic, independent)
     const rngOf = {
       attack: new SeededRandomSource(deriveSeed(this.cfg.seed, "policy:attack")),
@@ -1063,6 +1084,8 @@ export class RoundSimulator {
   private readonly coverUntil = new Map<string, number>();
   /** A jiggler's re-peek target: the enemy it disengaged from (its next duel with it is a pre-aimed swing). */
   private readonly rePeekOf = new Map<string, string>();
+  /** Post-kill re-acquire (cfg.postKillReacquire): a killer's last kill — the body it is still on and when. */
+  private readonly lastKill = new Map<string, { pos: { x: number; y: number; z: number }; atMs: number }>();
 
   /** Enemies each player saw on the last perception tick (not blinded). */
   private readonly lastSight = new Map<string, string[]>();
@@ -2370,8 +2393,16 @@ export class RoundSimulator {
         if (bWatched) bSeesA = false;
         // Info (called position): the team saw this enemy recently and it has not left that zone →
         // the swing is pre-aimed at the spot, not a blind entry. No info keeps the surprise penalty.
-        const aInfoW = aSeesB ? 0 : infoWeight(a, b);
-        const bInfoW = bSeesA ? 0 : infoWeight(b, a);
+        // Post-kill re-acquire (cfg.postKillReacquire): a player that just got a kill is still on the
+        // body and has to swing onto this new target — it reacts late by the swing time (added as an
+        // angle delay below) and, mid-flick, cannot pre-aim a called position. A trader already on it
+        // gets the jump. This stops one gun from winning several 1v1s in successive ticks.
+        const lkA = this.cfg.postKillReacquire ? this.lastKill.get(a.id) : undefined;
+        const lkB = this.cfg.postKillReacquire ? this.lastKill.get(b.id) : undefined;
+        const aSwing = lkA ? Math.max(0, postKillSwingMs(a, lkA.pos, b) - (state.elapsedMs - lkA.atMs)) : 0;
+        const bSwing = lkB ? Math.max(0, postKillSwingMs(b, lkB.pos, a) - (state.elapsedMs - lkB.atMs)) : 0;
+        const aInfoW = aSeesB || aSwing > 0 ? 0 : infoWeight(a, b);
+        const bInfoW = bSeesA || bSwing > 0 ? 0 : infoWeight(b, a);
         // A call fresher than one half-life is a pre-aimed swing: it also denies the holder's pre-aim.
         const aInfo = aInfoW >= 0.5;
         const bInfo = bInfoW >= 0.5;
@@ -2433,6 +2464,9 @@ export class RoundSimulator {
           aAngleMs += this.drawn.contactDebtMs(a.id, this.weapons[a.weaponId]?.equipTimeMs ?? 1000, state.elapsedMs, a.side);
           bAngleMs += this.drawn.contactDebtMs(b.id, this.weapons[b.weaponId]?.equipTimeMs ?? 1000, state.elapsedMs, b.side);
         }
+        // Post-kill re-acquire: the killer reacts to this new target late by its remaining swing time.
+        aAngleMs += aSwing;
+        bAngleMs += bSwing;
         const aPeek = peek && peek.peeker === a ? peek : undefined;
         const bPeek = peek && peek.peeker === b ? peek : undefined;
         const ca = this.toCombatant(a, abilityEngine, state, aSeesB, bAware, bMoving, castBusyUntil, aCross, lastAliveVsMany(a), aInfoW, aAngleMs, b, aPeek);
@@ -2502,6 +2536,12 @@ export class RoundSimulator {
             state.spike.position = { ...loser.position };
           }
           events.push({ kind: "kill", tick: state.tick, elapsedMs: state.elapsedMs, actor: r.winner, target: r.loser, zoneId: loser.zoneId });
+          // Post-kill re-acquire (cfg.postKillReacquire): the killer is now on this body; its next duel
+          // with a DIFFERENT enemy owes the swing time (postKillSwingMs). A dead player holds no swing.
+          if (this.cfg.postKillReacquire) {
+            this.lastKill.set(r.winner, { pos: { ...loser.position }, atMs: state.elapsedMs });
+            this.lastKill.delete(loser.id);
+          }
           // Entry trade (cfg.entryTrade, a wallSight-ON compensator): a teammate going down is a hard
           // call on the killer's spot — the team knows where its man just died and trades it. We write
           // a high-confidence call on the killer into the loser's team intel, so a teammate's next duel

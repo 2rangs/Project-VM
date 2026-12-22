@@ -669,6 +669,17 @@ export interface SimConfig {
    */
   readonly entryTrade?: boolean;
   /**
+   * Post-kill re-acquire (docs/handoff/vct-flow.md §4.3): after a kill, the killer cannot threaten a
+   * DIFFERENT enemy until it has physically swung onto it — the engine's own aim model
+   * (perception reaction + Fitts flick over the real angle between the dead body and the new target).
+   * Until then it does not see first, so a trader who has eyes on it gets the jump. This stops one
+   * entry gun from winning several 1v1s in successive ticks (measured pre-plant chain-kill gap p50
+   * 200 ms — far under open-aim's re-acquire 0.15–0.35 s and trade swing 0.3–1.0 s). One grounded
+   * function of the existing combat params and the real geometry; no fitted constant. Default OFF;
+   * off is byte-identical (the gate is skipped entirely).
+   */
+  readonly postKillReacquire?: boolean;
+  /**
    * Attribute hooks (attr-hooks.ts; docs/STAT_OUTCOME_MATRIX.md "Attribute hooks"): positioning →
    * cover + off-angle, lurking → the lurk's quiet approach, utilityUsage → effect radius,
    * agentMastery → cast windup, weaponControl → spray decay, crosshairPlacement + angle → leg share,
