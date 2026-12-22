@@ -88,11 +88,22 @@
 
 ## 6. 열린 문제
 
-- compSelection ON(UI 기본)은 엔진 게이트상 14/15 — 경제 셀(full vs semi / eco vs full)이 밴드 경계. 엔진 기본값 결정은 recal 세션 몫.
+- compSelection ON은 엔진 게이트상 14/15 — 경제 셀(full vs semi / eco vs full)이 밴드 경계. 엔진 기본값 결정은 recal 세션 몫. **데스크톱 토글 `pv-comp-select` 기본은 OFF**(엔진 기본과 같음, `engine-flags.ts`); 조합 UI(피커·상대 레이어)는 이 토글이 켜져 있을 때만 보인다(OFF면 두 팀 고정 조합).
 - 스킬 ON에서 많은 요원의 이동/벽/트랩 스킬은 엔진이 효과를 모른다(`agent-comps.md` §5) — 카드·FX는 나오지만 효과는 없음.
-- `agent-kits.ts` 충전 수는 표시용 추정(엔진은 모든 스킬 1회). game-data에 `charges`가 생기면 생성 스크립트로 바꿀 것.
-- 원샷 경기 로딩 화면은 조합을 모른다(엔진이 맵 시작 때 고름) → 요원 칸이 빈다. 미리 알려면 경기 전에 `comp.options`로 두 팀 픽을 계산해 넘기는 방법이 있다(같은 시드·솔트면 엔진 결과와 같음).
-- 모델 가져오기 마법사의 ★(라이브 조합)는 이제 "고정 조합"일 뿐 — 요원별 스킬 프롭 타깃은 여전히 그 5요원만 제공.
-- 상대 팀 조합은 항상 엔진(CC) — 상대 감독 AI가 조합을 고르는 레이어는 없다.
-- Match Day 샌드박스에는 조합 피커가 없다(시리즈·커리어만).
 - 빠른 경기 NRG vs Team Heretics에서 Lotus·Split 모두 두 팀이 **같은 다섯 요원**(좌석만 다름)을 골랐다. 엔진 comp-select의 메타 가중·낮은 온도(T≈0.037) 탓으로 보이며 UI 배관 문제는 아님(팀별 `compChoiceFor`는 따로 돈다). 조합 다양성은 엔진 튜닝 몫.
+- (해결: 원샷 로딩 화면 조합·샌드박스 피커·상대 감독 AI 레이어·충전 수·가져오기 마법사 ★ → §7.)
+
+## 7. P2-9 조합 UI 후속 (`claude/pv8-comps-ui2`, 2026-12-22)
+
+HANDOFF §5 P2-9의 다섯 항목. 데스크톱 전용(`packages/*` 불변), 플래그 기본값 변경 없음.
+
+1. **원샷/인터랙티브 로딩 화면이 조합을 보여준다.** 경기 전 `comp.options`(= match-runner `teamCompOptions`)로 양 팀 픽을 미리 계산해 로딩 화면에 넘긴다. 원샷/인터랙티브 엔진 경로가 쓰는 것과 **같은 원시 시드 + 슬롯**(seedKey 없음, salt A/B, 로스터 없음)이라 로딩 화면의 다섯 = 실제 경기의 다섯. (`MatchDayScreen` `predictComp`/`loadComps`, `loadComp`.) 전엔 요원 칸이 비었다.
+   - 시리즈 맵(`series` prop)은 시리즈 호스트가 조합을 쥐므로 이 예측/레이어를 **끈다**(샌드박스 전용).
+2. **Match Day 샌드박스 조합 피커.** 기존 `CompPicker`(compact) 재사용. "요원 조합" 토글(`pv-comp-select` ON일 때만). 우리 조합은 직접 고르거나 엔진에 맡김(`myComp`), 좌석=라인업. 좁은 셋업 칼럼(셸이 nav+상세 칼럼을 뗌)용으로 후보를 세로로 쌓는 CSS(`.md-comp`).
+3. **상대 감독 AI 조합 선택 레이어.** 상대 팀 조합을 데스크톱에서 팀 성향(엔진의 taste 스코어, compTasteSpread 등 기존 데이터)으로 고르고(`opponentComp` ← `comp.options` salt B), **엔진에는 기존 `comps.B` 인자로 전달**. 엔진 코드·기본 경로 불변. 엔진이 스스로 고르는 픽과 **라운드 바이트 동일**(검증: compSelection ON vs comps.B=예측픽 → comps·winner·라운드 결과 동일, `scripts/verify`류로 확인). 피커 패널에 "AI 감독 선택"으로 표시.
+4. **`agent-kits.ts` 충전 수 → game-data `buy.maxCharges`.** `scripts/gen-agent-kits.mjs`(신규)가 agents.json(이름·역할·슬롯) + game-rules ULTIMATE_COSTS(궁 포인트) + ability-mechanics.json `buy.maxCharges`(충전 수, VALORANT Wiki CC BY-SA 3.0)로 파일을 **인라인 생성**(JSON import 없음 → `node --test` 호환). `--check`로 CI 검증. 바뀐 값 예: astra Nebula 4→2, jett Updraft 2→1, chamber Headhunter 1→**8**(구매 가능 최대), deadlock/miks/veto 등.
+5. **가져오기 마법사 ★ = 현재/선택 조합.** `matchday/recent-comps.ts`(신규)가 경기 시작 시 양 팀 실제 조합을 localStorage에 저장(`pv-recent-comp-agents`), 마법사가 읽어 ★ 표시·요원별 스킬 프롭 타깃을 그 요원들로. 저장 전/없으면 고정 조합으로 폴백. `pack-targets.ts` `agentTargets(live)`/`propTargets(live)`에 live 인자 추가.
+
+**스크린샷**(세션 스크래치, 비커밋): 조합 피커 패널, 양 팀 조합이 찬 원샷 로딩 화면.
+
+**남은 것**: 샌드박스 피커는 compact이라 "직접 구성"(커스텀 5요원) 빌더는 없다 — 그건 커리어 전술 화면(풀 피커)에만. 시리즈/커리어 경기 로딩 화면은 여전히 엔진이 맵 시작 때 고르므로 예측 미적용(시리즈 경기 전 피커가 이미 조합을 보여줌).
