@@ -86,13 +86,27 @@ const BUY_RANK: Readonly<Record<string, number>> = { flash: 0, concuss: 0, smoke
  * a time. An ability the table has no price for keeps the old rule (comes with any utility spend).
  * The ultimate is untouched (tracked by points).
  */
-export function chargedLoadout(kit: readonly RoundAbilityLoadout[], utilityCredits: number, table: AbilityMechanicsTable): RoundAbilityLoadout[] {
+export function chargedLoadout(kit: readonly RoundAbilityLoadout[], utilityCredits: number, table: AbilityMechanicsTable, ecoStrictFreeCharges = false): RoundAbilityLoadout[] {
   const rankOf = (id: string): number => {
     const e = getAbilityEffects(id.split(":")[0]!).find((x) => x.abilityId === id) as unknown as { effectTypes?: readonly string[] } | undefined;
     return Math.min(9, ...(e?.effectTypes ?? []).map((t) => BUY_RANK[t] ?? 9));
   };
   const priced = kit.filter((a) => a.slot !== "ultimate" && table[a.abilityId]?.buy);
   const got = boughtCharges(priced.map((a) => ({ abilityId: a.abilityId, ...table[a.abilityId]!.buy!, rank: rankOf(a.abilityId) })), utilityCredits);
+  // PV9-A lever (a): on a round with no utility budget (an eco / save), a zero-price ability is held
+  // to its real free allotment (`buy.freeCharges`), not the maxCharges `boughtCharges` hands out for
+  // free. Only the handful of abilities whose price is 0 yet whose free charges are fewer than their
+  // max (Astra's stars) move — their extra charges in the real game come with a utility buy the eco
+  // did not make. Everything else (priced abilities, and 0-price abilities whose free == max) is
+  // unchanged, and a round that bought any utility (utilityCredits > 0) is untouched.
+  if (ecoStrictFreeCharges && utilityCredits <= 0) {
+    for (const a of priced) {
+      const buy = table[a.abilityId]!.buy!;
+      if (buy.costPerCharge <= 0 && buy.freeCharges < buy.maxCharges) {
+        got.set(a.abilityId, Math.min(got.get(a.abilityId) ?? 0, buy.freeCharges));
+      }
+    }
+  }
   const out: RoundAbilityLoadout[] = [];
   for (const a of kit) {
     if (a.slot === "ultimate") { out.push(a); continue; }
