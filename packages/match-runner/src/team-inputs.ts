@@ -122,7 +122,13 @@ const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 /** Traits with a per-team delta applied (each rating stays in 0..1). */
 export function applyTraitDelta(traits: readonly TacticalTraits[], delta: Partial<TacticalTraits> | undefined): TacticalTraits[] {
   if (!delta) return traits.slice();
+  // Spread `t` first so the attribute-hook fields (positioning, lurking, utilityUsage, agentMastery —
+  // present when attrHooks is on, teams.ts rosterTraits) survive; a delta only moves the three core
+  // traits. Rebuilding with just those three dropped the hook fields, which was harmless only while
+  // they were a flat 0.6 (hook terms = 0); with engine estimates on they carry a spread, so a neutral
+  // delta must still be a no-op (series.test.ts "no teamInputs ≡ neutral teamInputs").
   return traits.map((t) => ({
+    ...t,
     gameSense: clamp01(t.gameSense + (delta.gameSense ?? 0)),
     trading: clamp01(t.trading + (delta.trading ?? 0)),
     clutch: clamp01(t.clutch + (delta.clutch ?? 0)),
