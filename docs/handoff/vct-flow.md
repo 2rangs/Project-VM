@@ -188,9 +188,9 @@ P0-1 해소로 elim 천장이 열렸으니 넷(compSelection·compTactics·attrH
 | ESTIMATES (`PV_ENGINE_ESTIMATES=1`) | 15/15 | 13/15 | 0.722 / 0.709 | 0.528 / 0.557 | 공격 0.557(>0.55)·피스톨 0.553 |
 
 - **elim은 넷 모두에서 더 이상 블로커가 아니다**(전부 0.70–0.72, 상한 0.754 아래). 흐름 재보정의 여유가 옛 기본에서 넷을 막던 벽(elim 0.755–0.764)을 없앴다.
-- **attrHooks: 두 구간 15/15 — 기본 ON 후보**(오케스트레이터 판단, 보고만). 옛 기본 14/15·13/15에서 풀렸다.
+- **attrHooks: 두 구간 15/15 → 기본 ON 승격 완료(2026-12-22)**. `match.ts` 기본값(`attrHooksOn = tuning.attrHooks !== false`, `simTuning.attrHooks = attrHooks ?? true`); 무튜닝 = `attrHooks:true` 바이트 동일, `attrHooks:false` = 재보정 전 평탄 경로 바이트 동일(둘 다 해시 확인). 검증: 루트 353·match-runner 183(plant-preference 테스트는 12라운드 캡 제거로 안정화)·career 158·데스크톱 build+test:engine 11, quick-sim 재보정 불필요. 옛 기본 14/15·13/15에서 풀렸다.
 - compSelection은 semi/semi 0.555 한 칸(경계), compTactics는 최저 n eco 칸, ESTIMATES는 공격 승 0.557(>0.55)만 남았다 — 모두 경계/노이즈 수준이고 elim은 깨끗하다.
-- 번들·리포트는 스크래치(`p16-*`). 기본 변경은 하지 않았다(보고만).
+- 번들·리포트는 스크래치(`p16-*`). **attrHooks만 기본 ON 승격**, compSelection·compTactics·ESTIMATES는 옵트인 유지 — 다음 걸음은 attrHooks-ON 기본 위에서 이 셋 재게이트(§5 P1-6; attrHooks가 attribute 스프레드를 켜므로 경계 칸이 움직일 수 있음).
 
 ### 4.2 원리: 왜 페이싱만으로는 부족한가
 

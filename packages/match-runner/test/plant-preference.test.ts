@@ -24,7 +24,9 @@ describe("plant position", () => {
 
   it("a team that prefers the open spot sets out for it on every site it plants", () => {
     const pref = { A: "open", B: "open" } as const;
-    const m = runMatch({ ...base, plantTactics: true, teamInputs: { A: { plantPreference: pref }, B: { plantPreference: pref } } });
+    // A full map (not the 12-round cap) gives a stable plant sample — the manager-driven majority is
+    // a ratio over planted rounds, and a short cap lands on knife-edge counts as the engine evolves.
+    const m = runMatch({ ...base, maxRounds: 60, plantTactics: true, teamInputs: { A: { plantPreference: pref }, B: { plantPreference: pref } } });
     const planted = m.rounds.filter((r) => r.plant);
     expect(planted.length).toBeGreaterThan(0);
     for (const r of planted) {

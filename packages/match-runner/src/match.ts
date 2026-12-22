@@ -753,7 +753,10 @@ export class MatchEngine {
     this.maxRounds = config.maxRounds ?? 60;
     const ro = config.rosters ?? {};
     this.skillsBySlot = { A: rosterSkills(config.teamA.id, 5, ro.A), B: rosterSkills(config.teamB.id, 5, ro.B) };
-    const attrHooksOn = !!config.tuning?.attrHooks;
+    // Attribute hooks ON by default since 2026-12-22 (flow recalibration opened the elim headroom
+    // that blocked them; gate 15/15 · 15/15 on the new default — docs/handoff/vct-flow.md §4.6).
+    // Explicit `tuning.attrHooks === false` is the pre-recal path (flat 0.6, no attribute spread).
+    const attrHooksOn = config.tuning?.attrHooks !== false;
     this.traitsBySlot = { A: rosterTraits(config.teamA.id, 5, ro.A, attrHooksOn), B: rosterTraits(config.teamB.id, 5, ro.B, attrHooksOn) };
     // Humanity / utility attributes read the agent each seat actually plays (its team's comp).
     const compAgents = (slot: TeamSlot) => this.compLoadoutsBySlot[slot].map((c) => c.agent);
@@ -789,7 +792,8 @@ export class MatchEngine {
       ...(peekerAdvantageMs !== undefined ? { peekerAdvantageMs } : {}),
       ...(defuseHalfwayMs !== undefined ? { defuseHalfwayMs } : {}),
       guardCrosshairPost: guardCrosshairPost ?? GUARD_CROSSHAIR_POST,
-      ...(attrHooks ? { attrHooks } : {}),
+      attrHooks: attrHooks ?? true, // default ON (2026-12-22); explicit false = pre-recal flat path
+
       ...(movingStopScale !== undefined ? { combatCalibration: { stopTimeScale: movingStopScale } } : {}),
     };
     this.formSigmaMax = formSigmaMax;
