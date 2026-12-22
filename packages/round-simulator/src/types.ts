@@ -700,6 +700,16 @@ export interface SimConfig {
    */
   readonly plantTactics?: boolean;
   /**
+   * Eco close hold (docs/handoff/recal2.md §1.3): a defender holding a way in before the plant with a
+   * short-range weapon (a shotgun, SMG or sidearm — the families a rifle out-ranges) takes the fight
+   * inside its gun's effective range. It pulls its hold spot in so the way in is seen from within the
+   * weapon's full-damage range (damageBands[0].maxRangeMeters, the distance beyond which the gun's
+   * damage falls off), keeping a covered angle within that budget. Rifles and snipers keep their
+   * angles, so only weak-buy (eco) holds change. OFF (undefined) by default — byte-identical without
+   * it; the policy's `holdClose` flag is otherwise inert on a `hold` command.
+   */
+  readonly ecoCloseHold?: boolean;
+  /**
    * Record where each ability landed (SimEvent.position on abilityUsed → the exported abilityUse `at`),
    * so a viewer can draw a smoke / wall / molly / flash pop where it sits instead of on the caster.
    * Output only — no decision reads it. OFF (undefined) by default: the export keeps `at: null`.
