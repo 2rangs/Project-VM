@@ -31,6 +31,8 @@ export { annotateRoutes, beliefZoneCosts, routeIntentOf, enemySmokeCosts } from 
 export type { RouteIntent, RoutePreference } from "./route-intent.js";
 export { planRetakeUtility } from "./retake-utility.js";
 export type { RetakeUtilityOpts } from "./retake-utility.js";
+export { setBlindWantDiag } from "./utility.js";
+export type { BlindWantDiag } from "./utility.js";
 export {
   DEFAULT_MID_CONTROL_TUNING, MID_CALL_BASE, MidControlTracker, decideMidCall, defenderStartsFor, midCallWeight, midControlState, midHolder, midPlanFor, ownControl, stepMidControl,
 } from "./mid-control.js";
