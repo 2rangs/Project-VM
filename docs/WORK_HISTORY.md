@@ -555,6 +555,15 @@
 - 검증(오케스트레이터): 루트 typecheck·353, match-runner 183, 데스크톱 build·unit 89·matchday 237·engine 11.
 - 다음: 새 기본(attrHooks ON) 위에서 compSelection·compTactics·ESTIMATES와 스킬 ON(+ecoCloseHold) 재게이트.
 
+### 47차 main 머지 (2026-12-22) — 9차: compSelection·ESTIMATES 기본 ON, 스킬 ON 막힘 축소
+- `claude/pv9-regate`: 새 기본 위 재게이트. **compSelection 기본 ON**(1–160·161–320·481–640 모두 15/15). compTactics는 compSelection과 같은 레버라 안 쌓임(옵트인 유지).
+- `claude/pv9-estimates`: **ESTIMATES 기본 ON**(세 구간 15/15, 공격 0.507/0.527/0.502 = VCT 0.509 쪽). 잠복 버그 수정: `team-inputs.ts applyTraitDelta`가 attrHook 필드를 드롭.
+- `claude/pv9-eco-utility`: `ecoUtility`(스킬 전용) — 가격 0 능력은 에코에서 freeCharges만(Astra 과다 제공 수정). 스킬 게이트 기준은 compSelection 경로임을 확인.
+- `claude/pv9-flash-combat`: `flashCombat`(스킬 전용) — 실명을 시선 각·거리·페이드로 연속화, 연막 출구 섬광 언게이트. 체감 실명 1.325→0.831 s, 긴 실명 155→7.
+- `claude/pv9-flash-thrower`: 연막 출구 섬광은 섬광 지속이 레인 횡단보다 길 때만(무퓨즈 ≤2.25 s vs 횡단 3.7–5.7 s 근본 원인).
+- 스킬 ON 현황(compSelection+스킬+ecoUtility+flashCombat): 1–160 15/15, 161–320 12/15 — 에코 두 칸 근접(0.896/0.104), 피스톨 0.594(ESTIMATES×스킬 초가산, 161–320 특이). 스킬 기본 OFF 유지.
+- 검증(오케스트레이터): 매 머지 루트 typecheck·353, 데스크톱 build·engine 11·matchday 237.
+
 ## 6. 다음 단계
 
 > 2026-11-18 당시의 목록이다(기록으로 남김). 현재 남은 일은 `docs/HANDOFF.md` §5.
