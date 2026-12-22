@@ -493,6 +493,7 @@ export class RoundSimulator {
         opening[side] = { view, decision: this.policies[side].decide(view, rngOf[side]) };
       }
       this.styles?.assign(state.players, [opening.attack!.decision, opening.defense!.decision]);
+      if (this.cfg.ecoCloseHold) this.applyEcoCloseSetup(state, opening.defense!.decision);
       buyPhase = runBuyPhase({
         spatial: this.spatial, players: state.players,
         opening: { attack: opening.attack!.decision, defense: opening.defense!.decision },
@@ -613,8 +614,19 @@ export class RoundSimulator {
           // guard takes its post for the plant spot instead (guardPostFor).
           const post = this.guardPostFor(p, cmd, state);
           const watch = post ? null : this.watchIntent(p, cmd.aimZone, p.zoneId, state);
+          const closeRange = watch && "zone" in watch ? this.closeHoldRangeUnits(p) : null;
           if (post && Math.hypot(p.position.x - post.position.x, p.position.y - post.position.y) > GUARD_POST_TOLERANCE_UNITS) {
             this.mover.setGoal(p, { zoneId: post.zoneId, mode: "run", spot: { kind: "at", position: post.position }, hazards }, hooks);
+          } else if (closeRange !== null && watch && "zone" in watch && this.mover.hasSpotThatSees(p.id, p.zoneId, watch)) {
+            // Eco close hold (cfg.ecoCloseHold): pull the angle in so the fight starts inside the gun's
+            // range. A holder that already sees the way in from far off would not shift for a plain
+            // `see` spot (it already sees it), so pick the in-range covered node here and send it there
+            // as a point. Once it stands on the node the pick is stable (target === here): no re-path.
+            const nav = this.spatial.nav;
+            const target = nav ? this.mover.pickSpot(p.id, p.zoneId, { intent: { ...watch, close: true, rangeUnits: closeRange } }) : -1;
+            if (nav && target >= 0 && target !== nav.locate(p.position)) {
+              this.mover.setGoal(p, { zoneId: p.zoneId, mode: "run", spot: { kind: "at", position: nav.nodePosition(target) }, hazards }, hooks);
+            }
           } else if (watch && !this.mover.seesFromSpot(p, watch) && this.mover.hasSpotThatSees(p.id, p.zoneId, watch)) {
             this.mover.setGoal(p, { zoneId: p.zoneId, mode: "run", spot: watch, hazards }, hooks);
           }
@@ -1708,6 +1720,49 @@ export class RoundSimulator {
     const planted = s.phase === "planted" || s.phase === "defusing";
     if (p.side === "attack") return planted && s.zoneId === aimZone && s.position ? { kind: "see", point: s.position } : null;
     return !planted && aimZone !== standZone ? { kind: "see", zone: aimZone } : null;
+  }
+
+  /**
+   * Eco close hold (cfg.ecoCloseHold, docs/handoff/recal2.md §1.3): the range (uu) a defender wants a
+   * pre-plant hold to start inside, from the gun it carries. It is the weapon's full-damage range
+   * (damageBands[0].maxRangeMeters, the distance beyond which the catalogued damage falls off; 100 uu
+   * = 1 m). Only the short-range families a rifle out-ranges — shotguns, SMGs and sidearms — qualify;
+   * null for a rifle / sniper / heavy or a weapon without a damage band, so a full-buy defender keeps
+   * its angle and only weak-buy (eco) holds move in.
+   */
+  private closeHoldRangeUnits(p: SimPlayer): number | null {
+    if (!this.cfg.ecoCloseHold || p.side !== "defense") return null;
+    const w = this.weapons[p.weaponId];
+    if (!w || (w.category !== "Shotguns" && w.category !== "SMGs" && w.category !== "Sidearms")) return null;
+    const m = w.damageBands[0]?.maxRangeMeters;
+    return m !== undefined && m > 0 ? m * 100 : null;
+  }
+
+  /**
+   * Eco close hold, buy phase (cfg.ecoCloseHold, docs/handoff/recal2.md §1.3): before the round goes
+   * live, move each short-range defender that the plan has HOLD a way in onto the in-range covered
+   * spot it would otherwise only reach after the barrier drops. Placing it in the buy phase means it
+   * is SET (stationary, pre-aimed down its angle) when the first attacker shows, instead of giving up
+   * the holder's edge by relocating under contact. The live hold path keeps it there (the pick is the
+   * same). A throwaway executor supplies the spot pick; the round's own mover is built after the buy
+   * phase. Only defenders the plan tells to hold a way in with a shotgun/SMG/sidearm move.
+   */
+  private applyEcoCloseSetup(state: SimState, decision: PolicyDecision): void {
+    const nav = this.spatial.nav;
+    if (!nav) return;
+    const defenders = state.players.filter((p) => p.side === "defense");
+    const ex = new MovementExecutor(this.spatial, { runUnitsPerSec: RUN_UNITS_PER_SEC, walkUnitsPerSec: WALK_UNITS_PER_SEC });
+    ex.reset(defenders);
+    for (const p of defenders) {
+      const range = this.closeHoldRangeUnits(p);
+      if (range === null) continue;
+      const cmd = decision.commands.find((c) => c.playerId === p.id);
+      if (!cmd || cmd.kind !== "hold") continue;
+      const watch = this.watchIntent(p, cmd.aimZone, p.zoneId, state);
+      if (!watch || !("zone" in watch) || !ex.hasSpotThatSees(p.id, p.zoneId, watch)) continue;
+      const node = ex.pickSpot(p.id, p.zoneId, { intent: { ...watch, close: true, rangeUnits: range } });
+      if (node >= 0) { p.position = { ...nav.nodePosition(node) }; ex.reserve(p.id, node); }
+    }
   }
 
   /**

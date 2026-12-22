@@ -14,7 +14,8 @@ import {
   validatePack, CHAR_BONES, CHAR_CLIPS, FP_CLIPS, WEAPON_CLIPS, HUMANOID_BONES, humanoidIsDrivable,
   type Axis, type CharBone, type HumanoidBone, type CharacterSlot,
 } from './matchday/model-packs.ts';
-import { agentTargets, weaponTargets, propTargets, AGENTS, LIVE_COMP_SLUGS } from './matchday/pack-targets.ts';
+import { agentTargets, weaponTargets, propTargets, AGENTS } from './matchday/pack-targets.ts';
+import { loadRecentComps } from '../matchday/recent-comps.ts';
 import { abilitySubjectForName } from './matchday/ability-data-bundle.ts';
 import { loadCharacter, loadWeapon, loadFirstPerson, loadProp, parsePackGltf, orientCharacter, setPackTextureFetcher } from './matchday/model-pack-loader.ts';
 import { buildMaterialTable, IMAGE_EXT, type MaterialTable, type SlotFixups, type HeldTable, type WeaponTiming, sidecarTextureRefs, sidecarFixups, sidecarHeld, sidecarTiming, normalizeRelPath } from './matchday/pack-materials.ts';
@@ -155,6 +156,9 @@ function sidecarsOf(model: Dropped, all: readonly Dropped[]): { json: Dropped | 
 }
 
 export function ModelImportWizard({ onApplied }: { onApplied?: () => void }) {
+  // ★ targets: the agents of the current / most recently selected match comp (recent-comps.ts), so the
+  // grid and per-agent skill targets surface the agents actually in play — not the old fixed five.
+  const live = useMemo(() => loadRecentComps(), []);
   const [items, setItems] = useState<WizardItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
@@ -309,8 +313,8 @@ export function ModelImportWizard({ onApplied }: { onApplied?: () => void }) {
 
       {items.length === 0 && <div className="muted small">아직 추가된 모델이 없습니다. 위에 파일을 넣어 시작하세요.</div>}
       {items.length > 0 && <ImportSummary items={items} />}
-      {items.length > 0 && <AgentTable items={items} onChange={update} />}
-      {items.map((it) => <ItemEditor key={it.id} item={it} onChange={(p) => update(it.id, p)} onRemove={() => remove(it.id)} onOptimize={() => void optimize(it)} onBake={() => void bake(it)} />)}
+      {items.length > 0 && <AgentTable items={items} onChange={update} live={live} />}
+      {items.map((it) => <ItemEditor key={it.id} item={it} onChange={(p) => update(it.id, p)} onRemove={() => remove(it.id)} onOptimize={() => void optimize(it)} onBake={() => void bake(it)} live={live} />)}
     </section>
   );
 }
@@ -350,14 +354,13 @@ function ImportSummary({ items }: { items: WizardItem[] }) {
   );
 }
 
-const LIVE_SET = new Set(LIVE_COMP_SLUGS);
-
 /** Agent × [전신(cs) | 1인칭(fp)] assignment grid: pick which imported model fills each agent's slot
  *  without hunting through the per-item editors. Each cell lists the character / fp items by file name;
  *  choosing one sets that item's key to the agent (and clears whatever item held the agent before), so
- *  the grid and the item editors stay in sync. Live-comp agents (★, in the demo match) show first. */
-function AgentTable({ items, onChange }: { items: WizardItem[]; onChange: (id: number, patch: Partial<WizardItem>) => void }) {
+ *  the grid and the item editors stay in sync. The current / selected match comp's agents (★) show first. */
+function AgentTable({ items, onChange, live }: { items: WizardItem[]; onChange: (id: number, patch: Partial<WizardItem>) => void; live: readonly string[] }) {
   const [showAll, setShowAll] = useState(false);
+  const LIVE_SET = useMemo(() => new Set(live), [live]);
   const chars = items.filter((i) => i.kind === 'character');
   const fps = items.filter((i) => i.kind === 'firstPerson');
   if (!chars.length && !fps.length) return null;
@@ -386,8 +389,8 @@ function AgentTable({ items, onChange }: { items: WizardItem[]; onChange: (id: n
   return (
     <div className="import-agenttable" data-testid="import-agent-table" style={{ margin: '6px 0', padding: '6px 10px', background: '#141a22', borderRadius: 6 }}>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <div className="small"><b>요원별 배정</b> <span className="muted">요원마다 전신(cs)·1인칭(fp) 모델을 한눈에 지정 · ★=데모 경기 요원</span></div>
-        <button className="fog-demo small" data-testid="import-agent-table-all" onClick={() => setShowAll((v) => !v)}>{showAll ? '데모 요원만' : '모든 요원'}</button>
+        <div className="small"><b>요원별 배정</b> <span className="muted">요원마다 전신(cs)·1인칭(fp) 모델을 한눈에 지정 · ★=현재/선택 조합 요원</span></div>
+        <button className="fog-demo small" data-testid="import-agent-table-all" onClick={() => setShowAll((v) => !v)}>{showAll ? '조합 요원만' : '모든 요원'}</button>
       </div>
       <table className="small" style={{ width: '100%', borderCollapse: 'collapse', marginTop: 4 }}>
         <thead><tr style={{ textAlign: 'left', color: '#8aa' }}><th>요원</th><th>전신 (cs)</th><th>1인칭 (fp)</th></tr></thead>
@@ -412,13 +415,13 @@ function Conf({ v }: { v: number | undefined }) {
   return <span className="small" style={{ color: col }} title="자동 매핑 신뢰도">{pct}%</span>;
 }
 
-function ItemEditor({ item, onChange, onRemove, onOptimize, onBake }: { item: WizardItem; onChange: (p: Partial<WizardItem>) => void; onRemove: () => void; onOptimize: () => void; onBake: () => void }) {
+function ItemEditor({ item, onChange, onRemove, onOptimize, onBake, live }: { item: WizardItem; onChange: (p: Partial<WizardItem>) => void; onRemove: () => void; onOptimize: () => void; onBake: () => void; live: readonly string[] }) {
   const s = item.proposal.summary;
   const boneNames = s.boneNames.length ? s.boneNames : s.nodeNames;
   const drivable = humanoidIsDrivable(item.humanoid);
   const clipNames = s.clipNames;
   // animation items target a weapon id/class (fp arms OR gun motion), same key set as weapons
-  const targets = item.kind === 'character' || item.kind === 'firstPerson' ? agentTargets() : item.kind === 'weapon' || item.kind === 'animation' ? weaponTargets() : propTargets();
+  const targets = item.kind === 'character' || item.kind === 'firstPerson' ? agentTargets(live) : item.kind === 'weapon' || item.kind === 'animation' ? weaponTargets() : propTargets(live);
   const kg = item.proposal.kindGuess;
   const unassigned = isUnassigned(item);
 

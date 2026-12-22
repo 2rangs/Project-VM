@@ -50,6 +50,7 @@
 | `forwardHolds` | 14/15 · 15/15 (재보정 전) | 기본 ON 보류 | `forward-holds.md` |
 | `utilityIntel` | 스킬 OFF에서 바이트 동일, steer는 스킬 ON에서만 의미 | 스킬 결정과 묶음 | `utility-intel.md` |
 | `abilityLanding` | 출력 전용(결정 안 읽음) | 데스크톱이 스킬 데모 토글과 함께 켬 | `ability-visuals.md` §2 |
+| `ecoCloseHold` (근거리 계열 에코 수비가 전손 사거리 안 엄폐 자리) | seg1 **12/15** (elim 0.757 / 공격 0.549 / semi/semi 0.563) · seg2 **14/15** (semi/semi 0.578) | 교전은 가까워지나 공격 강화(크로스파이어 상실) | `recal2.md` §1.3 PV8 |
 | `postKillReacquire` (킬 직후 살해자가 새 표적으로 스윙하는 Fitts 시간만큼 늦게 반응 → 연속 킬 차단) | 조합(+hold15×h0.03) **14/15 × 3구간**(elim 0.756/0.759/0.767) | 공격 승·무설치 전멸승은 고치나 elim 상한 초과(공격이 못 이기면 수비 전멸승으로 전환) | `vct-flow.md` §4.3 |
 | `ecoDefenseStack` · `ultOrbs` · `soundDetail` | 음성 / 위치 미검증 / 보정 안 됨 | — | `attack-closing.md` §5, `maps-own-geometry.md`, `engine-truth.md` |
 | `CLUB_FLAGS.moraleInMatch` · `moodEffects/aiManager/timeoutsPerHalf` | 측정상 효과 없음 / 게이트 미실행 | — | `club-ops.md`, `match-management.md` |
@@ -83,6 +84,7 @@
 | midControl · informationLayer | OFF | `midControl` · `informationLayer: true` | `--mid-control` · `--information` | — |
 | plantTactics · gaze · mapAwareRetake | OFF | 각 `true` | `--plant-tactics` · `--gaze` · `--map-aware-retake` | — |
 | forwardHolds · ecoDefenseStack · ultOrbs · soundDetail | OFF | 각 `true` | `--forward-holds` · `--eco-stack` · `--ult-orbs` · `--sound` | — |
+| ecoCloseHold | OFF | `ecoCloseHold: true` | `--eco-close-hold` | — |
 | postKillReacquire | OFF | `postKillReacquire: true` | `--post-kill-reacquire` | — |
 | utilityIntel | OFF | `utilityIntel: true` | `--utility-intel` | 라이브 경기 세션(`engine/match-session.ts`)은 항상 ON(가설 패널용 쇼케이스) |
 | 맵 자기 지형 | Ascent 지형 | `geometry: "own"` | `--geometry own --map <맵>` | 앱은 비 Ascent 맵을 항상 own |
@@ -93,7 +95,7 @@
 |---|---|---|
 | 라운드·경기·시리즈 엔진 | 작동, 15/15 · 15/15 | 공식(능력치 × 상황 × 결정). 공식 정본 `STAT_OUTCOME_MATRIX.md`(§8 스킬 메커닉, §9 재보정) |
 | 능력치 | 작동 | 모든 선수에 FM식 추정 능력치(UI·커리어는 항상 표시, 엔진은 `PV_ENGINE_ESTIMATES=1`일 때만 읽음). 능력치 훅은 `attrHooks` 뒤 |
-| 요원 조합 | 엔진 옵트인, UI 작동 | 감독 지정 조합은 플래그와 무관하게 항상 사용. 경기 화면·캠·카드·HUD가 팀별 실제 조합(`comps-ui.md`). 전술 화면·시리즈 경기 전 조합 피커 |
+| 요원 조합 | 엔진 옵트인, UI 작동 | 감독 지정 조합은 플래그와 무관하게 항상 사용. 경기 화면·캠·카드·HUD가 팀별 실제 조합(`comps-ui.md`). 전술 화면·시리즈 경기 전·**Match Day 샌드박스** 조합 피커, **상대 감독 AI 조합 레이어**, 원샷 로딩 화면이 조합 미리 표시(§7) |
 | 스킬 | 기본 OFF | v2 메커닉(`abilities2.md`), 라인업 109개·정보 스킬 공개(`ability-mechanics.md`), 팀캠·2D 스킬 비주얼과 모니터별 섬광 화이트아웃(`ability-visuals.md`) |
 | 경기 인사이트 | 작동(엔진 결과 불변) | 경기 중 통계 시트, 포그 준수 어시스턴트, 라운드 "왜"(IGL 대안·결정 듀얼 항), 경기 후 1–10 리포트(`match-insight.md`) |
 | FM급 관리 화면 | 작동 | 엔진이 읽는 전술 화면(전략 북·역할·풀바이 불가 정책), 내 스쿼드·프로필·비교, 홈 대시보드, 가짜 픽스처 제거(`fm-ui.md`) |
@@ -105,6 +107,7 @@
 ## 2. 진행 중 (main 미머지)
 
 - `claude/pv8-flow-gate` (2026-12-22): P0-1 흐름 게이트 + 구조 레버. 히트 타이밍 조합을 세 구간 게이트로 쟀고(§4.1, 기본 OFF 유지), 이어 **구조 레버 `postKillReacquire`를 구현·게이트**(`vct-flow.md` §4.3). 새 옵트인 플래그(기본 OFF, OFF 바이트 동일), 조합이 공격 승을 완벽히 교정하나 elim 상한 초과로 기본 ON 보류. 다음 레버는 공격 디스인게이지(policy, §5-1C). 병렬 세션 `claude/pv8-eco-defense`(에코 수비 셋업)와 진행.
+- `claude/pv8-comps-ui2` (2026-12-22): **P2-9 조합 UI 완료**(§5-9, `comps-ui.md` §7). 원샷 로딩 화면 조합 미리 계산·표시, Match Day 샌드박스 조합 피커, 상대 감독 AI 조합 레이어(엔진엔 `comps.B`, 바이트 동일), `agent-kits.ts` 충전 수 → game-data `buy.maxCharges`(생성 스크립트), 가져오기 마법사 ★ → 현재/선택 조합. 데스크톱 전용, 기본값 변경 없음. 검증: tsc·build·test:unit/matchday/engine·e2e/e2e:series 통과(§7).
 
 ## 3. 실행 방법
 
@@ -151,7 +154,12 @@ cd apps/desktop && npm ci && npm run dev
    `siteGiveMinWinChance`(란체스터 사이트 포기, 수비)는 '본' 공격만 세도록 고친 뒤 미측정(postKill 위에서 재측정 — 단 공격 설치 자유↑ 방향이라 주의).
    그 밖의 걸음: 사이트 수비의 동시 노출(동시에 보이는 수비 수, 후퇴/교차 각)·교전 즉시 판정. drawnWeapon 칼 배수 수정(`k = 1.165`, 칼 든 달리기 비율 실측 0.29)은 이것을 먼저 고친 뒤 재시도(`recal2.md` §1.1·§4).
 2. **에코 수비 스틸**: 2라운드 에코 수비 승 0.008 vs VCT 0.069. 에코 수비 교전은 17–19 m, 샷건 0/66 — 사이트 먼 끝에서 라이플과 원거리 교전.
-   `holdClose`는 `move` 명령의 자리 선택에만 쓰여 셋업 자리에서 `hold`하는 에코 수비엔 발동하지 않는다 → 구매 단계 셋업 자리(`buy-phase.ts`/라운드 시작 배치)가 든 총을 알아야 한다(`recal2.md` §1.3).
+   **PV8(2026-12-22)**: 구매 단계 셋업 자리가 든 총을 알게 하는 `ecoCloseHold` 플래그(기본 OFF)를 넣었다 — 근거리 계열(샷건·SMG·권총)
+   에코 수비가 전손 사거리 안 엄폐 자리를 잡는다(거리는 무기 데미지 감쇠에서 유도). 교전은 실제로 가까워졌으나(샷건 Bucky 19.7→9.1 m,
+   수비 승 0/11→0.286) **160경기 두 구간 게이트 실패**(seg1 12/15 elim 0.757·공격 0.549·semi/semi 0.563, seg2 14/15 semi/semi 0.578):
+   근접 홀드가 권총·SMG 수비를 크로스파이어 각에서 고립된 코너로 끌어내 공격을 강화했고, 근접에서도 `first=mutual`이라 정지 수비가
+   선제조준을 못 받는다. 기본 OFF로 머지(OFF 바이트 동일). **다음 레버는 셋업이 아니라** 교전 모델(홀더 선제조준 — peeker's advantage가
+   수비 홀더를 불리하게) + 근접 크로스파이어 유지(`ecoDefenseStack` 계열)다(`recal2.md` §1.3 PV8 후속).
 3. **3라운드 구매**: 두 판 진 팀 3라운드 semi 0.49 / full 0.45 (VCT 0.28 / 0.70). 피스톨 은행 200 + 남길 돈 4,000이면 VCT와 같아지지만 공격 승 0.538 / 0.555, elim 0.762 / 0.768로 게이트 실패 — P0-1 뒤 재시도, 진영별 3R 티어·승률을 나눠 볼 것(`recal2.md` §1.2).
 4. time_expired 0.024 vs VCT 0.043 — elim 초과의 일부(`recal2.md` §4).
 
@@ -167,7 +175,7 @@ cd apps/desktop && npm ci && npm run dev
 8. `wallSight` 기본화: 홀더 자세 수준 프리에임 + 스킬 ON + 재적합이 함께 가야 함. vis 재생성은 메시 보강이 전제(Icebox·Lotus 층 슬래브, Bind·Split 동일층 벽 — 메시는 사용자 로컬).
 
 ### P2 — UI·제품 후속
-9. **조합 UI**(`comps-ui.md` §6): 원샷 경기 로딩 화면이 조합을 모름(경기 전 `comp.options`로 미리 계산 가능), Match Day 샌드박스에 조합 피커 없음, 상대 감독 AI의 조합 선택 레이어 없음, `agent-kits.ts` 충전 수는 표시용 추정(game-data `buy.maxCharges`로 교체), 가져오기 마법사 ★ 타깃이 고정 조합 5요원뿐.
+9. **조합 UI** — ✅ **P2-9 완료**(`claude/pv8-comps-ui2`, `comps-ui.md` §7): 원샷/인터랙티브 로딩 화면이 경기 전 `comp.options`로 양 팀 조합을 미리 계산해 표시, Match Day 샌드박스 조합 피커 추가, 상대 감독 AI 조합 선택 레이어(데스크톱에서 팀 성향으로 고르고 엔진엔 `comps.B`로 전달 — 엔진 픽과 바이트 동일), `agent-kits.ts` 충전 수 → game-data `buy.maxCharges`(생성 스크립트 `gen-agent-kits.mjs`), 가져오기 마법사 ★ 타깃 → 현재/선택 조합 요원(`recent-comps.ts`). 데스크톱 전용(`packages/*` 불변), 기본값 변경 없음. 남은 것: 샌드박스 피커는 compact(커스텀 빌더는 커리어 전술 화면만).
 10. 경기 인사이트(`match-insight.md` §8): 피해 어시스트 미모델(A·KAST 낮음), 시리즈·커리어 경기에 IGL 대안·스킬 이벤트가 안 나옴, 평점 가중치·어시스턴트 문턱 미보정.
 11. 커리어(`career-depth.md` §9, `career-loop.md` §4): AI 대 AI 이적은 단발 응답, 사기의 경기 반영 OFF, 월간 부분 성장(LOOP-4) 없음, 시즌마다 주전 CA 평균 약 −2.5 하락, AI 구단 임금 예산 초과, 로스터 락 없음.
 12. FM_GRADE_PLAN 남은 항목: ENG-4(선수별 지식 기본 경로·상대 경제 관측 추정), ENG-9(트레이드·러크 타이밍), ENG-13, LOOP-4/5/6, UX-10–13(`research/FM_GRADE_PLAN.md` §4).
@@ -195,9 +203,9 @@ cd apps/desktop && npm ci && npm run dev
 | round-simulator / match-runner vitest | 205 / 181 통과 | `recalibrate.md` §5 |
 | career vitest | 148 통과(1 skip) | `career-depth.md` §8 |
 | spatial-engine | 457 통과 | `pv7-wall-sight.md` §8 |
-| 데스크톱 tsc·build | 통과 | `comps-ui.md` §5 |
-| 데스크톱 test:unit / test:matchday / test:engine | 89 / 229 / 11 통과 | `comps-ui.md` §5 |
-| 데스크톱 e2e / series / career | 통과 | `comps-ui.md` §5 |
+| 데스크톱 tsc·build | 통과 | `comps-ui.md` §7 (pv8-comps-ui2) |
+| 데스크톱 test:unit / test:matchday / test:engine | 89 / 237 / 11 통과 | `comps-ui.md` §7 |
+| 데스크톱 e2e / series / pack | 통과 | `comps-ui.md` §7 |
 
 ## 8. 운영 메모
 - 세션 규칙(무거운 실행 잠금, `/tmp` 금지, 머지 워크트리 `~/ProjectV-assets/main-wt`, 기본 OFF 원칙, 바이트 동일 검사)은 `DEVELOPMENT_PROCESS.md` §8.
