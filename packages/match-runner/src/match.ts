@@ -360,6 +360,13 @@ export interface MatchConfig {
    */
   readonly ecoUtility?: boolean;
   /**
+   * flashCombat (docs/handoff/abilities2.md §9, PV9). Ability-mechanics only. Continuizes a flash's
+   * experienced blind by the geometry at the pop (view angle + distance) so a flashed duel is no
+   * longer a near-certain loss — a holder looking off-angle or far is barely blinded. Default false
+   * until gated; the abilities-off path and the mechanics-on path without the flag are byte-identical.
+   */
+  readonly flashCombat?: boolean;
+  /**
    * Saver hunt (docs/handoff/maps-own-geometry.md, HANDOFF §5 P0-4): after the plant, when the
    * attack reads that the defence has given up the retake (no contact + a sub-threshold retake by
    * its own mirror of the give-up line), 1–2 spare guns leave the spike to dig out the hidden saver
@@ -791,7 +798,7 @@ export class MatchEngine {
     // geometry map gets it. An explicit config.saverHunt (sim-batch --saver-hunt / --no-saver-hunt)
     // overrides either way. See docs/handoff/maps-own-geometry.md §saver-hunt.
     const saverHunt = config.saverHunt ?? (geometryOf(config) !== "ascent");
-    this.policies = makeSimPolicies(this.sq, abilityEffect, this.spatial, this.tactics, config.plantTactics === true, config.midControl === true, config.informationLayer === true, config.ecoDefenseStack === true, saverHunt, config.utilityIntel === true, config.mapAwareRetake === true);
+    this.policies = makeSimPolicies(this.sq, abilityEffect, this.spatial, this.tactics, config.plantTactics === true, config.midControl === true, config.informationLayer === true, config.ecoDefenseStack === true, saverHunt, config.utilityIntel === true, config.mapAwareRetake === true, config.flashCombat === true);
     this.playerIdsBySlot = { A: rosterPlayerIds(config.teamA.id, 5, ro.A), B: rosterPlayerIds(config.teamB.id, 5, ro.B) };
     this.matchId = `${config.teamA.id}-vs-${config.teamB.id}`;
     // comp* keys are read by compChoiceFor, not by the policy
@@ -1202,7 +1209,7 @@ export class MatchEngine {
       mapId: config.map,
       matchId: this.matchId,
       roundId: `r${roundNumber}`,
-      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.utilityIntel ? { utilityIntel: true } : {}), ...(config.collectStats ? { collectStats: true } : {}), ...(config.boxScore ? { collectBoxScore: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.wallSight ? { wallSight: true } : {}), ...(config.attackPreaim ? { attackPreaim: true } : {}), ...(config.entryTrade ? { entryTrade: true } : {}), ...(config.postKillReacquire ? { postKillReacquire: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), ...(config.mapAwareRetake ? { mapAwareRetake: true } : {}), ...(config.ecoCloseHold ? { ecoCloseHold: true } : {}), ...(config.abilityLanding ? { abilityLanding: true } : {}), ...(config.drawnWeapon !== false ? { drawnWeapon: config.drawnWeapon ?? true } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...(config.playerHumanity !== false ? { playerHumanity: true } : {}), ...(this.mechanics ? { abilityMechanics: this.mechanics.tuning ?? true } : {}), ...this.simTuning },
+      config: { recordPerception: config.recordPerception ?? false, recordTracks: config.recordTracks ?? false, ...(config.utilityIntel ? { utilityIntel: true } : {}), ...(config.collectStats ? { collectStats: true } : {}), ...(config.boxScore ? { collectBoxScore: true } : {}), ...(config.traceEngagements ? { traceCommands: true } : {}), ...(config.gaze ? { gaze: true } : {}), ...(config.wallSight ? { wallSight: true } : {}), ...(config.attackPreaim ? { attackPreaim: true } : {}), ...(config.entryTrade ? { entryTrade: true } : {}), ...(config.postKillReacquire ? { postKillReacquire: true } : {}), ...(config.soundDetail ? { soundDetail: true } : {}), ...(config.floorItems !== false ? { floorItems: config.ultOrbs ? { orbs: this.orbs } : {} } : {}), ...(config.plantTactics ? { plantTactics: true, ...(config.teamInputs?.[attacker]?.plantPreference ? { plantPreference: config.teamInputs[attacker]!.plantPreference! } : {}) } : {}), ...(config.mapAwareRetake ? { mapAwareRetake: true } : {}), ...(config.ecoCloseHold ? { ecoCloseHold: true } : {}), ...(config.flashCombat ? { flashCombat: true } : {}), ...(config.abilityLanding ? { abilityLanding: true } : {}), ...(config.drawnWeapon !== false ? { drawnWeapon: config.drawnWeapon ?? true } : {}), buyPhaseMs: config.buyPhase === false ? 0 : ROUND_RULES.buyPhaseMs.value, movementStyle: config.movementStyle ?? true, ...(config.playerHumanity !== false ? { playerHumanity: true } : {}), ...(this.mechanics ? { abilityMechanics: this.mechanics.tuning ?? true } : {}), ...this.simTuning },
     });
     // Clear orders so they do not leak into the next round (the session re-sets them each round).
     this.policies.attack.setOrder(null);

@@ -421,6 +421,7 @@ export class RoundSimulator {
     const intel: TeamIntel = new Map(); // per side: enemy id → last seen (time, zone)
     // Ability mechanics (config.abilityMechanics): lineups, devices, reveals routed through the revealer.
     const mech = this.cfg.abilityMechanics && this.mechData ? new AbilityMechanicsRuntime(this.mechData, this.mechanicsHooks(state), typeof this.cfg.abilityMechanics === "object" ? this.cfg.abilityMechanics : null) : null;
+    if (mech) mech.flashCombat = !!this.cfg.flashCombat;
     this.mech = mech;
     const cues: ShotCue[] = []; // every shot cue observed this round (feeds views; traced on request)
     const abilityCues: AbilityCue[] = []; // every ability cue observed this round (same role as `cues`)
@@ -801,7 +802,13 @@ export class RoundSimulator {
               abilityEngine.applyConcuss(id, state.elapsedMs, spec.flashDurationMs!, { instanceId, abilityId, effectType: "concuss" });
               perTarget.set(id, { ms: spec.flashDurationMs! });
             } else {
-              const o = mech!.flashOutcome(t, abilityId, spec.flashDurationMs!, state.tick);
+              // flashCombat (PV9): hand the pop geometry (where the pop is in the victim's view, how
+              // far) so the experienced blind is continuized — a holder looking off-angle / far is
+              // barely blinded. The pop sits at `origin`; the FOV half-angle is the perception model's.
+              const geo = this.cfg.flashCombat
+                ? { viewAngleDeg: offsetDeg(t.facing, t.position, origin), distanceM: dist3(t.position, origin) / 100, radiusM: (spec.radiusUnits ?? 1500) / 100, fovDeg: PERCEPTION_PARAMS.vision.halfFovDeg }
+                : undefined;
+              const o = mech!.flashOutcome(t, abilityId, spec.flashDurationMs!, state.tick, geo);
               abilityEngine.applyBlind(id, state.elapsedMs, o.blindMs, { instanceId, abilityId, effectType: spec.effectType });
               perTarget.set(id, { ms: o.blindMs, turned: o.turned });
             }
