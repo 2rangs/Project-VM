@@ -173,3 +173,24 @@ abilities2(§5)는 두 구간 다 **13/15**(full/eco 0.898/0.888)였다. 이번�
 ### 7.5 성능
 ms/round(team-engine 정책 경로, OFF 40경기 바이트 동일 번들, workers 1): base 4719 → branch 4789 ms/match
 (**+1.5%**, 10% 이내). 추가 작업은 순수 함수·상한 루프라 라운드당 비용이 작고, OFF는 조기 반환으로 바이트 동일.
+
+## 8. PV9-A — 에코 유틸 재측정 + 무료 충전 규칙(`claude/pv9-eco-utility`, 2026-12-22)
+
+§7.4의 "에코 수비 → 풀바이 공격"을 원인부터 재측정하고, 발견한 과다 제공 버그를 플래그 뒤에서 고쳤다.
+
+### 8.1 측정으로 밝힌 것 (`tools/data-validator/scripts/eco-utility-diag.mts`)
+1. **스킬 게이트 베이스라인은 "고정 조합"이다.** §7.3의 수치(full/eco 0.904·eco/full 0.096, 15/15·13/15)는 `--no-comp-select --abilities --ability-mechanics` 측정값이고, 재현된다(고정 seg2 13/15). **compSelection(기본 ON) + 스킬**은 더 나쁘다: **seg1 11/15·seg2 12/15, 공격 0.560·full/full 0.558**(HANDOFF §1.1의 "조합 선택+스킬이면 공격 0.56–0.57"). 즉 스킬 기본 ON의 실제 막힘은 에코 한 칸이 아니라 compSelection에서의 공격 과다다.
+2. **에코 수비 유틸 예산은 이미 규칙대로다.** 에코 수비 라운드 `defUtilCredits = 0`(유료 유틸 0), 캐스트 100%가 무료 충전(omen Dark Cover 0.92/라운드 등). "무료 시그니처만 쓰고 유료는 돈 없으면 못 삼"은 경제(`allocateSidearms`가 utility 0)·`chargedLoadout`가 이미 보장. **유일한 과다 제공은 Astra**: `boughtCharges`가 가격 0 능력에 `freeCharges`가 아니라 `maxCharges`를 공짜로 줬다(90개 중 Astra 3개만 price 0 & free<max). 그래서 compSelection에서 뽑힌 Astra가 에코에서 무료 19개(Grenade 9·Ability2 8·Ability1 2 / 60라운드)를 던졌다. 고정 조합(Omen)엔 Astra가 없어 이 버그가 안 보였다.
+3. **감시받는 연막 출구 섬광 커버 = 0%** (n=17, 공격 승 0.59). `utility.ts exposures()`의 연막-출구 노출이 `contested`(적 증거로 감시를 믿는 존)일 때만 blind-want를 내서, 정보 적은 에코 수비에선 공격이 감시를 못 믿어 섬광 없이 장님으로 나온다. 1차 원인은 섬광 충전·투척자가 아니라 **감시 인지 게이트**.
+4. **VCT 에코 유틸 근거: 없음.** `ability-usage-rates.json`이 명시 — 라운드당 캐스트·실행별 연막 등 프로 수치를 주는 공개 소스 없음. 레버 근거는 `ability-mechanics.json`의 `buy.freeCharges/costPerCharge/maxCharges`(구조 규칙), 상수 피팅 아님.
+
+### 8.2 레버 (a) — 에코/세이브 무료 충전 = freeCharges (플래그 `MatchConfig.ecoUtility`, 기본 OFF)
+`chargedLoadout`에 `ecoStrictFreeCharges`를 더해, 유틸 예산이 0인 라운드(에코/세이브)에서 가격 0 능력을 `buy.freeCharges`로 제한(가격>0·유틸 산 라운드·풀바이 불변). `boughtCharges`는 공유·테스트돼 안 건드림. 실제로 Astra만 움직임(에코: Ability1×1,Ability2×2,Grenade×1 → Ability2×1). `sim-batch --eco-utility`. abilityMechanics 없으면 no-op.
+
+### 8.3 게이트 (160경기 두 구간) — 레버 (a)
+- **compSelection + 스킬**: seg1 **11/15 → 13/15**(공격 0.560→0.548·full/full 0.558→0.544 통과로), seg2 12/15→12/15(semi/semi 0.559→0.528 통과, full/eco 0.864→0.884·eco/full 0.136→0.116 개선하나 미달; pistol 0.544→0.562는 레버 무관 노이즈). 남은 건 저-n 에코 2칸(full/eco·eco/full).
+- **고정 조합 + 스킬**: 레버와 **바이트 동일**(Astra 없음, SHA 동일) — seg1 15/15·seg2 13/15 그대로.
+- **바이트 동일**: 스킬 OFF 기본 경로(`1b4d46a7…`), 고정 조합 스킬(`723b1bdd…`) 모두 `--eco-utility` on/off 해시 동일.
+
+### 8.4 남은 막힘 — 레버 (b)는 구현 안 함(근거만)
+에코 2칸(각 밴드에서 ~0.01–0.03, VCT CI [0.007,0.195]로 최저-n)을 열려면 §8.1-3의 섬광 통과(공격이 적 연막 레인에 섬광)가 필요하나, 같은 수정이 **full/full 공격 승도 올린다**(레버 (a) 뒤 full/full 0.539–0.544, 상한 0.55에 ~0.01뿐). full/eco↑와 full/full≤0.55가 "섬광당한 결투 ≈ 확정승" 때문에 결합돼, 상수 피팅 없이 이 칸만 여는 저위험 유틸 레버는 없다. **다음 레버는 섬광 전투 비결정화**(페이드·고개 돌리기)이며 세 칸(full/eco·eco/full·full/full)을 함께 정합시키는 경로다. **스킬 기본 ON 승격은 보류 권고**(레버 (a)는 올바른 버그 수정이라 스킬 묶음 포함은 권장).
