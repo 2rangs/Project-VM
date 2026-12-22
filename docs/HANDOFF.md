@@ -50,6 +50,7 @@
 | `forwardHolds` | 14/15 · 15/15 (재보정 전) | 기본 ON 보류 | `forward-holds.md` |
 | `utilityIntel` | 스킬 OFF에서 바이트 동일, steer는 스킬 ON에서만 의미 | 스킬 결정과 묶음 | `utility-intel.md` |
 | `abilityLanding` | 출력 전용(결정 안 읽음) | 데스크톱이 스킬 데모 토글과 함께 켬 | `ability-visuals.md` §2 |
+| `ecoCloseHold` (근거리 계열 에코 수비가 전손 사거리 안 엄폐 자리) | seg1 **12/15** (elim 0.757 / 공격 0.549 / semi/semi 0.563) · seg2 **14/15** (semi/semi 0.578) | 교전은 가까워지나 공격 강화(크로스파이어 상실) | `recal2.md` §1.3 PV8 |
 | `postKillReacquire` (킬 직후 살해자가 새 표적으로 스윙하는 Fitts 시간만큼 늦게 반응 → 연속 킬 차단) | 조합(+hold15×h0.03) **14/15 × 3구간**(elim 0.756/0.759/0.767) | 공격 승·무설치 전멸승은 고치나 elim 상한 초과(공격이 못 이기면 수비 전멸승으로 전환) | `vct-flow.md` §4.3 |
 | `ecoDefenseStack` · `ultOrbs` · `soundDetail` | 음성 / 위치 미검증 / 보정 안 됨 | — | `attack-closing.md` §5, `maps-own-geometry.md`, `engine-truth.md` |
 | `CLUB_FLAGS.moraleInMatch` · `moodEffects/aiManager/timeoutsPerHalf` | 측정상 효과 없음 / 게이트 미실행 | — | `club-ops.md`, `match-management.md` |
@@ -83,6 +84,7 @@
 | midControl · informationLayer | OFF | `midControl` · `informationLayer: true` | `--mid-control` · `--information` | — |
 | plantTactics · gaze · mapAwareRetake | OFF | 각 `true` | `--plant-tactics` · `--gaze` · `--map-aware-retake` | — |
 | forwardHolds · ecoDefenseStack · ultOrbs · soundDetail | OFF | 각 `true` | `--forward-holds` · `--eco-stack` · `--ult-orbs` · `--sound` | — |
+| ecoCloseHold | OFF | `ecoCloseHold: true` | `--eco-close-hold` | — |
 | postKillReacquire | OFF | `postKillReacquire: true` | `--post-kill-reacquire` | — |
 | utilityIntel | OFF | `utilityIntel: true` | `--utility-intel` | 라이브 경기 세션(`engine/match-session.ts`)은 항상 ON(가설 패널용 쇼케이스) |
 | 맵 자기 지형 | Ascent 지형 | `geometry: "own"` | `--geometry own --map <맵>` | 앱은 비 Ascent 맵을 항상 own |
@@ -152,7 +154,12 @@ cd apps/desktop && npm ci && npm run dev
    `siteGiveMinWinChance`(란체스터 사이트 포기, 수비)는 '본' 공격만 세도록 고친 뒤 미측정(postKill 위에서 재측정 — 단 공격 설치 자유↑ 방향이라 주의).
    그 밖의 걸음: 사이트 수비의 동시 노출(동시에 보이는 수비 수, 후퇴/교차 각)·교전 즉시 판정. drawnWeapon 칼 배수 수정(`k = 1.165`, 칼 든 달리기 비율 실측 0.29)은 이것을 먼저 고친 뒤 재시도(`recal2.md` §1.1·§4).
 2. **에코 수비 스틸**: 2라운드 에코 수비 승 0.008 vs VCT 0.069. 에코 수비 교전은 17–19 m, 샷건 0/66 — 사이트 먼 끝에서 라이플과 원거리 교전.
-   `holdClose`는 `move` 명령의 자리 선택에만 쓰여 셋업 자리에서 `hold`하는 에코 수비엔 발동하지 않는다 → 구매 단계 셋업 자리(`buy-phase.ts`/라운드 시작 배치)가 든 총을 알아야 한다(`recal2.md` §1.3).
+   **PV8(2026-12-22)**: 구매 단계 셋업 자리가 든 총을 알게 하는 `ecoCloseHold` 플래그(기본 OFF)를 넣었다 — 근거리 계열(샷건·SMG·권총)
+   에코 수비가 전손 사거리 안 엄폐 자리를 잡는다(거리는 무기 데미지 감쇠에서 유도). 교전은 실제로 가까워졌으나(샷건 Bucky 19.7→9.1 m,
+   수비 승 0/11→0.286) **160경기 두 구간 게이트 실패**(seg1 12/15 elim 0.757·공격 0.549·semi/semi 0.563, seg2 14/15 semi/semi 0.578):
+   근접 홀드가 권총·SMG 수비를 크로스파이어 각에서 고립된 코너로 끌어내 공격을 강화했고, 근접에서도 `first=mutual`이라 정지 수비가
+   선제조준을 못 받는다. 기본 OFF로 머지(OFF 바이트 동일). **다음 레버는 셋업이 아니라** 교전 모델(홀더 선제조준 — peeker's advantage가
+   수비 홀더를 불리하게) + 근접 크로스파이어 유지(`ecoDefenseStack` 계열)다(`recal2.md` §1.3 PV8 후속).
 3. **3라운드 구매**: 두 판 진 팀 3라운드 semi 0.49 / full 0.45 (VCT 0.28 / 0.70). 피스톨 은행 200 + 남길 돈 4,000이면 VCT와 같아지지만 공격 승 0.538 / 0.555, elim 0.762 / 0.768로 게이트 실패 — P0-1 뒤 재시도, 진영별 3R 티어·승률을 나눠 볼 것(`recal2.md` §1.2).
 4. time_expired 0.024 vs VCT 0.043 — elim 초과의 일부(`recal2.md` §4).
 
