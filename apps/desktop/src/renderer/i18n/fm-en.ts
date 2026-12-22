@@ -141,4 +141,12 @@ export const fmEn: Record<string, string> = {
   'ser.comp.manager': 'Manager\'s pick',
   'ser.comp.engine': 'Engine pick',
   'ser.comp.toggle': 'Set the comp',
+
+  // [comps] Match Day sandbox comp picker (our comp + the opponent AI coach's comp)
+  'md.comp.toggle': 'Agent comps',
+  'md.comp.ours': 'Our comp',
+  'md.comp.opp': 'Opponent comp',
+  'md.comp.oppCoach': 'AI coach picks',
+  'md.comp.oppLoading': 'Working out the opponent comp…',
+  'md.comp.hint': 'Pick our comp or leave it to the engine; the opponent comp is chosen by their coach AI from team taste (same as the engine would pick for the same seed).',
 };

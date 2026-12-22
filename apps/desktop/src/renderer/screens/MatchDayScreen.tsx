@@ -25,8 +25,12 @@ import { preloadMatchAssets } from './matchday/assets.ts';
 import { MAP_IDS, mapDisplayName, toMapId, type MapId } from '../../shared/maps.ts';
 import { useGraphics } from '../settings/graphics.tsx';
 import { engineFlagPrefs, engineFlags } from '../engine-flags.ts';
-import { compAgents } from '../matchday/comps.ts';
+import { compAgents, flatAgent } from '../matchday/comps.ts';
 import { loadPrefs, savePrefs } from '../matchday/prefs.ts';
+import { saveRecentComps } from '../matchday/recent-comps.ts';
+import { CompPicker } from '../ui/CompPicker.tsx';
+import { AGENT_KITS } from '../matchday/agent-kits.ts';
+import { AgentPortrait, RoleIcon } from '../game-assets/GameArt.tsx';
 // [manager] in-match management, half-time talk, pre-match report + plan, post-match summary
 import { ManagerPanel } from './matchday/ManagerPanel.tsx';
 import { PrematchPanel } from './matchday/PrematchPanel.tsx';
@@ -111,6 +115,17 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
   // [insight] the assistant's order preset for the next timeout, and a replay instant to open the live view at
   const [ordersPreset, setOrdersPreset] = useState<TeamOrder | null>(null);
   const [seekTo, setSeekTo] = useState<{ tMs: number } | null>(null);
+  // [comps] Quick-match sandbox only (not a series map, whose comps the series host owns): our chosen
+  // comp (null = the engine's own pick) and the comps shown on the loading screen before the sim has
+  // picked. The opponent's comp is the AI coach's pick (opponentComp), computed on the desktop from the
+  // team's taste the same way the engine would, and passed to the engine as its existing `comps.B`
+  // argument (engine default path unchanged; byte-identical to the engine picking it itself).
+  const sandbox = !series;
+  const compSelectOn = engineFlagPrefs().compSelection;
+  const [myComp, setMyComp] = useState<string[] | null>(null);
+  const [opponentComp, setOpponentComp] = useState<string[] | null>(null);
+  const [loadComps, setLoadComps] = useState<{ A: string[] | null; B: string[] | null } | null>(null);
+  const [compOpen, setCompOpen] = useState(false);
 
   const interactive = mode === 'interactive';
   const matchForView = interactive ? sess.match : match;
@@ -131,11 +146,18 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
     // engine flags behind this machine's developer toggles (renderer/engine-flags.ts — the same flags the
     // series and the career send): per-map comp choice ON, abilities (+ mechanics) off, the IGL utility
     // call and the drawn weapon ON. Only non-default values are sent.
+    // [comps] the manager's / AI coach's comps for this sandbox match: our pick when the user chose one,
+    // and the opponent's AI pick (desktop-selected, passed as the engine's own `comps` argument). Only in
+    // the quick-match sandbox with comp selection on; a series map's comps come from the series host.
+    const comps = sandbox && compSelectOn
+      ? { ...(myComp ? { A: myComp } : {}), ...(opponentComp ? { B: opponentComp } : {}) }
+      : {};
     const o: MatchOptions = {
       ...(opponentMemory ? {} : { opponentMemory: false }),
       ...(mgrExperimental ? { moodEffects: true, aiManager: true, timeoutsPerHalf: 1 } : {}),
       ...(Object.keys(teams).length > 0 ? { minThrowRates: { teams } } : {}),
       ...engineFlags(),
+      ...(Object.keys(comps).length > 0 ? { comps } : {}),
     };
     return Object.keys(o).length > 0 ? o : undefined;
   };
@@ -143,6 +165,25 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
     const v = Number(raw);
     setMinThrow((m) => ({ ...m, [slot]: Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0 }));
   };
+
+  // [comps] A team's comp the engine would field here (match-runner teamCompOptions): the raw match seed
+  // and the team's slot, exactly as the one-shot / interactive engine run derives it (no seedKey). So the
+  // opponent pick equals the engine's own, and the loading screen shows the real five.
+  const predictComp = async (team: { id: string }, salt: 'A' | 'B'): Promise<string[] | null> => {
+    try { return (await bridge.compOptions({ teamId: team.id, map: mapId, seed, salt })).pick; } catch { return null; }
+  };
+
+  // The opponent's AI-coach comp for the sandbox (desktop layer): recomputed whenever the match-up, map
+  // or seed changes. Our own pick is reset when the team or map changes (it may not be fieldable there).
+  useEffect(() => {
+    if (runtime !== 'electron' || !sandbox || !compSelectOn) { setOpponentComp(null); return; }
+    let alive = true;
+    void predictComp(refOf(teamB), 'B').then((c) => { if (alive) setOpponentComp(c); });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sandbox, compSelectOn, teamB, mapId, seed]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { setMyComp(null); }, [teamA, mapId]);
 
   // In interactive mode, mirror the session's live replay into shared ctx (Dev etc.).
   useEffect(() => { if (interactive && sess.replay) ctx.setReplay(sess.replay); }, [interactive, sess.replay, ctx]);
@@ -168,6 +209,12 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
 
   async function runMatch() {
     setRunning(true); setPct(0); setLog([]); setMatch(null); setSimStep(null); setRunError(null); setLoadPhase('work');
+    // [comps] the five each team will field, shown on the loading screen while the sim runs. Our pick (or
+    // the engine's own, predicted), and the opponent's AI-coach pick — the same the engine would field.
+    if (sandbox && compSelectOn && runtime === 'electron') {
+      void Promise.all([myComp ?? predictComp(refOf(teamA), 'A'), opponentComp ?? predictComp(refOf(teamB), 'B')])
+        .then(([a, b]) => setLoadComps({ A: a, B: b }));
+    } else setLoadComps(null);
     // the live view's assets (3D map for the team cams, minimap) load alongside the simulation
     const assets = preloadMatchAssets(mapId, 20000, gfx.cams3d, gfx.quality);
     try {
@@ -181,6 +228,7 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
       );
       setLoadPhase('assets');
       await Promise.all([assets, preloadCompModels(res.match?.comps)]);
+      if (res.match?.comps) saveRecentComps(compAgents(res.match.comps)); // [comps] ★ targets in the import wizard
       ctx.setReplay(res.replay as Replay);
       setMatch(res.match ?? null);
       setSource(res.source);
@@ -191,11 +239,17 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
   async function startInteractive() {
     setTab('match'); setAutoPlay(loadPrefs().auto); setOrdersOpen(false); setSource('match-runner'); setImmersive(true);
     setSessPreparing(true); setLoadPhase('work');
+    // [comps] show the five each team will field while the session starts (same as the one-shot path)
+    if (sandbox && compSelectOn && runtime === 'electron') {
+      void Promise.all([myComp ?? predictComp(refOf(teamA), 'A'), opponentComp ?? predictComp(refOf(teamB), 'B')])
+        .then(([a, b]) => setLoadComps({ A: a, B: b }));
+    } else setLoadComps(null);
     const assets = preloadMatchAssets(mapId, 20000, gfx.cams3d, gfx.quality);
     try {
       const enginePlan = series ? undefined : planForEngine(plan); // [manager] a series map uses the series' own setup
       const scouting = !series && plan.useScouting && report && report.them.id === refOf(teamB).id ? { logs: report.logs } : undefined;
       const s0 = await sess.start({ mapId, seed, teamA: refOf(teamA), teamB: refOf(teamB), aiTeams: ['B'], options: matchOptions(), ...(series ? { seriesGame: true } : {}), ...(enginePlan ? { plan: enginePlan } : {}), ...(scouting ? { scouting } : {}) });
+      if (s0?.comps) saveRecentComps(compAgents(s0.comps)); // [comps] ★ targets in the import wizard
       setLoadPhase('assets');
       await Promise.all([assets, preloadCompModels(s0?.comps)]);
     } finally { setSessPreparing(false); setLoadPhase(null); }
@@ -283,10 +337,12 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
   const sessStarting = interactive && (sessPreparing || (sess.busy && !sess.active));
   const sessStartError = interactive && !sess.active && sess.error && sess.error !== dismissedSessError ? sess.error : null;
   const versus = `${teamA} vs ${teamB}`;
-  // The line-ups on the loading screen: the session's real comps once it has started; before that the
-  // engine has not picked yet (per-map comp choice) → no agents, or the fixed comp when the choice is off.
+  // The line-ups on the loading screen: the session's real comps once it has started, else the comps we
+  // computed for this run (our pick / the engine's predicted pick, and the opponent's AI-coach pick). If
+  // nothing is known yet: no agents when comp selection is on (the engine has not picked), the fixed comp
+  // when it is off.
   const loadComp = (team: 'A' | 'B'): readonly string[] | null | undefined =>
-    (interactive ? sess.state?.comps?.[team] : undefined) ?? (engineFlagPrefs().compSelection ? null : undefined);
+    (interactive ? sess.state?.comps?.[team] : undefined) ?? loadComps?.[team] ?? (compSelectOn ? null : undefined);
 
   return (
     <div className="matchday">
@@ -331,6 +387,9 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
           {!series?.career && <button className={`md-optsbtn ${optsOpen ? 'on' : ''}`} onClick={() => setOptsOpen((v) => !v)} data-testid="match-options-toggle" aria-expanded={optsOpen}>
             <Icon name="debug" size={13} /> {t('md.opts.toggle')}{optsChanged && <span className="md-optsdot" data-testid="match-options-changed" title={t('md.opts.changed')}>●</span>}
           </button>}
+          {sandbox && compSelectOn && <button className={`md-optsbtn ${compOpen ? 'on' : ''}`} onClick={() => setCompOpen((v) => !v)} data-testid="match-comp-toggle" aria-expanded={compOpen}>
+            {t('md.comp.toggle')}{myComp && <span className="md-optsdot" data-testid="match-comp-set" title={t('md.comp.ours')}>●</span>}
+          </button>}
           <div className="md-modetoggle" data-testid="md-mode">
             <button className={!interactive ? 'on' : ''} onClick={() => setMode('oneshot')} disabled={sess.active} data-testid="mode-oneshot">{t('md.mode.oneshot')}</button>
             <button className={interactive ? 'on' : ''} onClick={() => setMode('interactive')} disabled={running} data-testid="mode-interactive">{t('md.mode.interactive')}</button>
@@ -372,6 +431,30 @@ export function MatchDayScreen({ ctx, series }: { ctx: ScreenCtx; series?: Match
               <button className="ord-cancel" onClick={() => { setOpponentMemory(true); setMinThrow({ A: 0, B: 0 }); setMgrExperimental(false); }} disabled={!optsChanged || busyControls || sess.active} data-testid="opt-reset">{t('md.opts.reset')}</button>
               {sess.active && <span className="muted small">{t('md.opts.locked')}</span>}
             </div>
+          </div>
+        )}
+
+        {/* [comps] quick-match comp picker: our five (or the engine's), and the opponent coach AI's five */}
+        {compOpen && sandbox && compSelectOn && (
+          <div className="md-opts md-comp" data-testid="match-comp">
+            <div className="md-comp-ours">
+              <div className="attr-grouplabel">{t('md.comp.ours')} · {teamA}</div>
+              <CompPicker compact testId="md-comp-picker" disabled={busyControls || sess.active}
+                request={{ teamId: refOf(teamA).id, map: mapId, seed, salt: 'A' }}
+                seats={rosterHandles(refOf(teamA).id)} value={myComp} onChange={(a) => setMyComp(a)} />
+            </div>
+            <div className="md-comp-opp" data-testid="md-comp-opp">
+              <div className="attr-grouplabel">{t('md.comp.opp')} · {teamB} <span className="cp-aitag">{t('md.comp.oppCoach')}</span></div>
+              {opponentComp ? (
+                <span className="cp-five">{opponentComp.map((a, i) => (
+                  <span key={i} className={`cp-agent r-${(AGENT_KITS[flatAgent(a)]?.role ?? '').toLowerCase()}`} title={AGENT_KITS[flatAgent(a)]?.name ?? a} data-agent={flatAgent(a)}>
+                    <span className="cp-face"><AgentPortrait slug={a} size={40} />{AGENT_KITS[flatAgent(a)] && <RoleIcon role={AGENT_KITS[flatAgent(a)]!.role} size={12} className="cp-role" />}</span>
+                    <span className="cp-aname">{AGENT_KITS[flatAgent(a)]?.name ?? a}</span>
+                  </span>
+                ))}</span>
+              ) : <p className="muted small">{t('md.comp.oppLoading')}</p>}
+            </div>
+            <p className="muted small cp-foot">{t('md.comp.hint')}</p>
           </div>
         )}
 

@@ -245,6 +245,17 @@ h2 { font-size:17px; margin:0 0 10px; } h3 { font-size:14px; margin:0 0 8px; }
 .md-opt .muted { flex-basis: 100%; line-height: 1.45; word-break: keep-all; }
 .md-optfoot { display: flex; align-items: center; gap: 10px; }
 
+/* [comps] quick-match comp picker (our comp + opponent AI coach). The setup column is narrow (the shell
+   reserves a nav + detail column), so each candidate stacks: agent tiles, then the odds, then "use". */
+.md-comp { gap: 12px; }
+.md-comp .attr-grouplabel { margin-bottom: 6px; }
+.md-comp .cp-cand { grid-template-columns: 1fr; gap: 6px; }
+.md-comp .cp-meta { grid-template-columns: 1fr 44px; }
+.md-comp .cp-cand > .md-run, .md-comp .cp-cand > .ord-cancel { justify-self: start; }
+.md-comp-opp { border-top: 1px solid var(--line); padding-top: 10px; }
+.md-comp-opp .cp-five { margin-top: 6px; }
+.md-comp-opp .cp-aitag { margin-left: 6px; }
+
 /* Review / orders hide the side column: let the main column use the full width. */
 .matchday > .md-main:only-child { grid-column: 1 / -1; }
 .md-main { min-width: 0; }
