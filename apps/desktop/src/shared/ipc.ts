@@ -117,7 +117,7 @@ export interface MatchOptions {
    *  the round replay carries abilityUse events so the match screen can draw per-agent utility. */
   enableAbilities?: boolean;
   /** Each team picks its per-map agent comp from its players' pools and the map meta (engine flag
-   *  compSelection, default off = the fixed comp). */
+   *  compSelection, ON by default since the PV9 re-gate; explicit false = the fixed comp). */
   compSelection?: boolean;
   /** The manager's comp per team (five agent slugs, lineup order); wins over compSelection. */
   comps?: { A?: string[]; B?: string[] };

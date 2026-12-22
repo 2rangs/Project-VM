@@ -9,7 +9,9 @@ import { getAbilityEffects } from "@pv/game-data";
 import { runMatch, simulatableTeamRefs, type MatchConfig } from "../src/index.js";
 
 const teams = simulatableTeamRefs();
-const cfg = (seed: number, over: Partial<MatchConfig> = {}): MatchConfig => ({ teamA: teams[0]!, teamB: teams[1]!, map: "Ascent", seed, maxRounds: 6, enableAbilities: true, ...over });
+// compSelection pinned off: the SLOT map below is keyed to the fixed ASCENT_COMP agents; this test
+// isolates buy↔ability coupling on that comp (compSelection is ON by default since the PV9 re-gate).
+const cfg = (seed: number, over: Partial<MatchConfig> = {}): MatchConfig => ({ teamA: teams[0]!, teamB: teams[1]!, map: "Ascent", seed, maxRounds: 6, enableAbilities: true, compSelection: false, ...over });
 const SLOT = new Map(["omen", "sova", "kayo", "killjoy", "jett"].flatMap((a) => getAbilityEffects(a).map((e) => [e.abilityId, e.slot] as const)));
 /** game-data slot → loadout slot (match-runner abilities.ts): Ultimate → ultimate, Ability2 → signature, the rest basic. */
 const loadoutSlot = (abilityId: string) => (SLOT.get(abilityId) === "Ultimate" ? "ultimate" : SLOT.get(abilityId) === "Ability2" ? "signature" : "basic");
