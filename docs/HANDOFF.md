@@ -93,7 +93,7 @@
 |---|---|---|
 | 라운드·경기·시리즈 엔진 | 작동, 15/15 · 15/15 | 공식(능력치 × 상황 × 결정). 공식 정본 `STAT_OUTCOME_MATRIX.md`(§8 스킬 메커닉, §9 재보정) |
 | 능력치 | 작동 | 모든 선수에 FM식 추정 능력치(UI·커리어는 항상 표시, 엔진은 `PV_ENGINE_ESTIMATES=1`일 때만 읽음). 능력치 훅은 `attrHooks` 뒤 |
-| 요원 조합 | 엔진 옵트인, UI 작동 | 감독 지정 조합은 플래그와 무관하게 항상 사용. 경기 화면·캠·카드·HUD가 팀별 실제 조합(`comps-ui.md`). 전술 화면·시리즈 경기 전 조합 피커 |
+| 요원 조합 | 엔진 옵트인, UI 작동 | 감독 지정 조합은 플래그와 무관하게 항상 사용. 경기 화면·캠·카드·HUD가 팀별 실제 조합(`comps-ui.md`). 전술 화면·시리즈 경기 전·**Match Day 샌드박스** 조합 피커, **상대 감독 AI 조합 레이어**, 원샷 로딩 화면이 조합 미리 표시(§7) |
 | 스킬 | 기본 OFF | v2 메커닉(`abilities2.md`), 라인업 109개·정보 스킬 공개(`ability-mechanics.md`), 팀캠·2D 스킬 비주얼과 모니터별 섬광 화이트아웃(`ability-visuals.md`) |
 | 경기 인사이트 | 작동(엔진 결과 불변) | 경기 중 통계 시트, 포그 준수 어시스턴트, 라운드 "왜"(IGL 대안·결정 듀얼 항), 경기 후 1–10 리포트(`match-insight.md`) |
 | FM급 관리 화면 | 작동 | 엔진이 읽는 전술 화면(전략 북·역할·풀바이 불가 정책), 내 스쿼드·프로필·비교, 홈 대시보드, 가짜 픽스처 제거(`fm-ui.md`) |
@@ -105,6 +105,7 @@
 ## 2. 진행 중 (main 미머지)
 
 - `claude/pv8-flow-gate` (2026-12-22): P0-1 흐름 게이트 + 구조 레버. 히트 타이밍 조합을 세 구간 게이트로 쟀고(§4.1, 기본 OFF 유지), 이어 **구조 레버 `postKillReacquire`를 구현·게이트**(`vct-flow.md` §4.3). 새 옵트인 플래그(기본 OFF, OFF 바이트 동일), 조합이 공격 승을 완벽히 교정하나 elim 상한 초과로 기본 ON 보류. 다음 레버는 공격 디스인게이지(policy, §5-1C). 병렬 세션 `claude/pv8-eco-defense`(에코 수비 셋업)와 진행.
+- `claude/pv8-comps-ui2` (2026-12-22): **P2-9 조합 UI 완료**(§5-9, `comps-ui.md` §7). 원샷 로딩 화면 조합 미리 계산·표시, Match Day 샌드박스 조합 피커, 상대 감독 AI 조합 레이어(엔진엔 `comps.B`, 바이트 동일), `agent-kits.ts` 충전 수 → game-data `buy.maxCharges`(생성 스크립트), 가져오기 마법사 ★ → 현재/선택 조합. 데스크톱 전용, 기본값 변경 없음. 검증: tsc·build·test:unit/matchday/engine·e2e/e2e:series 통과(§7).
 
 ## 3. 실행 방법
 
@@ -167,7 +168,7 @@ cd apps/desktop && npm ci && npm run dev
 8. `wallSight` 기본화: 홀더 자세 수준 프리에임 + 스킬 ON + 재적합이 함께 가야 함. vis 재생성은 메시 보강이 전제(Icebox·Lotus 층 슬래브, Bind·Split 동일층 벽 — 메시는 사용자 로컬).
 
 ### P2 — UI·제품 후속
-9. **조합 UI**(`comps-ui.md` §6): 원샷 경기 로딩 화면이 조합을 모름(경기 전 `comp.options`로 미리 계산 가능), Match Day 샌드박스에 조합 피커 없음, 상대 감독 AI의 조합 선택 레이어 없음, `agent-kits.ts` 충전 수는 표시용 추정(game-data `buy.maxCharges`로 교체), 가져오기 마법사 ★ 타깃이 고정 조합 5요원뿐.
+9. **조합 UI** — ✅ **P2-9 완료**(`claude/pv8-comps-ui2`, `comps-ui.md` §7): 원샷/인터랙티브 로딩 화면이 경기 전 `comp.options`로 양 팀 조합을 미리 계산해 표시, Match Day 샌드박스 조합 피커 추가, 상대 감독 AI 조합 선택 레이어(데스크톱에서 팀 성향으로 고르고 엔진엔 `comps.B`로 전달 — 엔진 픽과 바이트 동일), `agent-kits.ts` 충전 수 → game-data `buy.maxCharges`(생성 스크립트 `gen-agent-kits.mjs`), 가져오기 마법사 ★ 타깃 → 현재/선택 조합 요원(`recent-comps.ts`). 데스크톱 전용(`packages/*` 불변), 기본값 변경 없음. 남은 것: 샌드박스 피커는 compact(커스텀 빌더는 커리어 전술 화면만).
 10. 경기 인사이트(`match-insight.md` §8): 피해 어시스트 미모델(A·KAST 낮음), 시리즈·커리어 경기에 IGL 대안·스킬 이벤트가 안 나옴, 평점 가중치·어시스턴트 문턱 미보정.
 11. 커리어(`career-depth.md` §9, `career-loop.md` §4): AI 대 AI 이적은 단발 응답, 사기의 경기 반영 OFF, 월간 부분 성장(LOOP-4) 없음, 시즌마다 주전 CA 평균 약 −2.5 하락, AI 구단 임금 예산 초과, 로스터 락 없음.
 12. FM_GRADE_PLAN 남은 항목: ENG-4(선수별 지식 기본 경로·상대 경제 관측 추정), ENG-9(트레이드·러크 타이밍), ENG-13, LOOP-4/5/6, UX-10–13(`research/FM_GRADE_PLAN.md` §4).
@@ -195,9 +196,9 @@ cd apps/desktop && npm ci && npm run dev
 | round-simulator / match-runner vitest | 205 / 181 통과 | `recalibrate.md` §5 |
 | career vitest | 148 통과(1 skip) | `career-depth.md` §8 |
 | spatial-engine | 457 통과 | `pv7-wall-sight.md` §8 |
-| 데스크톱 tsc·build | 통과 | `comps-ui.md` §5 |
-| 데스크톱 test:unit / test:matchday / test:engine | 89 / 229 / 11 통과 | `comps-ui.md` §5 |
-| 데스크톱 e2e / series / career | 통과 | `comps-ui.md` §5 |
+| 데스크톱 tsc·build | 통과 | `comps-ui.md` §7 (pv8-comps-ui2) |
+| 데스크톱 test:unit / test:matchday / test:engine | 89 / 237 / 11 통과 | `comps-ui.md` §7 |
+| 데스크톱 e2e / series / pack | 통과 | `comps-ui.md` §7 |
 
 ## 8. 운영 메모
 - 세션 규칙(무거운 실행 잠금, `/tmp` 금지, 머지 워크트리 `~/ProjectV-assets/main-wt`, 기본 OFF 원칙, 바이트 동일 검사)은 `DEVELOPMENT_PROCESS.md` §8.
