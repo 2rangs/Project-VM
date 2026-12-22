@@ -1,4 +1,4 @@
-# PROJECT V — HANDOFF (2026-12-22, 흐름 재보정 + attrHooks + compSelection 기본 ON 기준 — §1.1·§4·§5 P1-6)
+# PROJECT V — HANDOFF (2026-12-22, 흐름 재보정 + attrHooks + compSelection + ESTIMATES 기본 ON 기준 — §1.1·§4·§5 P1-6)
 
 > 이 문서가 **현재 상태의 정본**이다. 문서 지도는 `docs/README.md`.
 > 일하는 방식·게이트·세션 규칙은 `docs/DEVELOPMENT_PROCESS.md`, 머지별 수치는 `docs/WORK_HISTORY.md`,
@@ -20,17 +20,18 @@
 
 | 구간 | elim | 해체 | 공격 승 | 오프닝 | 피스톨 | semi/eco | eco/full | full/semi | 설치율(보고) | 설치 후 공격 승(보고) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1–160 | 0.723 | 0.161 | 0.519 | 0.424 | 0.469 | 0.959 | 0.086 | 0.660 | 0.587 | 0.725 |
-| 161–320 | 0.707 | 0.167 | 0.527 | 0.419 | 0.519 | 0.913 | 0.063 | 0.678 | 0.599 | 0.722 |
-| 481–640 | 0.715 | 0.145 | 0.531 | 0.449 | 0.503 | 0.918 | 0.062 | 0.688 | 0.585 | 0.752 |
+| 1–160 | 0.702 | 0.161 | 0.507 | 0.429 | 0.497 | 0.932 | 0.071 | 0.681 | 0.589 | 0.726 |
+| 161–320 | 0.713 | 0.164 | 0.527 | 0.439 | 0.497 | 0.917 | 0.061 | 0.708 | 0.600 | 0.726 |
+| 481–640 | 0.711 | 0.153 | 0.502 | 0.431 | 0.494 | 0.911 | 0.078 | 0.680 | 0.573 | 0.733 |
 | VCT | 0.714 ±0.04 (상한 0.754) | 0.160 | 0.509 | 0.437 | 0.500 | 0.928 | 0.040 | 0.681 | 0.601 | 0.738 |
 
-> 위 표는 **흐름 재보정 + attrHooks + compSelection 기본 ON**(현재 기본). 흐름 재보정 전(2026-12-08): 1–160 elim 0.747·공격 0.509·설치율 0.529. 재보정이 설치율·폭발·시간 초과를 VCT로 올리고 elim을 0.75 천장에서 내렸으며, attrHooks(2026-12-22)·compSelection(2026-12-22 PV9 승격)은 그 위에서 두 구간 + 481–640 15/15 유지. compSelection OFF 경로(= attrHooks-ON 기본)는 바이트 동일: 1–160 elim 0.721·공격 0.514·설치율 0.578 / 161–320 elim 0.707·공격 0.542·설치율 0.605(`vct-flow.md` §4.7).
+> 위 표는 **흐름 재보정 + attrHooks + compSelection + ESTIMATES 기본 ON**(현재 기본). 흐름 재보정 전(2026-12-08): 1–160 elim 0.747·공격 0.509·설치율 0.529. 재보정이 설치율·폭발·시간 초과를 VCT로 올리고 elim을 0.75 천장에서 내렸으며, attrHooks(2026-12-22)·compSelection(2026-12-22 PV9 승격)·ESTIMATES(2026-12-22 PV9, `vct-flow.md` §4.8)는 그 위에서 세 구간 15/15 유지. ESTIMATES가 공격 승을 세 구간 모두 VCT(0.509)로 당겼다(compSelection 기본 0.519/0.527/0.531 → 0.507/0.527/0.502). **바이트 동일 체인**(끄면 각 직전 기본과 동일): ESTIMATES OFF(`PV_ENGINE_ESTIMATES=0`) = compSelection-ON 기본(1–160 elim 0.723·공격 0.519 / 161–320 0.707·0.527 / 481–640 0.715·0.531), compSelection OFF(`compSelection:false`) = attrHooks-ON 기본(elim 0.721/0.707·공격 0.514/0.542)(`vct-flow.md` §4.7–4.8).
 
 기본 ON인 엔진 기능:
 - **2026-12-22 흐름 재보정으로 켠 것(`vct-flow.md` §4): `tuning.hitHoldMeanMs` 15000**(실행 콜이 스테이징에서 hold = H·Exp(1), H=15 s·e^(−2(Ā−0.5))), **`slowCommitHazardPerSec` 0.03**(디폴트/미드가 25 s 이후 결정 해저드로 사이트 커밋 — 라운드가 한 번의 20 s 실행으로 안 끝남), **`attackSaveMinWinChance` 0.09→0.15**(수비 리테이크와 대칭 — 명백히 지는 수적 열세는 스폰 세이브로 클럭을 흘려 시간 초과(수비 승)로, 전멸 대신). 셋이 함께 elim을 VCT로 내리고 설치율·폭발·시간 초과를 VCT 쪽으로 올린다. 끄려면 각 0·0·0.09(OFF 경로 바이트 동일).
 - **2026-12-22 attrHooks 기본 ON 승격(`vct-flow.md` §4.6): `tuning.attrHooks`**(능력치마다 엔진 항 1개 — 포지셔닝→커버·오프앵글, 러킹→조용한 접근, 유틸→효과 반경, 숙련→캐스트 윈드업, 크로스헤어+각→다리 비중, 이동→카운터스트레이프). 흐름 재보정으로 열린 elim 여유 위에서 두 구간 15/15(elim 0.721/0.707, 공격 0.514/0.542). 0.6 선수는 모든 항이 0(스프레드만 움직임). 끄려면 `tuning.attrHooks: false`(재보정 전 평탄 0.6 경로, 바이트 동일).
 - **2026-12-22 compSelection 기본 ON 승격(PV9 재게이트, `vct-flow.md` §4.7): `compSelection`**(각 팀이 감독 지정 조합이 없으면 맵의 검증된 조합 + 선수 풀에서 다섯 요원을 고름 — 숙련 × 메타, IGL softmax, 취향 `compTasteSpread` 0.12, 시드 결정적). attrHooks-ON 기본 위에서 **1–160·161–320·481–640 모두 15/15**(elim 0.723/0.707/0.715, 공격 0.519/0.527/0.531), 옛 기본에서 걸리던 161–320 semi/semi(0.555)·481–640 semi/semi(0.570)가 풀렸다. 공격·elim은 세 구간 평균 OFF와 사실상 동치(공격 Δ +0.005/−0.015/+0.004, 노이즈). 끄려면 `compSelection: false`(고정 ASCENT_COMP, OFF 경로 = attrHooks-ON 기본과 바이트 동일). 감독 지정 조합(`comps[slot]`)은 플래그와 무관하게 항상 사용.
+- **2026-12-22 ESTIMATES 기본 ON 승격(PV9, `vct-flow.md` §4.8): 엔진 추정 능력치**(엔진이 선수의 추정 능력치를 읽음 — FM식으로 미측정 12속성은 추정, 능력치마다 결정적 스프레드. 전엔 엔진이 `raw`(null→0.6 폴백)를 읽어 UI만 스프레드를 봤다). compSelection-ON 기본 위에서 **1–160·161–320·481–640 모두 15/15**(elim 0.702/0.713/0.711, 공격 0.507/0.527/0.502), 판정 수 = compSelection 기본(세 구간 15/15), 공격 승을 세 구간 모두 VCT(0.509)로 당기고 elim은 VCT 밴드 내. 옛 블로커(평탄 기본 위 해체 0.208)는 흐름 재보정이 연 elim 여유로 사라졌다. 끄려면 `PV_ENGINE_ESTIMATES=0`(또는 `setEngineEstimates(false)`; OFF 경로 = compSelection-ON 기본과 바이트 동일). 부수로 `team-inputs.ts applyTraitDelta`의 잠복 버그 수정(attrHook 필드 보존 — estimates ON에서 중립 teamInputs ≡ 무입력 불변식).
 - 2026-12-07 재보정으로 켠 것: `drawnWeapon`(칼/총 든 것이 달리기 속도를 정함), `iglUtility`(IGL 효용 기반 오프닝 콜, 포그 준수 안티 전략),
   `playerHumanity`(요원 숙련·샷 의존·압박 실수), `tuning.guardCrosshairPost` **0.55**(설치 후 정지 가드가 피커스 어드밴티지를 일부만 냄),
   에코 남길 돈 **3,900 규칙**(`economy.ts nextBuyReserve`), 하네스 `economy_matchup` 팀 관점 판정(`recalibrate.md` §2).
@@ -43,7 +44,6 @@
 | 무엇 | 최신 게이트 | 왜 꺼져 있나 | 출처 |
 |---|---|---|---|
 | `compTactics` (조합 유틸 예산 → IGL 가중, 맵 사이트 선호) | attrHooks-ON 단독 15/15·15/15이나 **compSelection-ON 위 seg1 14/15** (semi/semi 0.450 하한 미달) | 새 기본(compSelection)과 **안 쌓인다** — 둘 다 공격 사이트/플랜 가중을 틀어 겹치면 semi-vs-semi 공격 붕괴. 단독으로도 161–320 eco 칸이 정확히 경계 | `vct-flow.md` §4.7 |
-| `PV_ENGINE_ESTIMATES=1` (엔진이 추정 능력치를 읽음) | **compSelection-ON 위 15/15 · 15/15 깨끗** (elim 0.702/0.713, 공격 0.507/0.527; seg1 공격 = VCT, seg2 semi/eco 0.917) | **다음 승격 1순위** — 남은 절차: 481–640 확인 + 기본 ON 플립(전역 능력치 읽기 변경이라 테스트 기대값 blast radius 큼). 이 세션 "한 번에 하나"로 보류 | `vct-flow.md` §4.7 |
 | `enableAbilities` + `abilityMechanics` (v2: 섬광 고개 돌리기·체감 실명·기절·충전 구매·스모크 가장자리) + 리테이크 유틸·연막 통과 섬광(PV8) | 고정 조합 **15/15 · 13/15** (1–160 통과, 161–320 full vs eco 0.898 한 칸) · +compSelection **11/15 · 10/15** (공격 0.558 / 0.569, elim 초과) | 두 구간 통과가 아님(161–320 에코 수비 연막). 설치 후 수비 유틸·연막 통과는 PV8에서 고침 | `abilities2.md` §5·§7 |
 | `flashCombat` (섬광 실명 각·거리·페이드 연속화 + 연막 출구 섬광 언게이트, 스킬 ON 전용) | compSelection+스킬+eco-utility 위 **seg1 15/15 · seg2 12/15** (seg2 full/eco 0.895 ~0.015 부족 + 스킬 ON pistol 0.559) | 스킬 기본 ON 묶음의 디커플링 레버 — **§8.4 세 칸 결합을 분리**(두 구간 full/full↓ 하며 full/eco↑)하나 seg2 full/eco가 투척자 배정 한계로 미달, pistol은 레버 무관 베이스라인 실패 | `abilities2.md` §9 |
 | `wallSight` (실좌표 선분 시야, 벽관통 11.8 % → 0 %) | **5/15** (공격 0.329 / 0.325) | 엔진 상수가 버그 있는 시야로 보정됨. 홀더 자세 이점 + 유틸 부재 | `pv7-wall-sight.md` §3·§9 |
@@ -60,7 +60,7 @@
 | `ecoDefenseStack` · `ultOrbs` · `soundDetail` | 음성 / 위치 미검증 / 보정 안 됨 | — | `attack-closing.md` §5, `maps-own-geometry.md`, `engine-truth.md` |
 | `CLUB_FLAGS.moraleInMatch` · `moodEffects/aiManager/timeoutsPerHalf` | 측정상 효과 없음 / 게이트 미실행 | — | `club-ops.md`, `match-management.md` |
 
-옵트인 플래그 넷(compSelection·compTactics·attrHooks·ESTIMATES)은 모두 **같은 이유(elim 상한)**로 걸려 있었다. **2026-12-22 흐름 재보정(§1.1)으로 elim이 VCT 수준(0.71)으로 내려와 그 벽이 열렸고**, 넷을 새 기본 위에서 재게이트한 결과 **`attrHooks`가 두 구간 15/15로 통과해 기본 ON으로 승격**됐다. **이어 PV9 재게이트(2026-12-22, `vct-flow.md` §4.7)에서 넷이 모두 attrHooks-ON 기본 위에서 두 구간 15/15로 풀렸고, `compSelection`이 1–160·161–320·481–640 세 구간 모두 15/15 + 공격·elim이 OFF와 동치임을 확인해 기본 ON으로 승격**됐다(§1.1). 남은 둘(compTactics·ESTIMATES)은 두 구간은 통과하나 — compTactics는 161–320 eco 칸이 정확히 경계(fragile), ESTIMATES는 161–320 semi/eco가 하한 쪽 — **compSelection-ON 위 재게이트 + 481–640 확인 뒤 판단**(§5 P1-6). `postKillReacquire`는 공격 승을 완벽히 잡지만 elim을 올려(새 기본에선 불필요) 옵트인으로 남는다.
+옵트인 플래그 넷(compSelection·compTactics·attrHooks·ESTIMATES)은 모두 **같은 이유(elim 상한)**로 걸려 있었다. **2026-12-22 흐름 재보정(§1.1)으로 elim이 VCT 수준(0.71)으로 내려와 그 벽이 열렸고**, 넷을 새 기본 위에서 재게이트한 결과 **`attrHooks`가 두 구간 15/15로 통과해 기본 ON으로 승격**됐다. **이어 PV9 재게이트(2026-12-22, `vct-flow.md` §4.7)에서 넷이 모두 attrHooks-ON 기본 위에서 두 구간 15/15로 풀렸고, `compSelection`이 1–160·161–320·481–640 세 구간 모두 15/15 + 공격·elim이 OFF와 동치임을 확인해 기본 ON으로 승격**됐다(§1.1). **이어 `ESTIMATES`도 compSelection-ON 기본 위에서 미지 481–640까지 세 구간 15/15(판정 수 = 새 기본) + 공격 승을 세 구간 모두 VCT로 당기고 elim은 VCT 밴드 내임을 확인해 기본 ON으로 승격**(2026-12-22 PV9, `vct-flow.md` §4.8). **남은 하나(compTactics)**만 옵트인 — compSelection-ON 위 seg1 14/15(semi/semi 0.450)로 둘이 안 쌓인다(§5 P1-6). `postKillReacquire`는 공격 승을 완벽히 잡지만 elim을 올려(새 기본에선 불필요) 옵트인으로 남는다.
 
 ### 1.3 플래그 켜고 끄기
 
@@ -80,7 +80,7 @@
 | compSelection | **ON** | `compSelection: false`로 끔(고정 ASCENT_COMP), 취향 `tuning.compTasteSpread`(0.12, 0 = 끔), 감독 지정 `comps[slot]`은 항상 | `--no-comp-select`(`--comp-select`는 이제 no-op; `--comp-a/--comp-b <요원,…>`로 조합 고정) | `pv-comp-select` = `'0'`이면 끔 |
 | compTactics | OFF | `compTactics: true` | `--comp-tactics` | — |
 | attrHooks | OFF | `tuning.attrHooks: true`(또는 계수 객체) | `--tuning '{"attrHooks":true}'` | — |
-| 엔진 추정 능력치 | OFF | 환경 변수 `PV_ENGINE_ESTIMATES=1`(또는 `setEngineEstimates(true)`); `PV_ATTR_ESTIMATES=0`은 표시까지 원본 데이터로 | 같은 환경 변수 | — |
+| 엔진 추정 능력치 (ESTIMATES) | **ON** | 환경 변수 `PV_ENGINE_ESTIMATES=0`으로 끔(또는 `setEngineEstimates(false)`, OFF 경로 = compSelection-ON 기본 바이트 동일); `PV_ATTR_ESTIMATES=0`은 표시까지 원본 데이터로 | 같은 환경 변수(`PV_ENGINE_ESTIMATES=0`으로 끔) | — |
 | enableAbilities | OFF | `enableAbilities: true` | `--abilities` | `pv-demo-abilities` = `'1'`(데스크톱은 `abilityLanding`도 같이 켬) |
 | abilityMechanics | OFF | `abilityMechanics: true` + `tuning.abilityMechanics`(부품별 `disabled`) — 스킬 ON 필요 | `--ability-mechanics` | `pv-ability-mechanics` = `'1'`(스킬 ON일 때만) |
 | abilityLanding | OFF | `abilityLanding: true`(출력 전용) | — | 스킬 데모 토글과 함께 |
@@ -101,7 +101,7 @@
 | 영역 | 상태 | 한 줄 |
 |---|---|---|
 | 라운드·경기·시리즈 엔진 | 작동, 15/15 · 15/15 | 공식(능력치 × 상황 × 결정). 공식 정본 `STAT_OUTCOME_MATRIX.md`(§8 스킬 메커닉, §9 재보정) |
-| 능력치 | 작동 | 모든 선수에 FM식 추정 능력치(UI·커리어는 항상 표시, 엔진은 `PV_ENGINE_ESTIMATES=1`일 때만 읽음). 능력치 훅은 `attrHooks` 뒤 |
+| 능력치 | 작동 | 모든 선수에 FM식 추정 능력치(UI·커리어 항상 표시, 엔진도 기본 ON으로 읽음 — PV9, `PV_ENGINE_ESTIMATES=0`으로 끔). 능력치 훅(attrHooks)도 기본 ON |
 | 요원 조합 | 엔진 기본 ON(PV9), UI 작동 | compSelection 기본 ON — 감독 지정 조합은 항상 사용, 없으면 맵별 선택. 경기 화면·캠·카드·HUD가 팀별 실제 조합(`comps-ui.md`). 전술 화면·시리즈 경기 전·**Match Day 샌드박스** 조합 피커, **상대 감독 AI 조합 레이어**, 원샷 로딩 화면이 조합 미리 표시(§7) |
 | 스킬 | 기본 OFF | v2 메커닉(`abilities2.md`), 라인업 109개·정보 스킬 공개(`ability-mechanics.md`), 팀캠·2D 스킬 비주얼과 모니터별 섬광 화이트아웃(`ability-visuals.md`) |
 | 경기 인사이트 | 작동(엔진 결과 불변) | 경기 중 통계 시트, 포그 준수 어시스턴트, 라운드 "왜"(IGL 대안·결정 듀얼 항), 경기 후 1–10 리포트(`match-insight.md`) |
@@ -113,8 +113,9 @@
 
 ## 2. 진행 중 (main 미머지)
 
-- `claude/pv9-flash-combat` (2026-12-22): **섬광 전투 비결정화**(`abilities2.md` §9). §8.4의 "섬광당한 결투 ≈ 확정승"을 측정으로 분해(잔여 실명 ≥1500 ms 155결투 = 섬광 쪽 100 % 승 = 결정성의 소재; 체감 실명 mean 1.325 s, VCT 0.56–0.72보다 높음; 맞은 쪽 이탈 0 %). 레버 **`MatchConfig.flashCombat`**(스킬 전용, 기본 OFF): (A) 실명을 팝의 **시선 각·거리·페이드로 연속화**(`experiencedBlindGeo`, 근거 game-data `general:Flash` facingAway/distanceFalloff, Phoenix 35°/Skye 52°·반경), (B) **연막 출구 섬광 언게이트**(`exposures`, 적 연막 장님 진입을 저정보 라운드에서도 노출로 — §8.1-3 인지 게이트 해소). 효과: 체감 실명 mean 1.325→0.831 s(VCT 쪽, 밴드에 맞춘 게 아님), 긴 실명 155→7결투, 오프앵글 홀더가 섬광 결투에서 빠짐. **게이트(compSelection+스킬+eco-utility+`--flash-combat`): seg1 13/15→15/15**(full/eco 0.900→0.911·eco/full 0.100→0.089·full/full 0.544→0.526 — **두 구간 full/full↓ 하며 full/eco↑ = §8.4 결합 분리 확인**), **seg2 12/15→12/15**(세 칸 VCT 쪽으로 이동하나 full/eco 0.884→0.895로 ~0.015 부족 + 스킬 ON 고유 pistol 0.559). 검증: OFF 바이트 동일(SHA `1b7e768…`), 타입체크 전 패키지, vitest match-runner 184·루트 353·round-sim 210·ability-engine 34. 분해(§9.5): 막힘이 인지 게이트→**투척자 배정/타이밍**으로 이동(노출 want는 발화하나 감시 연막 출구 섬광 커버 여전히 0 %, §8.4-②), pistol은 베이스라인도 실패(레버 무관). **두 구간 15/15 아니라 스킬 기본 ON 승격 보류** — 레버 자체(기본 OFF 플래그)는 스킬 묶음 포함 권장. 오케스트레이터 판단 대기.
-- `claude/pv9-eco-utility` (2026-12-22, PV9-A): **스킬 ON 에코 유틸 재측정 + 무료 충전 규칙**(`abilities2.md` §8). 발견 ① **스킬 게이트 베이스라인은 "고정 조합"**(과제의 15/15·13/15·full/eco 0.904는 `--no-comp-select` 측정, 재현됨). **compSelection(기본 ON)+스킬**은 seg1 11/15·seg2 12/15, 공격 0.560 — 스킬 기본 ON의 실제 막힘은 에코 한 칸이 아니라 compSelection 공격 과다. ② 에코 수비 유틸 **예산은 이미 정확**(유료 0, 무료 충전 100%); 유일한 과다 제공은 **Astra**(`boughtCharges`가 가격 0 능력에 freeCharges 대신 maxCharges). ③ 감시 연막 출구 섬광 커버 **0%**(`exposures`의 contested 게이트). ④ VCT 에코 유틸 근거 없음. **레버 (a)** `MatchConfig.ecoUtility`(에코/세이브에서 가격 0 능력 = freeCharges, 기본 OFF, 스킬 전용): compSelection+스킬 seg1 11/15→13/15(공격·full/full 통과), seg2 semi/semi 통과하나 에코 2칸 남아 12/15; **고정 조합엔 바이트 동일**(Astra 없음). 레버 (b)(섬광 통과)는 full/full과 결합(섬광당한 결투 확정승)이라 **미구현, 근거만** — 다음은 섬광 전투 비결정화. 검증: 스킬 OFF·고정 조합 바이트 동일(SHA 일치), 타입체크 통과. **스킬 기본 ON 승격 보류 권고**(레버 (a) 자체는 스킬 묶음 포함 권장). 오케스트레이터 판단 대기.
+- `claude/pv9-flash-combat` (2026-12-22): **섬광 전투 비결정화**(`abilities2.md` §9). §8.4의 "섬광당한 결투 ≈ 확정승"을 측정으로 분해(잔여 실명 ≥1500 ms 155결투 = 섬광 쪽 100 % 승 = 결정성의 소재; 체감 실명 mean 1.325 s, VCT 0.56–0.72보다 높음; 맞은 쪽 이탈 0 %). 레버 **`MatchConfig.flashCombat`**(스킬 전용, 기본 OFF): (A) 실명을 팝의 **시선 각·거리·페이드로 연속화**(`experiencedBlindGeo`, 근거 game-data `general:Flash` facingAway/distanceFalloff, Phoenix 35°/Skye 52°·반경), (B) **연막 출구 섬광 언게이트**(`exposures`, 적 연막 장님 진입을 저정보 라운드에서도 노출로 — §8.1-3 인지 게이트 해소). 효과: 체감 실명 mean 1.325→0.831 s(VCT 쪽, 밴드에 맞춘 게 아님), 긴 실명 155→7결투, 오프앵글 홀더가 섬광 결투에서 빠짐. **게이트(compSelection+스킬+eco-utility+`--flash-combat`): seg1 13/15→15/15**(full/eco 0.900→0.911·eco/full 0.100→0.089·full/full 0.544→0.526 — **두 구간 full/full↓ 하며 full/eco↑ = §8.4 결합 분리 확인**), **seg2 12/15→12/15**(세 칸 VCT 쪽으로 이동하나 full/eco 0.884→0.895로 ~0.015 부족 + 스킬 ON 고유 pistol 0.559). 검증: OFF 바이트 동일(SHA `1b7e768…`, ESTIMATES 승격 전 63fcf95 기준), 타입체크 전 패키지, vitest match-runner 184·루트 353·round-sim 210·ability-engine 34. 분해(§9.5): 막힘이 인지 게이트→**투척자 배정/타이밍**으로 이동(노출 want는 발화하나 감시 연막 출구 섬광 커버 여전히 0 %, §8.4-②), pistol은 베이스라인도 실패(레버 무관). **주의: ESTIMATES 기본 ON 승격(e668d3f) 후 새 기본 위 재게이트 필요**(아래 estimates 항목 머지 반영). **두 구간 15/15 아니라 스킬 기본 ON 승격 보류** — 레버 자체(기본 OFF 플래그)는 스킬 묶음 포함 권장. 오케스트레이터 판단 대기.
+- `claude/pv9-estimates` (2026-12-22, **main 머지됨 e668d3f**): **ESTIMATES(엔진 추정 능력치) 기본 ON 승격**(`vct-flow.md` §4.8). compSelection-ON 기본 위 미지 481–640 측정 → 새 기본·ESTIMATES 둘 다 15/15(판정 수 동일), ESTIMATES가 공격 승을 세 구간 모두 VCT로 당기고(0.519/0.527/0.531 → 0.507/0.527/0.502, VCT 0.509) elim은 VCT 밴드 내(0.702/0.713/0.711) → 승격. `engineEstimatesEnabled()` 기본값 플립(`!== "0"`). 바이트 동일: OFF(`=0`) = compSelection-ON 기본(`eef47bac…`), 새 기본(무env) = 옛 `=1`(`72d12149…`). 부수 수정: `team-inputs.ts applyTraitDelta`가 attrHook 필드를 드롭하던 잠복 버그 → `...t` 보존. 검증: root 353·round-sim 210·match-runner 184·career 158 vitest, 루트 typecheck, 데스크톱 빌드·test:engine 11·test:unit 89·test:matchday 237, perf 31.58 ms/round.
+- `claude/pv9-eco-utility` (2026-12-22, PV9-A, **main 머지됨 63fcf95**): **스킬 ON 에코 유틸 재측정 + 무료 충전 규칙**(`abilities2.md` §8). 발견 ① **스킬 게이트 베이스라인은 "고정 조합"**(과제의 15/15·13/15·full/eco 0.904는 `--no-comp-select` 측정, 재현됨). **compSelection(기본 ON)+스킬**은 seg1 11/15·seg2 12/15, 공격 0.560. ② 에코 수비 유틸 **예산은 이미 정확**(유료 0, 무료 충전 100%); 과다 제공은 **Astra**. ③ 감시 연막 출구 섬광 커버 **0%**(`exposures`의 contested 게이트). ④ VCT 에코 유틸 근거 없음. **레버 (a)** `MatchConfig.ecoUtility`: compSelection+스킬 seg1 11/15→13/15, seg2 12/15; **고정 조합엔 바이트 동일**. 레버 (b)(섬광 통과)는 미구현 — 다음은 섬광 전투 비결정화(→ pv9-flash-combat에서 구현).
 - `claude/pv9-regate` (2026-12-22): **P1-6 옵트인 셋 재게이트 + compSelection 기본 ON 승격**(`vct-flow.md` §4.7). attrHooks-ON 기본 위에서 compSelection·compTactics·ESTIMATES가 모두 두 구간 15/15로 풀렸고(옛 기본의 semi/semi·eco 칸·공격 승 경계 해소), **compSelection은 1–160·161–320·481–640 세 구간 모두 15/15 + 공격·elim OFF 동치 → 기본 ON 승격**. compTactics·ESTIMATES는 attrHooks-ON 단독으론 두 구간 통과하나 compSelection-ON 위 상호작용 재게이트 결과 — **compTactics는 seg1 14/15(semi/semi 0.450, 안 쌓임) → 옵트인 유지**, **ESTIMATES는 15/15·15/15 깨끗(공격 VCT로 당김) → 다음 승격 1순위**(481–640 + 플립 남음, 전역 능력치 변경이라 테스트 blast radius 커서 이 세션 보류). 스킬 ON은 161–320 eco/full 0.096(에코 수비 무료 연막)으로 여전히 13/15, `--eco-close-hold` 조합은 공격 강화로 11/15(둘 다 OFF 유지, §5 P1-5). 검증: 바이트 동일(끈 경우 = attrHooks-ON 기본 / 켠 기본 = 옛 `--comp-select` 번들, 둘 다 해시 일치), match-runner 184·career 158 vitest, 루트 typecheck, 데스크톱 npm ci·build·test:engine 11 통과. 오케스트레이터 머지 대기.
 
 ## 3. 실행 방법
@@ -170,9 +171,9 @@ cd apps/desktop && npm ci && npm run dev
    - **PV9 재게이트(2026-12-22, `vct-flow.md` §4.7)**: attrHooks+compSelection 기본 위에서도 `--abilities --ability-mechanics`는 **15/15 · 13/15**(161–320 full/eco 0.904·eco/full 0.096로 그대로). `--eco-close-hold`를 함께 켠 조합은 **11/15 · 11/15로 악화** — eco 칸은 안 움직이고(eco/full 0.105/0.096) full/full·semi/semi가 상한 초과. **분해**: 실패 칸은 "에코 수비가 풀바이 공격을 이김"인데, 원인은 에코/세이브 라운드 수비의 **무료 연막**(컨트롤러/인티가 초크를 막고, 공격 섬광 통과가 투척자 충전·가용성에 막혀 전 라운드를 못 덮음 — §7.4). ecoCloseHold는 근접 사거리 **재배치**라 이 원인과 직교: 오히려 고립된 근접 수비를 공격이 굴려 full/full 0.552–0.556·semi/semi 0.561–0.569로 깨진다. **다음 레버(구현 안 함, 근거만)**: ① 에코/세이브 라운드 수비 유틸 예산을 라운드 자금에 비례(진짜 세이브는 연막을 덜/약하게), 또는 ② 막힌 초크에서 공격 섬광 통과 커버리지를 충전 한계가 아닌 투척자 배정으로 높임. ecoCloseHold도, 교전 거리도 아니다.
    - **엔진이 안 읽는 스킬 유형**: movement(대시는 여전히 순간이동), trap, heal, barrier(벽은 시야만 차단), 몰리 변위·디코이·궁극기 대부분. 데이터는 `ability-mechanics.json`에 있음.
    - 조합 선택 + 스킬이면 공격 0.56–0.57로 기움(섬광 수 증가 + 수비 유틸 부재).
-6. **옵트인 셋 재게이트 + compSelection 승격(2026-12-22 PV9, `vct-flow.md` §4.7)**: attrHooks-ON 기본 위에서 셋(compSelection·compTactics·ESTIMATES) 모두 두 구간 15/15로 풀림. **`compSelection`은 481–640까지 세 구간 15/15 + 공격·elim OFF 동치 → 기본 ON 승격**(§1.1). **남은 둘(compTactics·ESTIMATES)을 compSelection-ON 위에서 상호작용 재게이트함(§4.7):**
-   - **compTactics**: compSelection-ON 위 **seg1 14/15(semi/semi 0.450 하한 미달)** → 승격 불가, 옵트인 유지. compSelection·compTactics 둘 다 공격 사이트/플랜 가중을 틀어 **겹치면** semi-vs-semi 공격이 무너진다(각각 단독 15/15와 달리 안 쌓임). 단독으로도 161–320 eco 칸이 정확히 경계(full/eco 0.911 / eco/full 0.089)라 fragile. 승격하려면 두 레버가 사이트 편향을 이중으로 걸지 않도록 분리하거나 compTactics 가중을 compSelection 다양성에 맞춰 완화해야 한다.
-   - **ESTIMATES**: compSelection-ON 위 **두 구간 15/15 깨끗**(seg1 공격 0.507 = VCT 0.509, seg2 semi/eco 0.917 — 단독의 0.893 하한에서 상호작용이 끌어올림), 새 기본의 seg1 공격 0.519→0.507·elim 0.723→0.702를 VCT로 당김 → **다음 승격 1순위.** 남은 절차: 481–640 확인(판정 수 ≥ compSelection 기본) + 기본 ON 플립. **주의**: ESTIMATES는 전 선수 능력치 읽기를 바꿔 기본 경기 결과가 전역으로 달라지므로(compSelection보다 테스트 blast radius 큼) 플립 시 패키지별 골든/스코어 테스트 다수 갱신 필요 — 이 세션은 "한 번에 하나" 원칙으로 데이터만 남기고 보류. `iglUtility` 게이트는 추정 능력치 트리에서 쟀던 것 — 기본 ON 이후로는 재보정 게이트 값이 기준.
+6. **옵트인 셋 재게이트 + compSelection·ESTIMATES 승격(2026-12-22 PV9, `vct-flow.md` §4.7–4.8)**: attrHooks-ON 기본 위에서 셋(compSelection·compTactics·ESTIMATES) 모두 두 구간 15/15로 풀림. **`compSelection`은 481–640까지 세 구간 15/15 + 공격·elim OFF 동치 → 기본 ON 승격**(§4.7). **이어 `ESTIMATES`도 compSelection-ON 기본 위에서 481–640까지 세 구간 15/15 + 공격 승을 VCT로 당김 → 기본 ON 승격**(§4.8). **남은 하나(compTactics)**만 옵트인:
+   - **compTactics**: compSelection-ON 위 **seg1 14/15(semi/semi 0.450 하한 미달)** → 승격 불가, 옵트인 유지. compSelection·compTactics 둘 다 공격 사이트/플랜 가중을 틀어 **겹치면** semi-vs-semi 공격이 무너진다(각각 단독 15/15와 달리 안 쌓임). 단독으로도 161–320 eco 칸이 정확히 경계(full/eco 0.911 / eco/full 0.089)라 fragile. 승격하려면 두 레버가 사이트 편향을 이중으로 걸지 않도록 분리하거나 compTactics 가중을 compSelection 다양성에 맞춰 완화해야 한다. (ESTIMATES-ON 새 기본 위 재게이트는 미측정 — compTactics 조사 시 ESTIMATES 켜진 기본 위에서 쟀으면 됨.)
+   - **ESTIMATES**: compSelection-ON 기본 위 **세 구간 15/15**(1–160·161–320·481–640 elim 0.702/0.713/0.711, 공격 0.507/0.527/0.502), 판정 수 = compSelection 기본(세 구간 15/15), 공격 승을 세 구간 모두 VCT(0.509)로 당기고 elim VCT 밴드 내 → **기본 ON 승격 완료(§4.8)**. 우려했던 전역 blast radius는 실제로 **골든/스코어 테스트 갱신 0건**이었고, 영향은 불변식 테스트 하나(`series.test.ts` 중립 teamInputs ≡ 무입력)뿐 — 원인은 `applyTraitDelta`가 attrHook 필드를 드롭하던 **잠복 버그**(estimates OFF에선 attrHook 값 0.6=항 0이라 무해)라 엔진 수정으로 해소. `iglUtility` 게이트는 추정 능력치 트리에서 쟀던 것 — 기본 ON 이후로는 재보정 게이트 값이 기준.
 7. `midControl`·`informationLayer`·`forwardHolds`: 재보정 이후 기본값 위에서 재측정. `plantTactics`+`gaze` 묶음 재보정(해체 바닥 = 리테이크 강도).
 8. `wallSight` 기본화: 홀더 자세 수준 프리에임 + 스킬 ON + 재적합이 함께 가야 함. vis 재생성은 메시 보강이 전제(Icebox·Lotus 층 슬래브, Bind·Split 동일층 벽 — 메시는 사용자 로컬).
 
@@ -202,13 +203,16 @@ cd apps/desktop && npm ci && npm run dev
 
 | 묶음 | 결과 | 출처 |
 |---|---|---|
-| match-runner vitest | 184 통과(1 skip) | `vct-flow.md` §4.7 (pv9-regate) |
-| career vitest | 158 통과(1 skip) | `vct-flow.md` §4.7 (pv9-regate) |
-| round-simulator vitest | 205 통과(소스 불변) | `recalibrate.md` §5 |
+| 루트 vitest (코어 패키지) | 353 통과(4 todo) | `vct-flow.md` §4.8 (pv9-estimates) |
+| match-runner vitest | 184 통과(1 skip) | `vct-flow.md` §4.8 (pv9-estimates) |
+| career vitest | 158 통과(1 skip, quick-calibration 포함) | `vct-flow.md` §4.8 (pv9-estimates) |
+| round-simulator vitest | 210 통과(1 skip, 소스 불변) | `vct-flow.md` §4.8 (pv9-estimates) |
 | spatial-engine | 457 통과 | `pv7-wall-sight.md` §8 |
-| 데스크톱 npm ci·build | 통과 | `vct-flow.md` §4.7 (pv9-regate) |
-| 데스크톱 test:engine | 11 통과(번들=소스 바이트 동일, compSelection ON) | `vct-flow.md` §4.7 (pv9-regate) |
-| 루트 pnpm -r typecheck | 통과 | `vct-flow.md` §4.7 (pv9-regate) |
+| 데스크톱 npm ci·build | 통과(node24) | `vct-flow.md` §4.8 (pv9-estimates) |
+| 데스크톱 test:engine | 11 통과(번들=소스 바이트 동일, ESTIMATES ON) | `vct-flow.md` §4.8 (pv9-estimates) |
+| 데스크톱 test:unit / test:matchday | 89 / 237 통과(fail 0) | `vct-flow.md` §4.8 (pv9-estimates) |
+| 루트 pnpm -r typecheck | 통과 | `vct-flow.md` §4.8 (pv9-estimates) |
+| perf 픽스처 (round-simulator) | 31.58 ms/round(31.3 대비 +0.9%, 노이즈) | `vct-flow.md` §4.8 (pv9-estimates) |
 | 데스크톱 e2e / series / pack | 통과 | `comps-ui.md` §7 |
 
 ## 8. 운영 메모

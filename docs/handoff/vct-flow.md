@@ -215,6 +215,23 @@ P0-1 해소로 elim 천장이 열렸으니 넷(compSelection·compTactics·attrH
   - **ESTIMATES**: compSelection-ON 위 두 구간 15/15로 깨끗하고 공격 승을 VCT로 더 당긴다 → **다음 승격 1순위.** 남은 절차: 481–640 확인(판정 수 ≥ compSelection 기본) + 기본 ON 플립. 주의 — ESTIMATES는 전 선수의 능력치 읽기를 바꿔 **기본 경기 결과가 전역으로 달라지므로**(compSelection보다 테스트 기대값 blast radius가 훨씬 큼) 플립 시 패키지별 골든/스코어 테스트 다수 갱신 필요. 이 세션은 "한 번에 하나"(compSelection) 원칙으로 ESTIMATES는 데이터만 남기고 보류.
 - **스킬 ON 재게이트(abilities2 §7 후속)**: `--abilities --ability-mechanics`는 1–160 15/15·161–320 13/15(full/eco 0.904·eco/full 0.096 — 에코 수비 무료 연막이 풀바이를 이김). `--eco-close-hold` 조합은 공격을 더 세게 해(full/full·semi/semi 상한 초과) 11/15·11/15로 **악화**. 둘 다 두 구간 통과 아님 → 기본 OFF. ecoCloseHold는 원인(에코 라운드 수비 유틸 예산)과 직교하는 레버다(다음 레버는 §5).
 
+### 4.8 ESTIMATES 기본 ON 승격 — compSelection-ON 기본 위 (2026-12-22, 브랜치 `claude/pv9-estimates`)
+
+§4.7이 ESTIMATES를 "다음 승격 1순위"로 남겼다(compSelection-ON 위 1–160·161–320 15/15, 공격을 VCT로 당김; 보류 이유 = 전역 능력치 읽기라 테스트 blast radius 크다). 이 세션이 미지 구간 481–640을 측정하고 승격을 마쳤다(160경기, compSelection-ON 기본 위, `--workers 2`, 팀 관점 `economy_matchup`).
+
+| config | 1–160 | 161–320 | 481–640 | elim(세 구간) | 공격 승 | 비고 |
+|---|---|---|---|---|---|---|
+| 새 기본 (compSelection) | 15/15 | 15/15 | 15/15 | 0.723 / 0.707 / 0.715 | 0.519 / 0.527 / 0.531 | 481–640 경제 semi/eco 0.918·semi/semi 0.535 |
+| **ESTIMATES** (`PV_ENGINE_ESTIMATES=1`) | **15/15** | **15/15** | **15/15** | 0.702 / 0.713 / 0.711 | 0.507 / 0.527 / 0.502 | seg1 공격=VCT 0.509, seg3 공격 0.531→0.502, 경제 semi/eco 0.911·semi/semi 0.519 |
+
+- **판정 수가 새 기본 이상**: 세 구간 모두 15/15 = 15/15(481–640은 새 기본·ESTIMATES 둘 다 15/15).
+- **공격 승·elim이 나빠지지 않는다 — VCT로 당긴다**: 공격 승 0.519/0.527/0.531 → 0.507/0.527/0.502(VCT 0.509 중심, seg1·seg3이 VCT로 내려오고 seg2 중립). elim 0.723/0.707/0.715 → 0.702/0.713/0.711(전부 VCT 0.714 밴드 내, seg1은 VCT로 더 붙음). 481–640 경제 9칸 전부 근접. opening 0.449→0.431(VCT 0.437).
+- **기본 ON 승격 완료.** `engineEstimatesEnabled()` 기본값을 `PV_ENGINE_ESTIMATES !== "0"`로 플립(이전 `=== "1"`) — attrHooks·compSelection과 같은 패턴. 끄려면 `PV_ENGINE_ESTIMATES=0` 또는 `setEngineEstimates(false)`(원본 데이터 A/B 경로). `PV_ATTR_ESTIMATES=0`은 UI 표시까지 원본으로.
+- **바이트 동일**(481–640 번들, `bundle-hash.mjs`): OFF 경로(플립 후 `PV_ENGINE_ESTIMATES=0`) = 플립 전 기본 `eef47bac2079…`; 새 기본(무 env) = 플립 전 `PV_ENGINE_ESTIMATES=1` `72d12149570d…`. 둘은 서로 다르다(ESTIMATES가 실제로 결과를 바꾼다 — no-op 아님).
+- **잠복 버그 1건 수정(`team-inputs.ts applyTraitDelta`)**: attrHooks 기본 ON이면 `rosterTraits`가 TacticalTraits에 `positioning/lurking/utilityUsage/agentMastery`를 추가하는데, `applyTraitDelta`가 `{gameSense,trading,clutch}`만 재구성해 그 네 필드를 **드롭**했다. estimates OFF에선 그 필드가 전부 0.6(→attr-hook 항 0)이라 무해했으나, ESTIMATES ON에선 스프레드라 non-zero → 중립 teamInputs가 더 이상 무입력과 같지 않아 `series.test.ts "no teamInputs ≡ neutral teamInputs"`(시리즈/매니저 레이어가 중립 입력에서 단판 runMatch를 안 바꾼다는 불변식)가 깨졌다. `...t`로 모든 필드를 보존하도록 고침(코어 3항만 delta 적용). 이건 기대값 갱신이 아니라 불변식이 드러낸 **엔진 버그 수정**이다. OFF 경로 불변(0.6 보존 = 드롭, 둘 다 항 0), sim-batch는 teamInputs 미사용이라 바이트 동일 번들 영향 없음.
+- **검증(전부 통과, 테스트 기대값 변경 0건)**: root 353·round-simulator 210·match-runner 184·career 158 vitest(**quick-calibration 포함 → 시리즈 승률 보존, refit 불필요**: committed 데이터 `calibration-data.json` + 분석 모델이라 엔진 플립과 무관), 루트 typecheck, 데스크톱 npm ci·build·test:engine 11·test:unit 89·test:matchday 237(fail 0 — 번들=소스 유지, 선수 능력치 표시·경기 결과가 전역으로 바뀌어도 구조적 단언이라 기대값 갱신 불필요). ms/round: OFF 경로 바이트 동일(0%), perf 픽스처 31.58 ms/round(합성 스킬이라 ESTIMATES와 무관, 31.3 대비 +0.9% 노이즈). ESTIMATES는 능력치 **값**만 매치 셋업(game-data 선수 로드, 1회)에서 바꾸고 라운드 루프 비용은 불변.
+- 예상과 달리 **골든/스코어 테스트 다수 갱신은 필요 없었다**(§4.7의 blast radius 우려). 실제 영향은 위 불변식 테스트 하나뿐이었고 그건 엔진 버그 수정으로 해소. 번들·리포트는 스크래치(`base-481`, `est-{1,161,481}`, `flip-{off,default}-481`).
+
 ### 4.2 원리: 왜 페이싱만으로는 부족한가
 
 hold+해저드는 사이트 싸움이 **언제** 나는지만 바꾼다(스테이징에서 버티다 늦게 커밋). 그래서 "설치 전 빠른 전멸승"이 "설치 후 승"으로 옮겨가 무설치 공격 전멸승이 절반으로 준다. 하지만 **공격이 그 싸움을 이기는 효율 자체는 안 바뀐다** — 느린 커밋은 오히려 얇은 사이트를 골라(`commitSlowPlan`) 전환을 높여 총 공격 승을 +0.015~0.03 올린다. VCT는 설치율 0.601과 공격 승 0.509가 공존하는데, 우리 엔진은 설치율을 올리면 공격 승이 같이 오른다. 진짜 레버는 recal2 §1.1·§4-1이 지목한 **구조적 원인**이다: ① 사이트 수비의 동시 노출(메인 한 줄에서 3–5명이 동시에 보임) ② 교전 즉시 판정(틱마다 전원 동시 판정). 이 둘을 고쳐야 공격이 사이트 싸움을 1–3 s에 쓸어담는 효율이 떨어지고, 그제야 설치율을 올려도 공격 승이 따라 오르지 않는다.

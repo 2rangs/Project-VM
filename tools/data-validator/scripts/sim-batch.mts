@@ -31,6 +31,10 @@
 //                      Every match is a pure function of its seed and the results are consumed in
 //                      match order, so the bundle and the report are byte-identical for any N.
 //   --python BIN       Python interpreter for sim:validate (default: $PYTHON or python3)
+//   (env) PV_ENGINE_ESTIMATES=0   engine reads raw dataset attributes instead of the estimated spread
+//                      (ON by default since the PV9 ESTIMATES re-gate — docs/handoff/vct-flow.md §4.8;
+//                      =0 is byte-identical to the pre-promotion default). PV_ATTR_ESTIMATES=0 goes
+//                      further and loads the raw dataset for the UI/career too.
 //   --tuning JSON      MatchConfig.tuning for every match (pre-match engine options, e.g. '{"damageCarryover":0.5}')
 //   --sound            sound detail on (SimConfig.soundDetail: landings off drops, gunfire masking)
 //   --gaze             gaze model on (SimConfig.gaze: turn-rate gaze, peek points, Fitts aim time)
