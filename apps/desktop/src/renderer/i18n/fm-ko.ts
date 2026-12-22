@@ -142,4 +142,12 @@ export const fmKo: Record<string, string> = {
   'ser.comp.manager': '감독 지정',
   'ser.comp.engine': '엔진 선택',
   'ser.comp.toggle': '조합 정하기',
+
+  // [comps] Match Day 샌드박스 조합 피커 (우리 조합 + 상대 감독 AI 조합)
+  'md.comp.toggle': '요원 조합',
+  'md.comp.ours': '우리 조합',
+  'md.comp.opp': '상대 조합',
+  'md.comp.oppCoach': 'AI 감독 선택',
+  'md.comp.oppLoading': '상대 조합 계산 중…',
+  'md.comp.hint': '우리 조합은 직접 고르거나 엔진에 맡길 수 있고, 상대 조합은 상대 감독 AI가 팀 성향으로 고릅니다(같은 시드면 엔진이 고르는 것과 같습니다).',
 };

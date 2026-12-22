@@ -80,7 +80,12 @@ for (let i = 0; i < matches; i++) {
         if (prev.winner !== t && prev2.winner !== t) {
           const b = r.buys[t];
           const tier = b.vctTier;
-          add(`r3 loser`, { n: 1, eco: tier === "eco" ? 1 : 0, semi: tier === "semi" ? 1 : 0, full: tier === "full" ? 1 : 0, value: b.loadoutValue, bank: b.players.reduce((s, p) => s + p.creditsAfter, 0), win: r.winner === t ? 1 : 0, before: b.players.reduce((s, p) => s + p.creditsBefore, 0), r2bank: prev.buys[t].players.reduce((s, p) => s + p.creditsAfter, 0), r2value: prev.buys[t].loadoutValue });
+          const side = r.attacker === t ? "atk" : "def";
+          const row = { n: 1, eco: tier === "eco" ? 1 : 0, semi: tier === "semi" ? 1 : 0, full: tier === "full" ? 1 : 0, value: b.loadoutValue, bank: b.players.reduce((s, p) => s + p.creditsAfter, 0), win: r.winner === t ? 1 : 0, before: b.players.reduce((s, p) => s + p.creditsBefore, 0), r2bank: prev.buys[t].players.reduce((s, p) => s + p.creditsAfter, 0), r2value: prev.buys[t].loadoutValue };
+          add(`r3 loser`, row);
+          add(`r3 loser ${side}`, row);
+          // tier win-rate by side: eco/semi/full × atk/def
+          add(`r3 ${side} ${tier}`, { n: 1, win: r.winner === t ? 1 : 0, value: b.loadoutValue });
           add(`r3 loser plan ${b.plan} ${tier}`, { n: 1, value: b.loadoutValue, before: b.players.reduce((s, p) => s + p.creditsBefore, 0) });
           out.push({ seed: cfg.seed, round: r.roundNumber, team: t, plan: b.plan, tier, value: b.loadoutValue, players: b.players.map((p) => [p.creditsBefore, p.weapon, p.armor, p.utility, p.creditsAfter]), r2: prev.buys[t].players.map((p) => [p.creditsBefore, p.weapon, p.creditsAfter]), eval: b.evaluation });
         }

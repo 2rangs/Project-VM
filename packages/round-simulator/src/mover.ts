@@ -66,7 +66,7 @@ export type SpotIntent =
   | { readonly kind: "plant"; readonly node?: number }
   /** `exact`: the player must end on this very point (the buy phase's setup spot), not merely near it. */
   | { readonly kind: "at"; readonly position: { readonly x: number; readonly y: number; readonly z: number }; readonly exact?: boolean }
-  | { readonly kind: "see"; readonly zone: string; readonly close?: boolean }
+  | { readonly kind: "see"; readonly zone: string; readonly close?: boolean; readonly rangeUnits?: number }
   | { readonly kind: "see"; readonly point: { readonly x: number; readonly y: number; readonly z: number } };
 
 /** A body this close (uu) to an "at" spot's point already stands at it. */
@@ -164,7 +164,7 @@ function spotKey(goal: MoveGoal): string {
   if (!k || k.kind === "stand") return `${goal.zoneId}|stand`;
   if (k.kind === "plant") return `${goal.zoneId}|plant${k.node !== undefined ? `|${k.node}` : ""}`;
   if (k.kind === "hold") return `${goal.zoneId}|hold|${k.watchZone}`;
-  if (k.kind === "see") return "zone" in k ? `${goal.zoneId}|see|${k.zone}` : `${goal.zoneId}|see|${Math.round(k.point.x)},${Math.round(k.point.y)},${Math.round(k.point.z)}`;
+  if (k.kind === "see") return "zone" in k ? `${goal.zoneId}|see|${k.zone}${k.rangeUnits !== undefined ? `|r${k.rangeUnits}` : ""}` : `${goal.zoneId}|see|${Math.round(k.point.x)},${Math.round(k.point.y)},${Math.round(k.point.z)}`;
   return `${goal.zoneId}|at|${Math.round(k.position.x)},${Math.round(k.position.y)},${Math.round(k.position.z)}`;
 }
 
@@ -356,7 +356,23 @@ export class MovementExecutor {
       // a close hold (ActionCommand.holdClose): nearest to the watched zone itself
       const watchedAnchor = "zone" in intent && intent.close ? this.nav.anchorNode(intent.zone) : undefined;
       const ref = watchedAnchor !== undefined ? this.nav.nodePosition(watchedAnchor) : opts.from ?? a;
-      if ("zone" in intent) return pick((n) => flat(n, ref) + 350 * hash01(`${playerId}|${n}`));
+      if ("zone" in intent) {
+        // A weapon with a range budget (ecoCloseHold): the fight should start inside the gun's
+        // effective range. Of the spots that see the way in, prefer those whose line to it is within
+        // the budget and, among those, keep a covered angle (least seen by the rest of the map, then
+        // nearest); if none is in range, pull in as close as the zone allows.
+        if (intent.rangeUnits !== undefined) {
+          const inRange = pool.filter((n) => flat(n, ref) <= intent.rangeUnits!);
+          if (inRange.length > 0) {
+            pool = inRange;
+            const seen = (n: number): number => (this.nav.hasVisibility ? this.nav.exposure(n, intent.zone) : this.nav.nodeClearance(n));
+            let maxD = 1, maxE = 1;
+            for (const n of pool) { maxD = Math.max(maxD, flat(n, ref)); maxE = Math.max(maxE, seen(n)); }
+            return pick((n) => seen(n) / maxE + flat(n, ref) / maxD + SPOT_JITTER * hash01(`${playerId}|${n}`));
+          }
+        }
+        return pick((n) => flat(n, ref) + 350 * hash01(`${playerId}|${n}`));
+      }
       // a point (the spike): least seen by the rest of the map first, then nearest
       let maxD = 1, maxE = 1;
       for (const n of pool) { maxD = Math.max(maxD, flat(n, ref)); maxE = Math.max(maxE, this.nav.exposure(n)); }
