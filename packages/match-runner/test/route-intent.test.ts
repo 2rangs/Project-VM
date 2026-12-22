@@ -8,6 +8,10 @@ import type { ActionCommand, PolicyView } from "@pv/shared-types";
 import { runMatch } from "../src/index.js";
 import { NO_ABILITIES } from "../../round-simulator/test/fixtures/setup.js";
 import { player, scene, scripted, spatial, weapons } from "../../round-simulator/test/fixtures/ability-scenes.js";
+import { makeSpatialQuery } from "../src/setup.js";
+
+/** A SpatialQuery over the fixture engine (annotateRoutes reads smokes/sightlines through it). */
+const sq = makeSpatialQuery(spatial);
 
 /** The part of a team's view the annotation reads: its belief and its own players. */
 function teamView(threat: Record<string, number>, teammates: Array<{ id: string; weaponId?: string; path?: string[] }>): PolicyView {
@@ -41,8 +45,8 @@ describe("M — the same start and goal, routed by what the order is for", () =>
 
   it("an entry runs the fastest route through the believed danger; a saver with a rifle goes round it", () => {
     const view = teamView(MID, [{ id: "mov", weaponId: "Vandal" }]);
-    const [entry] = annotateRoutes(view, "bExecute", new Map([["mov", "entry"]]), [order("mov", "plan:exec-move")]);
-    const [saver] = annotateRoutes(view, "default", new Map(), [order("mov", "attack-save:move")]);
+    const [entry] = annotateRoutes(view, "bExecute", new Map([["mov", "entry"]]), [order("mov", "plan:exec-move")], sq);
+    const [saver] = annotateRoutes(view, "default", new Map(), [order("mov", "attack-save:move")], sq);
     expect(entry!.routePreference).toBe("FASTEST");
     expect(saver!.routePreference).toBe("SAFEST");
 
@@ -63,24 +67,24 @@ describe("M — the same start and goal, routed by what the order is for", () =>
   });
 
   it("the saver's detour follows the belief: with nothing believed it takes the short way too", () => {
-    const calm = annotateRoutes(teamView({}, [{ id: "mov" }]), "default", new Map(), [order("mov", "attack-save:move")])[0]!;
-    const entry = annotateRoutes(teamView({}, [{ id: "mov" }]), "bExecute", new Map(), [order("mov", "plan:exec-move")])[0]!;
+    const calm = annotateRoutes(teamView({}, [{ id: "mov" }]), "default", new Map(), [order("mov", "attack-save:move")], sq)[0]!;
+    const entry = annotateRoutes(teamView({}, [{ id: "mov" }]), "bExecute", new Map(), [order("mov", "plan:exec-move")], sq)[0]!;
     expect(calm.routePreference).toBe("SAFEST");
     expect(hops(walk(calm))).toEqual(hops(walk(entry)));
   });
 
   it("a saver with only a pistol does not take the long way round", () => {
-    const cheap = annotateRoutes(teamView(MID, [{ id: "mov", weaponId: "Classic" }]), "default", new Map(), [order("mov", "attack-save:move")])[0]!;
-    const rifle = annotateRoutes(teamView(MID, [{ id: "mov", weaponId: "Vandal" }]), "default", new Map(), [order("mov", "attack-save:move")])[0]!;
+    const cheap = annotateRoutes(teamView(MID, [{ id: "mov", weaponId: "Classic" }]), "default", new Map(), [order("mov", "attack-save:move")], sq)[0]!;
+    const rifle = annotateRoutes(teamView(MID, [{ id: "mov", weaponId: "Vandal" }]), "default", new Map(), [order("mov", "attack-save:move")], sq)[0]!;
     expect(cheap.routePreference).toBe("TACTICAL");
     expect(arrived(walk(cheap))!).toBeLessThanOrEqual(arrived(walk(rifle))!);
   });
 
   it("a lurker takes a lane the rest of the team is not on", () => {
-    const entry = annotateRoutes(teamView({}, [{ id: "mov" }]), "bExecute", new Map(), [order("mov", "plan:exec-move")])[0]!;
+    const entry = annotateRoutes(teamView({}, [{ id: "mov" }]), "bExecute", new Map(), [order("mov", "plan:exec-move")], sq)[0]!;
     const teamLane = ["a-site", ...hops(walk(entry))];
     const view = teamView({}, [{ id: "mov" }, { id: "mate", path: teamLane }]);
-    const lurk = annotateRoutes(view, "bExecute", new Map([["mov", "lurker"]]), [order("mov", "plan:lurk-move")])[0]!;
+    const lurk = annotateRoutes(view, "bExecute", new Map([["mov", "lurker"]]), [order("mov", "plan:lurk-move")], sq)[0]!;
     expect(lurk.routePreference).toBe("SAFEST");
     const mine = hops(walk(lurk));
     expect(mine).not.toEqual(teamLane.slice(1));
@@ -90,11 +94,11 @@ describe("M — the same start and goal, routed by what the order is for", () =>
   });
 
   it("a walked approach is planned as a stealth route", () => {
-    const quiet = annotateRoutes(teamView(MID, [{ id: "mov" }]), "default", new Map(), [order("mov", "plan:slow-move", { moveMode: "walk" })])[0]!;
+    const quiet = annotateRoutes(teamView(MID, [{ id: "mov" }]), "default", new Map(), [order("mov", "plan:slow-move", { moveMode: "walk" })], sq)[0]!;
     expect(quiet.routePreference).toBe("STEALTH");
     const r = walk(quiet);
     expect(r.navTrace![0]!.preference).toBe("STEALTH");
-    const loud = walk(annotateRoutes(teamView(MID, [{ id: "mov" }]), "bExecute", new Map(), [order("mov", "plan:exec-move")])[0]!);
+    const loud = walk(annotateRoutes(teamView(MID, [{ id: "mov" }]), "bExecute", new Map(), [order("mov", "plan:exec-move")], sq)[0]!);
     expect(exposure(r)).toBeLessThan(exposure(loud));
   });
 });

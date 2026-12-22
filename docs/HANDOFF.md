@@ -43,7 +43,7 @@
 | `compTactics` (조합 유틸 예산 → IGL 가중, 맵 사이트 선호) | 1–160 **14/15** (elim 0.755) | elim 상한 초과 | `recalibrate.md` §3 |
 | `tuning.attrHooks` (능력치마다 엔진 항 1개) | **14/15 · 13/15** (elim 0.755 / 0.758, 161–320 공격 0.552) | elim 상한 초과 | `recalibrate.md` §3, `attr-hooks.md` |
 | `PV_ENGINE_ESTIMATES=1` (엔진이 추정 능력치를 읽음) | attrHooks와 함께 1–160 **14/15** (elim 0.764); 단독은 3,900 규칙 위 14/15(해체 0.202) | elim·해체 상한 초과 | `recalibrate.md` §3 |
-| `enableAbilities` + `abilityMechanics` (v2: 섬광 고개 돌리기·체감 실명·기절·충전 구매·스모크 가장자리) | 고정 조합 **13/15 · 13/15** (full vs eco 0.898 / 0.888 한 칸) · +compSelection **11/15 · 10/15** (공격 0.558 / 0.569, elim 초과) | "모든 지표에서 OFF보다 나쁘지 않다"가 아님. `recal2.md` §2의 8/15 · 8/15(공격 0.698 / 0.680)는 abilities2 병합 전 v1 메커닉 수치 | `abilities2.md` §5 |
+| `enableAbilities` + `abilityMechanics` (v2: 섬광 고개 돌리기·체감 실명·기절·충전 구매·스모크 가장자리) + 리테이크 유틸·연막 통과 섬광(PV8) | 고정 조합 **15/15 · 13/15** (1–160 통과, 161–320 full vs eco 0.898 한 칸) · +compSelection **11/15 · 10/15** (공격 0.558 / 0.569, elim 초과) | 두 구간 통과가 아님(161–320 에코 수비 연막). 설치 후 수비 유틸·연막 통과는 PV8에서 고침 | `abilities2.md` §5·§7 |
 | `wallSight` (실좌표 선분 시야, 벽관통 11.8 % → 0 %) | **5/15** (공격 0.329 / 0.325) | 엔진 상수가 버그 있는 시야로 보정됨. 홀더 자세 이점 + 유틸 부재 | `pv7-wall-sight.md` §3·§9 |
 | `attackPreaim`·`entryTrade` (wallSight 보완) | wallSight ON 공격 갭의 26 %만 회복 | wallSight 전용 | `pv7-wall-sight.md` §9 |
 | `sightTable: "pawn"` (인게임 충돌 메시 시야표) | Ascent 15/15 · 14/15(재보정 전 기준), own 지형 Icebox·Bind 공격 −3.9 / −1.9 pp | 지형별 재보정 필요. 표 자체는 커밋 금지(로컬 `~/ProjectV-assets/vis-pawn/`) | `sim-perf.md` §4.2 |
@@ -110,6 +110,7 @@
 ## 2. 진행 중 (main 미머지)
 
 - `claude/pv8-flow-gate` (2026-12-22): **P0-1 완료 — 흐름 재보정 기본 ON 승격**(`hitHoldMeanMs` 15000·`slowCommitHazardPerSec` 0.03·`attackSaveMinWinChance` 0.15; elim 천장 해소, §1.1·§4·§5 P0-1). 과정에서 `postKillReacquire`(옵트인 머지됨)·`attackGiveMinWinChance`(반증, 미커밋)·레버 B(반증) 측정. 오케스트레이터 머지 대기(게이트·테스트·데스크톱 통과). 이어서 P1-6 옵트인 넷 재게이트(보고만) 예정.
+- `claude/pv8-abilities-unblock` (2026-12-22): 스킬 기본 ON을 막는 것 중 둘을 고침 — ① 설치 후 수비 유틸 ≈ 0(리테이크 전용 유틸 모듈 `retake-utility.ts`: 스파이크 섬광·정찰·오프앵글 연막, 해체 담당 제외, 0.03→0.53/라운드) ② 적 연막 밀고 나오기(route-intent 비용은 완화하고, 핵심은 `utility.ts`가 적 연막 가로지른 레인을 노출로 세어 통과하며 섬광). 스킬 ON 1–160 **15/15**(abilities2의 13/15에서 full/eco 0.922로 통과), 161–320 **13/15**(에코 수비 연막 한 칸). 두 구간 통과 아님 → 기본 OFF 유지, 플래그 뒤 머지(OFF 바이트 동일, ms/round +1.5%). 남은 칸은 PV8-B(에코 수비) 영역과 겹침(`abilities2.md` §7).
 - `claude/pv8-comps-ui2` (2026-12-22): **P2-9 조합 UI 완료**(§5-9, `comps-ui.md` §7). 원샷 로딩 화면 조합 미리 계산·표시, Match Day 샌드박스 조합 피커, 상대 감독 AI 조합 레이어(엔진엔 `comps.B`, 바이트 동일), `agent-kits.ts` 충전 수 → game-data `buy.maxCharges`(생성 스크립트), 가져오기 마법사 ★ → 현재/선택 조합. 데스크톱 전용, 기본값 변경 없음. 검증: tsc·build·test:unit/matchday/engine·e2e/e2e:series 통과(§7).
 
 ## 3. 실행 방법
@@ -157,10 +158,10 @@ cd apps/desktop && npm ci && npm run dev
 4. time_expired 0.024 vs VCT 0.043 — elim 초과의 일부(`recal2.md` §4).
 
 ### P1 — 켜야 할 시스템
-5. **스킬 기본 ON의 막힘**(`abilities2.md` §6, `agent-comps.md` §5):
-   - full vs eco 한 칸: 수비 eco가 풀바이 공격을 7/61 이김(OFF 1/49). 무료 연막으로 진입로를 막고 공격이 그 연막을 그냥 통과하다 권총에 잡히는 것으로 추정.
-   - **스모크 밀고 나오기**: 공격이 적 연막을 통과 대신 우회·대기·섬광으로 다뤄야 함. 연막 앞 대기는 설치율 0.43 → 0.25로 무너져 되돌림 → 경로 계획(team-engine/route-intent)에서 적 연막을 통과 비용으로.
-   - **설치 후 수비 유틸 ≈ 0**: `team-engine policy.ts commitDefuser`가 수비 5명 명령을 덮어써 계획된 스킬이 사라짐. 리테이크 전용 유틸 판단과 함께 고쳐야 함.
+5. **스킬 기본 ON의 막힘**(`abilities2.md` §6·§7, `agent-comps.md` §5):
+   - **설치 후 수비 유틸 ≈ 0 → PV8에서 고침**: `commitDefuser`가 덮어쓰던 것을 리테이크 전용 유틸 모듈(`retake-utility.ts`, 스파이크 섬광·정찰·오프앵글 연막, 해체 담당 제외)로 분리 → 0.03 → 0.53/라운드, 해체 0.13→0.135(`abilities2.md` §7.1).
+   - **스모크 밀고 나오기 → PV8에서 섬광 통과로**: 우회만으로는 감시 연막 출구 사망이 안 줄고 템포만 깎였다(설치율 0.51→0.43). `utility.ts`가 적 연막 가로지른 레인을 노출로 세어 출구에 섬광을 던지고 통과; route-intent 비용은 1로 완화(값싼 대체 레인만 우회). 감시 연막 출구 결투 150→132(`abilities2.md` §7.2).
+   - **남은 full vs eco 한 칸(161–320만)**: 1–160은 15/15로 통과(full/eco 0.922)하나 161–320은 에코 수비 무료 연막이 아직 풀바이를 잡아 eco/full 0.102(실제 0.040), 13/15. 에코 수비 셋업(PV8-B `claude/pv8-eco-defense`)과 함께 재게이트 필요(`abilities2.md` §7.4).
    - **엔진이 안 읽는 스킬 유형**: movement(대시는 여전히 순간이동), trap, heal, barrier(벽은 시야만 차단), 몰리 변위·디코이·궁극기 대부분. 데이터는 `ability-mechanics.json`에 있음.
    - 조합 선택 + 스킬이면 공격 0.56–0.57로 기움(섬광 수 증가 + 수비 유틸 부재).
 6. **옵트인 넷(compSelection·compTactics·attrHooks·ESTIMATES): P0-1 완료로 벽(elim 상한)이 열렸으니 이제 새 기본(흐름 재보정) 위에서 두 구간 재게이트**. 이전 수치(elim 0.755–0.764)는 옛 기본에서 쟀고, 새 기본은 elim 여유 ~0.04 — 다시 재면 통과 가능성(진행 중, PV8-A가 보고만, 기본 변경은 오케스트레이터 판단). `iglUtility` 게이트는 추정 능력치 트리에서 쟀던 것 — 기본 ON 이후로는 재보정 게이트 값이 기준.
