@@ -27,8 +27,10 @@ export { viewFromTeamContext, synthContextFromView } from "./view.js";
 export { renderRoundReport } from "./report.js";
 export { OpponentModel, Tendency, tendencyLean, FAKE_BASE_RATE } from "./opponent-model.js";
 export type { OpponentRead, RoundObservation, TendencyEstimate, SiteKey, OpponentPrior } from "./opponent-model.js";
-export { annotateRoutes, beliefZoneCosts, routeIntentOf } from "./route-intent.js";
+export { annotateRoutes, beliefZoneCosts, routeIntentOf, enemySmokeCosts } from "./route-intent.js";
 export type { RouteIntent, RoutePreference } from "./route-intent.js";
+export { planRetakeUtility } from "./retake-utility.js";
+export type { RetakeUtilityOpts } from "./retake-utility.js";
 export {
   DEFAULT_MID_CONTROL_TUNING, MID_CALL_BASE, MidControlTracker, decideMidCall, defenderStartsFor, midCallWeight, midControlState, midHolder, midPlanFor, ownControl, stepMidControl,
 } from "./mid-control.js";

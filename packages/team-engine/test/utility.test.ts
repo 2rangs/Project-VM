@@ -273,6 +273,22 @@ describe("blind — a flash timed from the teammate's own arrival", () => {
   });
 });
 
+describe("push through an enemy smoke — a flash on the exit, not a blind walk", () => {
+  // crossing a-main → a-site; the sightline a-main↔a-site is smokeable in the stub
+  const crosser = (eta: number): Mate => ({ zone: "a-lobby", transit: { path: ["a-main", "a-site"], nextZone: "a-main", nextArrivalMs: eta } });
+  const flasher: Mate = { zone: "a-main", abilities: [FLASH] };
+
+  it("an enemy smoke across the lane to the site raises a blind on the exit (the team flashes and pushes through)", () => {
+    const v = view("attack", [crosser(1200), flasher], { effects: [{ zoneId: "a-site", effectType: "smoke", own: false, remainingMs: 9000 }] });
+    expect(casts(plan(v))).toContain(`${FLASH}→a-site`);
+  });
+
+  it("our OWN smoke on that lane is cover, not an exposure — no flash is thrown through it", () => {
+    const v = view("attack", [crosser(1200), flasher], { effects: [{ zoneId: "a-site", effectType: "smoke", own: true, remainingMs: 9000 }] });
+    expect(casts(plan(v)).some((c) => c.startsWith(FLASH))).toBe(false);
+  });
+});
+
 describe("scout — a recon late enough to still be a fresh call at contact", () => {
   const entry = (eta: number): Mate => ({ zone: "a-main", transit: { path: ["a-site"], nextZone: "a-site", nextArrivalMs: eta } });
   const sova: Mate = { zone: "a-main", abilities: [RECON] };

@@ -49,6 +49,7 @@ import { applyTeamwork, type TeamworkEntry } from "./teamwork.js";
 import { chooseMoveMode, withinEarshot, type MoveIntent } from "./movement.js";
 import { BASE_FAKE_RATE, NO_EVIDENCE, rotationCount, updateHitBelief, type HitBelief, type SiteEvidence } from "./hit-belief.js";
 import { planUtility } from "./utility.js";
+import { planRetakeUtility } from "./retake-utility.js";
 import { chooseStrategyByUtility, DEFAULT_IGL_TUNING, newScout, observeScout, StyleMemory, type IglTuning, type RoundScout, type SiteL, type StrategyChoice, type StrategyInputs } from "./igl-utility.js";
 
 
@@ -310,6 +311,13 @@ export const DEFAULT_POLICY_TUNING: PolicyTuning = {
 const HERO_AGGRESSION = 0.75;
 /** Slack kept on top of travel + defuse when the retake waits for the group to stage. */
 const RETAKE_TIME_MARGIN_MS = 3000;
+/**
+ * Most retake-supporting casts a round may spend (retake-utility.ts). A real retake sets up with a
+ * flash and a recon and maybe one screen — not a utility dump — so the per-round total is capped and
+ * each decision tick issues at most two, after the defuser and one keep-swinging man are kept clear.
+ */
+const RETAKE_UTIL_CAP = 4;
+const RETAKE_UTIL_PER_TICK = 2;
 /**
  * Map-aware retake (DecisionPolicyOptions.mapAwareRetake): the defence's holder edge κ in the
  * save↔retake decision scales with the planted site's retake openness o (0 = a covered plant the
@@ -619,6 +627,8 @@ export class TeamDecisionPolicy implements DecisionPolicy {
   private throwFloors: ReadonlyMap<string, number> | undefined;
   /** Post-plant: the defense has called the retake "go" this round (sticky until the next plant). */
   private retakeCommitted = false;
+  /** Post-plant: retake-supporting casts issued this round (capped, see commitDefuser / retake-utility.ts). */
+  private retakeUtilSpent = 0;
   /** Post-plant: the defense has called the save this round (sticky; see commitDefuser). */
   private saveCommitted = false;
   /** Post-plant: players who have thrown (broken their hold to dry-peek) this round. */
@@ -2614,6 +2624,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     const phase = view.spike.phase;
     if (phase !== "planted" && phase !== "defusing") { // new round / pre-plant
       this.retakeCommitted = this.saveCommitted = false;
+      this.retakeUtilSpent = 0;
       this.throwers.clear();
       this.retakeStages.clear();
       this.saverHunters.clear();
@@ -2668,7 +2679,8 @@ export class TeamDecisionPolicy implements DecisionPolicy {
           ? { playerId: d.id, kind: "hold", aimZone: plantZone, executeAtMs: 0, sourceActionId: "retake-stage:hold" }
           : { playerId: d.id, kind: "move", targetZone: entry, moveMode: "run", executeAtMs: 0, sourceActionId: "retake-stage:move" });
       }
-      return [...byId.values()];
+      // Staging: scout / screen the site before the group commits (no flash yet — nobody is going in).
+      return this.applyRetakeUtility(view, plantZone, best.id, [...byId.values()], false);
     }
     this.retakeCommitted = true;
 
@@ -2684,7 +2696,22 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     set(bz === plantZone
       ? { playerId: best.id, kind: "defuse", targetZone: plantZone, executeAtMs: 0, sourceActionId: "defuser-commit:defuse" }
       : { playerId: best.id, kind: "move", targetZone: plantZone, moveMode: "run", executeAtMs: 0, sourceActionId: "defuser-commit:move" });
-    return [...byId.values()];
+    // Going in: flash the spike for the swing, plus scout / screen. The defuser (best) never casts.
+    return this.applyRetakeUtility(view, plantZone, best.id, [...byId.values()], true);
+  }
+
+  /**
+   * Overlay retake-supporting casts (retake-utility.ts) onto the retake commands, within a per-round
+   * cap and only when abilities are on. The defuser is kept on its command; at least one other
+   * retaker keeps swinging. Byte-identical with abilities off (no ability facts → nothing to cast).
+   */
+  private applyRetakeUtility(view: PolicyView, plantZone: ZoneId, defuserId: string, commands: ActionCommand[], going: boolean): ActionCommand[] {
+    if (!this.options.abilityEffect) return commands;
+    const cap = Math.min(RETAKE_UTIL_PER_TICK, RETAKE_UTIL_CAP - this.retakeUtilSpent);
+    if (cap <= 0) return commands;
+    const res = planRetakeUtility(view, this.spatial, plantZone, defuserId, commands, { going, effectOf: this.options.abilityEffect, cap });
+    this.retakeUtilSpent += res.filter((c) => String(c.sourceActionId ?? "").startsWith("retake-util:")).length;
+    return res;
   }
 
   /**
@@ -3120,7 +3147,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
     commands = this.commitDefuser(view, commands, rng);
 
     // Route intent: every move order says how it wants to get there (route-intent.ts).
-    commands = annotateRoutes(view, strategy, roleOf, commands);
+    commands = annotateRoutes(view, strategy, roleOf, commands, this.spatial);
     commands = this.defenseRoutesOnOwnGround(view, plan, commands);
     // own utility thrown into mid counts toward holding it for as long as a smoke lasts
     if (plan.mid && commands.some((c) => c.kind === "useAbility" && c.targetZone && this.midZones().has(String(c.targetZone)))) {
