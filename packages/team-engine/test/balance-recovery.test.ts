@@ -216,20 +216,23 @@ describe("attack save: a lost round is given up only for gear worth keeping", ()
     expect(r.trace.finalStrategy).toBe("save");
     expect(r.trace.plan.revisions.at(-1)!.reason).toMatch(/round lost 1v4.*Lanchester 0\.06/);
   });
-  it("counterfactual — one enemy fewer (1v3, 0.10): the round is played", () => {
-    expect(saves(decide(down(1, 3)))).toBe(false);
-    expect(saves(decide(down(1, 2)))).toBe(false);
+  it("1v3 (0.10) and 2v5 (0.14) are saved under the flow-recal default 0.15", () => {
+    // Flow recalibration (2026-12-22) raised attackSaveMinWinChance 0.09 → 0.15 (symmetric with the
+    // defense's retakeMinWinChance) so a clearly-lost man-disadvantage runs the clock out as a
+    // time-expired defense win instead of feeding into an elimination (docs/handoff/vct-flow.md §4.5).
+    expect(saves(decide(down(1, 3)))).toBe(true);
+    expect(saves(decide(down(2, 5)))).toBe(true);
+    expect(saves(decide(down(1, 2)))).toBe(false); // 1v2 (0.20) is still played
   });
-  it("2v4 (0.20) and 2v5 (0.14) are played; the attack's threshold is its own pre-match option", () => {
+  it("2v4 (0.20) is played; the attack's threshold is its own pre-match option", () => {
     expect(saves(decide(down(2, 4)))).toBe(false);
-    expect(saves(decide(down(2, 5)))).toBe(false);
-    // a cautious team: the old shared threshold — 1v3 and 2v5 are given up
-    const cautious = () => { const p = new TeamDecisionPolicy(ascent); p.setTuning({ attackSaveMinWinChance: 0.15 }); return p; };
-    expect(saves(decide(down(1, 3), cautious()))).toBe(true);
-    expect(saves(decide(down(2, 5), cautious()))).toBe(true);
-    expect(saves(decide(down(2, 4), cautious()))).toBe(false);
-    // the defense's retake threshold does not move the attack's save
-    const p = new TeamDecisionPolicy(ascent); p.setTuning({ retakeMinWinChance: 0.5 });
+    // the pre-recalibration threshold (0.09): 1v3 and 2v5 are played out instead of saved
+    const legacy = () => { const p = new TeamDecisionPolicy(ascent); p.setTuning({ attackSaveMinWinChance: 0.09 }); return p; };
+    expect(saves(decide(down(1, 3), legacy()))).toBe(false);
+    expect(saves(decide(down(2, 5), legacy()))).toBe(false);
+    expect(saves(decide(down(2, 4), legacy()))).toBe(false);
+    // the defense's retake threshold does not move the attack's save (own threshold at 0.09 governs)
+    const p = new TeamDecisionPolicy(ascent); p.setTuning({ retakeMinWinChance: 0.5, attackSaveMinWinChance: 0.09 });
     expect(saves(decide(down(1, 3), p))).toBe(false);
   });
   it("counterfactual — same 1v4 with a gun the loss bonus buys back: nothing to save, play it out", () => {

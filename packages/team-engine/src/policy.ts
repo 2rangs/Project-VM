@@ -300,7 +300,16 @@ export const DEFAULT_POLICY_TUNING: PolicyTuning = {
   throwProfileBeta: 3,
   postPlantHolderEdge: 1,
   retakeMinWinChance: 0.15,
-  attackSaveMinWinChance: 0.09,
+  // Flow recalibration (2026-12-22, docs/handoff/vct-flow.md §4): the attack stages its executes
+  // (hitHoldMeanMs) and names its slow-play site on a decision hazard (slowCommitHazardPerSec) so the
+  // round does not resolve in one fast 20 s execute, and it saves a clearly-lost man-disadvantage
+  // (attackSaveMinWinChance 0.09 → 0.15, symmetric with retakeMinWinChance) so lost rounds run the
+  // clock out as a defense time-expired win instead of feeding into an elimination. Together these
+  // bring elimination from the 0.75–0.77 ceiling down to VCT's ~0.71 (seeds 1–640) while plant rate,
+  // detonation and attack-win all move toward VCT. Off (pre-recal) = hitHoldMeanMs/hazard 0 + save 0.09.
+  hitHoldMeanMs: 15_000,
+  slowCommitHazardPerSec: 0.03,
+  attackSaveMinWinChance: 0.15,
   heroMinWinChance: 0.08,
   saveMinWeaponValue: 1900,
   // IGL utility (igl-utility.ts; read only when the team's strategy inputs are set — MatchConfig.iglUtility)

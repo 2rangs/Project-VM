@@ -61,9 +61,10 @@ describe("walk or run is a decision (intent × audible × clock)", () => {
       ...over,
     };
   }
-  function opening(strategy: TeamStrategy, view: PolicyView, options: TeamPolicyOptions): { policy: TeamDecisionPolicy; seed: number } {
+  function opening(strategy: TeamStrategy, view: PolicyView, options: TeamPolicyOptions, tuning?: Record<string, number>): { policy: TeamDecisionPolicy; seed: number } {
     for (let seed = 0; seed < 300; seed++) {
       const policy = new TeamDecisionPolicy(spatial, options);
+      if (tuning) policy.setTuning(tuning);
       if (policy.decideWithTrace(view, rng(seed)).trace.plan.opening === strategy) return { policy, seed };
     }
     throw new Error(`no seed opens ${strategy}`);
@@ -90,7 +91,9 @@ describe("walk or run is a decision (intent × audible × clock)", () => {
 
   it("the go call is run, whatever was walked before it", () => {
     const staged = attackView(AT["a-main"]!, { timeRemainingMs: 80_000 });
-    const { policy, seed } = opening("aExecute", attackView(AT["attacker-spawn"]!), { zonePosition, footstepRadiusUnits: 700 });
+    // Pacing (flow-recal default) holds the staged execute; this test is about the go call's run
+    // mode, so isolate it from the random hold (validated by the 160-match gate instead).
+    const { policy, seed } = opening("aExecute", attackView(AT["attacker-spawn"]!), { zonePosition, footstepRadiusUnits: 700 }, { hitHoldMeanMs: 0, slowCommitHazardPerSec: 0 });
     const go = policy.decide(staged, rng(seed)).commands.filter((c) => c.sourceActionId === "plan:go-move");
     expect(go.length).toBeGreaterThanOrEqual(3);
     expect(go.every((c) => c.moveMode === "run")).toBe(true);
