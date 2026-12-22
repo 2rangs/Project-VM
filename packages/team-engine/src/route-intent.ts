@@ -39,14 +39,17 @@ const TEAM_LANE_COST = 2;
 /**
  * Cost of crossing an ENEMY smoke / wall — a lane you walk through blind into whoever placed it.
  * A smoked lane you emerge from is not a normal contest: the holder pre-aims the edge and the
- * attacker walks out blind (measured smoke-exit-watched duel win 0.17, abilities2.md §1), so the
- * lane is priced close to a zone held with certainty (THREAT_COST 4) rather than a mere suspicion.
- * It is a COST, not a wall: with it on a TACTICAL route the navigation detours around the smoke when
- * another lane is near enough, and still pushes through when the smoke blocks the only way in —
- * waiting at the edge is not done here (it collapsed the plant rate, abilities2.md §6). A push the
- * team covers with its own flash is not blind, so a flashed smoke is not priced at all.
+ * attacker walks out blind (measured smoke-exit-watched duel win 0.04–0.17, abilities2.md §1).
+ * It is a COST, not a wall, and a GENTLE one: on a TACTICAL route the navigation takes another lane
+ * only when one is near enough (cost 1 ≈ 2.5 s of detour is worth paying), and otherwise pushes
+ * through — waiting at the edge or a long forced detour both collapsed the plant rate (abilities2.md
+ * §6, measured here: a cost of 3 cut plant 0.51 → 0.43 for no drop in watched smoke-exit deaths,
+ * because the alternate lanes are watched and longer too). The lever that actually survives the
+ * blind exit is the flash the team throws AS it pushes through (utility.ts: an enemy smoke across a
+ * mover's lane now raises a blind want on the far side). A push the team covers with its own flash
+ * is not blind, so a flashed smoke is left unpriced and the push stays fast.
  */
-const ENEMY_SMOKE_COST = 3;
+const ENEMY_SMOKE_COST = 1;
 
 type RouteEffect = { readonly zoneId: string; readonly effectType: string; readonly own: boolean; readonly remainingMs: number };
 /** The PolicyView plus the optional ability fields the round-simulator supplies (same as UtilityView). */

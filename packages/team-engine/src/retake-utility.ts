@@ -95,8 +95,6 @@ function evidenceByZone(view: PolicyView, spatial: SpatialQuery): Map<string, nu
   return out;
 }
 
-const RUN_UNITS_PER_MS = 0.675;
-
 export interface RetakeUtilityOpts {
   /** The group is swinging in (retakeGo) rather than still staging — a flash is only thrown on the go. */
   readonly going: boolean;
@@ -164,7 +162,7 @@ export function planRetakeUtility(
   //    cast-tick pause leads the swing and the blind still holds when the retakers arrive.
   if (opts.going && budget > 0) {
     const flasher = pick("flash", plantZone, (p, a, travel) =>
-      zoneOf.get(String(p.id))! !== plantZone && travel + RUN_UNITS_PER_MS * 0 <= a.blindMs - FLASH_HOLD_MARGIN_MS);
+      zoneOf.get(String(p.id))! !== plantZone && travel <= a.blindMs - FLASH_HOLD_MARGIN_MS);
     if (flasher) issue(flasher.p, flasher.a, plantZone, "blind");
   }
   // 2. SCOUT: a recon on the spike for where the holders are (fresh at contact).

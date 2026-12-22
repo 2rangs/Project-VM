@@ -186,8 +186,10 @@ interface Ctx {
   readonly zoneOf: ReadonlyMap<string, ZoneId>;
   readonly evidence: ReadonlyMap<string, number>;
   readonly effects: readonly UtilityKnownEffect[];
-  /** Sightline pairs currently cut by a smoke / wall the team knows of. */
+  /** Sightline pairs currently cut by a smoke / wall the team knows of (own and enemy). */
   readonly smokedPairs: ReadonlyArray<readonly [ZoneId, ZoneId]>;
+  /** Sightline pairs cut by the team's OWN smoke / wall only — the cover a mover is actually behind. */
+  readonly ownSmokedPairs: ReadonlyArray<readonly [ZoneId, ZoneId]>;
   /** Zones with a living teammate standing in them (not on a route). */
   readonly held: ReadonlySet<string>;
   /** Zones with any living teammate in them. */
@@ -239,11 +241,15 @@ function buildCtx(view: UtilityView, spatial: SpatialQuery, effectOf?: EffectLoo
   }
   const effects = view.visibleEffects ?? [];
   const smokedPairs: Array<readonly [ZoneId, ZoneId]> = [];
+  const ownSmokedPairs: Array<readonly [ZoneId, ZoneId]> = [];
   for (const e of effects) {
     if (e.effectType !== "smoke" && e.effectType !== "wall") continue;
-    for (const n of spatial.visibleZonesFrom(e.zoneId as ZoneId)) smokedPairs.push([e.zoneId as ZoneId, n]);
+    for (const n of spatial.visibleZonesFrom(e.zoneId as ZoneId)) {
+      smokedPairs.push([e.zoneId as ZoneId, n]);
+      if (e.own) ownSmokedPairs.push([e.zoneId as ZoneId, n]);
+    }
   }
-  return { view, spatial, alive, zoneOf, evidence: enemyEvidenceByZone(view, spatial), effects, smokedPairs, held, occupied, routed, carried };
+  return { view, spatial, alive, zoneOf, evidence: enemyEvidenceByZone(view, spatial), effects, smokedPairs, ownSmokedPairs, held, occupied, routed, carried };
 }
 
 /** Throw reach by the map: the caster's own zone, a zone next to it, or one it has a sightline onto. */
@@ -344,9 +350,16 @@ function exposures(ctx: Ctx): Exposure[] {
     // On arrival, whoever is in that zone sees the mover. (A mover held up at a fire's edge
     // arrives when the fire is out — its ETA is the burn time left, so utility is re-timed to that.)
     if (contested(ctx, next)) out.push({ moverId: String(p.id), watchedFrom: next, etaMs: t.nextArrivalMs });
-    // Stepping into `next` also puts the mover in open sight of the zone after it.
+    // Stepping into `next` also exposes the mover to the zone after it. The mover counts as exposed
+    // when, honouring only the team's OWN smokes, the two zones see each other: the team's own smoke
+    // is cover (not exposed), but an ENEMY smoke across that sightline is NOT — the mover walks out of
+    // it blind, which is the worst exposure of all. So an enemy smoke on the lane produces a blind /
+    // scout want on the far side (a flash as the team pushes through, not a detour) rather than, as
+    // before, hiding the exposure and letting the mover emerge unaided.
     const after = t.path[1] as ZoneId | undefined;
-    if (after && contested(ctx, after) && openSight(ctx, next, after)) out.push({ moverId: String(p.id), watchedFrom: after, etaMs: t.nextArrivalMs });
+    if (after && contested(ctx, after) && ctx.spatial.hasLineOfSight(next, after, { smokedPairs: ctx.ownSmokedPairs })) {
+      out.push({ moverId: String(p.id), watchedFrom: after, etaMs: t.nextArrivalMs });
+    }
   }
   return out;
 }
