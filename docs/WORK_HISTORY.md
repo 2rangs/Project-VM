@@ -547,6 +547,14 @@
 ### 45차 main 머지 (2026-12-08) — 실제 인게임 에셋
 - `claude/pv7-game-assets`: 사용자 지시 "요원 초상화 써. 전신사진 말고 … 실제 역할군 이미지 … 임의로 만든거 쓰지마". 모든 요원 이미지를 머리 초상(valorant-api `displayIcon`)으로, 역할 아이콘을 실제 타격대·척후대·전략가·감시자 이미지로, 궁극기·방어구·무기 킬피드 실루엣·맵 이미지도 실제 에셋으로. 메인 프로세스 `pvart://` 리졸버가 런타임에 받아 `userData/game-assets`에 캐시(주 1회 갱신) — 게임 이미지는 커밋하지 않는다. 오프라인·캐시 없음은 글자·역할색 대체. e2e는 `PV_GAME_ASSETS=off`. 상세 `handoff/game-assets.md`.
 
+### 46차 main 머지 (2026-12-22) — 8차: 설치 전 사이트 전멸 해소(흐름 재보정·attrHooks 기본 ON), 스킬 막힘·에코 수비·조합 UI
+- `claude/pv8-flow-gate`: **흐름 재보정 기본 ON** — `hitHoldMeanMs` 15000, `slowCommitHazardPerSec` 0.03, `attackSaveMinWinChance` 0.15. 전멸 0.747/0.752 → 0.716/0.712(VCT 0.714), 설치율 0.576/0.599(VCT 0.601), 두 구간 15/15, 481–640 OFF 이상. 이어서 **attrHooks 기본 ON**(새 기본 위 두 구간 15/15). `postKillReacquire`(킬 후 Fitts 재조준, 옵트인). 반증 기록: 공격 디스인게이지, 수비 동시 노출(레버 B), 포스트플랜트 가설.
+- `claude/pv8-eco-defense`: `ecoCloseHold`(옵트인) — 에코 수비가 무기 전손 사거리 안 엄폐 자리. 교전 거리는 줄었으나 게이트 실패(12/15·14/15). 다음 레버는 홀더 선제조준·근접 크로스파이어. 3R 구매 과다는 공격 쪽.
+- `claude/pv8-abilities-unblock`: 설치 후 리테이크 유틸(`retake-utility.ts`, 0.03→0.53/라운드), 적 연막 출구 섬광 통과. 스킬 ON 1–160 15/15, 161–320 13/15(eco/full 0.102) — 기본 OFF 유지.
+- `claude/pv8-comps-ui2`: 로딩 화면 조합, 샌드박스 조합 피커, 상대 감독 AI 조합, 실제 충전 수, 가져오기 ★ 타깃.
+- 검증(오케스트레이터): 루트 typecheck·353, match-runner 183, 데스크톱 build·unit 89·matchday 237·engine 11.
+- 다음: 새 기본(attrHooks ON) 위에서 compSelection·compTactics·ESTIMATES와 스킬 ON(+ecoCloseHold) 재게이트.
+
 ## 6. 다음 단계
 
 > 2026-11-18 당시의 목록이다(기록으로 남김). 현재 남은 일은 `docs/HANDOFF.md` §5.
