@@ -50,6 +50,7 @@
 | `forwardHolds` | 14/15 · 15/15 (재보정 전) | 기본 ON 보류 | `forward-holds.md` |
 | `utilityIntel` | 스킬 OFF에서 바이트 동일, steer는 스킬 ON에서만 의미 | 스킬 결정과 묶음 | `utility-intel.md` |
 | `abilityLanding` | 출력 전용(결정 안 읽음) | 데스크톱이 스킬 데모 토글과 함께 켬 | `ability-visuals.md` §2 |
+| `postKillReacquire` (킬 직후 살해자가 새 표적으로 스윙하는 Fitts 시간만큼 늦게 반응 → 연속 킬 차단) | 조합(+hold15×h0.03) **14/15 × 3구간**(elim 0.756/0.759/0.767) | 공격 승·무설치 전멸승은 고치나 elim 상한 초과(공격이 못 이기면 수비 전멸승으로 전환) | `vct-flow.md` §4.3 |
 | `ecoDefenseStack` · `ultOrbs` · `soundDetail` | 음성 / 위치 미검증 / 보정 안 됨 | — | `attack-closing.md` §5, `maps-own-geometry.md`, `engine-truth.md` |
 | `CLUB_FLAGS.moraleInMatch` · `moodEffects/aiManager/timeoutsPerHalf` | 측정상 효과 없음 / 게이트 미실행 | — | `club-ops.md`, `match-management.md` |
 
@@ -82,6 +83,7 @@
 | midControl · informationLayer | OFF | `midControl` · `informationLayer: true` | `--mid-control` · `--information` | — |
 | plantTactics · gaze · mapAwareRetake | OFF | 각 `true` | `--plant-tactics` · `--gaze` · `--map-aware-retake` | — |
 | forwardHolds · ecoDefenseStack · ultOrbs · soundDetail | OFF | 각 `true` | `--forward-holds` · `--eco-stack` · `--ult-orbs` · `--sound` | — |
+| postKillReacquire | OFF | `postKillReacquire: true` | `--post-kill-reacquire` | — |
 | utilityIntel | OFF | `utilityIntel: true` | `--utility-intel` | 라이브 경기 세션(`engine/match-session.ts`)은 항상 ON(가설 패널용 쇼케이스) |
 | 맵 자기 지형 | Ascent 지형 | `geometry: "own"` | `--geometry own --map <맵>` | 앱은 비 Ascent 맵을 항상 own |
 
@@ -102,7 +104,7 @@
 
 ## 2. 진행 중 (main 미머지)
 
-- `claude/pv8-flow-gate` (2026-12-22): P0-1 흐름 게이트 측정. **코드 변경 없음**(문서만) — 히트 타이밍 조합을 160경기 세 구간 게이트로 쟀고 기본값은 OFF 그대로가 결론(`vct-flow.md` §4.1). 병렬 세션 `claude/pv8-eco-defense`(에코 수비 셋업)와 함께 진행.
+- `claude/pv8-flow-gate` (2026-12-22): P0-1 흐름 게이트 + 구조 레버. 히트 타이밍 조합을 세 구간 게이트로 쟀고(§4.1, 기본 OFF 유지), 이어 **구조 레버 `postKillReacquire`를 구현·게이트**(`vct-flow.md` §4.3). 새 옵트인 플래그(기본 OFF, OFF 바이트 동일), 조합이 공격 승을 완벽히 교정하나 elim 상한 초과로 기본 ON 보류. 다음 레버는 공격 디스인게이지(policy, §5-1C). 병렬 세션 `claude/pv8-eco-defense`(에코 수비 셋업)와 진행.
 
 ## 3. 실행 방법
 
@@ -142,8 +144,10 @@ cd apps/desktop && npm ci && npm run dev
    **160경기 게이트 완료(2026-12-22, `pv8-flow-gate`, `vct-flow.md` §4.1)** — 해저드 0.05는 161–320에서 깨지고(공격 승 0.561, semi/semi 0.568),
    해저드 **0.03**은 두 본 구간(1–160·161–320)을 **15/15**로 통과하며 설치율 0.59–0.62·무설치 전멸승 0.096·elim 0.737/0.731(상한 아래 ~0.02 여유)로 목표를 전부 맞춘다.
    **그러나 기본 ON은 보류** — 공격 승이 OFF보다 두 구간 다 올라(0.509→0.517, 0.533→0.548) "다른 지표가 OFF보다 나빠지지 않음"을 못 지키고, 미지 구간 321–480에선 OFF(elim 0.768로 14/15)·해저드0.03(eco 매치업 노이즈로 13/15) 둘 다 깨끗이 못 넘는다.
-   **원리(핵심)**: hold+해저드는 사이트 싸움의 **타이밍만** 바꿔 "설치 전 전멸승"을 "설치 후 승"으로 옮길 뿐, 공격의 전환 효율은 안 바꾼다(느린 커밋이 얇은 사이트를 골라 오히려 공격 승 +0.02). 진짜 레버는 ① **교전 즉시 판정**(round-simulator, 틱마다 전원 동시 판정 → 순차·재조준) ② 사이트 수비 동시 노출. 페이싱은 그 위에 얹어 설치 시각 분포를 Riot 쪽으로 유지하는 역할.
-   `siteGiveMinWinChance`(란체스터 사이트 포기)는 '본' 공격만 세도록 고친 뒤 미측정(방향이 공격 승 상승이라 구조 수정 뒤에 볼 것).
+   **원리(핵심)**: hold+해저드는 사이트 싸움의 **타이밍만** 바꿔 "설치 전 전멸승"을 "설치 후 승"으로 옮길 뿐, 공격의 전환 효율은 안 바꾼다(느린 커밋이 얇은 사이트를 골라 오히려 공격 승 +0.02). 진짜 레버는 ① **교전 즉시 판정**(round-simulator, 틱마다 전원 동시 판정 → 순차·재조준) ② 사이트 수비 동시 노출.
+   **구조 레버 구현·게이트 완료(2026-12-22, `vct-flow.md` §4.3): `postKillReacquire`(옵트인, 기본 OFF, OFF 바이트 동일).** 측정 근거: 같은 공격수 연속 킬 간격 p50 **200 ms**·<300 ms 51 %(open-aim 재조준 0.15–0.35 s·트레이드 0.3–1.0 s의 절반 이하). 킬 직후 살해자는 시신→새 표적으로 Fitts 플릭(엔진 조준 모델 + 실제 각, 상수 피팅 없음)만큼 늦게 반응 → 트레이더가 선제권. **조합(postKill + hold15×h0.03)은 공격 승을 세 구간 모두 0.49로 완벽히 교정**하고 무설치 전멸승 0.14→0.08·설치율 0.53→0.57을 고치지만, **elim만 상한(0.754)에 0.002~0.013 초과해 14/15 × 3구간** → 기본 ON 보류, 옵트인 머지.
+   **왜 elim이 안 내려가나**: postKill이 공격의 쓸기 효율을 깎으면 그 라운드가 설치가 아니라 **수비 전멸승**으로 전환된다(공격이 사이트를 못 이기면 그냥 죽음). 페이싱↔postKill은 (elim, 공격 승) 쌍에서 길항적(둘 다 상한 아래 불가). **남은 조각은 교전 판정이 아니라 공격 의사결정(policy)**: 설치 전 읽기가 나쁠 때 공격이 먹잇감이 되는 대신 디스인게이지/재셋업(§5-1C) → postKill 위에서 재게이트하면 elim이 내려갈 가능성.
+   `siteGiveMinWinChance`(란체스터 사이트 포기)는 '본' 공격만 세도록 고친 뒤 미측정(postKill 위에서 재측정).
    그 밖의 걸음: 사이트 수비의 동시 노출(동시에 보이는 수비 수, 후퇴/교차 각)·교전 즉시 판정. drawnWeapon 칼 배수 수정(`k = 1.165`, 칼 든 달리기 비율 실측 0.29)은 이것을 먼저 고친 뒤 재시도(`recal2.md` §1.1·§4).
 2. **에코 수비 스틸**: 2라운드 에코 수비 승 0.008 vs VCT 0.069. 에코 수비 교전은 17–19 m, 샷건 0/66 — 사이트 먼 끝에서 라이플과 원거리 교전.
    `holdClose`는 `move` 명령의 자리 선택에만 쓰여 셋업 자리에서 `hold`하는 에코 수비엔 발동하지 않는다 → 구매 단계 셋업 자리(`buy-phase.ts`/라운드 시작 배치)가 든 총을 알아야 한다(`recal2.md` §1.3).
