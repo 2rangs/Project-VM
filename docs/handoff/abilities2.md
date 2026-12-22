@@ -255,3 +255,57 @@ ms/round(team-engine 정책 경로, OFF 40경기 바이트 동일 번들, worker
 
 ### 9.6 승격 권고 — 보류(오케스트레이터 판단)
 flashCombat은 §8.4가 지목한 결합을 실제로 **분리**하고(두 구간 full/full↓), **seg1을 15/15로 통과**시킨다(ESTIMATES 기반 full/eco 0.931·eco/full 0.069). 그러나 **두 구간 15/15가 아니다** — seg2는 §9.5-1(연막 출구 섬광이 실제로 안 던져짐) 때문에 full/eco 칸이 안 풀리고, pistol은 ESTIMATES발 레버 무관 실패다. **flashCombat 레버 자체**는 원리 기반·OFF 바이트 동일·무회귀이므로 **스킬 묶음에 기본 OFF 플래그로 포함을 권장**(full/full 디커플링과 seg1 통과는 실제 이득). seg2를 넘기려면 다음 세션에서 **(a) 연막 출구 섬광 투척자 배정/타이밍**(§9.5-1, 이게 full/eco의 진짜 잠금)과 **(b) 스킬 ON×ESTIMATES pistol 보정**(§9.5-2)이 필요하다. 481–640 확인은 두 구간 통과 전이라 미실시.
+
+## 10. PV9 flash-thrower — 연막-출구 투척자 분해 + 피스톨 분해(`claude/pv9-flash-thrower`, 2026-12-22)
+
+§9.5-1("투척자 배정/타이밍이 잠금")과 §9.5-2(pistol)을 측정으로 분해했다. 베이스라인은 §9.3과 동일(현재 main=450befb, ESTIMATES 기본 ON, compSelection+`--abilities --ability-mechanics`+`--eco-utility`+`--flash-combat`).
+
+### 10.1 측정 — 연막-출구 blind-want는 왜 섬광이 안 던져지나 (`tools/data-validator/scripts/flash-thrower-diag.mts`, seg2 seed 161 20경기)
+`planUtility`에 **진단 싱크**(`setBlindWantDiag`, sim 중 null → 출력 바이트 동일)를 달아 모든 blind-want를 결과로 분류했다(cast / 충전없음 / 타이밍게이트 / 사거리밖 / 전원교전중). smoke-exit want 159건:
+
+| 결과 | 비율 | 뜻 |
+|---|---|---|
+| cast (던짐) | 18.2 % | 섬광 명령이 나감 |
+| 사거리밖(out_of_range) | 30.2 % | 자유 투척자 중 **그 레인에 닿는 사람이 없음** |
+| 충전없음(no_flash_carried) | 27.7 % | 자유(비교전·비busy) 선수 중 섬광 가진 사람 없음 |
+| 타이밍게이트(timing_gate) | 23.9 % | 섬광 가졌으나 abilityFor가 거름(실명이 노출보다 짧음) |
+| 전원 busy/교전 | 0 % | — |
+
+**명령 덮어쓰기 가설은 기각**: `commitPlanMovement`·committed 경로 모두 `c.kind === "useAbility"`를 보존(policy.ts:1883·1934) — 투척 명령은 하위 commit에 안 지워진다.
+
+**끝까지 추적(cast → 실제 실명)**: `traceEngagements`로 watched smoke-exit engagement을 세니(모든 라운드) **74건, 수비(감시자) 실명 커버 0 %, 공격 승 0.284**. open(비감시) exit는 n=125, 실명 7.1 %, 공격 승 0.421. **즉 cast가 18 % 나와도 감시자에겐 0 %가 전환된다.**
+
+### 10.2 진짜 원인 — 레인이 섬광 실명보다 길다 (타이밍/기하 불가능)
+엔진은 섬광 실명을 **던진 순간**(퓨즈 없이) `origin` LOS 내 대상에 적용하고 `blindMs`(≤2.25 s) 지속한다(engine.ts:95, simulator.ts:812·823). 그런데 `exposures`의 smoke-exit 노출 `etaMs`는 **`next` 도착 시각**(연막 통과 전)이라, 게이트가 mover가 `next`에서 (blind−margin)≈1.5 s 떨어졌을 때 섬광을 던지게 한다 — mover는 거기서 `next→after` 레인을 더 건너야 감시자에게 노출되는데, **그 레인 횡단시간(`shortestTravelTimeMs(next, after, "run")`)이 측정상 3,678–5,731 ms**(min 3.68 s·median 3.68 s·max 5.73 s, n=38)다. **어떤 섬광(최대 2.25 s)도 3.7 s+ 레인을 못 덮어** 공격이 실제로 나올 땐 이미 꺼져 있다 → watched 커버 0 %. open exit가 7 %로 조금 높은 건 mover가 이미 출구에 가까운 경우뿐이다.
+
+결론: §9.5-1이 "투척자 배정/타이밍"이라 한 잠금의 **1차 원인은 배정/충전/사거리/덮어쓰기가 아니라, 연막-출구 레인이 섬광 실명보다 길다는 기하·엔진(즉시실명·무퓨즈) 불가능성**이다. Ascent의 "zone one-hop"은 종종 긴 레인(3.7 s+)이라, (B) 언게이트가 세는 "적 연막이 next↔after 시야를 막음"은 "짧은 연막 출구 스텝"이 아니라 **먼 시야선 위의 연막**을 자주 가리킨다.
+
+### 10.3 레버 — 커버 불가능한 긴 레인엔 (B)를 발화시키지 않음 (스킬 전용, OFF 바이트 동일)
+`exposures`의 flashCombat smoke-exit 분기를 **mover가 `next`에 진입하기 직전(`nextArrivalMs ≤ DECISION_STEP_MS`=500)일 때만** 발화시키고, 노출 `etaMs`를 **레인 횡단시간**으로 둔다. 그러면 `abilityFor`가 **횡단보다 긴 실명을 가진 섬광만** 던지게 되어(즉시 실명이 횡단 내내 감시자에 유지), 커버 불가능한 긴 레인에선 (B)가 **아예 안 던진다**(Ascent에선 모든 레인이 그러함 → §9.3이 지적한 "(B)가 2 s 섬광을 3.7 s 레인에 낭비해 seg2를 0.888→0.877로 역행"시킨 낭비가 사라진다). 짧은 레인이 있는 맵에선 진입 직전에 제대로 던진다 — 상수 피팅 아님(레인 길이 vs 실명 지속이라는 물리).
+
+**게이트(160경기 두 구간, 현재 main 위, `--flash-combat`)**:
+
+| 칸 | 실제 | §9.3 seg1 | **10.3 seg1** | §9.3 seg2 | **10.3 seg2** |
+|---|---|---|---|---|---|
+| full/eco | 0.960 | 0.931 ✓ | **0.911 ✓** | 0.877 ✗ | **0.896 ✗** |
+| eco/full | 0.040 | 0.069 ✓ | **0.089 ✓** | 0.123 ✗ | **0.104 ✗** |
+| pistol | 0.500 | 0.528 ✓ | **0.528 ✓** | 0.588 ✗ | **0.594 ✗** |
+| 판정 | | 15/15 | **15/15** | 12/15 | **12/15** |
+
+seg1 15/15 유지, **seg2 eco 두 칸이 통과 쪽으로 이동**(full/eco 0.877→0.896·eco/full 0.123→0.104, 각 상한에서 ~0.014까지)하나 여전히 미달, pistol은 레버 무관. 저-n 에코 칸이라 §9.3 대비 차이는 대부분 재샘플 노이즈 범위지만(코드 변경이 RNG 소비를 바꿔 시드-결과 매핑이 다름), **(B)의 섬광 낭비 제거는 원리상 옳다**(못 덮을 섬광을 안 던짐). seg1 에코 칸은 밴드 경계(0.911/0.089, §9.3의 저-n 칸과 동일하게 fragile).
+
+### 10.4 측정 — 피스톨(seg2) 분해 (`tools/data-validator/scripts/pistol-diag.mts`, seed 161 100경기=200피스톨)
+| 변형 | pistol 공격 승 | 공격 유틸/R | 수비 유틸/R | elim 비율 |
+|---|---|---|---|---|
+| 스킬 ON · **ESTIMATES OFF** | **0.525 ✓** | 4.29 | 3.34 | 0.705 |
+| 스킬 ON · **ESTIMATES ON** | **0.610 ✗** | 4.26 | 3.30 | 0.720 |
+
+(참고: 스킬 OFF·ESTIMATES ON pistol은 HANDOFF 기본경로 0.497로 통과.) **ESTIMATES가 스킬-ON 피스톨 공격 승을 +0.085 올린다.** 유틸 캐스트 수는 거의 불변(공격 4.29→4.26)이라 **구매·크레딧 차이가 아니라**, ESTIMATES가 같은 유틸·듀얼을 **능력치로 증폭**(attrHooks: agentMastery→캐스트 윈드업, 유틸 attr→효과 반경 등)한 결과다. 공격 유틸량(4.3)이 수비(3.3)보다 많아 증폭 이득이 공격에 더 실린다. **스킬 OFF(0.497)·ESTIMATES OFF(0.525) 각각은 통과, 둘이 겹칠 때만 초가산적으로 0.61로 실패** — seg2 로스터 특이(seg1 pistol은 0.528로 통과).
+
+### 10.5 피스톨 레버 — 미구현(근거만, 블라스트 레이디어스)
+근거 있는 후보는 **스킬-ON 피스톨에서 능력-능력치 증폭(attrHooks)을 완화**(피스톨 라운드는 권총 고살상·고분산이라 능력치 차가 실제로 덜 결정적)이나, ① attrHooks·ESTIMATES는 **스킬과 무관한 전역 기본 ON**이라 피스톨 조정이 통과 중인 기본경로(피스톨 0.497)·다른 라운드에 번지고, ② 상수 피팅 위험이 크다. 따라서 **레버는 구현하지 않고 분해만 기록**(task "근거 있는 레버 1개까지만" — 깨끗한 저위험 레버 없음). seg2는 pistol + 에코 2칸으로 15/15 불가이므로 **스킬 기본 ON 승격은 보류**(오케스트레이터 판단). 481–640 확인은 두 구간 통과 전이라 미실시.
+
+### 10.6 검증
+- **OFF 바이트 동일**: 스킬-ON·`--flash-combat` 없는 30경기 번들이 변경 전/후 SHA 동일, 그리고 §9.4의 현재-main 해시(`817a0019…`)와 **완전 일치**(bundle-hash). flashCombat 분기·null 기본 진단 싱크 밖은 안 건드림.
+- 타입체크 전 패키지 통과. vitest: 루트 353(+4 todo, team-engine 포함), round-simulator 210(+1 skip), ability-engine 34, match-runner (아래 §7 테스트 상태).
+- 신규 도구: `flash-thrower-diag.mts`(blind-want 결과 분류 + watched/open smoke-exit 커버), `pistol-diag.mts`(변형별 피스톨 분해). 둘 다 report-only, 게이트 미판정.

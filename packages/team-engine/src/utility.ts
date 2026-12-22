@@ -93,6 +93,9 @@ export const STALL_EVIDENCE_MIN = 0.25;
  * 500 ms): a flash is thrown when the teammate's exposure is at most (blind − this) away.
  */
 export const FLASH_HOLD_MARGIN_MS = 500;
+/** One decision step (round-simulator decisionIntervalTicks × tickMs). A smoke-exit flash is thrown
+ * as the mover reaches the lane, so the want fires only when its arrival is at most this far off. */
+export const DECISION_STEP_MS = 500;
 /** Blind assumed for a flash whose duration is not known to the policy (manual-approx). */
 export const DEFAULT_BLIND_MS = 2000;
 /**
@@ -109,6 +112,21 @@ export const RECON_LEAD_MS = 1500;
 
 export type UtilityFamily = "flash" | "ground" | "vision" | "recon";
 export type UtilityPurpose = "stall" | "cover" | "blind" | "scout";
+
+/**
+ * Diagnostic sink (measurement only). When a tool installs one, planUtility reports, for every
+ * blind want, why it did or did not produce a cast — so the smoke-exit-flash coverage gap (§9.5-1)
+ * can be decomposed into charge / range / timing / already-busy causes without reading the whole
+ * sim. It is null in every sim run, so the command output is byte-identical with it present.
+ */
+export interface BlindWantDiag {
+  readonly target: string;
+  readonly smokeExit: boolean;
+  readonly etaMs: number;
+  readonly outcome: "cast" | "no_flash_carried" | "timing_gate" | "out_of_range" | "all_busy_or_fighting";
+}
+let blindDiagSink: ((d: BlindWantDiag) => void) | null = null;
+export function setBlindWantDiag(f: ((d: BlindWantDiag) => void) | null): void { blindDiagSink = f; }
 
 const FAMILY_OF: Readonly<Record<string, UtilityFamily>> = {
   flash: "flash", concuss: "flash",
@@ -128,6 +146,8 @@ export interface UtilityWant {
   readonly minDurationMs?: number;
   /** blind: the teammate's exposure is this far away (a flash must outlast it). */
   readonly etaMs?: number;
+  /** blind: the exposure is a mover emerging blind from an ENEMY smoke (flashCombat, §9.5-1). */
+  readonly smokeExit?: boolean;
   /** stall: other families that would serve when this one is not available, in order. */
   readonly fallback?: readonly UtilityFamily[];
   /**
@@ -341,6 +361,8 @@ interface Exposure {
   /** Zone whose occupants will see the mover. */
   readonly watchedFrom: ZoneId;
   readonly etaMs: number;
+  /** flashCombat (PV9): this exposure is a mover emerging blind from an ENEMY smoke (§9.5-1). */
+  readonly smokeExit?: boolean;
 }
 
 function exposures(ctx: Ctx): Exposure[] {
@@ -368,8 +390,18 @@ function exposures(ctx: Ctx): Exposure[] {
       // through, instead of (as before) no utility at all because `after` was not yet "contested".
       // This is the §8.1-3 contested-perception gate that left watched smoke-exit flash coverage at 0%.
       && ctx.spatial.hasLineOfSight(next, after, { smokedPairs: ctx.ownSmokedPairs })
-      && !ctx.spatial.hasLineOfSight(next, after, { smokedPairs: ctx.smokedPairs })) {
-      out.push({ moverId: String(p.id), watchedFrom: after, etaMs: t.nextArrivalMs });
+      && !ctx.spatial.hasLineOfSight(next, after, { smokedPairs: ctx.smokedPairs })
+      // TIMED TO THE ENTRY OF THE LANE, not to arrival at `next` from afar (§9.5-1). The watcher is in
+      // `after`, across the enemy smoke; the mover is exposed to it only while it crosses next→after.
+      // The engine's blind is applied at the throw and lasts blindMs with no fuse, so a flash thrown up
+      // to (blind − margin) ≈ 1.5 s before the mover even reaches `next` has faded by the time the mover
+      // crosses the lane and steps out — watched smoke-exit coverage was 0 %. Fire the want only once the
+      // mover is about to ENTER `next` (one decision step away), and set etaMs to the LANE-CROSSING time:
+      // abilityFor then throws only a flash that outlasts the crossing (etaMs ≤ blind − margin), so the
+      // immediate blind, thrown as the mover enters the lane, still stands on the holder as it emerges.
+      && t.nextArrivalMs <= DECISION_STEP_MS) {
+      const cross = ctx.spatial.shortestTravelTimeMs(next, after, "run") ?? 0;
+      out.push({ moverId: String(p.id), watchedFrom: after, etaMs: cross, smokeExit: true });
     }
   }
   return out;
@@ -424,7 +456,7 @@ export function entryWants(ctx: Ctx): UtilityWant[] {
   for (const [zone, e] of [...soonest.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
     const z = zone as ZoneId;
     if (!hasOwn(ctx, z, "flash")) {
-      wants.push({ purpose: "blind", family: "flash", target: z, etaMs: e.etaMs, reason: `${e.moverId} is exposed to ${zone} in ${Math.round(e.etaMs)}ms` });
+      wants.push({ purpose: "blind", family: "flash", target: z, etaMs: e.etaMs, ...(e.smokeExit ? { smokeExit: true } : {}), reason: `${e.moverId} is exposed to ${zone} in ${Math.round(e.etaMs)}ms` });
     }
     const seenNow = ctx.view.observation.visibleEnemies.some((o) => o.currentlyVisible && ctx.spatial.nearestZone(v2(o.lastSeenPosition)) === z);
     if (e.etaMs <= RECON_LEAD_MS && !seenNow && !hasOwn(ctx, z, "recon")) {
@@ -556,6 +588,20 @@ export function planUtility(
         if (!pick || score < pick.score || (score === pick.score && id < String(pick.p.id))) pick = { p, a, score };
       }
       if (pick) break;
+    }
+    if (blindDiagSink && want.purpose === "blind") {
+      let outcome: BlindWantDiag["outcome"];
+      if (pick) outcome = "cast";
+      else {
+        // Decompose the miss over candidates that are free (not busy, not fighting).
+        const free = ctx.alive.filter((p) => !busy.has(String(p.id)) && !fighting(ctx.zoneOf.get(String(p.id))!));
+        const carriers = free.filter((p) => ctx.carried(p).some((c) => c.family === "flash"));
+        if (free.length === 0) outcome = "all_busy_or_fighting";
+        else if (carriers.length === 0) outcome = "no_flash_carried";
+        else if (!carriers.some((p) => abilityFor(ctx, p, want, "flash"))) outcome = "timing_gate";
+        else outcome = "out_of_range";
+      }
+      blindDiagSink({ target: String(want.target), smokeExit: want.smokeExit ?? false, etaMs: want.etaMs ?? 0, outcome });
     }
     if (!pick) continue;
     if (pick.a.family === "ground") groundLeft--;
