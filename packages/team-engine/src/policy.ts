@@ -105,6 +105,12 @@ export interface TeamPolicyOptions {
    * and the manager's post-plant / retake plans are not read.
    */
   readonly plantTactics?: boolean;
+  /**
+   * flashCombat (PV9, docs/handoff/abilities2.md §9): emerging blind from an ENEMY smoke counts as an
+   * exposure in its own right (utility.ts exposures), so the attack throws a flash onto a watched
+   * smoke exit even in a low-info round. Off (default) → the pre-PV9 `contested`-gated behaviour.
+   */
+  readonly flashCombat?: boolean;
   /** Which plant spot a planted spike lies on (site letter, spot id and kind) — what the post-plant and retake plans are keyed by. */
   readonly plantSpotAt?: (point: Vector3) => PlantSpotRef | null;
   /**
@@ -3140,7 +3146,7 @@ export class TeamDecisionPolicy implements DecisionPolicy {
       commands = saveOrders;
     } else {
       commands = planUtility(view, strategy, commands, this.spatial, this.options.abilityEffect,
-        this.options.plantTactics ? { groundReserve: this.groundReserve(view, plan.objective), denyDefuse: true } : {});
+        { ...(this.options.plantTactics ? { groundReserve: this.groundReserve(view, plan.objective), denyDefuse: true } : {}), ...(this.options.flashCombat ? { flashCombat: true } : {}) });
       this.paceHit(view, plan, rng);
       this.commitSlowPlan(view, plan, rng);
       commands = this.commitPlanMovement(view, plan, commands, roleOf);

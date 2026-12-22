@@ -22,6 +22,7 @@ import {
   smokeWatchConeRad,
   displacementResetMs,
   experiencedBlindMs,
+  experiencedBlindGeo,
   flashTurnAwayProbability,
   deviceDestroyChance,
   distanceToSegment2d,
@@ -149,6 +150,8 @@ export class AbilityMechanicsRuntime {
   readonly busyUntil = new Map<string, number>();
   /** v2: the round clock as of the current tick (set by the simulator before movement). */
   clock = 0;
+  /** flashCombat (PV9): continuize the experienced blind by the pop geometry (set by the simulator). */
+  flashCombat = false;
   /** v2: the round's ability engine (concussions slow the body). */
   engine: AbilityEngine | null = null;
   /** v2: a player's run-speed boost (dash / sprint) — until, × scale. */
@@ -180,7 +183,7 @@ export class AbilityMechanicsRuntime {
    * FT + FB for one flashed player: does it turn away before the pop (reaction race against the
    * ability's telegraph), and how long is it really blind? Seeded per (ability, target, tick).
    */
-  flashOutcome(target: SimPlayer, abilityId: string, nominalMs: number, tick: number): { turned: boolean; blindMs: number } {
+  flashOutcome(target: SimPlayer, abilityId: string, nominalMs: number, tick: number, geo?: { viewAngleDeg: number; distanceM: number; radiusM: number; fovDeg: number }): { turned: boolean; blindMs: number } {
     const telegraph = this.record(abilityId)?.flash?.telegraphMs ?? this.tuning.flashTelegraphMs;
     const reaction = 260 + (140 - 260) * Math.max(0, Math.min(1, target.skills.reaction ?? 0.6)); // combat params slow 260 → fast 140
     const pTurn = flashTurnAwayProbability(telegraph, reaction, target.traits?.gameSense ?? 0.6);
@@ -188,7 +191,12 @@ export class AbilityMechanicsRuntime {
     // FR: a holder that turned away has left its angle — it turns back and re-places its crosshair
     // over DS = displaceResetMs · (1.4 − 0.8 · positioning) from the pop.
     if (turned) this.unsettled.set(target.id, Math.max(this.unsettled.get(target.id) ?? 0, this.clock + displacementResetMs(target.traits?.positioning ?? 0.6, this.tuning)));
-    return { turned, blindMs: experiencedBlindMs(nominalMs, turned, this.tuning) };
+    // flashCombat (PV9): with the pop geometry, the experienced blind is continuized by view angle and
+    // distance (a holder looking off-angle / far is barely blinded) instead of the binary turned/not.
+    const blindMs = this.flashCombat && geo
+      ? experiencedBlindGeo(nominalMs, geo.viewAngleDeg, geo.distanceM, geo.radiusM, geo.fovDeg, turned, this.tuning)
+      : experiencedBlindMs(nominalMs, turned, this.tuning);
+    return { turned, blindMs };
   }
 
   /** FR: what is left of a turned-away holder's re-settle window (ms; 0 when settled or the part is off). */

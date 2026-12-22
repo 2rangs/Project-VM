@@ -15,6 +15,7 @@ const seedStart = Number(arg("seed-start", "1"));
 const mechanics = !argv.includes("--no-mechanics");
 const noCompSelect = argv.includes("--no-comp-select");
 const ecoUtility = argv.includes("--eco-utility");
+const flashCombat = argv.includes("--flash-combat");
 const tuning = argv.includes("--tuning") ? JSON.parse(arg("tuning", "{}")) : null;
 const teams = simulatableTeamRefs();
 const sideOf = (id: string | undefined): "attack" | "defense" => (String(id).startsWith("atk") ? "attack" : "defense");
@@ -50,6 +51,7 @@ for (let i = 0; i < matches; i++) {
     enableAbilities: true, ...(mechanics ? { abilityMechanics: true } : {}),
     ...(noCompSelect ? { compSelection: false } : {}),
     ...(ecoUtility ? { ecoUtility: true } : {}),
+    ...(flashCombat ? { flashCombat: true } : {}),
     ...(tuning ? { tuning } : {}),
   };
   const m = runMatch(cfg);

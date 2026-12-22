@@ -197,9 +197,11 @@ interface Ctx {
   /** Zones a living teammate is on its way through (remaining route waypoints). */
   readonly routed: ReadonlySet<string>;
   readonly carried: (p: Teammate) => Carried[];
+  /** flashCombat (PV9): emerging blind from an ENEMY smoke is an exposure in its own right. */
+  readonly flashCombat: boolean;
 }
 
-function buildCtx(view: UtilityView, spatial: SpatialQuery, effectOf?: EffectLookup): Ctx | null {
+function buildCtx(view: UtilityView, spatial: SpatialQuery, effectOf?: EffectLookup, flashCombat = false): Ctx | null {
   const facts = view.abilityFacts;
   const factOf = (id: string): UtilityAbilityFact | undefined => {
     const f = facts?.[id];
@@ -249,7 +251,7 @@ function buildCtx(view: UtilityView, spatial: SpatialQuery, effectOf?: EffectLoo
       if (e.own) ownSmokedPairs.push([e.zoneId as ZoneId, n]);
     }
   }
-  return { view, spatial, alive, zoneOf, evidence: enemyEvidenceByZone(view, spatial), effects, smokedPairs, ownSmokedPairs, held, occupied, routed, carried };
+  return { view, spatial, alive, zoneOf, evidence: enemyEvidenceByZone(view, spatial), effects, smokedPairs, ownSmokedPairs, held, occupied, routed, carried, flashCombat };
 }
 
 /** Throw reach by the map: the caster's own zone, a zone next to it, or one it has a sightline onto. */
@@ -359,6 +361,15 @@ function exposures(ctx: Ctx): Exposure[] {
     const after = t.path[1] as ZoneId | undefined;
     if (after && contested(ctx, after) && ctx.spatial.hasLineOfSight(next, after, { smokedPairs: ctx.ownSmokedPairs })) {
       out.push({ moverId: String(p.id), watchedFrom: after, etaMs: t.nextArrivalMs });
+    } else if (ctx.flashCombat && after && !contested(ctx, after)
+      // flashCombat (PV9): walking out of an ENEMY smoke is an exposure even when the far zone carries
+      // no evidence (a low-info eco round). The lane is own-smoke-clear (own smoke would be cover) but
+      // enemy-smoke-blocked — the mover emerges blind, so a flash goes onto the exit as it pushes
+      // through, instead of (as before) no utility at all because `after` was not yet "contested".
+      // This is the §8.1-3 contested-perception gate that left watched smoke-exit flash coverage at 0%.
+      && ctx.spatial.hasLineOfSight(next, after, { smokedPairs: ctx.ownSmokedPairs })
+      && !ctx.spatial.hasLineOfSight(next, after, { smokedPairs: ctx.smokedPairs })) {
+      out.push({ moverId: String(p.id), watchedFrom: after, etaMs: t.nextArrivalMs });
     }
   }
   return out;
@@ -438,8 +449,8 @@ export function defuseDenyWants(ctx: Ctx): UtilityWant[] {
 }
 
 /** Everything the team wants an ability for right now, most time-critical first. */
-export function utilityWants(view: PolicyView, spatial: SpatialQuery, effectOf?: EffectLookup): UtilityWant[] {
-  const ctx = buildCtx(view as UtilityView, spatial, effectOf);
+export function utilityWants(view: PolicyView, spatial: SpatialQuery, effectOf?: EffectLookup, flashCombat = false): UtilityWant[] {
+  const ctx = buildCtx(view as UtilityView, spatial, effectOf, flashCombat);
   return ctx ? orderedWants(ctx) : [];
 }
 
@@ -493,9 +504,9 @@ export function planUtility(
   commands: readonly ActionCommand[],
   spatial: SpatialQuery,
   effectOf?: EffectLookup,
-  opts: { readonly groundReserve?: number; readonly denyDefuse?: boolean } = {},
+  opts: { readonly groundReserve?: number; readonly denyDefuse?: boolean; readonly flashCombat?: boolean } = {},
 ): ActionCommand[] {
-  const ctx = buildCtx(view as UtilityView, spatial, effectOf);
+  const ctx = buildCtx(view as UtilityView, spatial, effectOf, opts.flashCombat ?? false);
   if (!ctx) return commands.slice();
   const factOf = (id: string): string | undefined => (view as UtilityView).abilityFacts?.[id]?.effectType ?? effectOf?.(id);
 

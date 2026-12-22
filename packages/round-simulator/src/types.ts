@@ -721,6 +721,15 @@ export interface SimConfig {
    */
   readonly ecoCloseHold?: boolean;
   /**
+   * flashCombat (PV9, docs/handoff/abilities2.md §9). Ability-mechanics only. Continuizes a flash's
+   * experienced blind by the geometry at the pop (view angle, distance; ability-engine
+   * experiencedBlindGeo) instead of the binary turned/not-turned, so a flashed duel is no longer a
+   * near-certain loss: a holder looking off-angle or far is barely blinded, one looking at the pop
+   * takes it in full. OFF (undefined) by default — byte-identical without it (the geometry branch is
+   * only taken when set, and abilities-off never reaches it).
+   */
+  readonly flashCombat?: boolean;
+  /**
    * Record where each ability landed (SimEvent.position on abilityUsed → the exported abilityUse `at`),
    * so a viewer can draw a smoke / wall / molly / flash pop where it sits instead of on the caster.
    * Output only — no decision reads it. OFF (undefined) by default: the export keeps `at: null`.

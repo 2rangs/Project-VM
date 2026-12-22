@@ -213,6 +213,25 @@ export interface AbilityMechanicsTuning {
   readonly dashEvadeMs: number;
   /** Holding a smoke's edge: half-angle of the cone a holder's crosshair covers (deg, at crosshairPlacement 0.5). */
   readonly smokeWatchConeDeg: number;
+  // ── flashCombat (PV9 flash-combat decoupling, docs/handoff/abilities2.md §9) ──
+  /**
+   * A flash blinds in full only within this half-cone of the victim's view (deg). Phoenix full-blind
+   * cone maxAim 35°, Skye maxYaw 52° (ability-constants general:Flash / per-agent). Within it →
+   * full nominal blind; past it the blind falls off toward the facing-away blip.
+   */
+  readonly flashFullConeDeg: number;
+  /**
+   * The facing-away floor: the share of the nominal blind a victim takes when the pop is at the edge
+   * of its field of view (general:Flash facingAwayEffect "only a brief slight blind when facing
+   * away"). At FOV edge the experienced blind ≈ floor·nominal (≈ flashTurnedBlindMs for a 2.25 s flash).
+   */
+  readonly flashFacingAwayFloor: number;
+  /**
+   * The distance floor: the share of the nominal blind at the flash's effective radius (general:Flash
+   * distanceFalloff "long distance reduces duration, can reach zero"). 1 at the pop, falls to this at
+   * the radius edge; flashes reach ~15 m (radiusUnits), Reyna's direct eye ~8.41 m.
+   */
+  readonly flashDistFloor: number;
   /**
    * v2 parts switched off, for ablation (pre-match option): any of "flash", "concuss", "charges",
    * "movement", "traps", "heals", "barriers", "displacement", "retake", "ults", "smokeEdge". Empty = all on.
@@ -242,6 +261,9 @@ export const DEFAULT_MECHANICS_TUNING: AbilityMechanicsTuning = {
   displaceResetMs: 300,
   dashEvadeMs: 250,
   smokeWatchConeDeg: 12,
+  flashFullConeDeg: 40,
+  flashFacingAwayFloor: 0.12,
+  flashDistFloor: 0.1,
   disabled: [],
 };
 
@@ -335,6 +357,44 @@ export function flashTurnAwayProbability(telegraphMs: number, reactionMs: number
 export function experiencedBlindMs(nominalMs: number, turnedAway: boolean, t: AbilityMechanicsTuning = DEFAULT_MECHANICS_TUNING): number {
   if (nominalMs <= 0) return 0;
   return turnedAway ? Math.min(nominalMs, t.flashTurnedBlindMs) : nominalMs + t.flashFadeMs * t.flashFadeBlindShare;
+}
+
+/**
+ * flashCombat — experienced blind continuized by the geometry at the pop (PV9, docs/handoff/
+ * abilities2.md §9). The binary turned/not-turned of `experiencedBlindMs` becomes a function of WHERE
+ * the pop was relative to the victim's view and HOW FAR it was, so a holder looking off-angle (or far)
+ * is barely blinded and a holder looking right at the pop takes it in full — which is what decouples a
+ * flashed duel from a certain loss. Grounded in general:Flash (ability-constants.json):
+ *   angle  — facingAwayEffect: full within ±flashFullConeDeg (Phoenix maxAim 35° / Skye maxYaw 52°),
+ *            falling linearly to flashFacingAwayFloor at the field-of-view edge (`fovDeg`); past the
+ *            edge the pop is not seen at all (the caller gates that, flashTargets).
+ *   dist   — distanceFalloff: 1 at the pop, falling linearly to flashDistFloor at the flash's radius.
+ * The fade tail (flashFadeMs · flashFadeBlindShare) scales with the same factors; the turn-away race
+ * (FT) still caps it. No constant is fit to a win rate — the aggregate experienced blind is whatever
+ * the sim's facing / range distribution makes it (checked against VCT flash_blind_experienced 0.56–0.72 s).
+ */
+export function experiencedBlindGeo(
+  nominalMs: number,
+  viewAngleDeg: number,
+  distanceM: number,
+  radiusM: number,
+  fovDeg: number,
+  turnedAway: boolean,
+  t: AbilityMechanicsTuning = DEFAULT_MECHANICS_TUNING,
+): number {
+  if (nominalMs <= 0) return 0;
+  const cone = Math.max(0, t.flashFullConeDeg);
+  const fov = Math.max(cone + 1, fovDeg);
+  const angle = Math.max(0, viewAngleDeg);
+  const angleFactor = angle <= cone
+    ? 1
+    : Math.max(t.flashFacingAwayFloor, 1 - (1 - t.flashFacingAwayFloor) * ((angle - cone) / (fov - cone)));
+  const r = Math.max(1, radiusM);
+  const distRaw = 1 - (1 - t.flashDistFloor) * (Math.max(0, distanceM) / r);
+  const distFactor = Math.max(t.flashDistFloor, Math.min(1, distRaw));
+  const factor = angleFactor * distFactor;
+  const blind = (nominalMs + t.flashFadeMs * t.flashFadeBlindShare) * factor;
+  return turnedAway ? Math.min(blind, t.flashTurnedBlindMs) : blind;
 }
 
 /**
