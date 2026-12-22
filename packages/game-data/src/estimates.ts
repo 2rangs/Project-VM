@@ -144,18 +144,25 @@ export function estimatesEnabled(): boolean {
 }
 
 /**
- * Whether the match engine reads estimated values (flag, default OFF). With it off the engine reads each
- * estimated slot's `raw` value (what the dataset had: null or the old flat placeholder), so sims are
- * byte-identical to the raw dataset while the UI/career still show the full estimated attribute set.
- * Off because ON moved defuse share 0.196 → 0.208 / 0.200 (gate tolerance 0.200) on seeds 1–160 / 161–320.
- * Turn on with PV_ENGINE_ESTIMATES=1 or setEngineEstimates(true).
+ * Whether the match engine reads estimated values (ON by default since the PV9 ESTIMATES re-gate). With
+ * it off the engine reads each estimated slot's `raw` value (what the dataset had: null or the old flat
+ * placeholder), so sims are byte-identical to the raw dataset while the UI/career still show the full
+ * estimated attribute set.
+ * Default ON: on top of the compSelection-ON default (itself on the flow-recalibration + attrHooks base),
+ * reading the estimated attribute spread passes the two main segments 15/15 (seeds 1–160, 161–320) and the
+ * unseen segment 481–640 15/15 (= the new default's own count), and pulls attack win and elim toward VCT
+ * (481–640 attack 0.531 → 0.502 / VCT 0.509, elim 0.715 → 0.711 / VCT 0.714) without worsening either —
+ * docs/handoff/vct-flow.md §4.8. The earlier blocker (ON moved defuse share 0.196 → 0.208 / 0.200 on the
+ * pre-recalibration base) is gone: the flow recalibration opened the elim headroom that blocked the opt-in four.
+ * Turn off with PV_ENGINE_ESTIMATES=0 or setEngineEstimates(false) (the raw-dataset A/B path, byte-identical
+ * to the pre-promotion default).
  */
 let engineEstimatesOverride: boolean | null = null;
 export function setEngineEstimates(on: boolean | null): void { engineEstimatesOverride = on; }
 export function engineEstimatesEnabled(): boolean {
   if (engineEstimatesOverride !== null) return engineEstimatesOverride;
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
-  return env?.PV_ENGINE_ESTIMATES === "1";
+  return env?.PV_ENGINE_ESTIMATES !== "0";
 }
 /** The value the engine should read from an attribute slot (honours the engine-estimates flag). */
 export function engineAttrValue(slot: unknown): number | null {
