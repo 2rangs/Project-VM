@@ -39,10 +39,10 @@
 
 | 무엇 | 최신 게이트 | 왜 꺼져 있나 | 출처 |
 |---|---|---|---|
-| `compSelection` (맵별 요원 조합 선택 + 팀 취향 `compTasteSpread` 0.12) | **14/15 · 14/15** (elim 0.758 / 0.756) | elim 상한 0.754 초과 | `recal2.md` §2 g5 |
-| `compTactics` (조합 유틸 예산 → IGL 가중, 맵 사이트 선호) | 1–160 **14/15** (elim 0.755) | elim 상한 초과 | `recalibrate.md` §3 |
-| `tuning.attrHooks` (능력치마다 엔진 항 1개) | **14/15 · 13/15** (elim 0.755 / 0.758, 161–320 공격 0.552) | elim 상한 초과 | `recalibrate.md` §3, `attr-hooks.md` |
-| `PV_ENGINE_ESTIMATES=1` (엔진이 추정 능력치를 읽음) | attrHooks와 함께 1–160 **14/15** (elim 0.764); 단독은 3,900 규칙 위 14/15(해체 0.202) | elim·해체 상한 초과 | `recalibrate.md` §3 |
+| `compSelection` (맵별 요원 조합 선택 + 팀 취향 `compTasteSpread` 0.12) | **새 기본 위 15/15 · 14/15** (elim 0.719/0.710; 161–320 semi/semi 0.555 경계) — 옛 기본 14/15·14/15 (elim 0.758/0.756) | elim은 풀림; semi/semi 경계 한 칸 | `vct-flow.md` §4.5 재게이트 |
+| `compTactics` (조합 유틸 예산 → IGL 가중, 맵 사이트 선호) | **새 기본 위 15/15 · 13/15** (elim 0.702/0.718; 161–320 eco 칸 2개 경계) — 옛 기본 1–160 14/15 (elim 0.755) | elim 풀림; 최저 n eco 칸 | `vct-flow.md` §4.5 재게이트 |
+| `tuning.attrHooks` (능력치마다 엔진 항 1개) | **새 기본 위 15/15 · 15/15** (elim 0.721/0.707, 공격 0.514/0.542) — 옛 기본 14/15·13/15 (elim 0.755/0.758). **두 구간 통과 — 기본 ON 후보(오케스트레이터 판단)** | 풀림 | `vct-flow.md` §4.5, `attr-hooks.md` |
+| `PV_ENGINE_ESTIMATES=1` (엔진이 추정 능력치를 읽음) | **새 기본 위 15/15 · 13/15** (elim 0.722/0.709; 161–320 공격 0.557·피스톨 0.553) — 옛 기본 attrHooks와 함께 14/15 (elim 0.764) | elim 풀림; 공격 승 상한 초과 | `vct-flow.md` §4.5 재게이트 |
 | `enableAbilities` + `abilityMechanics` (v2: 섬광 고개 돌리기·체감 실명·기절·충전 구매·스모크 가장자리) + 리테이크 유틸·연막 통과 섬광(PV8) | 고정 조합 **15/15 · 13/15** (1–160 통과, 161–320 full vs eco 0.898 한 칸) · +compSelection **11/15 · 10/15** (공격 0.558 / 0.569, elim 초과) | 두 구간 통과가 아님(161–320 에코 수비 연막). 설치 후 수비 유틸·연막 통과는 PV8에서 고침 | `abilities2.md` §5·§7 |
 | `wallSight` (실좌표 선분 시야, 벽관통 11.8 % → 0 %) | **5/15** (공격 0.329 / 0.325) | 엔진 상수가 버그 있는 시야로 보정됨. 홀더 자세 이점 + 유틸 부재 | `pv7-wall-sight.md` §3·§9 |
 | `attackPreaim`·`entryTrade` (wallSight 보완) | wallSight ON 공격 갭의 26 %만 회복 | wallSight 전용 | `pv7-wall-sight.md` §9 |
