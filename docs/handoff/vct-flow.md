@@ -204,7 +204,15 @@ P0-1 해소로 elim 천장이 열렸으니 넷(compSelection·compTactics·attrH
 
 - **셋 모두 두 구간 15/15** — 흐름 재보정 + attrHooks의 elim 여유 위에서 옛 기본의 마지막 경계 칸(semi/semi·eco·공격 승)이 전부 풀렸다.
 - **compSelection: 미지 481–640까지 확인 → 기본 ON 승격.** 세 구간 모두 15/15(1–160·161–320·481–640 elim 0.723/0.707/0.715, 공격 0.519/0.527/0.531). 481–640에서 **OFF 기준선은 14/15**(semi/semi 0.570, 최저 n 경계 칸)인데 compSelection은 **그 칸까지 잡아 15/15** — 판정 수가 OFF 이상(세 구간 15/15 vs 15/15/14). 공격 승 Δ(+0.005 / −0.015 / +0.004)·elim Δ(+0.002 / 0 / +0.005)는 세 구간 합치면 OFF와 동치(h0.03식 양구간 공격 인플레 없음 — 1–160의 +0.005는 481–640에서 노이즈로 확인). **바이트 동일**: `--no-comp-select` = attrHooks-ON 기본(`cbc7b1c7…`, base-1과 일치), 무플래그 새 기본 = 옛 `--comp-select`(`9320f7e0…`, cs-1과 일치). 검증: match-runner 184·career 158 vitest, 루트 typecheck, 데스크톱 npm ci·build·test:engine 11, quick-sim 재적합 불필요(career calibration 테스트 committed 데이터 + 분석 모델이라 불변). team-engine·round-simulator 소스 불변(바이트 동일로 미영향). ms/round: OFF 경로 바이트 동일(0 %), 켠 기본은 cs 번들과 동일(옛 측정 대비 무변).
-- **compTactics·ESTIMATES는 옵트인 유지**: 두 구간은 통과하나 compTactics는 161–320 eco 칸이 정확히 경계(full/eco 0.911 / eco/full 0.089, 481–640에서 깨지기 쉬움)이고 seg1 공격 0.499·피스톨 0.456이 VCT에서 더 멀어진다; ESTIMATES는 161–320 semi/eco 0.893이 하한 쪽. **다음 걸음: compSelection-ON 위에서 둘을 재게이트(상호작용) + 481–640 확인 뒤 판단.** (이 세션 측정분은 §5.)
+- **compTactics·ESTIMATES를 compSelection-ON 위에서 상호작용 재게이트함(이 세션):**
+
+| config (compSelection-ON 위) | 1–160 | 161–320 | elim | 공격 승 | 비고 |
+|---|---|---|---|---|---|
+| + compTactics (`--comp-select --comp-tactics`) | **14/15** | (seg1 결정적, seg2 생략) | 0.720 / — | 0.510 / — | seg1 semi/semi 0.450(하한 미달). compSelection·compTactics 둘 다 공격 사이트/플랜 선택을 틀어 **겹치면** semi-vs-semi 공격이 무너짐 — 각각 단독(15/15)과 달리 **안 쌓인다** |
+| + ESTIMATES (`--comp-select` + `PV_ENGINE_ESTIMATES=1`) | **15/15** | **15/15** | 0.702 / 0.713 | 0.507 / 0.527 | seg1 공격 0.507(VCT 0.509 정확), seg2 semi/eco 0.917(ESTIMATES 단독 0.893 하한에서 상호작용이 끌어올림). 새 기본(compSelection)의 seg1 공격 0.519→0.507·elim 0.723→0.702를 VCT로 당김, seg2 중립 — **깨끗하게 쌓인다** |
+
+  - **compTactics**: compSelection-ON 위 seg1 14/15(semi/semi 0.450)로 **승격 불가**, 옵트인 유지. 두 조합 플래그가 같은 레버(공격 사이트/플랜 가중)를 틀어 겹치면 semi-vs-semi 공격이 과하게 꺾인다. (단독으로도 161–320 eco 칸이 정확히 경계라 481–640에서 깨지기 쉬움.)
+  - **ESTIMATES**: compSelection-ON 위 두 구간 15/15로 깨끗하고 공격 승을 VCT로 더 당긴다 → **다음 승격 1순위.** 남은 절차: 481–640 확인(판정 수 ≥ compSelection 기본) + 기본 ON 플립. 주의 — ESTIMATES는 전 선수의 능력치 읽기를 바꿔 **기본 경기 결과가 전역으로 달라지므로**(compSelection보다 테스트 기대값 blast radius가 훨씬 큼) 플립 시 패키지별 골든/스코어 테스트 다수 갱신 필요. 이 세션은 "한 번에 하나"(compSelection) 원칙으로 ESTIMATES는 데이터만 남기고 보류.
 - **스킬 ON 재게이트(abilities2 §7 후속)**: `--abilities --ability-mechanics`는 1–160 15/15·161–320 13/15(full/eco 0.904·eco/full 0.096 — 에코 수비 무료 연막이 풀바이를 이김). `--eco-close-hold` 조합은 공격을 더 세게 해(full/full·semi/semi 상한 초과) 11/15·11/15로 **악화**. 둘 다 두 구간 통과 아님 → 기본 OFF. ecoCloseHold는 원인(에코 라운드 수비 유틸 예산)과 직교하는 레버다(다음 레버는 §5).
 
 ### 4.2 원리: 왜 페이싱만으로는 부족한가
