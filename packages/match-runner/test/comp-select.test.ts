@@ -91,10 +91,16 @@ describe("comp choice formula", () => {
 });
 
 describe("MatchConfig.compSelection", () => {
-  it("off: both teams field ASCENT_COMP and the result records it as default", () => {
-    const r = runMatch(base);
+  it("off (explicit false): both teams field ASCENT_COMP and the result records it as default", () => {
+    const r = runMatch({ ...base, compSelection: false });
     expect(r.comps.A).toEqual({ agents: ASCENT_COMP, source: "default" });
     expect(r.comps.B.source).toBe("default");
+  });
+
+  it("default (no field): compSelection is ON — teams field a selected comp", () => {
+    const r = runMatch(base);
+    expect(r.comps.A.source).toBe("selected");
+    expect(r.comps.B.source).toBe("selected");
   });
 
   it("on: deterministic per seed, recorded, and the agents reach the round roster and box score", () => {

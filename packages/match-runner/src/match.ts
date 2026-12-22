@@ -383,8 +383,9 @@ export interface MatchConfig {
    * `comps` entry picks its five agents for this map from the map's proven comps and comps built
    * from its players' pools, weighted by player→agent mastery and map meta, softmax over the IGL's
    * temperature, deterministic per seed. `comps` (the manager's pick) always wins for its slot.
-   * Default false: without it the comp is the fixed ASCENT_COMP (byte-identical). The agent matters
-   * with abilities off too (utility kit price and ultimate cost feed the economy).
+   * Default ON (2026-12-22, PV9 re-gate): explicit `false` fields the fixed ASCENT_COMP (the
+   * pre-promotion path, byte-identical to the old default). The agent matters with abilities off too
+   * (utility kit price and ultimate cost feed the economy).
    * Tunables: MatchTuning.comp* (CompChoiceTuning).
    */
   readonly compSelection?: boolean;
@@ -844,7 +845,9 @@ export class MatchEngine {
     const config = this.config;
     const given = config.comps?.[slot];
     if (given) return { agents: [...given], source: "manager" };
-    if (config.compSelection === true) {
+    // compSelection is ON by default (2026-12-22, PV9 re-gate: 15/15 both seed ranges + 481-640 on
+    // the attrHooks-ON default); explicit false = the fixed ASCENT_COMP (pre-promotion path).
+    if (config.compSelection !== false) {
       const team = slot === "A" ? config.teamA : config.teamB;
       const roster = config.rosters?.[slot];
       const profiles = rosterProfiles(team.id, 5, roster);

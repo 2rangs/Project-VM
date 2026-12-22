@@ -192,6 +192,29 @@ P0-1 해소로 elim 천장이 열렸으니 넷(compSelection·compTactics·attrH
 - compSelection은 semi/semi 0.555 한 칸(경계), compTactics는 최저 n eco 칸, ESTIMATES는 공격 승 0.557(>0.55)만 남았다 — 모두 경계/노이즈 수준이고 elim은 깨끗하다.
 - 번들·리포트는 스크래치(`p16-*`). **attrHooks만 기본 ON 승격**, compSelection·compTactics·ESTIMATES는 옵트인 유지 — 다음 걸음은 attrHooks-ON 기본 위에서 이 셋 재게이트(§5 P1-6; attrHooks가 attribute 스프레드를 켜므로 경계 칸이 움직일 수 있음).
 
+### 4.7 PV9 재게이트 — attrHooks-ON 기본 위, compSelection 기본 ON 승격 (2026-12-22, 브랜치 `claude/pv9-regate`)
+
+§4.6은 넷을 흐름 재보정(attrHooks 전) 기본 위에서 쟀다. attrHooks가 기본 ON으로 승격됐으니(§4.6) 셋(compSelection·compTactics·ESTIMATES)을 **attrHooks-ON 기본 위에서** 재측정했다(160경기 두 구간, `--workers 2`, 팀 관점 `economy_matchup`). 새 기준선(attrHooks-ON 기본): 1–160 15/15 elim 0.721·공격 0.514, 161–320 15/15 elim 0.707·공격 0.542.
+
+| flag | 1–160 | 161–320 | elim | 공격 승 | 비고(옛 기본 실패 칸 대비) |
+|---|---|---|---|---|---|
+| **compSelection** (`--comp-select`) | **15/15** | **15/15** | 0.723 / 0.707 | 0.519 / 0.527 | 161–320 semi/semi 0.519(옛 0.555 경계 해소) |
+| compTactics (`--comp-tactics`) | 15/15 | 15/15 | 0.706 / 0.712 | 0.499 / 0.542 | 161–320 full/eco 0.911(하한 .91)·eco/full 0.089(상한 .09) — 통과하나 정확히 경계 |
+| ESTIMATES (`PV_ENGINE_ESTIMATES=1`) | 15/15 | 15/15 | 0.706 / 0.708 | 0.521 / 0.516 | 161–320 공격 0.516·피스톨 0.491(옛 0.557·0.553 해소); semi/eco 0.893(하한 .878 쪽) |
+
+- **셋 모두 두 구간 15/15** — 흐름 재보정 + attrHooks의 elim 여유 위에서 옛 기본의 마지막 경계 칸(semi/semi·eco·공격 승)이 전부 풀렸다.
+- **compSelection: 미지 481–640까지 확인 → 기본 ON 승격.** 세 구간 모두 15/15(1–160·161–320·481–640 elim 0.723/0.707/0.715, 공격 0.519/0.527/0.531). 481–640에서 **OFF 기준선은 14/15**(semi/semi 0.570, 최저 n 경계 칸)인데 compSelection은 **그 칸까지 잡아 15/15** — 판정 수가 OFF 이상(세 구간 15/15 vs 15/15/14). 공격 승 Δ(+0.005 / −0.015 / +0.004)·elim Δ(+0.002 / 0 / +0.005)는 세 구간 합치면 OFF와 동치(h0.03식 양구간 공격 인플레 없음 — 1–160의 +0.005는 481–640에서 노이즈로 확인). **바이트 동일**: `--no-comp-select` = attrHooks-ON 기본(`cbc7b1c7…`, base-1과 일치), 무플래그 새 기본 = 옛 `--comp-select`(`9320f7e0…`, cs-1과 일치). 검증: match-runner 184·career 158 vitest, 루트 typecheck, 데스크톱 npm ci·build·test:engine 11, quick-sim 재적합 불필요(career calibration 테스트 committed 데이터 + 분석 모델이라 불변). team-engine·round-simulator 소스 불변(바이트 동일로 미영향). ms/round: OFF 경로 바이트 동일(0 %), 켠 기본은 cs 번들과 동일(옛 측정 대비 무변).
+- **compTactics·ESTIMATES를 compSelection-ON 위에서 상호작용 재게이트함(이 세션):**
+
+| config (compSelection-ON 위) | 1–160 | 161–320 | elim | 공격 승 | 비고 |
+|---|---|---|---|---|---|
+| + compTactics (`--comp-select --comp-tactics`) | **14/15** | (seg1 결정적, seg2 생략) | 0.720 / — | 0.510 / — | seg1 semi/semi 0.450(하한 미달). compSelection·compTactics 둘 다 공격 사이트/플랜 선택을 틀어 **겹치면** semi-vs-semi 공격이 무너짐 — 각각 단독(15/15)과 달리 **안 쌓인다** |
+| + ESTIMATES (`--comp-select` + `PV_ENGINE_ESTIMATES=1`) | **15/15** | **15/15** | 0.702 / 0.713 | 0.507 / 0.527 | seg1 공격 0.507(VCT 0.509 정확), seg2 semi/eco 0.917(ESTIMATES 단독 0.893 하한에서 상호작용이 끌어올림). 새 기본(compSelection)의 seg1 공격 0.519→0.507·elim 0.723→0.702를 VCT로 당김, seg2 중립 — **깨끗하게 쌓인다** |
+
+  - **compTactics**: compSelection-ON 위 seg1 14/15(semi/semi 0.450)로 **승격 불가**, 옵트인 유지. 두 조합 플래그가 같은 레버(공격 사이트/플랜 가중)를 틀어 겹치면 semi-vs-semi 공격이 과하게 꺾인다. (단독으로도 161–320 eco 칸이 정확히 경계라 481–640에서 깨지기 쉬움.)
+  - **ESTIMATES**: compSelection-ON 위 두 구간 15/15로 깨끗하고 공격 승을 VCT로 더 당긴다 → **다음 승격 1순위.** 남은 절차: 481–640 확인(판정 수 ≥ compSelection 기본) + 기본 ON 플립. 주의 — ESTIMATES는 전 선수의 능력치 읽기를 바꿔 **기본 경기 결과가 전역으로 달라지므로**(compSelection보다 테스트 기대값 blast radius가 훨씬 큼) 플립 시 패키지별 골든/스코어 테스트 다수 갱신 필요. 이 세션은 "한 번에 하나"(compSelection) 원칙으로 ESTIMATES는 데이터만 남기고 보류.
+- **스킬 ON 재게이트(abilities2 §7 후속)**: `--abilities --ability-mechanics`는 1–160 15/15·161–320 13/15(full/eco 0.904·eco/full 0.096 — 에코 수비 무료 연막이 풀바이를 이김). `--eco-close-hold` 조합은 공격을 더 세게 해(full/full·semi/semi 상한 초과) 11/15·11/15로 **악화**. 둘 다 두 구간 통과 아님 → 기본 OFF. ecoCloseHold는 원인(에코 라운드 수비 유틸 예산)과 직교하는 레버다(다음 레버는 §5).
+
 ### 4.2 원리: 왜 페이싱만으로는 부족한가
 
 hold+해저드는 사이트 싸움이 **언제** 나는지만 바꾼다(스테이징에서 버티다 늦게 커밋). 그래서 "설치 전 빠른 전멸승"이 "설치 후 승"으로 옮겨가 무설치 공격 전멸승이 절반으로 준다. 하지만 **공격이 그 싸움을 이기는 효율 자체는 안 바뀐다** — 느린 커밋은 오히려 얇은 사이트를 골라(`commitSlowPlan`) 전환을 높여 총 공격 승을 +0.015~0.03 올린다. VCT는 설치율 0.601과 공격 승 0.509가 공존하는데, 우리 엔진은 설치율을 올리면 공격 승이 같이 오른다. 진짜 레버는 recal2 §1.1·§4-1이 지목한 **구조적 원인**이다: ① 사이트 수비의 동시 노출(메인 한 줄에서 3–5명이 동시에 보임) ② 교전 즉시 판정(틱마다 전원 동시 판정). 이 둘을 고쳐야 공격이 사이트 싸움을 1–3 s에 쓸어담는 효율이 떨어지고, 그제야 설치율을 올려도 공격 승이 따라 오르지 않는다.

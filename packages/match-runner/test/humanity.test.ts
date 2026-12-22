@@ -5,7 +5,9 @@ import { runMatch, rosterHumanity, simulatableTeamRefs, type MatchConfig } from 
 import { ASCENT_COMP } from "../src/abilities.js";
 
 const teams = simulatableTeamRefs();
-const cfg = (over: Partial<MatchConfig> = {}): MatchConfig => ({ teamA: teams[0]!, teamB: teams[1]!, map: "Ascent", seed: 7, maxRounds: 12, ...over });
+// compSelection pinned off: this isolates the humanity flag on the fixed ASCENT_COMP baseline where
+// the common cast-quality tags reliably appear (compSelection is ON by default since the PV9 re-gate).
+const cfg = (over: Partial<MatchConfig> = {}): MatchConfig => ({ teamA: teams[0]!, teamB: teams[1]!, map: "Ascent", seed: 7, maxRounds: 12, compSelection: false, ...over });
 const events = (m: ReturnType<typeof runMatch>) => m.rounds.map((r) => r.events);
 
 describe("player humanity flag", () => {

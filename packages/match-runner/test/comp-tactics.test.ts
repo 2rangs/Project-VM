@@ -11,7 +11,9 @@ import { mapSiteBias, compUtilityBudget, attackPlanWeights } from "../src/comp-t
 import { effectFamiliesOf, ASCENT_COMP } from "../src/abilities.js";
 
 const teams = simulatableTeamRefs();
-const base: MatchConfig = { teamA: teams[0]!, teamB: teams[1]!, map: "Ascent", seed: 11, maxRounds: 24 };
+// compSelection pinned off: these tests isolate compTactics on the fixed ASCENT_COMP baseline
+// (compSelection is ON by default since the PV9 re-gate; comp-select.test.ts covers that path).
+const base: MatchConfig = { teamA: teams[0]!, teamB: teams[1]!, map: "Ascent", seed: 11, maxRounds: 24, compSelection: false };
 
 /** The attack's committed site each round (A/B/C), from the plan objective zone. */
 function attackSites(m: ReturnType<typeof runMatch>): string[] {
