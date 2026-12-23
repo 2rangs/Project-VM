@@ -309,3 +309,56 @@ seg1 15/15 유지, **seg2 eco 두 칸이 통과 쪽으로 이동**(full/eco 0.87
 - **OFF 바이트 동일**: 스킬-ON·`--flash-combat` 없는 30경기 번들이 변경 전/후 SHA 동일, 그리고 §9.4의 현재-main 해시(`817a0019…`)와 **완전 일치**(bundle-hash). flashCombat 분기·null 기본 진단 싱크 밖은 안 건드림.
 - 타입체크 전 패키지 통과. vitest: 루트 353(+4 todo, team-engine 포함), round-simulator 210(+1 skip), ability-engine 34, match-runner (아래 §7 테스트 상태).
 - 신규 도구: `flash-thrower-diag.mts`(blind-want 결과 분류 + watched/open smoke-exit 커버), `pistol-diag.mts`(변형별 피스톨 분해). 둘 다 report-only, 게이트 미판정.
+
+## 11. PV9 pistol-abilities — 피스톨 ESTIMATES×스킬 채널 분해(`claude/pv9-pistol-abilities`, 2026-12-23)
+
+§10.4·§10.5가 남긴 질문("ESTIMATES가 스킬-ON 피스톨 공격 승을 올리는데, 바꾸는 능력치 중 **무엇**이 스킬과 곱해지는가 — 유틸 사용/숙련이 스킬 효과 크기·명중에 **이중 반영**되는 버그인가, 원리상 정당한 효과인가")을 **코드 정적 추적 + 채널별 제로화 측정**으로 분해했다. 베이스라인은 현재 main(34b771b, flash-combat·flash-thrower·eco-utility 모두 머지됨 — HANDOFF §2는 이 점에서 stale). **결론: 이중 반영 버그가 아니다. 깨끗한 저위험 레버 없음 → 정직 보고, 기본값 변경 없음.**
+
+### 11.1 정적 추적 — 각 추정 능력치는 엔진 항 1개만 읽는다 (이중 반영 없음)
+- **attrHooks 불변식**(`attr-hooks.ts`): 능력치 1개 → 항 1개. `utilityUsage → attrSpec 반경`(`simulator.ts:1453` attrSpec), `agentMastery → attrSpec 윈드업`뿐. **둘 다 결투 명중(hitChance/headshot)을 안 읽는다.** 결투(`combat-engine/skills.ts`)가 읽는 능력치는 `weaponControl`(spray, attrHook 항), `crosshairPlacement`(leg·조준, crosshairPlacement는 추정 대상 아님), `movement`(스톱타임·이동명중, base), 그리고 측정 능력치 `aim`/`tracking`/`reaction`/`firstBulletAccuracy`. **즉 `utilityUsage`·`agentMastery`가 "스킬 효과 크기"와 "명중"에 동시 반영되는 경로는 코드에 없다** — 과제가 지목한 이중 반영 가설은 정적으로 **기각**.
+- ESTIMATES가 바꾸는 능력치 중 **결투에 들어가는 것은 `movement`·`weaponControl`과 `gameSense`(=mean(impact, 추정 mapAwareness))뿐**. `movement`은 base 경로(attrHooks 무관)로 스톱타임·이동명중 둘에 들어가나, 이는 ESTIMATES 이전부터 있던 **서로 다른 두 물리 효과**(언제 멈추나 vs 움직이며 맞히나)라 이중 반영이 아니다.
+
+### 11.2 측정 — 채널별 제로화(`pistol-attr-diag.mts`·`pistol-paired-diag.mts`, report-only)
+`tuning.attrHooks`에 `Partial<AttrHookParams>`를 넘겨 ESTIMATES는 켠 채 **개별 채널 계수만 0**으로 만들어(추정 스프레드는 있으나 그 채널이 작동 못 함) 기여를 귀속. 피스톨은 라운드 1(+13), `--max-rounds 1`은 라운드1 피스톨만(RNG 동일 → 바이트 동일, ~12× 빠름). paired는 같은 시드에서 변형을 돌려 라운드별 승패 플립만 세어 분산을 줄인다.
+
+**양쪽 피스톨(라운드1+13, n=320):**
+
+| 변형(스킬 ON·ESTIMATES ON, attrHook 채널만 변경) | seg2 피스톨 공격 승 | seg1 |
+|---|---|---|
+| `estOff(ref)` (ESTIMATES OFF → attrHooks 무력) | 0.563 | 0.519 |
+| `full` (기본 attrHooks) | **0.597** | **0.544** |
+| `noAttrHooks` (attrHooks 전부 OFF, base-ESTIMATES만) | 0.578 | 0.563 |
+| `noAbilityTerms` (utilityUsage 반경 + agentMastery 윈드업 = 0) | 0.575 | 0.506 |
+
+**paired(라운드1, n=160, full 대비 순플립):**
+- `noAbilityTerms`: seg2 **net −1**, seg1 **net −1** — **능력 효과 크기 채널(유틸 반경·숙련 윈드업)은 피스톨 공격 승에 순 기여 ≈ 0.** (과제 이중 반영 가설 측정으로도 **기각**.)
+- `noAttrHooks`: seg2 net +2(attrHooks가 공격 −2만큼 기여), seg1 net **−6**(attrHooks가 공격 +6 깎음) — **attrHooks 전체 효과는 작고 구간별 부호가 반대** → 계통적 공격 증폭기가 아니다.
+- 일관된 리프트는 **base-ESTIMATES 채널**(결투의 추정 `movement`, `gameSense`의 추정 mapAwareness, 결정 프로파일)에서 온다: seg2 ref 0.563 → noAttrHooks 0.578(+0.015), seg1 ref 0.519 → noAttrHooks 0.563(+0.044).
+
+### 11.3 161–320 "로스터 민감도"의 정체 — 같은 대진, 시드가 다를 뿐
+- **seg1·seg2는 팀 대진이 완전히 동일하다**: `sim-batch pairFor(i) = [teams[(2i)%L], teams[(2i+1)%L]]`로 대진은 **매치 인덱스 i(0–159)만의 함수**, 시드는 RNG만 준다. 조합(comp)은 `chooseComp`가 `deriveSeed(seed, "comp-A/B")`로 뽑아 **시드 의존** — 같은 팀이 seg1·seg2에서 다른 조합을 낼 수 있으나, 같은 풀·같은 softmax의 **다른 실현값**일 뿐 구조적으로 다른 상대가 아니다.
+- 결정적 증거: **ESTIMATES를 꺼도 seg2 피스톨이 seg1보다 뜨겁다**(ref 0.563 vs 0.519, 동일 대진). 즉 seg2의 피스톨 과열은 ESTIMATES/스킬이 만든 게 아니라 **161–320 시드 뽑기(조합 실현 + 결투 RNG)의 성질**이고, ESTIMATES는 그 위에 **양 구간 거의 같은 +0.03**(seg1 +0.025·seg2 +0.034)을 얹을 뿐이다. 저-n 셀(피스톨 판정 ±0.05 밴드)에서 seg1이 0.528로 들어오고 seg2가 0.594로 넘는 것은 **샘플링 취약성**이지 특정 팀·요원 구조가 아니다.
+
+### 11.4 게이트 — 현재 main(34b771b), 풀 스킬 묶음
+`--abilities --ability-mechanics --eco-utility --flash-combat`(compSelection·attrHooks·ESTIMATES 기본 ON), sim-batch 160경기 두 구간, `economy_matchup` 팀 관점, 판정 tol ±0.05(실제값 기준).
+
+| 셀 | 실제 | tol 밴드 | seg1 | seg2 |
+|---|---|---|---|---|
+| pistol | 0.500 | [0.45, 0.55] | 0.528 ✓ | **0.594 ✗** (+0.044) |
+| full/full | 0.500 | [0.45, 0.55] | 0.526 ✓ | 0.494 ✓ |
+| full/eco | 0.960 | [0.91, 1.0] | 0.911 ✓ | **0.896 ✗** (−0.014) |
+| eco/full | 0.040 | [0, 0.09] | 0.089 ✓ | **0.104 ✗** (+0.014) |
+| elimination | 0.714 | ±0.04 | 0.722 ✓ | 0.730 ✓ |
+| side_winrate(공격) | 0.509 | ±0.04 | 0.510 ✓ | 0.540 ✓ |
+| **판정** | | | **15/15 ✅** | **12/15 ❌** |
+
+§10.3의 "10.3 seg2"(pistol 0.594·full/eco 0.896·eco/full 0.104)를 현재 main에서 **그대로 재현**. **두 구간 15/15가 아니므로 스킬 기본 ON 제안은 보류(HOLD), 481–640 확인은 게이트 전제 미충족으로 미실시.**
+
+### 11.5 두 블로커의 성격 — 레버 안 만든 이유
+1. **피스톨(seg2 0.594).** base-ESTIMATES가 주는 선수 스프레드를 스킬(섬광)이 공격 쪽에 실어(공격 유틸/R 4.3 > 수비 3.3, §9.1 섬광 과대결정이 유틸 우위를 결투 승으로 전환) 피스톨에서 공격을 올린다 — **원리상 정당**이고 **이중 반영 버그 아님**(§11.1–11.2). 피스톨만 겨냥해 ESTIMATES/attrHooks를 깎으면 ① **전역 blast radius**(둘은 스킬과 무관한 엔진 기본값, 기본경로 피스톨 0.497·0.528은 **통과 중**이라 깎으면 깨짐)이고 ② **seg2 시드 뽑기에 상수 피팅**이다(§11.3). → **레버 미구현, 분해만 기록.**
+2. **에코 두 칸(full/eco 0.896·eco/full 0.104, 각 ~0.014 미달).** 피스톨과 무관한 **flash-thrower 잔여**(§10.3·§9.5-1): 연막-출구 레인 횡단시간(3.68–5.73 s)이 섬광 실명(≤2.25 s)보다 길어 감시 출구를 못 덮는 기하·엔진 불가능성. 저-n 셀이라 §10.3 대비 차이는 대부분 재샘플 노이즈. 별도 경로(짧은 레인 맵/퓨즈 모델)가 필요하고 상수 피팅 없이 이 칸만 여는 저위험 레버는 없다.
+
+### 11.6 검증
+- **바이트 동일(자명)**: 엔진 패키지 소스 **무수정** — 추가분은 report-only 도구 2개(`pistol-attr-diag.mts`·`pistol-paired-diag.mts`)뿐. 스킬 OFF·ON 모두 현재 main과 동일 코드 경로.
+- 루트 `pnpm -r typecheck` exit 0, 루트 vitest **353 통과(+4 todo)**. 패키지 소스 미변경이라 바뀐 패키지 없음(데스크톱 빌드·재게이트 불필요 — 기본 경로 불변).
+- 신규 도구: `pistol-attr-diag.mts`(채널별 제로화 변형), `pistol-paired-diag.mts`(동일 시드 paired 플립). 둘 다 report-only, 게이트 미판정.
